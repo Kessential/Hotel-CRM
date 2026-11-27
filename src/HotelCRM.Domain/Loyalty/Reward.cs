@@ -14,46 +14,37 @@ public sealed class Reward : IEntity
     /// <exception cref="ValidationException">Name is empty, cost is not positive, minimum tier is missing or quantity is negative.</exception>
     public Reward(int id, string name, int pointsCost, MembershipTier minTier, int quantity, bool isActive)
     {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            throw new ValidationException("Tên quà tặng không được để trống.");
-        }
-
-        if (pointsCost <= 0)
-        {
-            throw new ValidationException("Điểm quy đổi phải lớn hơn 0.");
-        }
-
-        if (quantity < 0)
-        {
-            throw new ValidationException("Số lượng quà không được âm.");
-        }
-
         Id = id;
-        Name = name.Trim();
-        PointsCost = pointsCost;
-        MinTier = minTier ?? throw new ValidationException("Phải chọn hạng tối thiểu của quà.");
-        Quantity = quantity;
-        IsActive = isActive;
+        (Name, PointsCost, MinTier, Quantity, IsActive) = Validate(name, pointsCost, minTier, quantity, isActive);
     }
 
     /// <inheritdoc />
     public int Id { get; }
 
     /// <summary>Name of the gift.</summary>
-    public string Name { get; }
+    public string Name { get; private set; }
 
     /// <summary>Points a customer spends for one unit.</summary>
-    public int PointsCost { get; }
+    public int PointsCost { get; private set; }
 
     /// <summary>Q10: lowest membership tier allowed to redeem this gift.</summary>
-    public MembershipTier MinTier { get; }
+    public MembershipTier MinTier { get; private set; }
 
     /// <summary>Units left in stock.</summary>
     public int Quantity { get; private set; }
 
     /// <summary>Whether the gift is still offered.</summary>
-    public bool IsActive { get; }
+    public bool IsActive { get; private set; }
+
+    /// <summary>
+    /// Changes the catalogue data of the gift (frm204). Every field is checked before any is assigned, so a failed
+    /// update leaves the gift unchanged. Redemptions already made keep the points fixed when they were made.
+    /// </summary>
+    /// <exception cref="ValidationException">Same conditions as the constructor.</exception>
+    public void Update(string name, int pointsCost, MembershipTier minTier, int quantity, bool isActive)
+    {
+        (Name, PointsCost, MinTier, Quantity, IsActive) = Validate(name, pointsCost, minTier, quantity, isActive);
+    }
 
     /// <summary>
     /// Q10: whether the customer may redeem this gift now, and if not, the first reason in this order:
@@ -131,5 +122,32 @@ public sealed class Reward : IEntity
 
         redemption.Cancel();
         Quantity++;
+    }
+
+    /// <summary>Checks the catalogue data and returns it cleaned; shared by the constructor and <see cref="Update"/>.</summary>
+    private static (string Name, int PointsCost, MembershipTier MinTier, int Quantity, bool IsActive) Validate(
+        string name, int pointsCost, MembershipTier minTier, int quantity, bool isActive)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new ValidationException("Tên quà tặng không được để trống.");
+        }
+
+        if (pointsCost <= 0)
+        {
+            throw new ValidationException("Điểm quy đổi phải lớn hơn 0.");
+        }
+
+        if (quantity < 0)
+        {
+            throw new ValidationException("Số lượng quà không được âm.");
+        }
+
+        if (minTier is null)
+        {
+            throw new ValidationException("Phải chọn hạng tối thiểu của quà.");
+        }
+
+        return (name.Trim(), pointsCost, minTier, quantity, isActive);
     }
 }

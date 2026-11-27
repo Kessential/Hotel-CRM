@@ -10,6 +10,9 @@ public interface IRewardRepository
     /// <exception cref="Common.BusinessRuleException">There is no such reward.</exception>
     Reward GetRequired(int rewardId);
 
-    /// <summary>Writes back a changed reward (stock).</summary>
+    /// <summary>Id for a new reward.</summary>
+    int NextId();
+
+    /// <summary>Inserts a new reward or writes back a changed one (catalogue data, stock).</summary>
     void Save(Reward reward);
 }

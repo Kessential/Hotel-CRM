@@ -34,6 +34,29 @@ public sealed class LoyaltyService
         return _rewards.GetAll();
     }
 
+    /// <summary>
+    /// Adds a gift to the catalogue (frm204). Steps: 1. turn the stored tier name into its tier class;
+    /// 2. create the gift, which checks its data; 3. save it.
+    /// </summary>
+    /// <returns>The new gift, for the confirmation message.</returns>
+    public Reward AddReward(string name, int pointsCost, string minTierName, int quantity, bool isActive)
+    {
+        Reward reward = new(_rewards.NextId(), name, pointsCost, MembershipTier.FromName(minTierName), quantity, isActive);
+        _rewards.Save(reward);
+        return reward;
+    }
+
+    /// <summary>
+    /// Changes a gift (frm204). Steps: 1. read the gift; 2. the gift checks and takes the new data;
+    /// 3. save it. Past redemptions keep the points fixed when they were made.
+    /// </summary>
+    public void UpdateReward(int rewardId, string name, int pointsCost, string minTierName, int quantity, bool isActive)
+    {
+        Reward reward = _rewards.GetRequired(rewardId);
+        reward.Update(name, pointsCost, MembershipTier.FromName(minTierName), quantity, isActive);
+        _rewards.Save(reward);
+    }
+
     /// <summary>Redemptions of one customer, newest first (tab "Lượt đổi").</summary>
     public IReadOnlyList<RewardRedemption> GetRedemptions(int customerId)
     {

@@ -136,9 +136,24 @@ public sealed class SampleRepositories :
     }
 
     /// <inheritdoc />
+    int IRewardRepository.NextId()
+    {
+        lock (_data.Sync)
+        {
+            return _data.Rewards.Max(r => r.Id) + 1;
+        }
+    }
+
+    /// <inheritdoc />
     public void Save(Reward reward)
     {
-        // Same object as in the store: the changed stock is already there.
+        lock (_data.Sync)
+        {
+            if (!_data.Rewards.Contains(reward))
+            {
+                _data.Rewards.Add(reward);
+            }
+        }
     }
 
     /// <inheritdoc />
