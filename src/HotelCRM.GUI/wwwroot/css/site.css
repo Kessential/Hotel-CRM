@@ -397,7 +397,442 @@ body {
     gap: 8px;
 }
 
-/* ---------- 4. Light motion only (B17), off when the OS asks for reduced motion ---------- */
+/* ---------- 4. Shared components (used by every page) ---------- */
+.hc-mono {
+    font-family: var(--hc-mono);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.hc-nw {
+    white-space: nowrap;
+}
+
+.hc-note {
+    margin: 10px 0 0;
+    font-size: 12px;
+    color: var(--hc-mut);
+}
+
+/* Chips: status and tier labels. Text colours reach 4.5:1 on their own background. */
+.hc-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.7;
+    white-space: nowrap;
+}
+
+.hc-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.hc-chip-ok { color: var(--hc-ok); background: #e6f4ec; }
+.hc-chip-warn { color: var(--hc-warn); background: #fdf1dc; }
+.hc-chip-bad { color: var(--hc-bad); background: #fbe7e4; }
+.hc-chip-info { color: var(--hc-info); background: #e6eff9; }
+.hc-chip-brand { color: #fff; background: var(--hc-brand); }
+.hc-chip-mut { color: var(--hc-mut); background: var(--hc-sunk); box-shadow: inset 0 0 0 1px var(--hc-line); }
+
+/* Tier chips look like membership cards: grey, silver, gold, and VIP in night blue with brass text. */
+.hc-tier-standard { color: var(--hc-mut); background: var(--hc-sunk); box-shadow: inset 0 0 0 1px var(--hc-line); }
+.hc-tier-silver { color: #46525e; background: #eceff2; box-shadow: inset 0 0 0 1px #c9d0d7; }
+.hc-tier-gold { color: #77560f; background: #f7edd4; box-shadow: inset 0 0 0 1px #e2cc92; }
+.hc-tier-vip {
+    color: color-mix(in srgb, var(--hc-accent) 70%, #fff);
+    background: var(--hc-side);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hc-accent) 60%, transparent);
+    letter-spacing: 0.02em;
+}
+
+/* Room number drawn like a key tag. */
+.hc-room {
+    display: inline-block;
+    min-width: 38px;
+    padding: 1px 7px;
+    border: 1px solid color-mix(in srgb, var(--hc-accent) 45%, var(--hc-card));
+    border-radius: 5px 5px 11px 11px;
+    background: color-mix(in srgb, var(--hc-accent) 9%, var(--hc-card));
+    font-size: 12.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.hc-pos { color: var(--hc-ok); }
+.hc-neg { color: var(--hc-bad); }
+
+/* Filter bar on top of a list card. */
+.hc-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--hc-line);
+    border-radius: 12px 12px 0 0;
+    background: var(--hc-sunk);
+}
+
+.hc-f {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--hc-mut);
+}
+
+.hc-f.hc-chk {
+    flex-direction: row;
+    align-items: center;
+    gap: 7px;
+    padding-bottom: 8px;
+    font-size: 13px;
+    color: var(--hc-ink);
+}
+
+.hc-f.hc-chk .form-check-input {
+    margin: 0;
+}
+
+/* Table toolbar: row count on the left, column chooser on the right. */
+.hc-tb {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+}
+
+.hc-colwrap {
+    position: relative;
+}
+
+.hc-colwrap > summary {
+    list-style: none;
+}
+
+.hc-colwrap > summary::-webkit-details-marker {
+    display: none;
+}
+
+.hc-colmenu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 6;
+    display: grid;
+    gap: 4px;
+    min-width: 210px;
+    padding: 8px 10px;
+    border: 1px solid var(--hc-line);
+    border-radius: 10px;
+    background: var(--hc-card);
+    box-shadow: 0 14px 30px -12px rgba(16, 24, 40, 0.3);
+}
+
+.hc-colmenu label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+/* Table with a header that stays put while the rows scroll (B11). */
+.hc-tw {
+    max-height: 470px;
+    overflow: auto;
+    border-top: 1px solid var(--hc-line);
+}
+
+table.hc-t {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+}
+
+table.hc-t th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 38px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--hc-line);
+    background: var(--hc-sunk);
+    color: var(--hc-mut);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+}
+
+table.hc-t td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--hc-line);
+    vertical-align: middle;
+}
+
+table.hc-t tr:last-child td {
+    border-bottom: 0;
+}
+
+table.hc-t tbody tr:hover td {
+    background: var(--hc-hover);
+}
+
+table.hc-t .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.hc-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: inherit;
+    text-decoration: none;
+}
+
+th.num .hc-sort {
+    flex-direction: row-reverse;
+}
+
+.hc-arr {
+    font-size: 9px;
+    opacity: 0.55;
+}
+
+th[aria-sort="ascending"] .hc-arr,
+th[aria-sort="descending"] .hc-arr {
+    opacity: 1;
+    color: var(--hc-brand);
+}
+
+.hc-rowlink {
+    color: inherit;
+    text-decoration: none;
+}
+
+.hc-rowlink:hover {
+    text-decoration: underline;
+}
+
+.hc-empty {
+    padding: 22px !important;
+    color: var(--hc-mut);
+    text-align: center;
+    list-style: none;
+}
+
+.hc-pg {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--hc-line);
+    font-size: 12.5px;
+    color: var(--hc-mut);
+}
+
+.hc-pg span {
+    margin-right: 8px;
+}
+
+.hc-pgb {
+    display: grid;
+    place-items: center;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 6px;
+    border: 1px solid var(--hc-line);
+    border-radius: 7px;
+    background: var(--hc-card);
+    color: var(--hc-ink);
+    text-decoration: none;
+}
+
+.hc-pgb:hover {
+    border-color: var(--hc-brand);
+}
+
+.hc-pgb[aria-current="page"] {
+    border-color: var(--hc-brand);
+    background: var(--hc-brand);
+    color: #fff;
+}
+
+/* Summary strip: one band of numbers with a brass rule on top (same look on every page). */
+.hc-kpis {
+    display: grid;
+    grid-template-columns: repeat(var(--hc-kpi-cols, 4), minmax(0, 1fr));
+    margin-bottom: 14px;
+    border: 1px solid var(--hc-line);
+    border-top: 2px solid var(--hc-accent);
+    border-radius: 4px 4px 10px 10px;
+    background: var(--hc-card);
+}
+
+.hc-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 10px 18px 11px;
+}
+
+.hc-kpi + .hc-kpi {
+    border-left: 1px solid var(--hc-line);
+}
+
+.hc-kpi-l {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--hc-mut);
+}
+
+.hc-kpi-v {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--hc-brand);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Detail header: avatar seal, serif name, chips, and a block of facts on the right. */
+.hc-dh {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+}
+
+.hc-dh h2 {
+    margin: 0 0 6px;
+    font-family: var(--hc-serif);
+    font-size: 26px;
+    font-weight: 600;
+    font-variant-numeric: lining-nums;
+    line-height: 1.1;
+}
+
+.hc-avl {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: var(--hc-side);
+    box-shadow: inset 0 0 0 3px var(--hc-side), inset 0 0 0 4px color-mix(in srgb, var(--hc-accent) 55%, transparent);
+    color: var(--hc-accent);
+    font-family: var(--hc-serif);
+    font-size: 23px;
+    font-weight: 600;
+}
+
+.hc-dmain {
+    flex: 1 1 280px;
+    min-width: 0;
+}
+
+.hc-meta {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    gap: 4px 22px;
+    margin: 0 0 0 auto;
+    font-size: 13px;
+}
+
+.hc-meta dt {
+    font-size: 11.5px;
+    font-weight: 400;
+    color: var(--hc-mut);
+}
+
+.hc-meta dd {
+    margin: 0;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+/* Tabs of a detail page: links, so each tab is its own URL and reads only its own rows. */
+.hc-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 0 12px;
+    overflow-x: auto;
+}
+
+.hc-tabs a {
+    padding: 11px 12px;
+    border-bottom: 2px solid transparent;
+    color: var(--hc-mut);
+    font-size: 13.5px;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.hc-tabs a:hover {
+    color: var(--hc-ink);
+}
+
+.hc-tabs a[aria-current="page"] {
+    border-bottom-color: var(--hc-accent);
+    color: var(--hc-brand);
+    font-weight: 600;
+}
+
+/* Timeline (interactions, ticket log). */
+.hc-tl {
+    margin: 0;
+    padding: 8px 16px;
+    list-style: none;
+    border-top: 1px solid var(--hc-line);
+}
+
+.hc-tl li {
+    display: grid;
+    grid-template-columns: 120px 14px minmax(0, 1fr);
+    gap: 10px;
+    padding: 9px 0;
+    font-size: 13px;
+}
+
+.hc-tl li.hc-empty {
+    display: block;
+}
+
+.hc-tl time {
+    font-size: 12px;
+    color: var(--hc-mut);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.hc-dot {
+    width: 10px;
+    height: 10px;
+    margin-top: 5px;
+    border-radius: 50%;
+    background: var(--hc-accent);
+    box-shadow: 0 0 0 3px var(--hc-accent-soft);
+}
+
+/* ---------- 5. Light motion only (B17), off when the OS asks for reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

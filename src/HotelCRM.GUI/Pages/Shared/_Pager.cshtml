@@ -1,0 +1,20 @@
+@model PagerInfo
+@if (Model.PageCount > 1)
+{
+    <nav class="hc-pg" aria-label="Phân trang">
+        <span>Trang @Model.Page/@Model.PageCount</span>
+        @if (Model.Page > 1)
+        {
+            <a class="hc-pgb" href="@QueryLinks.With(Context.Request, ("p", (Model.Page - 1).ToString()))" aria-label="Trang trước">‹</a>
+        }
+        @for (int i = 1; i <= Model.PageCount; i++)
+        {
+            <a class="hc-pgb" href="@QueryLinks.With(Context.Request, ("p", i.ToString()))"
+               aria-current="@(i == Model.Page ? "page" : null)">@i</a>
+        }
+        @if (Model.Page < Model.PageCount)
+        {
+            <a class="hc-pgb" href="@QueryLinks.With(Context.Request, ("p", (Model.Page + 1).ToString()))" aria-label="Trang sau">›</a>
+        }
+    </nav>
+}

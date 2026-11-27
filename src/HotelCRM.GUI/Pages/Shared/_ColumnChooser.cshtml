@@ -1,0 +1,7 @@
+@model string
+@* Column chooser of the table whose data-hc-table equals the model. table.js fills the list from the
+   table headers, so a page declares its columns only once (in the <th> cells). *@
+<details class="hc-colwrap" data-hc-colmenu="@Model">
+    <summary class="btn btn-outline-secondary btn-sm"><i class="bi bi-layout-three-columns" aria-hidden="true"></i> Cột</summary>
+    <div class="hc-colmenu"></div>
+</details>

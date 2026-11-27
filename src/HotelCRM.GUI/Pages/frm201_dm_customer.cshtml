@@ -1,0 +1,219 @@
+@page
+@model frm201_dm_customerModel
+@{
+    ViewData["Title"] = "Hồ sơ khách 360";
+}
+
+@if (Model.List is { } list)
+{
+    ViewData["Trace"] = "F5.1 · UC07 · BM4 · CustomerService.Search";
+    var req = list.Request;
+
+    <div class="card">
+        <form class="hc-filters" method="get">
+            <label class="hc-f">Từ khoá
+                <input class="form-control" type="search" name="q" value="@Model.Q" placeholder="tên, SĐT, email" />
+            </label>
+            <label class="hc-f">Hạng
+                <select class="form-select" name="tier">
+                    <option value="">Tất cả</option>
+                    @foreach (var tier in Labels.Tiers())
+                    {
+                        <option value="@tier.Name" selected="@(tier.Name == Model.Tier)">@tier.DisplayName</option>
+                    }
+                </select>
+            </label>
+            <label class="hc-f hc-chk">
+                <input class="form-check-input" type="checkbox" name="consent" value="true" checked="@Model.Consent" />
+                Chỉ khách đồng ý nhận ưu đãi
+            </label>
+            @* Keep the chosen order when the filter changes; the page number restarts at 1. *@
+            <input type="hidden" name="sort" value="@req.Sort" />
+            @if (req.Descending)
+            {
+                <input type="hidden" name="desc" value="true" />
+            }
+            <button class="btn btn-primary" type="submit"><i class="bi bi-funnel" aria-hidden="true"></i> Lọc</button>
+            <a class="btn btn-outline-secondary" href="/frm201_dm_customer">Xóa lọc</a>
+        </form>
+
+        <div class="hc-tb">
+            <span class="text-secondary">@list.TotalCount khách</span>
+            <partial name="_ColumnChooser" model="@("t201")" />
+        </div>
+        <div class="hc-tw">
+            <table class="hc-t" data-hc-table="t201">
+                <thead>
+                    <tr>
+                        <partial name="_SortHeader" model="@(new SortHeader("id", "Mã", req))" />
+                        <partial name="_SortHeader" model="@(new SortHeader("name", "Họ tên", req))" />
+                        <th data-col="phone" data-label="Điện thoại">Điện thoại</th>
+                        <th data-col="email" data-label="Email">Email</th>
+                        <partial name="_SortHeader" model="@(new SortHeader("tier", "Hạng", req))" />
+                        <partial name="_SortHeader" model="@(new SortHeader("stays", "Lần ở", req, Numeric: true))" />
+                        <partial name="_SortHeader" model="@(new SortHeader("spend", "Tổng chi tiêu (đ)", req, Numeric: true))" />
+                        <partial name="_SortHeader" model="@(new SortHeader("balance", "Số dư điểm", req, Numeric: true))" />
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in list.Items)
+                    {
+                        var tier = Labels.Tier(c.TierName);
+                        <tr>
+                            <td data-col="id"><a class="hc-rowlink hc-mono" href="?id=@c.Id">@Fmt.CustomerCode(c.Id)</a></td>
+                            <td data-col="name"><a class="hc-rowlink" href="?id=@c.Id"><b>@c.FullName</b></a></td>
+                            <td data-col="phone" class="hc-nw">@c.Phone</td>
+                            <td data-col="email">@c.Email</td>
+                            <td data-col="tier"><span class="hc-chip @tier.CssClass">@tier.Text</span></td>
+                            <td data-col="stays" class="num">@c.StayCount</td>
+                            <td data-col="spend" class="num">@Fmt.Money(c.TotalSpent)</td>
+                            <td data-col="balance" class="num">@Fmt.Number(c.PointBalance)</td>
+                        </tr>
+                    }
+                    @if (list.Items.Count == 0)
+                    {
+                        <tr><td colspan="8" class="hc-empty">Không có khách nào khớp bộ lọc. Bấm "Xóa lọc" để xem tất cả.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="@PagerInfo.From(list)" />
+    </div>
+}
+else if (Model.Profile is { } p)
+{
+    ViewData["Trace"] = "F5.2 · UC07 · BM4 · CustomerService.FindProfile · Master: khách → Detail: lưu trú, tương tác, điểm";
+    var tier = Labels.Tier(p.TierName);
+    bool vietnamese = p.Nationality == HotelCRM.Domain.Customers.Customer.VietnameseNationality;
+
+    @section PageActions {
+        <a class="btn btn-outline-secondary" href="/frm201_dm_customer"><i class="bi bi-arrow-left" aria-hidden="true"></i> Danh sách khách</a>
+    }
+
+    <div class="card hc-dh">
+        <div class="hc-avl" aria-hidden="true">@Fmt.Initials(p.FullName)</div>
+        <div class="hc-dmain">
+            <div class="hc-mono text-secondary">@Fmt.CustomerCode(p.Id) · @p.Nationality</div>
+            <h2>@p.FullName</h2>
+            <div class="hc-chips">
+                <span class="hc-chip @tier.CssClass">@tier.Text</span>
+                @if (p.MarketingConsent)
+                {
+                    <span class="hc-chip hc-chip-ok">Đồng ý nhận ưu đãi</span>
+                }
+                else
+                {
+                    <span class="hc-chip hc-chip-mut">Không nhận ưu đãi</span>
+                }
+            </div>
+        </div>
+        <dl class="hc-meta">
+            <div><dt>Điện thoại</dt><dd>@p.Phone</dd></div>
+            <div><dt>Email</dt><dd>@p.Email</dd></div>
+            <div><dt>@(vietnamese ? "CCCD" : "Hộ chiếu")</dt><dd class="hc-mono">@Fmt.MaskIdentity(p.IdentityNumber)</dd></div>
+            <div><dt>Ngày sinh</dt><dd>@(p.DateOfBirth is DateTime dob ? Fmt.Date(dob) : "—")</dd></div>
+        </dl>
+    </div>
+
+    <partial name="_KpiStrip" model="@(new KpiItem[]
+    {
+        new("Số lần ở", p.StayCount.ToString()),
+        new("Tổng chi tiêu (đ)", Fmt.Money(p.TotalSpent)),
+        new("Điểm đã tích", Fmt.Number(p.LifetimePoints)),
+        new("Số dư điểm", Fmt.Number(p.PointBalance)),
+    })" />
+
+    <div class="card">
+        <nav class="hc-tabs" aria-label="Chi tiết khách">
+            <a href="?id=@p.Id&tab=@frm201_dm_customerModel.StaysTab" aria-current="@(Model.Tab == frm201_dm_customerModel.StaysTab ? "page" : null)">Lưu trú</a>
+            <a href="?id=@p.Id&tab=@frm201_dm_customerModel.InteractionsTab" aria-current="@(Model.Tab == frm201_dm_customerModel.InteractionsTab ? "page" : null)">Tương tác</a>
+            <a href="?id=@p.Id&tab=@frm201_dm_customerModel.PointsTab" aria-current="@(Model.Tab == frm201_dm_customerModel.PointsTab ? "page" : null)">Giao dịch điểm</a>
+        </nav>
+
+        @if (Model.Tab == frm201_dm_customerModel.InteractionsTab)
+        {
+            <ul class="hc-tl">
+                @foreach (var it in Model.Interactions)
+                {
+                    <li>
+                        <time>@Fmt.DateTime(it.OccurredAt)</time>
+                        <span class="hc-dot" aria-hidden="true"></span>
+                        <div>
+                            <b>@Labels.Channel(it.Channel)</b> · <span class="text-secondary">@(it.EmployeeName ?? "Hệ thống tự ghi")</span>
+                            <div>@it.Summary</div>
+                        </div>
+                    </li>
+                }
+                @if (Model.Interactions.Count == 0)
+                {
+                    <li class="hc-empty">Chưa có tương tác.</li>
+                }
+            </ul>
+        }
+        else if (Model.Tab == frm201_dm_customerModel.PointsTab)
+        {
+            <div class="hc-tw">
+                <table class="hc-t">
+                    <thead><tr><th>Ngày</th><th>Lý do</th><th>Chứng từ</th><th class="num">Điểm</th><th class="num">Số dư sau</th></tr></thead>
+                    <tbody>
+                        @foreach (var line in Model.Ledger)
+                        {
+                            <tr>
+                                <td>@Fmt.Date(line.CreatedAt)</td>
+                                <td>@Labels.PointReason(line.Reason)</td>
+                                <td class="hc-mono">@line.Reference</td>
+                                <td class="num"><b class="@(line.Points < 0 ? "hc-neg" : "hc-pos")">@Fmt.SignedNumber(line.Points)</b></td>
+                                <td class="num">@Fmt.Number(line.BalanceAfter)</td>
+                            </tr>
+                        }
+                        @if (Model.Ledger.Count == 0)
+                        {
+                            <tr><td colspan="5" class="hc-empty">Chưa có giao dịch điểm.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="hc-tw">
+                <table class="hc-t">
+                    <thead><tr><th>Mã ĐP</th><th>Phòng</th><th>Nhận</th><th>Trả</th><th class="num">Đêm</th><th class="num">Giá/đêm (đ)</th><th class="num">Thành tiền (đ)</th><th>Trạng thái</th></tr></thead>
+                    <tbody>
+                        @foreach (var s in Model.Stays)
+                        {
+                            var status = Labels.Booking(s.Status);
+                            <tr>
+                                <td class="hc-mono">@Fmt.BookingCode(s.BookingId)</td>
+                                <td><span class="hc-room">@s.RoomNumber</span> @s.RoomTypeName</td>
+                                <td>@Fmt.Date(s.CheckInDate)</td>
+                                <td>@Fmt.Date(s.CheckOutDate)</td>
+                                <td class="num">@s.Nights</td>
+                                <td class="num">@Fmt.Money(s.RatePerNight)</td>
+                                <td class="num">@Fmt.Money(s.TotalAmount)</td>
+                                <td><span class="hc-chip @status.CssClass">@status.Text</span></td>
+                            </tr>
+                        }
+                        @if (Model.Stays.Count == 0)
+                        {
+                            <tr><td colspan="8" class="hc-empty">Khách chưa có lần lưu trú nào.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    @if (p.Notes.Length > 0)
+    {
+        <p class="hc-note">Ghi chú: @p.Notes</p>
+    }
+    <p class="hc-note">Khối tổng tính từ các dòng chi tiết khi tải trang, không lưu CSDL. Số lần ở và chi tiêu chỉ tính lưu trú đã trả phòng.</p>
+}
+else
+{
+    @section PageActions {
+        <a class="btn btn-outline-secondary" href="/frm201_dm_customer"><i class="bi bi-arrow-left" aria-hidden="true"></i> Danh sách khách</a>
+    }
+    <div class="card"><div class="card-body">Không tìm thấy khách có mã @Model.Id. Có thể hồ sơ đã bị xoá hoặc đường dẫn đã cũ.</div></div>
+}
