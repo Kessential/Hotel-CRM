@@ -1,0 +1,113 @@
+@page
+@model frm204_dm_rewardModel
+@{
+    ViewData["Title"] = "Danh mục quà";
+    ViewData["Trace"] = "F7.1 · UC09 · LoyaltyService.AddReward, UpdateReward · danh mục một bảng";
+    bool editing = Model.Input.RewardId is not null;
+}
+
+@section PageActions {
+    <a class="btn btn-primary" href="?add=true">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm quà
+    </a>
+}
+
+<div class="card">
+    <div class="hc-tb">
+        <span class="text-secondary">@Model.Rewards.Count quà · @Model.Rewards.Count(r => r.IsActive) đang áp dụng</span>
+        <partial name="_ColumnChooser" model="@("t204")" />
+    </div>
+    <div class="hc-tw">
+        <table class="hc-t" data-hc-table="t204">
+            <thead>
+                <tr>
+                    <th data-col="code" data-label="Mã">Mã</th>
+                    <th data-col="name" data-label="Tên quà">Tên quà</th>
+                    <th data-col="cost" data-label="Điểm quy đổi" class="num">Điểm quy đổi</th>
+                    <th data-col="tier" data-label="Hạng tối thiểu">Hạng tối thiểu</th>
+                    <th data-col="qty" data-label="Còn" class="num">Còn</th>
+                    <th data-col="state" data-label="Trạng thái">Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.Rewards)
+                {
+                    var tier = Labels.Tier(r.MinTier.Name);
+                    <tr>
+                        <td data-col="code" class="hc-mono">Q@(r.Id.ToString("00"))</td>
+                        <td data-col="name"><b>@r.Name</b></td>
+                        <td data-col="cost" class="num">@Fmt.Number(r.PointsCost)</td>
+                        <td data-col="tier"><span class="hc-chip @tier.CssClass">@tier.Text</span></td>
+                        <td data-col="qty" class="num">@if (r.Quantity == 0) { <b class="hc-neg">0</b> } else { @Fmt.Number(r.Quantity) }</td>
+                        <td data-col="state">
+                            @if (r.IsActive)
+                            {
+                                <span class="hc-chip hc-chip-ok">Còn áp dụng</span>
+                            }
+                            else
+                            {
+                                <span class="hc-chip hc-chip-mut">Ngừng</span>
+                            }
+                        </td>
+                        <td><a class="btn btn-outline-secondary btn-sm" href="?edit=@r.Id"><i class="bi bi-pencil" aria-hidden="true"></i> Sửa</a></td>
+                    </tr>
+                }
+                @if (Model.Rewards.Count == 0)
+                {
+                    <tr><td colspan="7" class="hc-empty">Chưa có quà nào. Bấm "Thêm quà" để tạo.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+<p class="hc-note">Đổi điểm quy đổi chỉ áp dụng cho lượt đổi mới; lượt đổi cũ giữ số điểm đã chốt lúc đổi (Q10).</p>
+
+<div class="modal fade @(Model.OpenForm ? "hc-open" : null)" id="rewardModal" tabindex="-1" aria-labelledby="rewardModalTitle" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" method="post" asp-page-handler="Save">
+            <div class="modal-header">
+                <h2 class="modal-title" id="rewardModalTitle">@(editing ? "Sửa quà" : "Thêm quà")</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <div asp-validation-summary="ModelOnly" class="hc-form-error" role="alert"></div>
+                <input type="hidden" asp-for="Input.RewardId" />
+                <div class="hc-form">
+                    <label class="hc-f hc-full">Tên quà *
+                        <input asp-for="Input.Name" class="form-control" />
+                        <span asp-validation-for="Input.Name"></span>
+                    </label>
+                    <label class="hc-f">Điểm quy đổi *
+                        <input asp-for="Input.PointsCost" type="number" class="form-control" />
+                        <span asp-validation-for="Input.PointsCost"></span>
+                    </label>
+                    <label class="hc-f">Hạng tối thiểu *
+                        <select asp-for="Input.MinTier" class="form-select">
+                            @foreach (var t in Labels.Tiers())
+                            {
+                                <option value="@t.Name">@t.DisplayName</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Input.MinTier"></span>
+                    </label>
+                    <label class="hc-f">Số lượng còn *
+                        <input asp-for="Input.Quantity" type="number" class="form-control" />
+                        <span asp-validation-for="Input.Quantity"></span>
+                    </label>
+                    <label class="hc-f hc-chk">
+                        <input asp-for="Input.IsActive" class="form-check-input" /> Còn áp dụng
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy bỏ</button>
+                <button type="submit" class="btn btn-primary">Thực hiện</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
