@@ -1,0 +1,42 @@
+@model (HotelCRM.Domain.Customers.Queries.HomeStats Stats, IReadOnlyList<HotelCRM.Business.Reporting.UpcomingBirthday> Birthdays)
+@{
+    var s = Model.Stats;
+}
+<section class="hc-block" aria-labelledby="hc-cust-block">
+    <h2 id="hc-cust-block" class="visually-hidden">Khách hàng hôm nay</h2>
+    <partial name="_KpiStrip" model="@(new KpiItem[]
+    {
+        new("Tổng khách", Fmt.Number(s.CustomerCount)),
+        new("Đang lưu trú", s.InHouseCount.ToString()),
+        new("Khách đến hôm nay", s.ArrivalsToday.ToString()),
+        new("Trả phòng hôm nay", s.DeparturesToday.ToString()),
+    })" />
+
+    <div class="card">
+        <div class="hc-card-hd">
+            <h2><i class="bi bi-cake2" aria-hidden="true"></i> Sinh nhật @HotelCRM.GUI.ViewComponents.CustomerHighlightsViewComponent.BirthdayWindowDays ngày tới</h2>
+            <span class="hc-note m-0">gợi ý cho chương trình chăm sóc phân khúc "Sinh nhật"</span>
+        </div>
+        <ul class="hc-bd">
+            @foreach (var b in Model.Birthdays)
+            {
+                var tier = Labels.Tier(b.TierName);
+                <li>
+                    <div class="hc-bd-who">
+                        <a class="hc-rowlink" href="/frm201_dm_customer?id=@b.CustomerId"><b>@b.FullName</b></a>
+                        <span class="hc-chip @tier.CssClass">@tier.Text</span>
+                        <div class="hc-sub">
+                            @b.NextBirthday.ToString("dd/MM") · @(b.DaysLeft == 0 ? "hôm nay" : $"còn {b.DaysLeft} ngày") · tròn @b.TurningAge tuổi
+                        </div>
+                    </div>
+                    <a class="hc-round" href="tel:@b.Phone" title="Gọi @b.Phone" aria-label="Gọi @b.FullName"><i class="bi bi-telephone" aria-hidden="true"></i></a>
+                    <a class="hc-round" href="mailto:@b.Email" title="Gửi email @b.Email" aria-label="Gửi email cho @b.FullName"><i class="bi bi-envelope" aria-hidden="true"></i></a>
+                </li>
+            }
+            @if (Model.Birthdays.Count == 0)
+            {
+                <li class="hc-empty">Không có khách sinh nhật trong @HotelCRM.GUI.ViewComponents.CustomerHighlightsViewComponent.BirthdayWindowDays ngày tới.</li>
+            }
+        </ul>
+    </div>
+</section>

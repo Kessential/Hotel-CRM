@@ -137,6 +137,9 @@ body {
     background: var(--hc-side);
     color: var(--hc-side-ink);
     box-shadow: inset -1px 0 0 color-mix(in srgb, var(--hc-accent) 30%, transparent);
+    /* On short screens the menu scrolls; a thin dark scrollbar keeps the labels from being cut. */
+    scrollbar-width: thin;
+    scrollbar-color: var(--hc-side2) transparent;
 }
 
 .hc-logo {
@@ -1057,6 +1060,51 @@ table.hc-t tr.hc-total td {
     --bs-btn-border-color: var(--hc-accent);
     --bs-btn-hover-bg: var(--hc-accent-soft);
     --bs-btn-hover-border-color: var(--hc-accent);
+}
+
+/* Home page blocks (frm001): birthday list with call and email buttons. */
+.hc-block + .hc-block {
+    margin-top: 16px;
+}
+
+.hc-bd {
+    max-height: 330px;
+    margin: 0;
+    padding: 4px 8px;
+    overflow: auto;
+    list-style: none;
+    border-top: 1px solid var(--hc-line);
+}
+
+.hc-bd li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 8px;
+    border-bottom: 1px solid var(--hc-line);
+}
+
+.hc-bd li:last-child {
+    border-bottom: 0;
+}
+
+.hc-bd-who {
+    flex: 1;
+    min-width: 0;
+}
+
+.hc-round {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--hc-line);
+    border-radius: 50%;
+    color: var(--hc-brand);
+}
+
+.hc-round:hover {
+    border-color: var(--hc-brand);
 }
 
 /* ---------- 5. Light motion only (B17), off when the OS asks for reduced motion ---------- */
