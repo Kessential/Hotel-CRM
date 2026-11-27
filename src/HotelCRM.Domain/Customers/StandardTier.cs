@@ -9,6 +9,9 @@ public sealed class StandardTier : MembershipTier
     /// <inheritdoc />
     public override string Name => TierName;
 
+    /// <inheritdoc />
+    public override string DisplayName => "Thường";
+
     /// <summary>1.0.</summary>
     public override double SlaFactor => 1.0;
 

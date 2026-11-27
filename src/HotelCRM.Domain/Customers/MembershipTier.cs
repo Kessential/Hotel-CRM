@@ -14,6 +14,9 @@ public abstract class MembershipTier
     /// <summary>Name of the tier: <c>Standard</c>, <c>Silver</c>, <c>Gold</c> or <c>VIP</c>. Stored in <c>customers.Tier</c>.</summary>
     public abstract string Name { get; }
 
+    /// <summary>Vietnamese name shown on screens and reports: Thường, Bạc, Vàng, VIP.</summary>
+    public abstract string DisplayName { get; }
+
     /// <summary>Q3: multiplier of the ticket handling time. Standard 1.0, Silver 0.9, Gold 0.75, VIP 0.5.</summary>
     public abstract double SlaFactor { get; }
 

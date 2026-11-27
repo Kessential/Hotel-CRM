@@ -9,6 +9,9 @@ public sealed class VipTier : MembershipTier
     /// <inheritdoc />
     public override string Name => TierName;
 
+    /// <inheritdoc />
+    public override string DisplayName => "VIP";
+
     /// <summary>0.5.</summary>
     public override double SlaFactor => 0.5;
 

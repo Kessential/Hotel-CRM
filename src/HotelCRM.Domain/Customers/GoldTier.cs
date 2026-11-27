@@ -9,6 +9,9 @@ public sealed class GoldTier : MembershipTier
     /// <inheritdoc />
     public override string Name => TierName;
 
+    /// <inheritdoc />
+    public override string DisplayName => "Vàng";
+
     /// <summary>0.75.</summary>
     public override double SlaFactor => 0.75;
 

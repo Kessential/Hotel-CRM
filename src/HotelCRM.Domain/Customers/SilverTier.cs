@@ -9,6 +9,9 @@ public sealed class SilverTier : MembershipTier
     /// <inheritdoc />
     public override string Name => TierName;
 
+    /// <inheritdoc />
+    public override string DisplayName => "Bạc";
+
     /// <summary>0.9.</summary>
     public override double SlaFactor => 0.9;
 
