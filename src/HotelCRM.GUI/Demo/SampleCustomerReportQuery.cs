@@ -71,4 +71,30 @@ public sealed class SampleCustomerReportQuery : ICustomerReportQuery
                 .ToList();
         }
     }
+
+    /// <inheritdoc />
+    public HomeStats GetHomeStats(DateTime today)
+    {
+        lock (_data.Sync)
+        {
+            DateTime day = today.Date;
+            return new HomeStats(
+                _data.Customers.Count,
+                _data.Bookings.Count(b => b.Status == BookingStatus.CheckedIn),
+                _data.Bookings.Count(b => b.Status == BookingStatus.Reserved && b.CheckInDate == day),
+                _data.Bookings.Count(b => b.Status == BookingStatus.CheckedIn && b.CheckOutDate == day));
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<BirthdaySourceRow> GetCustomersBornIn(IReadOnlyCollection<int> months)
+    {
+        lock (_data.Sync)
+        {
+            return _data.Customers
+                .Where(c => c.DateOfBirth is DateTime dob && months.Contains(dob.Month))
+                .Select(c => new BirthdaySourceRow(c.Id, c.FullName, c.Tier.Name, c.Phone, c.Email, c.DateOfBirth!.Value))
+                .ToList();
+        }
+    }
 }
