@@ -28,6 +28,18 @@ public static class Fmt
         return (value > 0 ? "+" : string.Empty) + Number(value);
     }
 
+    /// <summary>Rate from 0 to 1 as a whole percentage: 0.4286 gives "43%".</summary>
+    public static string Percent(decimal rate)
+    {
+        return Math.Round(rate * 100m).ToString("0", Vietnamese) + "%";
+    }
+
+    /// <summary>Survey score with two decimals (10-kiem-thu.md 5.1): 3.8667 gives "3,87".</summary>
+    public static string Score(decimal score)
+    {
+        return score.ToString("0.00", Vietnamese);
+    }
+
     /// <summary>Date as dd/MM/yyyy.</summary>
     public static string Date(DateTime value)
     {

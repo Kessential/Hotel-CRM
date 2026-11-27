@@ -2,6 +2,7 @@
 // created here by hand (new ...) once they move to SQLite.
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
+using HotelCRM.Business.Segments;
 using HotelCRM.Business.Services;
 using HotelCRM.GUI.Demo;
 using Microsoft.Extensions.WebEncoders;
@@ -21,6 +22,14 @@ builder.Services.AddRazorPages(options => options.Conventions.AddPageRoute("/frm
 SampleHotelData sample = new();
 SampleRepositories sampleRepositories = new(sample);
 builder.Services.AddSingleton(new CustomerService(new SampleCustomerProfileQuery(sample)));
+// Settings are read once here and passed by constructor (no configuration singleton).
+int lapsedDays = builder.Configuration.GetValue<int>("LapsedDays");
+
+// Segment strategies (Strategy pattern): a new segment is one class plus one line here.
+IReadOnlyList<ISegmentStrategy> segments = [new BirthdayMonthSegment(), new VipSegment(), new LapsedGuestSegment(lapsedDays)];
+SampleCustomerReportQuery sampleReports = new(sample);
+builder.Services.AddSingleton(new CustomerReportService(sampleReports, segments));
+builder.Services.AddSingleton(new DashboardService(sampleReports, new SampleCustomerCareStats()));
 builder.Services.AddSingleton(new StayService(
     sampleRepositories, sampleRepositories, sampleRepositories, sampleRepositories, new SampleStayQuery(sample)));
 

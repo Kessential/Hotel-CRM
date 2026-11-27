@@ -1,0 +1,125 @@
+@page
+@model frm207_bc_customer_360Model
+@{
+    ViewData["Title"] = "Báo cáo & dashboard 360";
+    ViewData["Trace"] = "F8.2 · UC11 · CustomerReportService (R3, R4) · DashboardService (R5, L6)";
+    var d = Model.Dashboard;
+}
+
+<partial name="_KpiStrip" model="@(new KpiItem[]
+{
+    new("Tổng khách", Model.Tiers.Sum(t => t.CustomerCount).ToString()),
+    new("Tổng chi tiêu (triệu đ)", Fmt.Money(Math.Round(d.TotalSpent / 1_000_000m))),
+    new("Tỷ lệ phản hồi chương trình", Fmt.Percent(Model.OverallResponseRate)),
+    new("Hài lòng trung bình", d.OverallSatisfaction is decimal s ? Fmt.Score(s) + " / 5" : "—"),
+})" />
+
+<div class="hc-g2">
+    <section class="card" aria-labelledby="r3">
+        <div class="hc-card-hd">
+            <h2 id="r3">R3 · Khách theo hạng</h2>
+            <span class="hc-note m-0">chi tiêu chỉ tính lưu trú đã trả phòng</span>
+        </div>
+        <div class="hc-chart"><canvas data-hc-chart="@Model.TierChart.ToJson()" role="img" aria-label="Biểu đồ cột: chi tiêu theo hạng, triệu đồng"></canvas></div>
+        <div class="hc-tw">
+            <table class="hc-t">
+                <thead><tr><th>Hạng</th><th class="num">Số khách</th><th class="num">Tổng chi tiêu (đ)</th><th class="num">Điểm đã tích</th><th class="num">Điểm đã đổi</th></tr></thead>
+                <tbody>
+                    @foreach (var t in Model.Tiers)
+                    {
+                        var chip = Labels.Tier(t.TierName);
+                        <tr>
+                            <td><span class="hc-chip @chip.CssClass">@chip.Text</span></td>
+                            <td class="num">@t.CustomerCount</td>
+                            <td class="num">@Fmt.Money(t.TotalSpent)</td>
+                            <td class="num">@Fmt.Number(t.PointsEarned)</td>
+                            <td class="num">@Fmt.Number(t.PointsRedeemed)</td>
+                        </tr>
+                    }
+                    <tr class="hc-total">
+                        <td>Tổng</td>
+                        <td class="num">@Model.Tiers.Sum(t => t.CustomerCount)</td>
+                        <td class="num">@Fmt.Money(Model.Tiers.Sum(t => t.TotalSpent))</td>
+                        <td class="num">@Fmt.Number(Model.Tiers.Sum(t => t.PointsEarned))</td>
+                        <td class="num">@Fmt.Number(Model.Tiers.Sum(t => t.PointsRedeemed))</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card" aria-labelledby="r4">
+        <div class="hc-card-hd">
+            <h2 id="r4">R4 · Hiệu quả chương trình chăm sóc</h2>
+            <span class="hc-note m-0">phản hồi = quan tâm + đặt phòng + từ chối</span>
+        </div>
+        <div class="hc-chart"><canvas data-hc-chart="@Model.CampaignChart.ToJson()" role="img" aria-label="Biểu đồ thanh: tỷ lệ phản hồi theo chương trình"></canvas></div>
+        <div class="hc-tw">
+            <table class="hc-t">
+                <thead><tr><th>Chương trình</th><th class="num">Khách nhận</th><th class="num">Phản hồi</th><th class="num">Đặt phòng</th></tr></thead>
+                <tbody>
+                    @foreach (var c in Model.Campaigns)
+                    {
+                        <tr>
+                            <td class="hc-wide"><b>@c.Name</b><div class="hc-sub">@c.SegmentName · @Fmt.Date(c.StartDate) – @Fmt.Date(c.EndDate)</div></td>
+                            <td class="num">@c.Targets</td>
+                            <td class="num">@c.Responses <span class="hc-sub">(@Fmt.Percent(c.ResponseRate))</span></td>
+                            <td class="num">@c.Booked <span class="hc-sub">(@Fmt.Percent(c.BookingRate))</span></td>
+                        </tr>
+                    }
+                    @if (Model.Campaigns.Count == 0)
+                    {
+                        <tr><td colspan="4" class="hc-empty">Chưa có chương trình chăm sóc nào.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<section class="card mt-3" aria-labelledby="r5">
+    <div class="hc-card-hd">
+        <h2 id="r5">R5 · Dashboard 360 theo khách</h2>
+        <span class="hc-note m-0">số phiếu, khiếu nại, điểm hài lòng lấy theo lô qua <span class="hc-mono">ICustomerCareStats</span> (L6)</span>
+    </div>
+    <div class="hc-tw">
+        <table class="hc-t">
+            <thead>
+                <tr>
+                    <th>Mã</th><th>Khách</th><th>Hạng</th><th class="num">Lần ở</th><th class="num">Chi tiêu (đ)</th>
+                    <th class="num">Phiếu yêu cầu</th><th class="num">Khiếu nại</th><th class="num">Hài lòng TB</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in d.Rows.OrderByDescending(r => r.TotalSpent))
+                {
+                    var chip = Labels.Tier(r.TierName);
+                    <tr>
+                        <td class="hc-mono">@Fmt.CustomerCode(r.CustomerId)</td>
+                        <td class="hc-nw"><a class="hc-rowlink" href="/frm201_dm_customer?id=@r.CustomerId"><b>@r.FullName</b></a></td>
+                        <td><span class="hc-chip @chip.CssClass">@chip.Text</span></td>
+                        <td class="num">@r.StayCount</td>
+                        <td class="num">@Fmt.Money(r.TotalSpent)</td>
+                        <td class="num">@r.TicketCount</td>
+                        <td class="num">@r.ComplaintCount</td>
+                        <td class="num">@(r.AverageSatisfaction is decimal avg ? Fmt.Score(avg) : "")</td>
+                    </tr>
+                }
+                <tr class="hc-total">
+                    <td colspan="3">Tổng</td>
+                    <td class="num">@d.TotalStays</td>
+                    <td class="num">@Fmt.Money(d.TotalSpent)</td>
+                    <td class="num">@d.TotalTickets</td>
+                    <td class="num">@d.TotalComplaints</td>
+                    <td class="num">@(d.OverallSatisfaction is decimal all ? Fmt.Score(all) : "")</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="hc-note px-3 pb-3">Hài lòng TB của khách = trung bình điểm các phiếu đã khảo sát; khách chưa có phiếu để trống. Dòng tổng lấy trung bình mọi phiếu, không lấy trung bình các dòng.</p>
+</section>
+
+@section Scripts {
+    <script src="~/lib/chart.js/chart.umd.js"></script>
+    <script src="~/js/charts.js" asp-append-version="true"></script>
+}

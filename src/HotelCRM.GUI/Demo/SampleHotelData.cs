@@ -1,3 +1,4 @@
+using HotelCRM.Domain.Campaigns;
 using HotelCRM.Domain.Customers;
 using HotelCRM.Domain.Hotel;
 using HotelCRM.Domain.Loyalty;
@@ -31,6 +32,9 @@ public sealed class SampleHotelData
     /// <summary>Point ledger lines; <c>Reference</c> is the booking, ticket or redemption code shown on screen.</summary>
     public List<(int CustomerId, DateTime At, PointReason Reason, int Points, string Reference)> Ledger { get; } = new();
 
+    /// <summary>Care campaigns with their targets and answers.</summary>
+    public List<Campaign> Campaigns { get; } = new();
+
     /// <summary>Interactions: customer, time, channel, summary, employee name (null for the system).</summary>
     public List<(int CustomerId, DateTime At, ContactChannel Channel, string Summary, string? Employee)> Interactions { get; } = new();
 
@@ -41,6 +45,7 @@ public sealed class SampleHotelData
         AddRooms();
         AddBookings();
         AddInteractions();
+        AddCampaigns();
         BuildLedger(
         [
             (2, new DateTime(2026, 10, 3), PointReason.Goodwill, 50, "YC-1008"),
@@ -171,6 +176,39 @@ public sealed class SampleHotelData
             (7, new DateTime(2026, 11, 6, 12, 10, 0), ContactChannel.Email, "Gửi hoá đơn tiếng Anh cho ĐP0481.", "Trần Quốc Việt"),
             (9, new DateTime(2026, 11, 25, 10, 0, 0), ContactChannel.Phone, "Tư vấn gói sinh nhật tháng 12.", "Lê Thị Hồng"),
         ]);
+    }
+
+    /// <summary>Four campaigns built through the Domain API, so Q11 holds (consent, no duplicate target, answers before the end).</summary>
+    private void AddCampaigns()
+    {
+        // (id, name, segment, start, end, targets as (customer, answer or null))
+        (int, string, string, DateTime, DateTime, (int, CampaignResponse?)[])[] rows =
+        [
+            (1, "Chúc mừng sinh nhật tháng 12", "BIRTHDAY", new(2026, 12, 1), new(2026, 12, 31),
+                [(1, CampaignResponse.Interested), (4, null), (9, CampaignResponse.Booked)]),
+            (2, "Tri ân khách lâu năm mùa thu", "LAPSED", new(2026, 10, 15), new(2026, 11, 30),
+                [(6, null), (7, CampaignResponse.Booked), (14, CampaignResponse.Interested), (12, CampaignResponse.Declined)]),
+            (3, "Ưu đãi riêng hạng VIP", "VIP", new(2026, 9, 1), new(2026, 10, 31),
+                [(4, CampaignResponse.Booked)]),
+            (4, "Mời quay lại – giảm 20% phòng Superior", "LAPSED", new(2026, 8, 1), new(2026, 9, 30),
+                [(5, CampaignResponse.Declined), (10, CampaignResponse.Interested), (11, CampaignResponse.Booked), (2, null), (1, null)]),
+        ];
+
+        foreach ((int id, string name, string segment, DateTime start, DateTime end, (int, CampaignResponse?)[] targets) in rows)
+        {
+            DateTime created = start.AddDays(-5);
+            Campaign campaign = new(id, name, segment, "Ưu đãi theo chương trình", start, end, DemoEmployeeId, created);
+            foreach ((int customerId, CampaignResponse? answer) in targets)
+            {
+                campaign.AddTarget(customerId, marketingConsent: true, hasOpenComplaint: false, ContactChannel.Email, created);
+                if (answer is { } response)
+                {
+                    campaign.RecordResponse(customerId, response, DemoEmployeeId, start.AddDays(3));
+                }
+            }
+
+            Campaigns.Add(campaign);
+        }
     }
 
     /// <summary>
