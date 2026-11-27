@@ -1,3 +1,4 @@
+using HotelCRM.Domain.Hotel;
 using HotelCRM.Domain.Hotel.Queries;
 using HotelCRM.Domain.Paging;
 using HotelCRM.GUI.Ui;
@@ -34,11 +35,7 @@ public sealed class SampleStayQuery : IStayQuery
         lock (_data.Sync)
         {
             string keyword = search.Keyword?.Trim() ?? string.Empty;
-            List<StayListRow> rows = _data.Bookings
-                .Join(_data.Rooms, b => b.RoomId, r => r.Id, (b, r) => (b, r))
-                .Join(_data.Customers, x => x.b.CustomerId, c => c.Id, (x, c) => new StayListRow(
-                    x.b.Id, c.Id, c.FullName, x.r.Number, x.r.RoomType.Name, x.b.CheckInDate, x.b.CheckOutDate,
-                    x.b.Nights, x.b.RatePerNight, x.b.TotalAmount, x.b.Status))
+            List<StayListRow> rows = AllStays()
                 .Where(row => keyword.Length == 0
                     || Fmt.BookingCode(row.BookingId).Contains(keyword, StringComparison.OrdinalIgnoreCase)
                     || row.CustomerName.Contains(keyword, StringComparison.OrdinalIgnoreCase)
@@ -50,6 +47,56 @@ public sealed class SampleStayQuery : IStayQuery
                 ? (page.Descending ? rows.OrderByDescending(key) : rows.OrderBy(key))
                 : rows.OrderByDescending(row => row.CheckInDate);
             return new PagedResult<StayListRow>(sorted.Skip(page.Skip).Take(page.Size).ToList(), rows.Count, page);
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<RoomTypeRow> GetRoomTypes()
+    {
+        lock (_data.Sync)
+        {
+            return _data.Rooms
+                .GroupBy(r => r.RoomType)
+                .OrderBy(g => g.Key.PricePerNight)
+                .Select(g => new RoomTypeRow(g.Key.Id, g.Key.Name, g.Key.PricePerNight, g.Key.Capacity, g.Count(),
+                    g.Count(r => _data.Bookings.Any(b => b.RoomId == r.Id && b.Status == BookingStatus.CheckedIn))))
+                .ToList();
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<RoomRow> GetRooms(int roomTypeId, DateTime today)
+    {
+        lock (_data.Sync)
+        {
+            return _data.Rooms
+                .Where(r => r.RoomType.Id == roomTypeId)
+                .OrderBy(r => r.Number)
+                .Select(r =>
+                {
+                    Booking? inHouse = _data.Bookings.FirstOrDefault(b => b.RoomId == r.Id && b.Status == BookingStatus.CheckedIn);
+                    Booking? arriving = _data.Bookings.FirstOrDefault(b =>
+                        b.RoomId == r.Id && b.Status == BookingStatus.Reserved && b.CheckInDate == today.Date);
+                    (RoomTodayState state, Booking? b) = inHouse is not null ? (RoomTodayState.Occupied, inHouse)
+                        : arriving is not null ? (RoomTodayState.ArrivingToday, arriving)
+                        : (RoomTodayState.Free, null);
+                    return new RoomRow(r.Id, r.Number, r.Floor, state,
+                        b is null ? null : _data.Customers.First(c => c.Id == b.CustomerId).FullName);
+                })
+                .ToList();
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<StayListRow> GetUpcomingStays(int roomTypeId, DateTime today)
+    {
+        lock (_data.Sync)
+        {
+            HashSet<string> numbers = _data.Rooms.Where(r => r.RoomType.Id == roomTypeId).Select(r => r.Number).ToHashSet();
+            return AllStays()
+                .Where(s => numbers.Contains(s.RoomNumber) && s.Status != BookingStatus.Cancelled && s.CheckOutDate >= today.Date)
+                .OrderBy(s => s.CheckInDate)
+                .ToList();
         }
     }
 
@@ -75,5 +122,15 @@ public sealed class SampleStayQuery : IStayQuery
                 .Select(c => new CustomerOption(c.Id, c.FullName, c.Phone))
                 .ToList();
         }
+    }
+
+    /// <summary>Every booking joined with its room and customer; callers hold the lock.</summary>
+    private IEnumerable<StayListRow> AllStays()
+    {
+        return _data.Bookings
+            .Join(_data.Rooms, b => b.RoomId, r => r.Id, (b, r) => (b, r))
+            .Join(_data.Customers, x => x.b.CustomerId, c => c.Id, (x, c) => new StayListRow(
+                x.b.Id, c.Id, c.FullName, x.r.Number, x.r.RoomType.Name, x.b.CheckInDate, x.b.CheckOutDate,
+                x.b.Nights, x.b.RatePerNight, x.b.TotalAmount, x.b.Status));
     }
 }

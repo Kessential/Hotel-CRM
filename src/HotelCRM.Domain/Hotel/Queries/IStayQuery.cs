@@ -11,6 +11,15 @@ public interface IStayQuery
     /// </summary>
     PagedResult<StayListRow> Search(StaySearch search, PageRequest page);
 
+    /// <summary>Every room type with its room counts (frm202 master), cheapest first.</summary>
+    IReadOnlyList<RoomTypeRow> GetRoomTypes();
+
+    /// <summary>Rooms of one type with their state on <paramref name="today"/>, ordered by number.</summary>
+    IReadOnlyList<RoomRow> GetRooms(int roomTypeId, DateTime today);
+
+    /// <summary>Bookings of one room type that are not cancelled and end on or after <paramref name="today"/>, soonest first.</summary>
+    IReadOnlyList<StayListRow> GetUpcomingStays(int roomTypeId, DateTime today);
+
     /// <summary>Every room, ordered by type then number, for the booking form.</summary>
     IReadOnlyList<RoomOption> GetRoomOptions();
 

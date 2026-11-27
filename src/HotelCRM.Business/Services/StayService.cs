@@ -41,6 +41,24 @@ public sealed class StayService
         return _query.Search(search, page);
     }
 
+    /// <summary>Room types with their room counts (frm202 master).</summary>
+    public IReadOnlyList<RoomTypeRow> GetRoomTypes()
+    {
+        return _query.GetRoomTypes();
+    }
+
+    /// <summary>Rooms of one type with their state today (frm202 detail, tab "Phòng").</summary>
+    public IReadOnlyList<RoomRow> GetRooms(int roomTypeId, DateTime today)
+    {
+        return _query.GetRooms(roomTypeId, today);
+    }
+
+    /// <summary>Coming and current stays of one room type (frm202 detail, tab "Lịch đặt sắp tới").</summary>
+    public IReadOnlyList<StayListRow> GetUpcomingStays(int roomTypeId, DateTime today)
+    {
+        return _query.GetUpcomingStays(roomTypeId, today);
+    }
+
     /// <summary>Rooms for the booking form.</summary>
     public IReadOnlyList<RoomOption> GetRoomOptions()
     {
