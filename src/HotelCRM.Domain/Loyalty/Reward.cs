@@ -56,33 +56,49 @@ public sealed class Reward : IEntity
     public bool IsActive { get; }
 
     /// <summary>
-    /// Q10: stops the redemption when the gift is no longer offered or out of stock, the customer's tier
-    /// is below <see cref="MinTier"/>, or the point balance is below <see cref="PointsCost"/>.
-    /// The service looks up the tier and balance; this method decides.
+    /// Q10: whether the customer may redeem this gift now, and if not, the first reason in this order:
+    /// no longer offered, out of stock, tier below <see cref="MinTier"/>, balance below <see cref="PointsCost"/>.
+    /// Does not throw, so a screen can label every gift; <see cref="EnsureCanRedeem"/> uses the same answer.
     /// </summary>
-    /// <exception cref="BusinessRuleException">One of the conditions above is broken.</exception>
-    public void EnsureCanRedeem(MembershipTier customerTier, int pointBalance)
+    public RedeemCheck CheckRedeem(MembershipTier customerTier, int pointBalance)
     {
         if (!IsActive)
         {
-            throw new BusinessRuleException($"Quà \"{Name}\" đã ngừng áp dụng.");
+            return RedeemCheck.Inactive;
         }
 
         if (Quantity == 0)
         {
-            throw new BusinessRuleException($"Quà \"{Name}\" đã hết.");
+            return RedeemCheck.OutOfStock;
         }
 
         if (!customerTier.IsAtLeast(MinTier))
         {
-            throw new BusinessRuleException(
-                $"Quà \"{Name}\" dành cho hạng {MinTier.Name} trở lên; khách đang ở hạng {customerTier.Name}.");
+            return RedeemCheck.TierTooLow;
         }
 
-        if (pointBalance < PointsCost)
+        return pointBalance < PointsCost ? RedeemCheck.NotEnoughPoints : RedeemCheck.Allowed;
+    }
+
+    /// <summary>
+    /// Q10: stops the redemption when <see cref="CheckRedeem"/> does not allow it.
+    /// The service looks up the tier and balance; this method decides.
+    /// </summary>
+    /// <exception cref="BusinessRuleException">The gift cannot be redeemed; the message gives the reason.</exception>
+    public void EnsureCanRedeem(MembershipTier customerTier, int pointBalance)
+    {
+        string? reason = CheckRedeem(customerTier, pointBalance) switch
         {
-            throw new BusinessRuleException(
-                $"Quà \"{Name}\" cần {PointsCost} điểm; khách chỉ còn {pointBalance} điểm.");
+            RedeemCheck.Inactive => $"Quà \"{Name}\" đã ngừng áp dụng.",
+            RedeemCheck.OutOfStock => $"Quà \"{Name}\" đã hết.",
+            RedeemCheck.TierTooLow =>
+                $"Quà \"{Name}\" dành cho hạng {MinTier.DisplayName} trở lên; khách đang ở hạng {customerTier.DisplayName}.",
+            RedeemCheck.NotEnoughPoints => $"Quà \"{Name}\" cần {PointsCost} điểm; khách chỉ còn {pointBalance} điểm.",
+            _ => null,
+        };
+        if (reason is not null)
+        {
+            throw new BusinessRuleException(reason);
         }
     }
 
