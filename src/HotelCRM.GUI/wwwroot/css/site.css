@@ -729,6 +729,10 @@ th[aria-sort="descending"] .hc-arr {
     line-height: 1.1;
 }
 
+.hc-avl .bi {
+    font-size: 26px;
+}
+
 .hc-avl {
     flex: none;
     display: grid;

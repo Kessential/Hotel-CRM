@@ -1,0 +1,133 @@
+@page
+@using HotelCRM.Domain.Hotel.Queries
+@model frm202_dm_roomModel
+@{
+    ViewData["Title"] = "Loại phòng & phòng";
+}
+
+@if (Model.Id is null)
+{
+    ViewData["Trace"] = "F6.1 · UC08 · StayService.GetRoomTypes · Master: loại phòng";
+    <div class="card">
+        <div class="hc-tb"><span class="text-secondary">@Model.Types.Count loại phòng · @Model.Types.Sum(t => t.RoomCount) phòng</span></div>
+        <div class="hc-tw">
+            <table class="hc-t">
+                <thead><tr><th>Loại phòng</th><th class="num">Giá/đêm (đ)</th><th class="num">Sức chứa</th><th class="num">Số phòng</th><th class="num">Đang có khách</th><th class="num">Công suất</th></tr></thead>
+                <tbody>
+                    @foreach (var t in Model.Types)
+                    {
+                        <tr>
+                            <td><a class="hc-rowlink" href="?id=@t.RoomTypeId"><b>@t.Name</b></a></td>
+                            <td class="num">@Fmt.Money(t.PricePerNight)</td>
+                            <td class="num">@t.Capacity người</td>
+                            <td class="num">@t.RoomCount</td>
+                            <td class="num">@t.OccupiedCount</td>
+                            <td class="num">@Fmt.Percent(t.RoomCount == 0 ? 0m : (decimal)t.OccupiedCount / t.RoomCount)</td>
+                        </tr>
+                    }
+                    <tr class="hc-total">
+                        <td>Tổng</td><td></td><td></td>
+                        <td class="num">@Model.Types.Sum(t => t.RoomCount)</td>
+                        <td class="num">@Model.Types.Sum(t => t.OccupiedCount)</td>
+                        <td></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+else if (Model.Type is { } t)
+{
+    ViewData["Trace"] = "F6.1 · UC08 · StayService.GetRooms, GetUpcomingStays · Detail: phòng thuộc loại";
+
+    @section PageActions {
+        <a class="btn btn-outline-secondary" href="/frm202_dm_room"><i class="bi bi-arrow-left" aria-hidden="true"></i> Danh sách loại phòng</a>
+    }
+
+    <div class="card hc-dh">
+        <div class="hc-avl" aria-hidden="true"><i class="bi bi-door-closed"></i></div>
+        <div class="hc-dmain">
+            <div class="hc-mono text-secondary">LP@(t.RoomTypeId.ToString("00")) · Loại phòng</div>
+            <h2>@t.Name</h2>
+        </div>
+    </div>
+
+    <partial name="_KpiStrip" model="@(new KpiItem[]
+    {
+        new("Giá/đêm (đ)", Fmt.Money(t.PricePerNight)),
+        new("Sức chứa", $"{t.Capacity} người"),
+        new("Số phòng", t.RoomCount.ToString()),
+        new("Đang có khách", t.OccupiedCount.ToString()),
+    })" />
+
+    <div class="card">
+        <nav class="hc-tabs" aria-label="Chi tiết loại phòng">
+            <a href="?id=@t.RoomTypeId&tab=@frm202_dm_roomModel.RoomsTab" aria-current="@(Model.Tab == frm202_dm_roomModel.RoomsTab ? "page" : null)">Phòng</a>
+            <a href="?id=@t.RoomTypeId&tab=@frm202_dm_roomModel.ScheduleTab" aria-current="@(Model.Tab == frm202_dm_roomModel.ScheduleTab ? "page" : null)">Lịch đặt sắp tới</a>
+        </nav>
+        <div class="hc-tw">
+            @if (Model.Tab == frm202_dm_roomModel.ScheduleTab)
+            {
+                <table class="hc-t">
+                    <thead><tr><th>Mã ĐP</th><th>Khách</th><th>Phòng</th><th>Nhận</th><th>Trả</th><th class="num">Giá đã chốt (đ)</th><th>Trạng thái</th></tr></thead>
+                    <tbody>
+                        @foreach (var s in Model.Upcoming)
+                        {
+                            var status = Labels.Booking(s.Status);
+                            <tr>
+                                <td class="hc-mono">@Fmt.BookingCode(s.BookingId)</td>
+                                <td class="hc-nw"><a class="hc-rowlink" href="/frm201_dm_customer?id=@s.CustomerId">@s.CustomerName</a></td>
+                                <td><span class="hc-room">@s.RoomNumber</span></td>
+                                <td>@Fmt.Date(s.CheckInDate)</td>
+                                <td>@Fmt.Date(s.CheckOutDate)</td>
+                                <td class="num">@Fmt.Money(s.RatePerNight)</td>
+                                <td><span class="hc-chip @status.CssClass">@status.Text</span></td>
+                            </tr>
+                        }
+                        @if (Model.Upcoming.Count == 0)
+                        {
+                            <tr><td colspan="7" class="hc-empty">Không có đặt phòng sắp tới.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <table class="hc-t">
+                    <thead><tr><th>Số phòng</th><th class="num">Tầng</th><th>Tình trạng hôm nay</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model.Rooms)
+                        {
+                            <tr>
+                                <td><span class="hc-room">@r.Number</span></td>
+                                <td class="num">@r.Floor</td>
+                                <td>
+                                    @switch (r.State)
+                                    {
+                                        case RoomTodayState.Occupied:
+                                            <span class="hc-chip hc-chip-brand">Có khách: @r.GuestName</span>
+                                            break;
+                                        case RoomTodayState.ArrivingToday:
+                                            <span class="hc-chip hc-chip-info">Khách đến hôm nay: @r.GuestName</span>
+                                            break;
+                                        default:
+                                            <span class="hc-chip hc-chip-ok">Trống</span>
+                                            break;
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+    <p class="hc-note">Đổi giá chỉ áp dụng cho đặt phòng mới; đặt phòng cũ giữ giá đã chốt (thuộc tính lịch sử <span class="hc-mono">bookings.RatePerNight</span>, Q8).</p>
+}
+else
+{
+    @section PageActions {
+        <a class="btn btn-outline-secondary" href="/frm202_dm_room"><i class="bi bi-arrow-left" aria-hidden="true"></i> Danh sách loại phòng</a>
+    }
+    <div class="card"><div class="card-body">Không tìm thấy loại phòng có mã @Model.Id.</div></div>
+}
