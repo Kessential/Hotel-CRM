@@ -17,8 +17,12 @@ builder.Services.Configure<WebEncoderOptions>(options =>
 builder.Services.AddRazorPages(options => options.Conventions.AddPageRoute("/frm001_main", ""));
 
 // Objects are created here by hand; the framework only hands them to the pages' constructors.
-// TEMPORARY: sample data until the SQLite query of the customer pages exists (see Demo/).
-builder.Services.AddSingleton(new CustomerService(new SampleCustomerProfileQuery()));
+// TEMPORARY: one in-memory sample store behind TV2's pages until the SQLite tables exist (see Demo/).
+SampleHotelData sample = new();
+SampleRepositories sampleRepositories = new(sample);
+builder.Services.AddSingleton(new CustomerService(new SampleCustomerProfileQuery(sample)));
+builder.Services.AddSingleton(new StayService(
+    sampleRepositories, sampleRepositories, sampleRepositories, sampleRepositories, new SampleStayQuery(sample)));
 
 var app = builder.Build();
 

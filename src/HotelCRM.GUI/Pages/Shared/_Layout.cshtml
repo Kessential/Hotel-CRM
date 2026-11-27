@@ -81,6 +81,41 @@
         </div>
     </div>
 
+    @* Result of the last action (B14), written by the page into TempData before its redirect. *@
+    <div class="toast-container position-fixed top-0 end-0 p-3">
+        @if (TempData[ToastKeys.Success] is string done)
+        {
+            <div class="toast hc-toast" role="status" aria-live="polite" data-bs-delay="5000">
+                <div class="toast-body">@done</div>
+            </div>
+        }
+        @if (TempData[ToastKeys.Error] is string failed)
+        {
+            <div class="toast hc-toast hc-toast-bad" role="alert" aria-live="assertive" data-bs-autohide="false">
+                <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+                <div class="toast-body"><b>Không thực hiện được</b><br />@failed</div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Đóng thông báo"></button>
+            </div>
+        }
+    </div>
+
+    @* Shared confirmation for deletes and cancels (C9 #1): question as title, red "Thực hiện". site.js fills the title. *@
+    <div class="modal fade" id="hc-confirm" tabindex="-1" aria-labelledby="hc-confirm-title" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="hc-confirm-title"></h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">Thao tác này không hoàn tác được.</div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy bỏ</button>
+                    <button type="button" class="btn btn-danger" data-hc-confirm-ok>Thực hiện</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

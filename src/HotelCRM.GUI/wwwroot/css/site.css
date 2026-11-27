@@ -832,6 +832,112 @@ th[aria-sort="descending"] .hc-arr {
     box-shadow: 0 0 0 3px var(--hc-accent-soft);
 }
 
+/* Row actions: small forms side by side. */
+.hc-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: nowrap;
+}
+
+.hc-actions form {
+    margin: 0;
+}
+
+.hc-actions .btn {
+    white-space: nowrap;
+}
+
+/* Modal form (B9): two columns, buttons "Hủy bỏ" / "Thực hiện" on a light footer (C9 #1). */
+.modal-content {
+    border: 0;
+    border-radius: 14px;
+    box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.45);
+}
+
+.modal-header {
+    padding: 14px 18px;
+    border-bottom-color: var(--hc-line);
+}
+
+.modal-title {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.modal-body {
+    padding: 16px 18px;
+}
+
+.modal-footer {
+    padding: 12px 18px;
+    border-top-color: var(--hc-line);
+    border-radius: 0 0 14px 14px;
+    background: var(--hc-sunk);
+}
+
+.hc-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.hc-form .hc-full {
+    grid-column: 1 / -1;
+}
+
+/* Field errors next to the field (server: input-validation-error; client: jquery-validation). */
+.input-validation-error {
+    border-color: var(--hc-bad) !important;
+}
+
+.field-validation-error {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--hc-bad);
+}
+
+.hc-form-error ul {
+    margin: 0 0 12px;
+    padding: 8px 12px;
+    border: 1px solid color-mix(in srgb, var(--hc-bad) 35%, #fff);
+    border-radius: 8px;
+    background: #fbe7e4;
+    color: var(--hc-bad);
+    list-style: none;
+    font-size: 13px;
+}
+
+.hc-form-error.validation-summary-valid {
+    display: none;
+}
+
+/* Toast: night blue with a brass edge; errors get a red edge, an icon and a close button. */
+.hc-toast {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 14px;
+    border: 0;
+    border-left: 4px solid var(--hc-accent);
+    border-radius: 10px;
+    background: var(--hc-side);
+    color: #fff;
+    font-size: 13px;
+}
+
+.hc-toast .toast-body {
+    flex: 1;
+    padding: 0;
+}
+
+.hc-toast-bad {
+    border-left-color: #ef6b5b;
+}
+
+.hc-toast-bad > .bi {
+    color: #ef6b5b;
+}
+
 /* ---------- 5. Light motion only (B17), off when the OS asks for reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
     *,
