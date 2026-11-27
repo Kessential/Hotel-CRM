@@ -1,0 +1,149 @@
+@page
+@using HotelCRM.Domain.Customers
+@using HotelCRM.Domain.Loyalty
+@model frm205_nv_loyaltyModel
+@{
+    ViewData["Title"] = "Sổ điểm & đổi quà";
+    ViewData["Trace"] = "F7.2 · UC09 · BM6 · LoyaltyService.Redeem, CancelRedemption";
+    var p = Model.Profile;
+}
+
+@section PageActions {
+    <form method="get" class="hc-picker">
+        <input type="hidden" name="tab" value="@Model.Tab" />
+        <label class="hc-f">Khách
+            <select class="form-select" name="khach" onchange="this.form.requestSubmit()">
+                @foreach (var c in Model.CustomerChoices)
+                {
+                    <option value="@c.Id" selected="@(c.Id == Model.Khach)">@Fmt.CustomerCode(c.Id) · @c.FullName</option>
+                }
+            </select>
+        </label>
+        <noscript><button class="btn btn-outline-secondary" type="submit">Xem</button></noscript>
+    </form>
+}
+
+@if (p is null)
+{
+    <div class="card"><div class="card-body">@(Model.Khach is null ? "Chưa có khách nào." : $"Không tìm thấy khách có mã {Model.Khach}.")</div></div>
+    return;
+}
+
+@{
+    var tier = Labels.Tier(p.TierName);
+    string Tab(string key) => $"?khach={p.Id}&tab={key}";
+}
+
+<div class="hc-kpis" style="--hc-kpi-cols:4">
+    <div class="hc-kpi"><div class="hc-kpi-l">Hạng (theo điểm đã tích)</div><div class="hc-kpi-v"><span class="hc-chip @tier.CssClass">@tier.Text</span></div></div>
+    <div class="hc-kpi"><div class="hc-kpi-l">Điểm đã tích</div><div class="hc-kpi-v">@Fmt.Number(p.LifetimePoints)</div></div>
+    <div class="hc-kpi"><div class="hc-kpi-l">Số dư điểm</div><div class="hc-kpi-v">@Fmt.Number(p.PointBalance)</div></div>
+    <div class="hc-kpi"><div class="hc-kpi-l">Khách</div><div class="hc-kpi-v hc-kpi-name"><a class="hc-rowlink" href="/frm201_dm_customer?id=@p.Id">@p.FullName</a></div></div>
+</div>
+
+<div class="card">
+    <nav class="hc-tabs" aria-label="Sổ điểm của khách">
+        <a href="@Tab(frm205_nv_loyaltyModel.RedeemTab)" aria-current="@(Model.Tab == frm205_nv_loyaltyModel.RedeemTab ? "page" : null)">Đổi quà</a>
+        <a href="@Tab(frm205_nv_loyaltyModel.LedgerTab)" aria-current="@(Model.Tab == frm205_nv_loyaltyModel.LedgerTab ? "page" : null)">Sổ điểm</a>
+        <a href="@Tab(frm205_nv_loyaltyModel.RedemptionsTab)" aria-current="@(Model.Tab == frm205_nv_loyaltyModel.RedemptionsTab ? "page" : null)">Lượt đổi</a>
+    </nav>
+
+    @if (Model.Tab == frm205_nv_loyaltyModel.LedgerTab)
+    {
+        <div class="hc-tw">
+            <table class="hc-t">
+                <thead><tr><th>Ngày</th><th>Lý do</th><th>Chứng từ</th><th class="num">Điểm</th><th class="num">Số dư sau</th></tr></thead>
+                <tbody>
+                    @foreach (var line in Model.Ledger)
+                    {
+                        <tr>
+                            <td>@Fmt.Date(line.CreatedAt)</td>
+                            <td>@Labels.PointReason(line.Reason)</td>
+                            <td class="hc-mono">@line.Reference</td>
+                            <td class="num"><b class="@(line.Points < 0 ? "hc-neg" : "hc-pos")">@Fmt.SignedNumber(line.Points)</b></td>
+                            <td class="num">@Fmt.Number(line.BalanceAfter)</td>
+                        </tr>
+                    }
+                    @if (Model.Ledger.Count == 0)
+                    {
+                        <tr><td colspan="5" class="hc-empty">Chưa có giao dịch điểm.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else if (Model.Tab == frm205_nv_loyaltyModel.RedemptionsTab)
+    {
+        <div class="hc-tw">
+            <table class="hc-t">
+                <thead><tr><th>Mã</th><th>Ngày đổi</th><th>Quà</th><th class="num">Điểm đã chốt</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model.Redemptions)
+                    {
+                        var status = Labels.Redemption(r.Status);
+                        string code = Fmt.RedemptionCode(r.Id);
+                        <tr>
+                            <td class="hc-mono">@code</td>
+                            <td>@Fmt.Date(r.RedeemedAt)</td>
+                            <td>@Model.RewardNames.GetValueOrDefault(r.RewardId)</td>
+                            <td class="num">@Fmt.Number(r.PointsSpent)</td>
+                            <td><span class="hc-chip @status.CssClass">@status.Text</span></td>
+                            <td>
+                                @if (r.Status == RedemptionStatus.Completed)
+                                {
+                                    <form method="post" action="@Model.ActionUrl("CancelRedemption")" asp-antiforgery="true"
+                                          data-hc-confirm="Hủy lượt đổi @code và hoàn @Fmt.Number(r.PointsSpent) điểm cho khách?">
+                                        <input type="hidden" name="redemptionId" value="@r.Id" />
+                                        <button class="btn btn-outline-danger btn-sm" type="submit">Hủy lượt đổi</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="text-secondary">—</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.Redemptions.Count == 0)
+                    {
+                        <tr><td colspan="6" class="hc-empty">Khách chưa đổi quà lần nào.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="hc-gifts">
+            @foreach (var (reward, check) in Model.Gifts)
+            {
+                var state = Labels.Redeem(check);
+                var min = Labels.Tier(reward.MinTier.Name);
+                <article class="hc-gift">
+                    <i class="bi bi-gift" aria-hidden="true"></i>
+                    <h3>@reward.Name</h3>
+                    <div class="hc-gift-pts">@Fmt.Number(reward.PointsCost) <small>điểm</small></div>
+                    <div class="hc-chips">
+                        <span class="hc-chip @min.CssClass">từ @min.Text</span>
+                        <span class="text-secondary">còn @reward.Quantity</span>
+                        <span class="hc-chip @state.CssClass">@state.Text</span>
+                    </div>
+                    @if (check == RedeemCheck.Allowed)
+                    {
+                        <span class="hc-sub">Số dư sau khi đổi: <b>@Fmt.Number(p.PointBalance - reward.PointsCost)</b></span>
+                        <form method="post" action="@Model.ActionUrl("Redeem")" asp-antiforgery="true"
+                              data-hc-confirm="Đổi “@reward.Name” cho @p.FullName (trừ @Fmt.Number(reward.PointsCost) điểm)?" data-hc-confirm-tone="primary">
+                            <input type="hidden" name="rewardId" value="@reward.Id" />
+                            <button class="btn btn-outline-secondary btn-sm hc-btn-accent" type="submit">Đổi quà</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <button class="btn btn-outline-secondary btn-sm" type="button" disabled>Đổi quà</button>
+                    }
+                </article>
+            }
+        </div>
+    }
+</div>
+<p class="hc-note">Đổi quà trừ số dư, không hạ hạng (hạng tính theo điểm đã tích, Q9). Hủy lượt đổi hoàn điểm bằng một dòng dương cùng mã lượt đổi. Nút "Đổi quà" bị khoá khi nhãn của quà không phải "Đổi được" (Q10).</p>

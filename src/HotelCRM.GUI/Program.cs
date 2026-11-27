@@ -30,6 +30,7 @@ IReadOnlyList<ISegmentStrategy> segments = [new BirthdayMonthSegment(), new VipS
 SampleCustomerReportQuery sampleReports = new(sample);
 builder.Services.AddSingleton(new CustomerReportService(sampleReports, segments));
 builder.Services.AddSingleton(new DashboardService(sampleReports, new SampleCustomerCareStats()));
+builder.Services.AddSingleton(new LoyaltyService(sampleRepositories, sampleRepositories, sampleRepositories, sampleRepositories));
 builder.Services.AddSingleton(new StayService(
     sampleRepositories, sampleRepositories, sampleRepositories, sampleRepositories, new SampleStayQuery(sample)));
 

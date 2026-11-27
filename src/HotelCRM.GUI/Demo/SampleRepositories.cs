@@ -8,10 +8,11 @@ namespace HotelCRM.GUI.Demo;
 
 /// <summary>
 /// TEMPORARY repositories of TV2's tables over <see cref="SampleHotelData"/>, replaced by the SQLite
-/// repositories. One class implements the four interfaces only because it is throw-away code; the
+/// repositories. One class implements every interface only because it is throw-away code; the
 /// SQLite version has one repository per table.
 /// </summary>
-public sealed class SampleRepositories : IBookingRepository, IRoomRepository, ICustomerRepository, IPointLedgerRepository
+public sealed class SampleRepositories :
+    IBookingRepository, IRoomRepository, ICustomerRepository, IPointLedgerRepository, IRewardRepository, IRedemptionRepository
 {
     private readonly SampleHotelData _data;
     private int _nextLedgerId = 1000;
@@ -89,6 +90,15 @@ public sealed class SampleRepositories : IBookingRepository, IRoomRepository, IC
     }
 
     /// <inheritdoc />
+    public int GetBalance(int customerId)
+    {
+        lock (_data.Sync)
+        {
+            return _data.Ledger.Where(l => l.CustomerId == customerId).Sum(l => l.Points);
+        }
+    }
+
+    /// <inheritdoc />
     int IPointLedgerRepository.NextId()
     {
         return Interlocked.Increment(ref _nextLedgerId);
@@ -97,10 +107,77 @@ public sealed class SampleRepositories : IBookingRepository, IRoomRepository, IC
     /// <inheritdoc />
     public void Add(PointTransaction transaction)
     {
-        string reference = transaction.BookingId is int bookingId ? Fmt.BookingCode(bookingId) : $"#{transaction.Id}";
+        string reference = transaction.BookingId is int bookingId ? Fmt.BookingCode(bookingId)
+            : transaction.RedemptionId is int redemptionId ? Fmt.RedemptionCode(redemptionId)
+            : $"#{transaction.Id}";
         lock (_data.Sync)
         {
             _data.Ledger.Add((transaction.CustomerId, transaction.CreatedAt, transaction.Reason, transaction.Points, reference));
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<Reward> GetAll()
+    {
+        lock (_data.Sync)
+        {
+            return _data.Rewards.OrderBy(r => r.PointsCost).ToList();
+        }
+    }
+
+    /// <inheritdoc />
+    Reward IRewardRepository.GetRequired(int rewardId)
+    {
+        lock (_data.Sync)
+        {
+            return _data.Rewards.FirstOrDefault(r => r.Id == rewardId)
+                ?? throw new BusinessRuleException($"Không tìm thấy quà có mã {rewardId}.");
+        }
+    }
+
+    /// <inheritdoc />
+    public void Save(Reward reward)
+    {
+        // Same object as in the store: the changed stock is already there.
+    }
+
+    /// <inheritdoc />
+    RewardRedemption IRedemptionRepository.GetRequired(int redemptionId)
+    {
+        lock (_data.Sync)
+        {
+            return _data.Redemptions.FirstOrDefault(r => r.Id == redemptionId)
+                ?? throw new BusinessRuleException($"Không tìm thấy lượt đổi quà {Fmt.RedemptionCode(redemptionId)}.");
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<RewardRedemption> GetByCustomer(int customerId)
+    {
+        lock (_data.Sync)
+        {
+            return _data.Redemptions.Where(r => r.CustomerId == customerId).OrderByDescending(r => r.RedeemedAt).ToList();
+        }
+    }
+
+    /// <inheritdoc />
+    int IRedemptionRepository.NextId()
+    {
+        lock (_data.Sync)
+        {
+            return _data.Redemptions.Count == 0 ? 1 : _data.Redemptions.Max(r => r.Id) + 1;
+        }
+    }
+
+    /// <inheritdoc />
+    public void Save(RewardRedemption redemption)
+    {
+        lock (_data.Sync)
+        {
+            if (!_data.Redemptions.Contains(redemption))
+            {
+                _data.Redemptions.Add(redemption);
+            }
         }
     }
 }

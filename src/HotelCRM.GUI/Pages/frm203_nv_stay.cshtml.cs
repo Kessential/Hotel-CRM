@@ -101,7 +101,7 @@ public sealed class frm203_nv_stayModel : PageModel
     /// <summary>Check-in of a reserved booking.</summary>
     public IActionResult OnPostCheckIn(int bookingId)
     {
-        return Run(() =>
+        return DomainAction.Run(this, () =>
         {
             _stays.CheckIn(bookingId, DateTime.Now);
             return $"Đã nhận phòng {Fmt.BookingCode(bookingId)}.";
@@ -111,7 +111,7 @@ public sealed class frm203_nv_stayModel : PageModel
     /// <summary>Check-out (L3): the customer earns the points of the stay.</summary>
     public IActionResult OnPostCheckOut(int bookingId)
     {
-        return Run(() =>
+        return DomainAction.Run(this, () =>
         {
             int points = _stays.CheckOut(bookingId, DateTime.Now);
             return $"Đã trả phòng {Fmt.BookingCode(bookingId)} · khách được cộng {Fmt.Number(points)} điểm.";
@@ -121,29 +121,11 @@ public sealed class frm203_nv_stayModel : PageModel
     /// <summary>Cancels a reserved booking.</summary>
     public IActionResult OnPostCancel(int bookingId)
     {
-        return Run(() =>
+        return DomainAction.Run(this, () =>
         {
             _stays.Cancel(bookingId);
             return $"Đã hủy đặt phòng {Fmt.BookingCode(bookingId)}.";
         });
-    }
-
-    /// <summary>
-    /// Runs a row action and returns to the same list (filters kept). A rule the Domain refuses becomes an error
-    /// toast instead of an error page. To be replaced by TV1's <c>ErrorHandler.Run</c> once it exists.
-    /// </summary>
-    private IActionResult Run(Func<string> action)
-    {
-        try
-        {
-            TempData[ToastKeys.Success] = action();
-        }
-        catch (DomainException ex)
-        {
-            TempData[ToastKeys.Error] = ex.Message;
-        }
-
-        return Redirect(QueryLinks.With(Request, ("handler", null)));
     }
 
     /// <summary>Address of a row action: the current list URL (filters, sort, page) plus the handler name.</summary>

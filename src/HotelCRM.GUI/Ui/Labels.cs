@@ -38,6 +38,25 @@ public static class Labels
         };
     }
 
+    /// <summary>Q10 state of a gift for one customer, as on the gift card of frm205.</summary>
+    public static Chip Redeem(RedeemCheck check)
+    {
+        return check switch
+        {
+            RedeemCheck.Allowed => new Chip("Đổi được", "hc-chip-ok"),
+            RedeemCheck.NotEnoughPoints => new Chip("Thiếu điểm", "hc-chip-bad"),
+            RedeemCheck.TierTooLow => new Chip("Chưa đủ hạng", "hc-chip-warn"),
+            RedeemCheck.OutOfStock => new Chip("Hết quà", "hc-chip-mut"),
+            _ => new Chip("Ngừng áp dụng", "hc-chip-mut"),
+        };
+    }
+
+    /// <summary>Redemption status.</summary>
+    public static Chip Redemption(RedemptionStatus status)
+    {
+        return status == RedemptionStatus.Completed ? new Chip("Đã đổi", "hc-chip-ok") : new Chip("Đã hủy", "hc-chip-mut");
+    }
+
     /// <summary>How an interaction took place.</summary>
     public static string Channel(ContactChannel channel)
     {

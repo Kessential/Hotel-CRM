@@ -42,6 +42,12 @@ if (confirmModal) {
         pending = form;
         trigger = e.submitter;
         confirmModal.querySelector(".modal-title").textContent = form.dataset.hcConfirm;
+        // Red for deletes and cancels (C9); data-hc-confirm-tone="primary" for an ordinary action such as a redemption.
+        const primary = form.dataset.hcConfirmTone === "primary";
+        const ok = confirmModal.querySelector("[data-hc-confirm-ok]");
+        ok.classList.toggle("btn-danger", !primary);
+        ok.classList.toggle("btn-primary", primary);
+        confirmModal.querySelector(".modal-body").hidden = primary;
         bootstrap.Modal.getOrCreateInstance(confirmModal).show();
     });
     confirmModal.querySelector("[data-hc-confirm-ok]").addEventListener("click", () => {

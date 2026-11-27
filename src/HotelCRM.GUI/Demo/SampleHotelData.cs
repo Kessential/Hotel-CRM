@@ -32,6 +32,12 @@ public sealed class SampleHotelData
     /// <summary>Point ledger lines; <c>Reference</c> is the booking, ticket or redemption code shown on screen.</summary>
     public List<(int CustomerId, DateTime At, PointReason Reason, int Points, string Reference)> Ledger { get; } = new();
 
+    /// <summary>Reward catalogue.</summary>
+    public List<Reward> Rewards { get; } = new();
+
+    /// <summary>Reward redemptions, completed or cancelled.</summary>
+    public List<RewardRedemption> Redemptions { get; } = new();
+
     /// <summary>Care campaigns with their targets and answers.</summary>
     public List<Campaign> Campaigns { get; } = new();
 
@@ -46,13 +52,11 @@ public sealed class SampleHotelData
         AddBookings();
         AddInteractions();
         AddCampaigns();
+        AddRewards();
         BuildLedger(
         [
             (2, new DateTime(2026, 10, 3), PointReason.Goodwill, 50, "YC-1008"),
-            (2, new DateTime(2026, 10, 20), PointReason.Redemption, -1200, "DQ-0004"),
-            (4, new DateTime(2026, 9, 14), PointReason.Redemption, -3000, "DQ-0003"),
             (6, new DateTime(2026, 11, 2), PointReason.Goodwill, 50, "YC-1015"),
-            (9, new DateTime(2026, 8, 8), PointReason.Redemption, -300, "DQ-0002"),
         ]);
     }
 
@@ -211,23 +215,66 @@ public sealed class SampleHotelData
         }
     }
 
+    /// <summary>Seven gifts; Q10 states shown on frm205: affordable, too few points, tier too low, out of stock, stopped.</summary>
+    private void AddRewards()
+    {
+        Rewards.AddRange(
+        [
+            new Reward(1, "Bữa sáng buffet cho 2 người", 300, new StandardTier(), 50, true),
+            new Reward(2, "Nâng hạng phòng 1 đêm", 1200, new SilverTier(), 20, true),
+            new Reward(3, "Voucher spa 60 phút", 1500, new SilverTier(), 15, true),
+            new Reward(4, "1 đêm phòng Deluxe miễn phí", 3000, new GoldTier(), 8, true),
+            new Reward(5, "Đưa đón sân bay", 800, new StandardTier(), 0, true),
+            new Reward(6, "Tiệc tối riêng tại nhà hàng", 6000, new VipTier(), 3, true),
+            new Reward(7, "Giảm 10% hoá đơn nhà hàng", 200, new StandardTier(), 100, false),
+        ]);
+    }
+
+    /// <summary>
+    /// Past redemptions, made through <see cref="Reward.Redeem"/> once the stays that paid for them are in the
+    /// ledger. Called from <see cref="BuildLedger"/> at their date, with the balance the customer had then.
+    /// </summary>
+    private static readonly (int Id, int CustomerId, int RewardId, DateTime At)[] PastRedemptions =
+    [
+        (2, 9, 1, new DateTime(2026, 8, 8)),
+        (3, 4, 4, new DateTime(2026, 9, 14)),
+        (4, 2, 2, new DateTime(2026, 10, 20)),
+    ];
+
     /// <summary>
     /// Writes the ledger in date order. A stay earns its points at check-out with the tier the customer has at
     /// that moment (Q9), so an early stay can lift the tier that later stays earn with.
     /// </summary>
     private void BuildLedger((int CustomerId, DateTime At, PointReason Reason, int Points, string Reference)[] others)
     {
+        // Each event: a checked-out stay (Amount), a fixed line (Points), or a past redemption (Redemption).
         var events = Bookings
             .Where(b => b.Status == BookingStatus.CheckedOut)
             .Select(b => (b.CustomerId, At: b.CheckOutDate, Reason: PointReason.Stay, Points: 0,
-                Reference: Fmt.BookingCode(b.Id), Amount: b.TotalAmount))
-            .Concat(others.Select(o => (o.CustomerId, o.At, o.Reason, o.Points, o.Reference, Amount: 0m)))
+                Reference: Fmt.BookingCode(b.Id), Amount: b.TotalAmount, Redemption: ((int Id, int RewardId)?)null))
+            .Concat(others.Select(o => (o.CustomerId, o.At, o.Reason, o.Points, o.Reference, Amount: 0m,
+                Redemption: ((int Id, int RewardId)?)null)))
+            .Concat(PastRedemptions.Select(r => (r.CustomerId, r.At, Reason: PointReason.Redemption, Points: 0,
+                Reference: Fmt.RedemptionCode(r.Id), Amount: 0m, Redemption: ((int Id, int RewardId)?)(r.Id, r.RewardId))))
             .OrderBy(e => e.At);
 
         foreach (var e in events)
         {
             Customer customer = Customers.First(c => c.Id == e.CustomerId);
-            int points = e.Reason == PointReason.Stay ? customer.Tier.PointsFor(e.Amount) : e.Points;
+            int points = e.Points;
+            if (e.Reason == PointReason.Stay)
+            {
+                points = customer.Tier.PointsFor(e.Amount);
+            }
+            else if (e.Redemption is (int redemptionId, int rewardId))
+            {
+                int balance = Ledger.Where(l => l.CustomerId == customer.Id).Sum(l => l.Points);
+                RewardRedemption redemption = Rewards.First(r => r.Id == rewardId)
+                    .Redeem(redemptionId, customer.Id, customer.Tier, balance, DemoEmployeeId, e.At);
+                Redemptions.Add(redemption);
+                points = -redemption.PointsSpent;
+            }
+
             if (points > 0)
             {
                 customer.EarnPoints(points);

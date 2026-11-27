@@ -983,6 +983,78 @@ table.hc-t tr.hc-total td {
     font-weight: 600;
 }
 
+/* Customer picker in the page header (frm205). */
+.hc-picker {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    margin: 0;
+}
+
+.hc-picker .form-select {
+    min-width: 260px;
+}
+
+.hc-kpi-v.hc-kpi-name {
+    font-family: var(--hc-serif);
+    font-size: 22px;
+}
+
+/* Gift cards (frm205): icon, name, cost, tier/stock/state chips, action. */
+.hc-gifts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    padding: 16px;
+    border-top: 1px solid var(--hc-line);
+}
+
+.hc-gift {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 14px;
+    border: 1px solid var(--hc-line);
+    border-radius: 12px;
+    background: var(--hc-card);
+}
+
+.hc-gift > .bi {
+    font-size: 22px;
+    color: var(--hc-accent);
+}
+
+.hc-gift h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.hc-gift-pts {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--hc-brand);
+    font-variant-numeric: tabular-nums;
+}
+
+.hc-gift-pts small {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--hc-mut);
+}
+
+.hc-gift form {
+    margin: 0;
+}
+
+/* Outline button with a brass edge: a positive action that is not the page's main one. */
+.btn.hc-btn-accent {
+    --bs-btn-border-color: var(--hc-accent);
+    --bs-btn-hover-bg: var(--hc-accent-soft);
+    --bs-btn-hover-border-color: var(--hc-accent);
+}
+
 /* ---------- 5. Light motion only (B17), off when the OS asks for reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
     *,

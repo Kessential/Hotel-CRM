@@ -64,6 +64,12 @@ public static class Fmt
         return $"ĐP{id:0000}";
     }
 
+    /// <summary>Redemption code shown on screens: 4 gives "DQ0004".</summary>
+    public static string RedemptionCode(int id)
+    {
+        return $"DQ{id:0000}";
+    }
+
     /// <summary>Hides all but the last 4 characters of an identity number: "••••••••2345".</summary>
     public static string MaskIdentity(string identity)
     {
