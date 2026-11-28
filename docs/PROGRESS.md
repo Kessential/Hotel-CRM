@@ -22,7 +22,7 @@ Cập nhật lần cuối: 28/11/2026 (PR #5 `tv2/domain-2`, TV2).
 | M2 Khảo sát | 23/11 | Đã viết 27/11 (PR #8 `tv1/m2-khao-sat`; TV2 yêu cầu sửa 27/11, đã sửa 28/11; TV2 approve 28/11); BM1–BM3 là mẫu dựng lại, chưa có bản thật; nguồn khảo sát mục 3.1 là tài liệu đã công bố (khóa luận về khách sạn Lạc Long – Hải Phòng, OPERA 5.6, Oxmaint), chưa phỏng vấn trực tiếp | Đã viết (PR #3, TV1 approve 26/11); ảnh BM4–BM7 thật chưa có | **Xong 28/11** (PR #3, PR #8); còn ảnh biểu mẫu thật (mục 7) |
 | M3 BFD + UC | 24/11 | Chưa làm; làm 27/11 | Đã viết (PR #3, TV1 approve 26/11) | Quá hạn; phần TV1 làm 27/11 |
 | M4 Quy tắc, quyền, DFD | 25/11 | Chưa làm; làm 28/11 | Đã viết (PR #3, TV1 approve 26/11) | Quá hạn; phần TV1 làm 28/11 |
-| M5 ERD + CSDL | 26/11 | Chưa làm; làm 28/11 | Đã viết (PR #3, TV1 approve 26/11) | Quá hạn; phần TV1 làm 28/11 |
+| M5 ERD + CSDL | 26/11 | Đã viết 29/11 (PR `tv1/m5-erd`, chờ TV2 review); ảnh `erd.png` đã xuất (17 bảng) | Đã viết (PR #3, TV1 approve 26/11) | Phần TV1 chờ review |
 | M6 Lớp + package + hợp đồng | 27/11 | Chưa làm; làm 28/11 | Đã viết (PR #3, TV1 approve 26/11); còn chốt hợp đồng 27/11; code Domain trong PR #2 | Phần TV1 làm 28/11 |
 | M7 Hành vi | 28/11 | Chưa làm; làm 29/11 | Đã viết (PR #3, TV1 approve 26/11) | Phần TV1 làm 29/11 |
 | M8 Giao diện + test | 28/11 | Chưa làm; làm 29/11 | Đã viết (PR #3, TV1 approve 26/11); `09-giao-dien.md` mục 1 và tên trang cần sửa theo web | Phần TV1 làm 29/11 |
@@ -36,7 +36,7 @@ Lịch: giữ hạn slide 30/11, TV1 làm dồn phần mình của M2–M8 trong
 - [x] 4W+1H toàn hệ thống; yêu cầu phi chức năng; biểu mẫu BM1 Phiếu yêu cầu/khiếu nại, BM2 Phiếu theo dõi xử lý, BM3 Phiếu khảo sát (23/11) — PR `tv1/m2-khao-sat` (27/11); ảnh biểu mẫu thật chưa có (mục 7)
 - [ ] Cây BFD 8 nhánh, lá F1–F4; sơ đồ Use Case tổng; đặc tả UC04, UC05 (24/11)
 - [ ] Q1–Q6 với tiền/hậu điều kiện và ngoại lệ; ma trận quyền; DFD ngữ cảnh, mức 0, mức 1 của F3 (25/11)
-- [ ] Khung `erd.puml` + 7 bảng TV1; giải thích 3NF (26/11)
+- [x] Khung `erd.puml` + 7 bảng TV1; giải thích 3NF (26/11) — PR `tv1/m5-erd` (29/11)
 - [ ] Sơ đồ lớp phần chung + TV1; package diagram; khai báo `ICustomerDirectory`, `IStayLookup`, `ITicketObserver`; chốt hợp đồng với TV2 (27/11)
 - [ ] Sơ đồ tuần tự L2 (đóng ticket, có khung alt rollback); máy trạng thái ticket (28/11)
 - [ ] Bảng Form F1–F4; ma trận test TC1-xx; bảng tính tay R2 (28/11)
@@ -215,3 +215,4 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 28/11 | TV2 | Sửa PR #10 theo review TV1: bỏ jQuery, jquery-validation, jquery-validation-unobtrusive và `_ValidationScriptsPartial` (ngoài danh sách thư viện đã chốt); thẻ nền trắng, chữ phụ dùng màu của tông (tương phản 6,53:1 trên thẻ); content root đặt là thư mục chứa file chạy, đã thử `dotnet run`, DLL và bản publish chạy từ thư mục khác. Thêm việc khung web vào mục 4 |
 | 28/11 | TV1 | Sửa PR #8 theo review TV2 (27/11), `01-khao-sat.md`: mục 3.1 trích đủ khóa luận (lễ tân "tiếp nhận, giải quyết" phàn nàn, mục 1.1.5, 2.2.6; "lễ tân không xử lý" ghi là quyết định thiết kế), ghi rõ phần nào là kịch bản nhóm dựng (thêm cột "Căn cứ"), câu Oxmaint về trạng thái; mục 2 ô When (chỉ mở lại từ Đã giải quyết); mục 6 dòng 12 (giao dịch nghiệp vụ, liệt kê cột người làm), dòng 18 (≤ 2 giây trên máy của nhóm), dòng 19 (hai lớp + một dòng đăng ký; không `CHECK` trên `tickets.Type`) |
 | 28/11 | TV1 | Sửa PR #8 theo review approve của TV2 (28/11): ý "nhân viên kỹ thuật giúp" dẫn mục 2.2.10 của khóa luận (không phải 2.2.6); mục 6 dòng 12 nói rõ 4 bảng không lưu người sửa, nhận/trả phòng chỉ lưu thời điểm; mục 3.1 ghi việc lễ tân làm tại quầy nằm trong ghi chú giải quyết (Q6). Merge PR #8 |
+| 29/11 | TV1 | **M5** trên nhánh `tv1/m5-erd` (bản viết 27/11 đưa lên `v2` mới, đổi sang LF), chỉ thay 5 dòng chờ của `docs/analysis/06-erd.md`, không sửa phần TV2: mục 1 (ảnh ERD tổng, ký hiệu, thứ tự ghép), mục 2 (7 bảng TV1: cột, kiểu, ràng buộc, index, ô BM1–BM3, kho D1–D4; một bảng cho mỗi cây kế thừa; `ticket_logs` 6 thao tác, `FromState` NULL ở dòng Lập; `AssignedAgentId` đổi khi phân công lại và mở lại theo Q1, Q2), phần TV1 mục 4 (3 khóa nối sang TV2, đều RESTRICT), mục 5 (3NF; `surveys` không lưu `CustomerId`; 2 bảng n–n có thuộc tính; cột lưu có chủ đích), mục 7 (17 bảng, 4 n–n, 5 khóa nối, danh mục 4/17). Sơ đồ `erd.puml` (ghép `erd-tv1.iuml` bằng `!includesub` trước và sau `erd-tv2.iuml`), `erd-tv1.iuml`, `erd.png`. Chốt bỏ `tickets.UpdatedAt` (thời điểm đổi gần nhất lấy từ `ticket_logs.At`); câu hậu điều kiện Q1 ở `04-quy-tac.md` sửa theo trong PR `tv1/m4-quy-tac-dfd` |
