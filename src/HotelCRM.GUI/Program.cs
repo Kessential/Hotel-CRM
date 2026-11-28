@@ -36,6 +36,8 @@ builder.Services.AddSingleton(new StayService(
 
 var app = builder.Build();
 
+// A 404 is shown inside the app (sidebar kept): "đang xây dựng" for a menu page not written yet, else "không tìm thấy".
+app.UseStatusCodePagesWithReExecute("/frm999_not_found");
 app.UseRouting();
 app.MapStaticAssets();
 app.MapRazorPages().WithStaticAssets();

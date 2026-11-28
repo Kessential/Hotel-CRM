@@ -1,6 +1,7 @@
 ﻿@{
     // The page being shown, e.g. "/frm201_dm_customer"; the menu entry gives its group for the breadcrumb.
-    var pagePath = ViewContext.RouteData.Values["page"] as string ?? "";
+    // A page may stand in for another menu entry (the "being built" page sets MenuPath to the asked page).
+    var pagePath = ViewData["MenuPath"] as string ?? ViewContext.RouteData.Values["page"] as string ?? "";
     var current = AppMenu.Find(pagePath);
     var version = typeof(AppMenu).Assembly.GetName().Version;
     string? group = null;

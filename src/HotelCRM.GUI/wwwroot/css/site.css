@@ -1107,6 +1107,26 @@ table.hc-t tr.hc-total td {
     border-color: var(--hc-brand);
 }
 
+/* "Not found" and "being built" page. */
+.hc-notfound {
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+    padding: 28px;
+}
+
+.hc-notfound > .bi {
+    font-size: 40px;
+    color: var(--hc-accent);
+}
+
+.hc-notfound h2 {
+    margin: 0 0 6px;
+    font-family: var(--hc-serif);
+    font-size: 24px;
+    font-weight: 600;
+}
+
 /* ---------- 5. Light motion only (B17), off when the OS asks for reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
     *,

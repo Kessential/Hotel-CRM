@@ -1,0 +1,32 @@
+@page
+@using Microsoft.AspNetCore.Diagnostics
+@{
+    // Shown for every 404 (Program.cs: UseStatusCodePagesWithReExecute). A menu page that has no Razor page yet
+    // gets "đang xây dựng"; any other address gets "không tìm thấy".
+    string asked = HttpContext.Features.Get<IStatusCodeReExecuteFeature>()?.OriginalPath ?? "";
+    MenuItem? planned = AppMenu.Find(asked);
+    ViewData["Title"] = planned is null ? "Không tìm thấy trang" : planned.Title;
+    ViewData["Trace"] = "chưa có trang";
+    if (planned is not null)
+    {
+        ViewData["MenuPath"] = planned.Path;
+    }
+}
+<div class="card">
+    <div class="card-body hc-notfound">
+        <i class="bi @(planned is null ? "bi-signpost-split" : "bi-cone-striped")" aria-hidden="true"></i>
+        <div>
+            @if (planned is null)
+            {
+                <h2>Không tìm thấy trang</h2>
+                <p class="mb-2">Địa chỉ <span class="hc-mono">@asked</span> không có trong hệ thống. Có thể đường dẫn đã cũ hoặc gõ sai.</p>
+            }
+            else
+            {
+                <h2>Chức năng đang xây dựng</h2>
+                <p class="mb-2">Trang <b>@planned.Title</b> (<span class="hc-mono">frm@(planned.Code)</span>) đã có trong menu theo cây chức năng nhưng chưa được cài đặt.</p>
+            }
+            <a class="btn btn-outline-secondary" href="/"><i class="bi bi-house" aria-hidden="true"></i> Về trang chủ</a>
+        </div>
+    </div>
+</div>
