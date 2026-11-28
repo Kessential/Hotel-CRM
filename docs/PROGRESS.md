@@ -20,7 +20,7 @@ Cập nhật lần cuối: 28/11/2026 (PR #5 `tv2/domain-2`, TV2).
 |---|---|---|---|---|
 | M1 Chuẩn bị | 22/11 | **Xong 25/11** (trễ 3 ngày): `CLAUDE.md`, `docs/PLAN.md` v2, file này, `docs/tasks/v2-p1-analysis.md`, xóa tài liệu v1 khỏi cây thư mục, dọn đồ v1 | PR #1 đã merge (25/11); xác nhận phân công khi approve PR #4 (25/11) | **Xong 25/11**: PR #4 (`tv1/m1-setup` → `v2`) đã được TV2 approve và merge |
 | M2 Khảo sát | 23/11 | Đã viết 27/11 (PR #8 `tv1/m2-khao-sat`; TV2 yêu cầu sửa 27/11, đã sửa 28/11; TV2 approve 28/11); BM1–BM3 là mẫu dựng lại, chưa có bản thật; nguồn khảo sát mục 3.1 là tài liệu đã công bố (khóa luận về khách sạn Lạc Long – Hải Phòng, OPERA 5.6, Oxmaint), chưa phỏng vấn trực tiếp | Đã viết (PR #3, TV1 approve 26/11); ảnh BM4–BM7 thật chưa có | **Xong 28/11** (PR #3, PR #8); còn ảnh biểu mẫu thật (mục 7) |
-| M3 BFD + UC | 24/11 | Chưa làm; làm 27/11 | Đã viết (PR #3, TV1 approve 26/11) | Quá hạn; phần TV1 làm 27/11 |
+| M3 BFD + UC | 24/11 | Đã viết 27/11, sửa cây BFD 29/11 theo góp ý của thầy (PR `tv1/m3-bfd-uc`, chờ TV2 review); ảnh `use-case.png` đã xuất, `bfd.png` chờ TV2 tách khối trong `bfd-tv2.iuml` | Đã viết (PR #3, TV1 approve 26/11); `bfd-tv2.iuml` cần tách khối `!startsub` cho cây mới (PR #9) | Quá hạn; chờ review |
 | M4 Quy tắc, quyền, DFD | 25/11 | Chưa làm; làm 28/11 | Đã viết (PR #3, TV1 approve 26/11) | Quá hạn; phần TV1 làm 28/11 |
 | M5 ERD + CSDL | 26/11 | Chưa làm; làm 28/11 | Đã viết (PR #3, TV1 approve 26/11) | Quá hạn; phần TV1 làm 28/11 |
 | M6 Lớp + package + hợp đồng | 27/11 | Chưa làm; làm 28/11 | Đã viết (PR #3, TV1 approve 26/11); còn chốt hợp đồng 27/11; code Domain trong PR #2 | Phần TV1 làm 28/11 |
@@ -34,7 +34,7 @@ Lịch: giữ hạn slide 30/11, TV1 làm dồn phần mình của M2–M8 trong
 **Tài liệu & sơ đồ (P1)**
 - [x] M1: `CLAUDE.md`, `docs/PLAN.md` v2, `docs/PROGRESS.md` v2, file task P1, nhánh `v2` (22/11) — xong 25/11
 - [x] 4W+1H toàn hệ thống; yêu cầu phi chức năng; biểu mẫu BM1 Phiếu yêu cầu/khiếu nại, BM2 Phiếu theo dõi xử lý, BM3 Phiếu khảo sát (23/11) — PR `tv1/m2-khao-sat` (27/11); ảnh biểu mẫu thật chưa có (mục 7)
-- [ ] Cây BFD 8 nhánh, lá F1–F4; sơ đồ Use Case tổng; đặc tả UC04, UC05 (24/11)
+- [x] Cây BFD tổng (3 nhánh chung + nhánh nghiệp vụ), chức năng F1–F4 đến cấp 4; sơ đồ Use Case tổng; đặc tả UC04, UC05 (24/11) — PR `tv1/m3-bfd-uc` (29/11)
 - [ ] Q1–Q6 với tiền/hậu điều kiện và ngoại lệ; ma trận quyền; DFD ngữ cảnh, mức 0, mức 1 của F3 (25/11)
 - [ ] Khung `erd.puml` + 7 bảng TV1; giải thích 3NF (26/11)
 - [ ] Sơ đồ lớp phần chung + TV1; package diagram; khai báo `ICustomerDirectory`, `IStayLookup`, `ITicketObserver`; chốt hợp đồng với TV2 (27/11)
@@ -155,11 +155,11 @@ Các dòng dưới chưa sửa theo quyết định chuyển sang web (phần d�
 |---|---|---|---|
 | Ảnh/bản mẫu biểu mẫu thật BM1–BM3 | TV1 | 23/11 | quá hạn, chưa có |
 | Ảnh/bản mẫu biểu mẫu thật BM4–BM7 | TV2 | 23/11 | quá hạn, chưa có |
-| Tải `plantuml.jar` vào `tools/` / dùng công cụ khác / để TV2 xuất ảnh | TV1 + TV2 | 28/11 (trước khi xuất ảnh M3–M7) | chưa quyết |
-| Cài Java (PlantUML cần Java; máy TV1 chưa có `java`); không cần nếu TV2 xuất ảnh | TV1 | 28/11 | chưa làm |
+| ~~Tải `plantuml.jar` vào `tools/` / dùng công cụ khác / để TV2 xuất ảnh~~ | TV1 + TV2 | 28/11 | xong 29/11: TV1 tải PlantUML 1.2026.10 (bản phát hành chính thức, đã kiểm SHA-256) vào `tools/plantuml.jar` trên máy mình; file 28 MB nên không commit, ai cần thì tải bản cùng phiên bản |
+| ~~Cài Java~~ | TV1 | 28/11 | xong: máy TV1 (Fedora) có OpenJDK 25 |
 | Thầy có tính file `.cshtml` vào `git blame` không | TV1 hỏi thầy | trước 4/12 | chưa hỏi; trong lúc chờ, nhóm tự đo cả `.cshtml`, `.js`, `.css` (PLAN 3.1) |
 | ~~Dời lịch M2–M9 hay giữ~~ | TV1 + TV2 | 26/11 | xong 27/11: giữ hạn slide 30/11, TV1 làm dồn M2–M8 trong 27–29/11 |
-| ~~Đối chiếu HuongdanXDHTTTQL: cây BFD 3 nhánh chung hay 8 nhánh theo phân hệ~~ | TV1 + TV2 | M3 | xong 27/11: giữ 8 nhánh theo phân hệ, ghi đối chiếu ở `02-bfd.md` mục 3 |
+| ~~Đối chiếu HuongdanXDHTTTQL: cây BFD 3 nhánh chung hay 8 nhánh theo phân hệ~~ | TV1 + TV2 | M3 | 27/11 chốt giữ 8 nhánh; 29/11 đổi theo góp ý của thầy: 3 nhánh chung + 7 nhánh nghiệp vụ (`docs/PLAN.md` mục 4.2, `02-bfd.md` mục 3); chờ TV2 duyệt trong PR `tv1/m3-bfd-uc` |
 | ~~Đối chiếu HuongdanXDHTTTQL: tên Form đánh số liên tiếp hay theo người~~ | TV1 + TV2 | M8 | xong 27/11: theo người, tên tiếng Anh (`docs/PLAN.md` mục 5.1) |
 | ~~Đối chiếu HuongdanXDHTTTQL: `Dlllib`, tên solution kèm phiên bản~~ | TV1 | P2 | xong 27/11: không làm |
 | Mẫu báo cáo cuối của thầy (Word/LaTeX) | ai có | 10/12 | chưa có |
@@ -191,6 +191,7 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 27/11 | TV1 | Mốc đo `git blame`: 28/11, 4/12, 6/12, 9/12, 13/12 thay cho mỗi Chủ nhật; đo trên `.cs`, `.cshtml`, `.js`, `.css`, bỏ `wwwroot/lib`, `*.Designer.cs` và tài liệu; luật giữ blame (PLAN 3.1, 6.6, 7) | phát hiện lệch sớm hơn; phần dùng chung của TV2 phần lớn là `.cshtml`/`.css`/`.js` (TV2 đề nghị ở review PR #6) | TV1 + TV2 (27/11) |
 | 27/11 | TV1 + TV2 | Tông màu Navy & đồng thau; font Cormorant Garamond + Be Vietnam Pro; không làm chuông báo SLA; giữ hạn P1, TV1 làm dồn M2–M8 trong 27–29/11 (PLAN 3.1, 6.3) | hai người chọn | TV1 + TV2 (27/11) |
 | 28/11 | TV2 | Khung web (bản đầu của PR #6 giao TV1 làm `_Layout`, menu, khung `Program.cs`): TV2 làm project `HotelCRM.GUI`, `_Layout` (thanh bên, thanh trên), menu, toast, `site.css`, `site.js` và khung `Program.cs`. TV1 giữ đăng nhập cookie, lọc menu theo vai trò, `ErrorHandler`, nền SQLite và nội dung trang chủ | cần trang chạy thật cho slide và buổi trình bày 30/11 | TV1 + TV2: đã ghi vào PR #6 (TV2 approve 28/11); TV1 xác nhận thêm khi approve PR #10 |
+| 29/11 | TV1 | PLAN 4.2 (cây BFD; thay quyết định "giữ 8 nhánh" ngày 27/11 ở PLAN 3.1): 3 nhánh chung (F1 Quản trị hệ thống, Quản lý danh mục, Báo cáo thống kê) + 7 nhánh nghiệp vụ (F2–F8); tên động từ (F5–F8 lấy tên TV2 đề xuất ở PR #8, PR #9), phân rã tới cấp 4, thêm F7.3 (tự động, không có trang) và F4.1.1 (tạo phiếu khảo sát chờ, tự động); giữ mã F cũ; F1 đổi tên "Hệ thống & nhân sự" → "Quản trị hệ thống"; `bfd.puml` lấy khối bằng `!includesub` | góp ý của thầy (TV2 ghi ở PR #9); vẫn đạt ≥ 6 nhánh, ≥ 3 nhánh/TV | TV1; chờ TV2 duyệt (PR `tv1/m3-bfd-uc`) |
 
 ## 9. Nhật ký
 | Ngày | Ai | Việc |
@@ -215,3 +216,4 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 28/11 | TV2 | Sửa PR #10 theo review TV1: bỏ jQuery, jquery-validation, jquery-validation-unobtrusive và `_ValidationScriptsPartial` (ngoài danh sách thư viện đã chốt); thẻ nền trắng, chữ phụ dùng màu của tông (tương phản 6,53:1 trên thẻ); content root đặt là thư mục chứa file chạy, đã thử `dotnet run`, DLL và bản publish chạy từ thư mục khác. Thêm việc khung web vào mục 4 |
 | 28/11 | TV1 | Sửa PR #8 theo review TV2 (27/11), `01-khao-sat.md`: mục 3.1 trích đủ khóa luận (lễ tân "tiếp nhận, giải quyết" phàn nàn, mục 1.1.5, 2.2.6; "lễ tân không xử lý" ghi là quyết định thiết kế), ghi rõ phần nào là kịch bản nhóm dựng (thêm cột "Căn cứ"), câu Oxmaint về trạng thái; mục 2 ô When (chỉ mở lại từ Đã giải quyết); mục 6 dòng 12 (giao dịch nghiệp vụ, liệt kê cột người làm), dòng 18 (≤ 2 giây trên máy của nhóm), dòng 19 (hai lớp + một dòng đăng ký; không `CHECK` trên `tickets.Type`) |
 | 28/11 | TV1 | Sửa PR #8 theo review approve của TV2 (28/11): ý "nhân viên kỹ thuật giúp" dẫn mục 2.2.10 của khóa luận (không phải 2.2.6); mục 6 dòng 12 nói rõ 4 bảng không lưu người sửa, nhận/trả phòng chỉ lưu thời điểm; mục 3.1 ghi việc lễ tân làm tại quầy nằm trong ghi chú giải quyết (Q6). Merge PR #8 |
+| 29/11 | TV1 | **M3** trên nhánh `tv1/m3-bfd-uc` (từ `v2`): `02-bfd.md` mục 1 (cây tổng), 2.1 (F1–F4 ↔ trang ↔ UC ↔ Service, bảng cấp 4), 3 (đối chiếu Huongdan và góp ý của thầy); `03-use-case.md` mục 1 (tác nhân, có tác nhân trừu tượng "Nhân viên"), 2, 3.1, 4 (L1–L6 kèm UC), 5.1 (UC04), 5.2 (UC05); `bfd.puml`, `bfd-tv1.iuml`, `use-case.puml`, `use-case-tv1.iuml`; sửa PLAN 4.2, 5.10 và file task theo cây mới; xuất `use-case.png`. `bfd.png` xuất được khi `bfd-tv2.iuml` có khối `DANHMUC`, `NGHIEPVU`, `BAOCAO` |
