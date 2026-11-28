@@ -25,7 +25,7 @@ Cập nhật lần cuối: 28/11/2026 (PR #5 `tv2/domain-2`, TV2).
 | M5 ERD + CSDL | 26/11 | Chưa làm; làm 28/11 | Đã viết (PR #3, TV1 approve 26/11) | Quá hạn; phần TV1 làm 28/11 |
 | M6 Lớp + package + hợp đồng | 27/11 | Chưa làm; làm 28/11 | Đã viết (PR #3, TV1 approve 26/11); còn chốt hợp đồng 27/11; code Domain trong PR #2 | Phần TV1 làm 28/11 |
 | M7 Hành vi | 28/11 | Chưa làm; làm 29/11 | Đã viết (PR #3, TV1 approve 26/11) | Phần TV1 làm 29/11 |
-| M8 Giao diện + test | 28/11 | Chưa làm; làm 29/11 | Đã viết (PR #3, TV1 approve 26/11); `09-giao-dien.md` mục 1 và tên trang cần sửa theo web | Phần TV1 làm 29/11 |
+| M8 Giao diện + test | 28/11 | Đã viết 29/11 (nhánh `tv1/m8-giao-dien-kiem-thu`, chưa mở PR); ảnh 12 màn hình chụp từ bản mẫu web (`docs/analysis/giao-dien/`); mã TC1 khớp `04-quy-tac.md` (PR #12) | Đã viết (PR #3, TV1 approve 26/11); `09-giao-dien.md` mục 1 và tên trang cần sửa theo web | Phần TV1 chờ review |
 | M9 Slide + tự đánh giá L2 | 29/11 | Chưa làm | Chưa làm | Chưa tới hạn; slide nộp **30/11 (không dời)** |
 
 Lịch: giữ hạn slide 30/11, TV1 làm dồn phần mình của M2–M8 trong 27–29/11 (chốt 27/11, mục 8; lịch từng module ở `docs/tasks/v2-p1-analysis.md` mục 2).
@@ -39,7 +39,7 @@ Lịch: giữ hạn slide 30/11, TV1 làm dồn phần mình của M2–M8 trong
 - [ ] Khung `erd.puml` + 7 bảng TV1; giải thích 3NF (26/11)
 - [ ] Sơ đồ lớp phần chung + TV1; package diagram; khai báo `ICustomerDirectory`, `IStayLookup`, `ITicketObserver`; chốt hợp đồng với TV2 (27/11)
 - [ ] Sơ đồ tuần tự L2 (đóng ticket, có khung alt rollback); máy trạng thái ticket (28/11)
-- [ ] Bảng Form F1–F4; ma trận test TC1-xx; bảng tính tay R2 (28/11)
+- [x] Bảng Form F1–F4; ma trận test TC1-xx; bảng tính tay R2 (28/11) — nhánh `tv1/m8-giao-dien-kiem-thu` (29/11)
 - [ ] Slide phần chung + TV1 + 1 slide kiến trúc web (29/11)
 - [x] Đưa quyết định chuyển sang web vào `CLAUDE.md`, `docs/PLAN.md`, `docs/PROGRESS.md`, file task P1 (27/11) — PR `tv1/web-plan`, chờ TV2 review
 
@@ -191,6 +191,7 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 27/11 | TV1 | Mốc đo `git blame`: 28/11, 4/12, 6/12, 9/12, 13/12 thay cho mỗi Chủ nhật; đo trên `.cs`, `.cshtml`, `.js`, `.css`, bỏ `wwwroot/lib`, `*.Designer.cs` và tài liệu; luật giữ blame (PLAN 3.1, 6.6, 7) | phát hiện lệch sớm hơn; phần dùng chung của TV2 phần lớn là `.cshtml`/`.css`/`.js` (TV2 đề nghị ở review PR #6) | TV1 + TV2 (27/11) |
 | 27/11 | TV1 + TV2 | Tông màu Navy & đồng thau; font Cormorant Garamond + Be Vietnam Pro; không làm chuông báo SLA; giữ hạn P1, TV1 làm dồn M2–M8 trong 27–29/11 (PLAN 3.1, 6.3) | hai người chọn | TV1 + TV2 (27/11) |
 | 28/11 | TV2 | Khung web (bản đầu của PR #6 giao TV1 làm `_Layout`, menu, khung `Program.cs`): TV2 làm project `HotelCRM.GUI`, `_Layout` (thanh bên, thanh trên), menu, toast, `site.css`, `site.js` và khung `Program.cs`. TV1 giữ đăng nhập cookie, lọc menu theo vai trò, `ErrorHandler`, nền SQLite và nội dung trang chủ | cần trang chạy thật cho slide và buổi trình bày 30/11 | TV1 + TV2: đã ghi vào PR #6 (TV2 approve 28/11); TV1 xác nhận thêm khi approve PR #10 |
+| 29/11 | TV1 | PLAN 4.1 (ma trận quyền, dòng "Báo cáo, dashboard, xuất Excel": chỉ Admin, Quản lý): 3 ô số liệu CSKH trên trang chủ `frm001_main` (phiếu chưa đóng, đạt SLA, hài lòng trung bình) hiện cho mọi vai trò; dòng đó hiểu là `frm106`, `frm207` (`09-giao-dien.md` mục 2.2) | ô số liệu chỉ là số đếm để biết việc trong ngày, không lọc, không xuất Excel; bản mẫu 27/11 đã hiện cho mọi vai trò | TV1; chờ TV2 (PR M8) |
 
 ## 9. Nhật ký
 | Ngày | Ai | Việc |
@@ -215,3 +216,4 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 28/11 | TV2 | Sửa PR #10 theo review TV1: bỏ jQuery, jquery-validation, jquery-validation-unobtrusive và `_ValidationScriptsPartial` (ngoài danh sách thư viện đã chốt); thẻ nền trắng, chữ phụ dùng màu của tông (tương phản 6,53:1 trên thẻ); content root đặt là thư mục chứa file chạy, đã thử `dotnet run`, DLL và bản publish chạy từ thư mục khác. Thêm việc khung web vào mục 4 |
 | 28/11 | TV1 | Sửa PR #8 theo review TV2 (27/11), `01-khao-sat.md`: mục 3.1 trích đủ khóa luận (lễ tân "tiếp nhận, giải quyết" phàn nàn, mục 1.1.5, 2.2.6; "lễ tân không xử lý" ghi là quyết định thiết kế), ghi rõ phần nào là kịch bản nhóm dựng (thêm cột "Căn cứ"), câu Oxmaint về trạng thái; mục 2 ô When (chỉ mở lại từ Đã giải quyết); mục 6 dòng 12 (giao dịch nghiệp vụ, liệt kê cột người làm), dòng 18 (≤ 2 giây trên máy của nhóm), dòng 19 (hai lớp + một dòng đăng ký; không `CHECK` trên `tickets.Type`) |
 | 28/11 | TV1 | Sửa PR #8 theo review approve của TV2 (28/11): ý "nhân viên kỹ thuật giúp" dẫn mục 2.2.10 của khóa luận (không phải 2.2.6); mục 6 dòng 12 nói rõ 4 bảng không lưu người sửa, nhận/trả phòng chỉ lưu thời điểm; mục 3.1 ghi việc lễ tân làm tại quầy nằm trong ghi chú giải quyết (Q6). Merge PR #8 |
+| 29/11 | TV1 | **M8** trên nhánh `tv1/m8-giao-dien-kiem-thu` (từ `v2`), chỉ thay 7 dòng chờ, không sửa phần TV2: `09-giao-dien.md` mục 2 (frm000, frm001, phần TV1 trên khung web của TV2), mục 3 (frm101–frm106 theo mẫu một trang; Master-Detail frm101, frm104, frm105; frm103 đủ 7 bộ lọc + "Xóa lọc", phân công từng phiếu bằng modal; frm104 modal mở lại có lý do và "Giao cho"; frm106 R1, R2 ba bảng + biểu đồ + xuất Excel; mỗi trang ghi chỗ khác bản mẫu), mục 5 (đối chiếu slide 18, 20, 24, 25 của HuongdanXDHTTTQL, bảng tên trang v1 → 26/11 → 27/11); 12 ảnh chụp bản mẫu web vào `docs/analysis/giao-dien/`. `10-kiem-thu.md` mục 1 (chiến lược chung), mục 2 (TC1-01…TC1-14, bảng giá trị biên, ca dùng Fake, đối chiếu test v1), mục 4 (bảng tính tay R2: 10 phiếu, 9 trong khoảng, 4 trễ; 8 cách cài sai bảng bắt được), dòng TV1 mục 6 |

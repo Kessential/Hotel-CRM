@@ -3,10 +3,96 @@
 Module M8 của P1 (`docs/tasks/v2-p1-analysis.md` mục 3.7). Mã ca test: TV1 `TC1-01…TC1-14`, TV2 `TC2-01…TC2-14` (01–10 unit, 11–14 integration).
 
 ## 1. Chiến lược (unit / integration, Fake, IClock, tiêm lỗi) [Chung – TV1]
-_[Chung – TV1] chưa điền._
+Nguồn: `docs/PLAN.md` mục 5.8; luật test ở `CLAUDE.md` ("Luật làm việc"). Mục này áp cho cả hai người.
+
+**Số lượng.** 28 ca = mỗi người 10 unit + 4 integration. Mã `TCx-01`…`TCx-10` là unit, `TCx-11`…`TCx-14` là integration. Một mã TC là một ý cần chứng minh; trong code một mã có thể gồm vài `[Fact]` hoặc một `[Theory]` nhiều dòng `[InlineData]` (mỗi giá trị biên một dòng). Đếm định mức theo mã TC.
+
+**Hai mức test.**
+| | Unit | Integration |
+|---|---|---|
+| Kiểm cái gì | quy tắc trong lớp Domain; service với phân hệ kia thay bằng Fake | luồng qua nhiều bảng và nhiều lớp: transaction, rollback, truy vấn báo cáo, kiểm quyền ở service |
+| CSDL | không | SQLite tạm: một file mới cho mỗi lớp test, tạo từ `Database/schema.sql` (+ `seed.sql` hoặc bộ dữ liệu riêng của ca), xóa khi xong |
+| Phân hệ kia | Fake viết tay | lớp thật nếu đã có; trước đó Fake |
+| Thời gian | `FixedClock` | `FixedClock` |
+| Chạy | `dotnet test HotelCRM.sln`, vài giây | cùng lệnh |
+
+**Fake.** Viết tay trong `tests/HotelCRM.Tests/Fakes/`, không dùng thư viện mock (gói NuGet chỉ có bộ xUnit mặc định). Fake chỉ trả dữ liệu mà test khai báo trước, không chứa quy tắc, nên test đỏ thì lỗi nằm ở code đang test, không ở Fake. Bên dùng interface viết Fake của interface do người kia cài: TV1 viết `FakeCustomerDirectory`, `FakeStayLookup` (đã có từ v1); TV2 viết `FakeTicketQuery` (đã có), `FakeSurveyScheduler`, `FakeCustomerCareStats`. Mỗi người có ít nhất 2 ca dùng Fake của interface người kia cài; lớp cài thật của người kia được kiểm lại trong integration khi đã có.
+
+**`IClock`.** Mọi quy tắc theo thời gian (hạn SLA, mở lại trong `ReopenDays`, quá hạn, ngày nhận phòng, phân khúc theo ngày) lấy "bây giờ" từ `IClock`. Test dùng `FixedClock` đặt giờ cụ thể, nên ca biên như "đúng 17/11/2026 10:00" và "10:01" chạy ra cùng kết quả ở mọi máy, mọi ngày. `FixedClock` thuộc hạ tầng test dùng chung của TV2 (PLAN 3.1).
+
+**Integration.** Hạ tầng dùng chung do TV2 viết sau khi TV1 có `DatabaseInitializer` (PLAN 3.1): tạo file SQLite tạm, chạy `schema.sql` rồi nạp dữ liệu, bật `PRAGMA foreign_keys=ON`. Kết quả kiểm bằng cách **đọc lại CSDL qua một kết nối mới**, không tin đối tượng còn trong bộ nhớ; với ca rollback đây là cách duy nhất biết dữ liệu thật sự không bị ghi. Ca báo cáo (R2, R5) nạp bộ dữ liệu nhỏ ở mục 4, 5 thay cho `seed.sql`, để mỗi ô kỳ vọng tính tay được.
+
+**Kỹ thuật chọn ca.**
+- **EP** (phân lớp tương đương): mỗi lớp giá trị hợp lệ, không hợp lệ lấy một đại diện (mỗi loại phiếu, mỗi hạng khách, mỗi vai trò).
+- **BVA** (giá trị biên): lấy đúng ngưỡng và hai bên ngưỡng. Ngưỡng chính của TV1: `ReopenDays` = 7 ngày, `MaxActiveTickets` = 5 phiếu, điểm 1–5, hạn SLA (đúng bằng hạn là kịp).
+- **State** (chuyển trạng thái): đi hết vòng đời hợp lệ và thử thao tác ở trạng thái không cho phép.
+- **Ngoại lệ:** kiểm đúng loại (`ValidationException`, `BusinessRuleException`, `AuthorizationException`) và đúng câu thông báo bản chuẩn ở `04-quy-tac.md`.
+- **RBAC:** gọi thẳng service (không qua trang) với từng vai trò; bị chặn thì CSDL không đổi.
+- **Rollback:** cho một bước giữa giao dịch ném ngoại lệ, đọc lại CSDL: không bước nào được ghi.
+- **Tính tay:** so với bảng tính tay (Q3 ở `04-quy-tac.md`, mục 4 và 5 file này).
+
+**Giá trị kỳ vọng lấy từ bảng tính tay**, không chép công thức của code vào test: nếu test tính lại bằng đúng công thức đó thì code sai, test cũng sai theo và vẫn xanh.
+
+**Tên test** theo kiểu v1 `Hàm_ĐiềuKiện_KếtQuả` (ví dụ `Reopen_AfterReopenDays_ThrowsBusinessRule`). Mỗi test gắn `[Trait("TC", "TC1-04")]` (có sẵn trong xUnit) để chạy riêng một ca khi vấn đáp: `dotnet test --filter TC=TC1-04`.
+
+**Tiêm lỗi.** Mỗi người tự tiêm lỗi vào code của mình theo bảng ở mục 6: tiêm từng lỗi một, chạy test, ca tương ứng phải đỏ; bỏ lỗi thì xanh lại. Ca không đỏ là test hình thức và phải sửa. Làm khi code xong (P3–P4), ghi kết quả vào mục 6.
+
+**Ngoài test tự động.** Trang Razor bấm thử bằng tay theo luồng của UC (mỗi trang ở `09-giao-dien.md` mục 2–4); file Excel xuất ra mở bằng Excel/LibreOffice để kiểm tiêu đề, ngày xuất, dòng tổng.
 
 ## 2. Ma trận ca test TC1-01…TC1-14 [TV1]
-_[TV1] chưa điền._
+Danh sách ca theo cột TV1 của `docs/PLAN.md` mục 5.8, đánh mã theo đúng thứ tự ở đó; mã và quy tắc khớp cột "Ca test" của `04-quy-tac.md` mục 3 (PR #12). Câu thông báo là bản chuẩn ở `04-quy-tac.md`. Cột cuối ghi tên lớp test dự kiến; tên lớp, hàm Domain và service chốt theo M6 (`07-thiet-ke-lop.md`). Ngưỡng dùng trong mọi ca: `ReopenDays` = 7, `MaxActiveTickets` = 5 (đọc từ `appsettings.json`, test truyền thẳng giá trị). Lỗi tiêm thử của từng ca ở mục 6.
+
+| TC | Loại | Kỹ thuật | Q/UC/R/L | Dữ liệu vào | Kết quả mong đợi | Fake | Lớp test dự kiến (chốt theo M6) |
+|---|---|---|---|---|---|---|---|
+| TC1-01 | Unit | State | Q1, UC04 (A, B, C) | Phiếu Khiếu nại 12 ở trạng thái Mới, đã giao An; `FixedClock` 20/11/2026 08:00. (a) `Start` → `Resolve("Đã đổi phòng cho khách")` lúc 10:00 → `Close` lúc 11:00. (b) Phiếu Mới chưa giao gọi `Start`. (c) Phiếu Mới gọi `Resolve` (bỏ bước) | (a) Mới → Đang xử lý → Đã giải quyết → Đã đóng; `ResolvedAt` = 20/11/2026 10:00, `ResolutionNote` đúng câu đã nhập, `ClosedAt` = 11:00. (b) `BusinessRuleException` "Phiếu yêu cầu 12 chưa được phân công, không thể bắt đầu xử lý.", vẫn Mới. (c) `BusinessRuleException` "Phiếu yêu cầu 12 đang ở trạng thái Mới, không thể giải quyết.", vẫn Mới | – | `TicketStateTests` |
+| TC1-02 | Unit | BVA chuỗi, Ngoại lệ | Q1, UC04 (B, E4) | Phiếu Đang xử lý; `Resolve` với ghi chú `null` / `""` / `"   "` / `"x"` | ba ca đầu → `ValidationException` "Cần nhập ghi chú cách giải quyết.", phiếu vẫn Đang xử lý, `ResolvedAt` và `ResolutionNote` vẫn trống; `"x"` → Đã giải quyết | – | `TicketStateTests` |
+| TC1-03 | Unit | State, Ngoại lệ | Q1, UC04 (E7) | Phiếu 12 Đã đóng (giao An); gọi lần lượt `Start`, `Resolve`, `Close`, `Reopen`, `AssignTo(Bình)` | cả 5 → `BusinessRuleException` theo mẫu "Phiếu yêu cầu 12 đang ở trạng thái Đã đóng, không thể {thao tác}.", ví dụ "… không thể mở lại."; `State`, `ClosedAt`, `AssignedAgentId` không đổi | – | `TicketStateTests` |
+| TC1-04 | Unit | BVA thời gian | Q1, UC04 (D, E6) | Phiếu 12 giải quyết lúc 10/11/2026 10:00; mở lại giao cho An (đang giữ 0 phiếu) lúc 17/11/2026 09:59 / 10:00 / 10:01 | 09:59 và 10:00 → Đang xử lý, `ResolvedAt` và `ResolutionNote` cũ giữ nguyên; 10:01 → `BusinessRuleException` "Phiếu yêu cầu 12 chỉ mở lại được trong 7 ngày sau khi giải quyết (đến 17/11/2026 10:00).", vẫn Đã giải quyết | – | `TicketStateTests` |
+| TC1-05 | Unit | BVA số đếm | Q2, Q1, UC03, UC04 (D, E8) | (a) `Agent.CanTake(activeCount, 5)` với 4 / 5. (b) Phiếu Mới `AssignTo(Trần Văn Bình, activeCount: 4 / 5, max: 5)`. (c) Phiếu Đã giải quyết (đang giao An) `Reopen(…, agent: Bình, activeCount: 4 / 5, max: 5)` trong hạn mở lại | (a) `true` / `false`. (b) 4 → giao cho Bình; 5 → `BusinessRuleException` "Nhân viên Trần Văn Bình đang giữ 5 phiếu yêu cầu chưa xong; mỗi nhân viên giữ tối đa 5 phiếu.", phiếu vẫn chưa giao. (c) 4 → Đang xử lý, giao Bình; 5 → cùng câu lỗi, phiếu vẫn Đã giải quyết và vẫn giao An | – | `TicketRuleTests` |
+| TC1-06 | Unit | Tính tay, BVA thời điểm | Q3, R2 | (a) 6 phiếu ví dụ của Q3 (`04-quy-tac.md`), lập 20/11/2026 08:00, hệ số hạng truyền thẳng vào hàm. (b) Phiếu 1 (hạn 20/11/2026 17:00): giải quyết lúc 17:00 / 17:01. (c) Phiếu 1 còn Mới, xem lúc 17:00 / 17:01. (d) **Phiếu mở lại:** phiếu 1 giải quyết 16:00, mở lại 16:30, xem lúc 17:30 khi đang xử lý | (a) `Priority` và `DueAt` khớp bảng Q3: Cao 17:00; Trung bình 21/11 05:36; Khẩn 09:00; Thấp 21/11 08:00; Cao 14:00; Khẩn 10:15. (b) `IsOverdue` = `false` / `true`. (c) `false` / `true`. (d) `IsOverdue` = `true` (code v1 trả `false` vì xét `ResolvedAt` cũ, lỗi ghi ở Q3) | – | `TicketRuleTests` |
+| TC1-07 | Unit | EP, Ngoại lệ | Q4, UC02, L1 | `FakeStayLookup`: khách 5 đang ở phòng 305. `TicketService.Create` phiếu Sửa chữa của khách 5: phòng 305 / phòng 306 / không chọn phòng; phiếu Khiếu nại của khách 5 không chọn phòng | 305 → lập được, `RoomId` = 305; 306 → `BusinessRuleException` "Phòng đã chọn không thuộc lượt lưu trú đang ở của khách này."; không phòng → `ValidationException` "Phiếu sửa chữa phải chọn phòng cần sửa."; Khiếu nại không phòng → lập được. Ca lỗi: repository không nhận phiếu nào | `FakeStayLookup`, `FakeCustomerDirectory` | `TicketServiceTests` |
+| TC1-08 | Unit | EP theo hạng, BVA mức trần | Q3, UC02, L1 | `FakeCustomerDirectory` trả hồ sơ SLA của 4 khách: Standard (1,0; +0), Silver (0,9; +0), Gold (0,75; +1), VIP (0,5; +2). `FixedClock` 20/11/2026 08:00. Lập phiếu Khiếu nại mức chọn Trung bình cho cả 4 khách; VIP chọn Cao; Gold chọn Khẩn; khách 31 (Fake không có) | mức lưu / hạn: Standard Trung bình / 21/11 08:00; Silver Trung bình / 21/11 05:36; Gold Cao / 20/11 17:00; VIP Khẩn / 20/11 11:00; VIP chọn Cao → Khẩn (dừng ở Khẩn, không lỗi) / 11:00; Gold chọn Khẩn → Khẩn / 12:30. Khách 31 → `BusinessRuleException` "Không tìm thấy khách hàng 31.", không phiếu nào được lưu | `FakeCustomerDirectory` | `TicketServiceTests` |
+| TC1-09 | Unit | BVA điểm, EP tiêu chí, State | Q5, UC05 | Phiếu khảo sát 7 đang Chờ; 5 tiêu chí đang dùng (Sạch sẽ, Thái độ phục vụ, Tiện nghi phòng, Ăn uống, Giá trị so với giá tiền). (a) chấm 5, 4, 4, 3, 5. (b) "Sạch sẽ" = 0 / 1 / 5 / 6, các tiêu chí khác = 3. (c) chỉ chấm 4 tiêu chí (thiếu Ăn uống). (d) thêm tiêu chí 9 (đã ngưng). (e) ghi lần hai cho phiếu đã khảo sát | (a) Đã khảo sát, `CompletedAt` = giờ `FixedClock`, 5 điểm, điểm TB 4,2. (b) 1 và 5 → được; 0 và 6 → `ValidationException` "Điểm tiêu chí "Sạch sẽ" phải từ 1 đến 5.". (c) `ValidationException` "Chưa chấm điểm tiêu chí: Ăn uống.". (d) `ValidationException` "Tiêu chí 9 không còn dùng trong phiếu khảo sát.". (e) `BusinessRuleException` "Phiếu khảo sát 7 đã được ghi ngày 20/11/2026, không ghi lại được.". Mọi ca lỗi: phiếu vẫn Chờ, không có điểm nào | – | `SatisfactionSurveyTests` |
+| TC1-10 | Unit | EP (mỗi loại một lớp) | Q3, UC02 (Factory Method) | Bảng đăng ký 3 factory như ở `Program.cs`; tạo phiếu loại `Complaint`, `ServiceRequest`, `Maintenance`; loại `LostItem` chưa đăng ký | đúng lớp con `ComplaintTicket`, `ServiceRequestTicket`, `MaintenanceTicket`; `BaseSlaHours` 24 / 8 / 12; bộ phận `GUEST` / `HOUSE` / `ENG`; `GoodwillPoints` 50 / 10 / 10. `LostItem` → ngoại lệ, câu chốt ở M6 | – | `TicketFactoryTests` |
+| TC1-11 | Integration | Luồng đầy đủ | L2, Q1, Q12, UC04 (C) | CSDL tạm từ `schema.sql` + `seed.sql`; phiếu Khiếu nại 12 Đã giải quyết của một khách; `FixedClock` 22/11/2026 09:00; Quản lý gọi `TicketService.Close(quanLy, 12)`; observer đăng ký như `Program.cs` | đọc lại CSDL: `tickets` 12 Đã đóng, `ClosedAt` = 22/11/2026 09:00; `ticket_logs` thêm đúng 1 dòng (Đóng, Đã giải quyết → Đã đóng, người làm là Quản lý); `point_transactions` thêm 1 dòng Thiện chí +50, `TicketId` = 12; `interactions` thêm 1 dòng kênh Hệ thống, `TicketId` = 12, không có nhân viên | – (observer thật của TV2 khi có, P3; trước đó một observer ghi lại sự kiện) | `TicketServiceIntegrationTests` |
+| TC1-12 | Integration | Rollback | L2, UC04 (E10) | Như TC1-11; đăng ký thêm, sau `GoodwillPointsObserver`, một observer ném ngoại lệ (`ThrowingTicketObserver`, lớp chỉ có trong test) | ngoại lệ tới người gọi; đọc lại CSDL qua kết nối mới: phiếu 12 vẫn Đã giải quyết, `ClosedAt` trống; số dòng `ticket_logs`, `point_transactions`, `interactions` bằng trước khi gọi (dòng điểm thiện chí đã ghi trong giao dịch cũng mất) | `ThrowingTicketObserver` | `TicketServiceIntegrationTests` |
+| TC1-13 | Integration | Tính tay | R2, Q3, UC06 | CSDL tạm từ `schema.sql` + bộ dữ liệu mục 4.2 (không nạp `seed.sql`); `FixedClock` 25/11/2026 12:00; Quản lý gọi `CustomerCareReportService.GetTicketSla(quanLy, 01/10/2026, 30/11/2026)` | ba bảng nhóm và bảng chéo khớp từng ô của mục 4.3, kể cả dòng tổng; phiếu 10 (lập 30/09) không có mặt | `FakeCustomerDirectory` (hạng theo lô) tới khi `CustomerDirectory` của TV2 xong | `CustomerCareReportIntegrationTests` |
+| TC1-14 | Integration | RBAC | Q6, Q2, UC03, UC04 (E1, E2) | CSDL tạm có seed; tài khoản 4 vai trò; An giữ 4 phiếu đang mở + 3 phiếu Đã giải quyết. (a) Lễ tân `AssignManually(phiếu Mới, An)`. (b) CSKH Bình `Start` phiếu đang giao An. (c) CSKH An `Close` phiếu Đã giải quyết. (d) Admin làm lại (a) và (b). (e) Admin `Start` phiếu Mới chưa giao ai | (a) `AuthorizationException` "Bạn không có quyền phân công phiếu yêu cầu."; (b) "Chỉ nhân viên được giao mới bắt đầu, giải quyết được phiếu yêu cầu này."; (c) "Bạn không có quyền đóng phiếu yêu cầu."; ba ca này CSDL không đổi. (d) thành công: An giữ 5 phiếu (phiếu Đã giải quyết không tính, Q2); nhật ký ghi Admin là người làm. (e) `BusinessRuleException` "… chưa được phân công, không thể bắt đầu xử lý." (qua quyền, bị quy tắc chặn) | – | `TicketRbacIntegrationTests` |
+
+### 2.1 Giá trị biên và vì sao chọn
+| Biến | Ngưỡng | Giá trị thử | Ca | Vì sao chọn |
+|---|---|---|---|---|
+| Thời điểm mở lại | giải quyết + `ReopenDays` (17/11/2026 10:00) | 09:59 · 10:00 · 10:01 | TC1-04 | quy tắc là "≤": đúng mốc phải được, quá một phút phải bị chặn. Bắt lỗi `<` thay `<=`, lỗi so theo ngày (bỏ giờ) và lỗi lấy `ClosedAt` hay `CreatedAt` làm mốc |
+| Số phiếu đang mở khi phân công | `MaxActiveTickets` = 5 | 4 · 5 | TC1-05 (b) | 4 là giá trị cuối còn nhận (thành 5), 5 là giá trị đầu bị chặn; bắt lỗi `>` thay `>=` |
+| Số phiếu đang mở khi mở lại | 5 | 4 · 5 | TC1-05 (c), TC1-14 (d) | mở lại cũng là giao việc (Q1, Q2); bắt lỗi quên kiểm tải ở `ResolvedState.Reopen` (cách của v1). TC1-14 thêm 3 phiếu Đã giải quyết để bắt lỗi đếm cả phiếu không còn mở |
+| Điểm tiêu chí | 1–5 | 0 · 1 · 5 · 6 | TC1-09 (b) | hai biên trong (1, 5) phải được, hai giá trị ngay ngoài (0, 6) phải lỗi; bắt lỗi `< 0` thay `< 1`, `> 6` thay `> 5` |
+| Số tiêu chí đã chấm | 5 tiêu chí đang dùng | 4 · 5 | TC1-09 (a), (c) | thiếu một tiêu chí là ca biên của "chấm đủ"; bắt lỗi chỉ kiểm các điểm được gửi lên |
+| Ghi chú giải quyết | không rỗng sau khi cắt khoảng trắng | `null` · `""` · `"   "` · `"x"` | TC1-02 | `"   "` bắt lỗi chỉ kiểm `null` hoặc rỗng; `"x"` là chuỗi hợp lệ ngắn nhất |
+| Thời điểm giải quyết so với hạn SLA | `DueAt` (đúng bằng hạn là kịp) | 17:00 · 17:01 | TC1-06 (b), (c); R2 phiếu 1 | bắt lỗi `>=` thay `>` |
+| Mức ưu tiên sau khi nâng | trần Khẩn | VIP chọn Cao (Cao + 2 bậc); Gold chọn Khẩn | TC1-08 | cộng bậc vượt quá mức cuối phải dừng ở Khẩn, không lỗi chỉ số |
+| Ngày lập so với khoảng lọc R2 | 01/10/2026 00:00 | phiếu lập 30/09/2026 23:30 | TC1-13 | bắt lỗi lọc theo ngày giải quyết hoặc quên lọc |
+
+### 2.2 Ca dùng Fake của interface TV2 cài
+- **TC1-07:** `FakeStayLookup` (Q4) và `FakeCustomerDirectory` (để `Create` tính được hạn).
+- **TC1-08:** `FakeCustomerDirectory` (hệ số SLA, số bậc nâng theo hạng; khách không tồn tại).
+- **TC1-13:** `FakeCustomerDirectory` trả hạng theo lô, tới khi `CustomerDirectory` của TV2 xong (PLAN: 8/12).
+- Ca Q4 theo trạng thái booking (Đã đặt, Đang ở, Đã trả phòng; `04-quy-tac.md` Q4 "Giá trị biên") do `StayLookup` của TV2 quyết định; Fake chỉ trả `true`/`false`, nên TC1-07 không kiểm được phần này.
+
+### 2.3 Trạng thái so với code
+Test v1 của TV1 (`tests/HotelCRM.Tests/Tickets/`) dùng lại và sửa theo v2 ở P2:
+
+| Test v1 | Thuộc ca | Việc ở P2 |
+|---|---|---|
+| `TicketStateTests.Start_OpenTicketWithAgent_MovesToInProgress`, `Resolve_InProgressWithNote_MovesToResolved`, `Close_ResolvedTicket_MovesToClosed`, `Start_WithoutAgent_ThrowsBusinessRule` | TC1-01 | gộp thành luồng (a), (b); thêm (c) |
+| `TicketStateTests.Resolve_ClosedTicket_ThrowsBusinessRule` | TC1-03 | mở rộng ra cả 5 thao tác |
+| `TicketStateTests.Reopen_AfterReopenDays_ThrowsBusinessRule` | TC1-04 | thêm hai mốc 09:59, 10:00; thêm người được giao theo chữ ký mới của `Reopen` |
+| `TicketRuleTests.AssignTo_AgentAtMaxActive_ThrowsBusinessRule` | TC1-05 | thêm ca 4 phiếu và ca mở lại |
+| `TicketRuleTests.CalculateDueAt_ComplaintBoostedToHighFactor075_Returns9Hours` | TC1-06 | chính là phiếu 1 của bảng Q3; thêm 5 phiếu còn lại và `IsOverdue` |
+| `TicketServiceTests.CreateTicket_MaintenanceRoomNotInActiveStay_ThrowsBusinessRule` | TC1-07 | thêm ca đúng phòng, không chọn phòng |
+| `TicketServiceTests.Close_ByAgent_ThrowsBusinessRule` | TC1-14 (c) | v2 chặn quyền bằng `AuthorizationException`, không còn `BusinessRuleException`; đổi kỳ vọng là sửa test có sẵn, hỏi trước khi sửa |
+| `TicketFactoryTests.Create_EachFactory_ReturnsMatchingSubclass` | TC1-10 | thêm giờ chuẩn, bộ phận, điểm thiện chí, loại chưa đăng ký |
+
+Chưa có: TC1-02, TC1-08, TC1-09 (khảo sát viết lại ở P2), TC1-11…TC1-14 (P3–P4).
 
 ## 3. Ma trận ca test TC2-01…TC2-14 [TV2]
 Unit test không cần CSDL, dùng Fake cho interface của phân hệ TV1 và `IClock` cố định; integration test chạy trên CSDL SQLite tạm có seed. Giá trị kỳ vọng lấy từ bảng tính tay. Lỗi tiêm thử của từng ca ở mục 6.
@@ -36,7 +122,120 @@ Unit test không cần CSDL, dùng Fake cho interface của phân hệ TV1 và `
 - Ca dùng Fake interface của TV1: TC2-09, TC2-10 (`FakeTicketQuery`), TC2-12 (`FakeSurveyScheduler`), TC2-13 (`FakeCustomerCareStats`).
 
 ## 4. Bảng tính tay R2 [TV1]
-_[TV1] chưa điền._
+Đáp án cho TC1-13 (integration) và cho trang `frm106_bc_customer_care` (`09-giao-dien.md` mục 3.8). Cột theo `docs/PLAN.md` mục 5.2 (`tickets`: `Id`, `Type`, `CustomerId`, `RoomId`, `Priority`, `State`, `AssignedAgentId`, `CreatedAt`, `DueAt`, `ResolvedAt`, `ResolutionNote`, `ClosedAt`). Nhánh `tv1/m5-erd` chưa đẩy lên GitHub khi viết mục này; bản nháp M5 trên máy TV1 có đúng các cột trên, khi M5 merge thì đối chiếu lại với `06-erd.md` mục 2.4.
+
+### 4.1 Định nghĩa
+- **Phiếu tính vào R2:** phiếu có ngày lập (`CreatedAt`) trong khoảng lọc, kể cả hai đầu ([từ 00:00, đến 23:59]). Mọi trạng thái đều tính. Phiếu yêu cầu không có trạng thái hủy.
+- **Tháng:** tháng của ngày lập (`MM/yyyy`), không phải tháng giải quyết hay tháng hết hạn.
+- **Hạng:** hạng **hiện tại** của khách lúc chạy báo cáo, lấy theo lô qua `ICustomerDirectory` (một lời gọi cho mọi khách). `tickets` không lưu hạng (phân hệ TV1 không giữ dữ liệu của TV2); vì vậy phiếu lập khi khách còn Silver, nay khách là Gold, nằm ở dòng Gold.
+- **Hạn SLA (`DueAt`):** đọc từ CSDL, đã chốt lúc lập theo Q3; báo cáo **không tính lại** hạn theo hạng hiện tại.
+- **Trễ SLA** (Q3, đúng bằng hạn là kịp):
+  - phiếu Đã giải quyết hoặc Đã đóng: trễ khi `ResolvedAt` > `DueAt`;
+  - phiếu Mới hoặc Đang xử lý (kể cả phiếu đã mở lại, dù vẫn còn `ResolvedAt` của lần giải quyết trước): trễ khi bây giờ > `DueAt`.
+- **Bốn nhóm của bảng theo loại:** Giải quyết đúng hạn, Giải quyết trễ (phiếu Đã giải quyết/Đã đóng), Đang mở còn hạn, Đang mở quá hạn (phiếu Mới/Đang xử lý). **Trễ SLA** = Giải quyết trễ + Đang mở quá hạn.
+- **Tỷ lệ trễ** = Trễ SLA / Số phiếu, định dạng `0.0%`. Dòng tổng: tổng Trễ SLA / tổng Số phiếu (không lấy trung bình các dòng).
+- **Bây giờ** (`IClock`): **25/11/2026 12:00**. Khoảng lọc: **01/10/2026 – 30/11/2026**.
+
+### 4.2 Dữ liệu
+Hệ số dùng để tính hạn (Q3): giờ chuẩn Khiếu nại 24, Yêu cầu dịch vụ 8, Sửa chữa 12; hệ số ưu tiên Thấp 2,0 · Trung bình 1,0 · Cao 0,5 · Khẩn 0,25; hệ số hạng Standard 1,0 · Silver 0,9 · Gold 0,75 · VIP 0,5; nâng ưu tiên Gold +1 bậc, VIP +2 bậc.
+
+**Khách** (dữ liệu của TV2, test chỉ nạp các cột cần cho khóa ngoại và hạng):
+
+| Khách | Hạng hiện tại | Ghi chú |
+|---|---|---|
+| KH1 Hà | Standard | |
+| KH2 Khoa | Silver | đang ở phòng 305 |
+| KH3 Lan | Gold | đang ở phòng 1203 |
+| KH4 Minh | VIP | |
+| KH5 Nga | Gold | lên Gold ngày 10/11/2026; lúc lập phiếu 5 (03/11) còn Silver |
+
+**Phiếu yêu cầu** (năm 2026; "Mức chọn" là mức nhân viên chọn, "Mức lưu" là `tickets.Priority` sau khi nâng; hạn tính theo hạng **lúc lập**):
+
+| Id | Loại | Khách (hạng lúc lập) | Mức chọn → mức lưu | Lập lúc (`CreatedAt`) | Phép tính số giờ | Hạn (`DueAt`) | Trạng thái | Giải quyết lúc (`ResolvedAt`) |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Khiếu nại | KH1 (Standard) | Trung bình → Trung bình | 05/10 09:00 | 24 × 1,0 × 1,0 = 24 | 06/10 09:00 | Đã đóng | 06/10 09:00 |
+| 2 | Yêu cầu dịch vụ | KH2 (Silver) | Trung bình → Trung bình | 12/10 14:00 | 8 × 1,0 × 0,9 = 7,2 (7 giờ 12 phút) | 12/10 21:12 | Đã đóng | 12/10 21:13 |
+| 3 | Sửa chữa, phòng 1203 | KH3 (Gold) | Cao → Khẩn | 20/10 22:00 | 12 × 0,25 × 0,75 = 2,25 (2 giờ 15 phút) | 21/10 00:15 | Đã đóng | 20/10 23:50 |
+| 4 | Khiếu nại | KH4 (VIP) | Thấp → Cao | 31/10 20:00 | 24 × 0,5 × 0,5 = 6 | 01/11 02:00 | Đã đóng | 01/11 03:00 |
+| 5 | Khiếu nại | KH5 (Silver) | Trung bình → Trung bình | 03/11 08:00 | 24 × 1,0 × 0,9 = 21,6 (21 giờ 36 phút) | 04/11 05:36 | Đã đóng | 04/11 05:00 |
+| 6 | Yêu cầu dịch vụ | KH1 (Standard) | Thấp → Thấp | 10/11 08:00 | 8 × 2,0 × 1,0 = 16 | 11/11 00:00 | Đang xử lý (giải quyết 10/11 15:00, mở lại 13/11 10:00) | 10/11 15:00 (lần trước, còn giữ) |
+| 7 | Sửa chữa, phòng 305 | KH2 (Silver) | Khẩn → Khẩn | 18/11 07:00 | 12 × 0,25 × 0,9 = 2,7 (2 giờ 42 phút) | 18/11 09:42 | Đang xử lý | – |
+| 8 | Khiếu nại | KH3 (Gold) | Trung bình → Cao | 25/11 08:00 | 24 × 0,5 × 0,75 = 9 | 25/11 17:00 | Mới (chưa giao) | – |
+| 9 | Yêu cầu dịch vụ | KH4 (VIP) | Trung bình → Khẩn | 22/11 10:00 | 8 × 0,25 × 0,5 = 1 | 22/11 11:00 | Đã giải quyết | 22/11 10:40 |
+| 10 | Khiếu nại | KH2 (Silver) | Trung bình → Trung bình | 30/09 23:30 | 24 × 1,0 × 0,9 = 21,6 (21 giờ 36 phút) | 01/10 21:06 | Đã đóng | 02/10 08:00 |
+
+Phiếu 6 mở lại hợp lệ: 13/11 10:00 ≤ 10/11 15:00 + 7 ngày = 17/11 15:00 (Q1). Phiếu đang giao: 1, 4, 5, 10 cho An (CSKH, Quan hệ khách hàng); 2, 6, 9 cho Bình (Buồng phòng); 3, 7 cho Cường (Kỹ thuật); phiếu 8 chưa giao. Bộ dữ liệu cần thêm 2 phòng (305, 1203) và các nhân viên trên để thỏa khóa ngoại.
+
+**Xét trễ từng phiếu** (bây giờ = 25/11 12:00):
+
+| Id | Xét | So sánh | Kết quả | Nhóm |
+|---|---|---|---|---|
+| 1 | giải quyết | 06/10 09:00 > 06/10 09:00? không (bằng hạn) | kịp | Giải quyết đúng hạn |
+| 2 | giải quyết | 12/10 21:13 > 12/10 21:12? có | **trễ** | Giải quyết trễ |
+| 3 | giải quyết | 20/10 23:50 > 21/10 00:15? không | kịp | Giải quyết đúng hạn |
+| 4 | giải quyết | 01/11 03:00 > 01/11 02:00? có | **trễ** | Giải quyết trễ |
+| 5 | giải quyết | 04/11 05:00 > 04/11 05:36? không | kịp | Giải quyết đúng hạn |
+| 6 | đang mở | 25/11 12:00 > 11/11 00:00? có | **trễ** | Đang mở quá hạn |
+| 7 | đang mở | 25/11 12:00 > 18/11 09:42? có | **trễ** | Đang mở quá hạn |
+| 8 | đang mở | 25/11 12:00 > 25/11 17:00? không | kịp | Đang mở còn hạn |
+| 9 | giải quyết | 22/11 10:40 > 22/11 11:00? không | kịp | Giải quyết đúng hạn |
+| 10 | – | lập 30/09, ngoài khoảng lọc | không tính | – |
+
+### 4.3 Kết quả kỳ vọng
+Khoảng 01/10/2026 – 30/11/2026, bây giờ 25/11/2026 12:00: **9 phiếu** (1–9), **4 phiếu trễ SLA** (2, 4, 6, 7).
+
+**Theo loại:**
+
+| Loại | Phiếu | Số phiếu | Giải quyết đúng hạn | Giải quyết trễ | Đang mở, còn hạn | Đang mở, quá hạn | Trễ SLA | Tỷ lệ trễ |
+|---|---|---|---|---|---|---|---|---|
+| Khiếu nại | 1, 4, 5, 8 | 4 | 2 | 1 | 1 | 0 | 1 | 25,0% |
+| Yêu cầu dịch vụ | 2, 6, 9 | 3 | 1 | 1 | 0 | 1 | 2 | 66,7% |
+| Sửa chữa | 3, 7 | 2 | 1 | 0 | 0 | 1 | 1 | 50,0% |
+| **Tổng** | | **9** | **4** | **2** | **1** | **2** | **4** | **44,4%** |
+
+**Theo tháng lập:**
+
+| Tháng | Phiếu | Số phiếu | Trễ SLA | Tỷ lệ trễ |
+|---|---|---|---|---|
+| 10/2026 | 1, 2, 3, 4 | 4 | 2 (2, 4) | 50,0% |
+| 11/2026 | 5, 6, 7, 8, 9 | 5 | 2 (6, 7) | 40,0% |
+| **Tổng** | | **9** | **4** | **44,4%** |
+
+**Theo hạng khách (hạng hiện tại):**
+
+| Hạng | Phiếu | Số phiếu | Trễ SLA | Tỷ lệ trễ |
+|---|---|---|---|---|
+| Standard | 1, 6 | 2 | 1 (6) | 50,0% |
+| Silver | 2, 7 | 2 | 2 (2, 7) | 100,0% |
+| Gold | 3, 5, 8 | 3 | 0 | 0,0% |
+| VIP | 4, 9 | 2 | 1 (4) | 50,0% |
+| **Tổng** | | **9** | **4** | **44,4%** |
+
+**Bảng chéo loại × tháng** (số phiếu / trễ SLA; dữ liệu của biểu đồ nếu vẽ theo tháng):
+
+| Loại | 10/2026 | 11/2026 | Tổng |
+|---|---|---|---|
+| Khiếu nại | 2 / 1 | 2 / 0 | 4 / 1 |
+| Yêu cầu dịch vụ | 1 / 1 | 2 / 1 | 3 / 2 |
+| Sửa chữa | 1 / 0 | 1 / 1 | 2 / 1 |
+| **Tổng** | **4 / 2** | **5 / 2** | **9 / 4** |
+
+Kiểm chéo: tổng ba bảng nhóm cùng ra 9 / 4; 4 + 2 + 1 + 2 = 9 phiếu ở bảng theo loại.
+
+### 4.4 Những sai lầm bảng này bắt được
+Mỗi dòng là một cách cài sai và con số nó làm lệch; TC1-13 đỏ ở ô in đậm.
+
+| Cách cài sai | Phiếu làm lệch | Kết quả sai | Đúng |
+|---|---|---|---|
+| Xét trễ theo cách v1 `(ResolvedAt ?? now) > DueAt` | 6 (mở lại, còn `ResolvedAt` 10/11 15:00 trước hạn) | Trễ SLA tổng **3**; Yêu cầu dịch vụ 1; tháng 11 1; Standard 0 | 4; 2; 2; 1 |
+| So `>=` thay `>` (bằng hạn tính là trễ) | 1 | Trễ SLA tổng **5**; Khiếu nại 2; tháng 10 3; Standard 2 | 4; 1; 2; 1 |
+| Tính lại hạn theo hạng hiện tại thay vì đọc `DueAt` đã chốt | 5 (nay Gold: Trung bình → Cao, 24 × 0,5 × 0,75 = 9 giờ, hạn 03/11 17:00 → giải quyết 04/11 05:00 thành trễ) | Trễ SLA tổng **5**; Khiếu nại 2; tháng 11 3; Gold 1 | 4; 1; 2; 0 |
+| Nhóm tháng theo ngày hết hạn hoặc ngày giải quyết thay vì ngày lập | 4 (lập 31/10, hết hạn và giải quyết 01/11) | tháng 10: **3** phiếu / 1 trễ; tháng 11: 6 / 3 | 4 / 2; 5 / 2 |
+| Quên lọc khoảng ngày | 10 (lập 30/09, trễ) | Số phiếu **10**, trễ 5; Silver 3 / 3; Khiếu nại 5 / 2 | 9 / 4; 2 / 2; 4 / 1 |
+| Lọc khoảng ngày theo ngày giải quyết thay vì ngày lập | 7, 8 (chưa giải quyết) mất; 10 (giải quyết 02/10) vào | Số phiếu **8**; Đang mở còn hạn 0; Silver 2 / 2 nhưng gồm phiếu 2, 10 thay vì 2, 7 | 9; 1; phiếu 2, 7 |
+| Coi phiếu đang mở là chưa trễ (chỉ xét `ResolvedAt`) | 6, 7 | Trễ SLA tổng **2**; Đang mở quá hạn 0 | 4; 2 |
+| Dòng tổng lấy trung bình tỷ lệ các dòng | – | bảng theo hạng: (50,0 + 100,0 + 0,0 + 50,0) / 4 = **50,0%** | 44,4% |
+| Bỏ dòng hạng không có phiếu trễ | Gold | thiếu dòng Gold (3 phiếu, 0 trễ) | có dòng Gold 3 / 0 / 0,0% |
 
 ## 5. Bảng tính tay R5 – Dashboard 360 [TV2]
 
@@ -85,7 +284,20 @@ Tiêm từng lỗi vào code, chạy test: ca tương ứng phải chuyển đ�
 
 | TC | Lỗi tiêm thử | Nơi tiêm | Người |
 |---|---|---|---|
-| TC1-xx | _[TV1] chưa điền._ | | TV1 |
+| TC1-01 | bỏ kiểm "đã có người được giao" trong `OpenState.Start` → ca (b) đỏ; `InProgressState.Resolve` chuyển thẳng sang Đã đóng → ca (a) đỏ | `OpenState`, `InProgressState` | TV1 |
+| TC1-02 | kiểm `note == null` thay cho "rỗng sau khi cắt khoảng trắng" → ca `""`, `"   "` đỏ | `InProgressState.Resolve` / `SupportTicket.Resolve` | TV1 |
+| TC1-03 | cho `ClosedState` override `Reopen` (chép từ `ResolvedState`) → ca mở lại phiếu đã đóng đỏ | `ClosedState` | TV1 |
+| TC1-04 | đổi `<=` thành `<` khi so với mốc mở lại → ca 10:00 đỏ; so theo ngày (bỏ phần giờ) → ca 10:01 đỏ | `ResolvedState.Reopen` | TV1 |
+| TC1-05 | đổi `activeCount >= maxActive` thành `>` → ca 5 phiếu (b), (c) đỏ; bỏ lời gọi `EnsureCanTake` khi mở lại (cách v1) → ca (c) 5 phiếu đỏ | `Agent.EnsureCanTake`, `ResolvedState.Reopen` | TV1 |
+| TC1-06 | dùng lại `(ResolvedAt ?? now) > DueAt` của v1 → ca (d) phiếu mở lại đỏ; nhân hệ số của mức chọn thay vì mức đã nâng → phiếu 1, 3, 5 của (a) đỏ | `SupportTicket.IsOverdue`, `SupportTicket.CalculateDueAt` | TV1 |
+| TC1-07 | bỏ lời gọi `IStayLookup.IsRoomInActiveStay` (coi như luôn đúng phòng) → ca phòng 306 đỏ | `TicketService.Create` | TV1 |
+| TC1-08 | bỏ cộng `PriorityBoost` → ca Gold, VIP đỏ; bỏ chặn trần Khẩn → ca VIP chọn Cao ném lỗi chỉ số, đỏ | `SupportTicket.ApplyCreationRules` | TV1 |
+| TC1-09 | đổi `score < 1` thành `score < 0` → ca điểm 0 đỏ; chỉ kiểm các điểm được gửi, không so với danh sách tiêu chí đang dùng → ca thiếu "Ăn uống" đỏ | `SatisfactionSurvey.Complete` | TV1 |
+| TC1-10 | đổi `BaseSlaHours` của `ServiceRequestTicket` từ 8 thành 12; đăng ký nhầm `MaintenanceTicketFactory` cho loại `ServiceRequest` → đỏ | `ServiceRequestTicket`, bảng đăng ký factory | TV1 |
+| TC1-11 | bỏ vòng phát sự kiện tới `ITicketObserver` → không có dòng điểm thiện chí, tương tác, đỏ; bỏ ghi `ticket_logs` khi đóng → đỏ | `TicketService.Close` / `SupportTicket.MoveTo` | TV1 |
+| TC1-12 | bỏ `IUnitOfWork.Execute` (mỗi repository tự commit) → phiếu đã Đã đóng và dòng điểm thiện chí còn lại sau lỗi, đỏ; `UnitOfWork.Execute` bắt ngoại lệ mà không rollback → đỏ | `TicketService.Close`, `UnitOfWork.Execute` | TV1 |
+| TC1-13 | bốn lỗi đầu ở bảng mục 4.4 (cách xét trễ của v1, `>=`, tính lại hạn theo hạng hiện tại, nhóm tháng sai ngày) → ô in đậm tương ứng đỏ | truy vấn R2 (DAL) / `CustomerCareReportService.GetTicketSla` | TV1 |
+| TC1-14 | bỏ dòng `actor.EnsureCanAssign()` → ca (a) đỏ; `Agent.CanWorkOn` trả `true` với mọi phiếu → ca (b) đỏ; đếm tải tính cả phiếu Đã giải quyết → ca (d) đỏ | `TicketService.AssignManually`, `Agent`, truy vấn đếm phiếu đang mở | TV1 |
 | TC2-01 | đổi `== 12` thành `>= 12` khi kiểm tra CCCD | `Customer` | TV2 |
 | TC2-02 | bỏ điều kiện "khác chính khách đó" khi so trùng | `CustomerService` / `Customer.EnsureUnique` | TV2 |
 | TC2-03 | đổi `start < b.CheckOutDate` thành `<=` | `Room.EnsureAvailable` | TV2 |
