@@ -5,6 +5,8 @@ using System.Text.Unicode;
 using HotelCRM.Business.Segments;
 using HotelCRM.Business.Services;
 using HotelCRM.GUI.Demo;
+using HotelCRM.GUI.Ui;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.WebEncoders;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -24,6 +26,9 @@ SampleRepositories sampleRepositories = new(sample);
 builder.Services.AddSingleton(new CustomerService(new SampleCustomerProfileQuery(sample)));
 // Settings are read once here and passed by constructor (no configuration singleton).
 int lapsedDays = builder.Configuration.GetValue<int>("LapsedDays");
+string uploadsRoot = Path.Combine(builder.Environment.ContentRootPath, builder.Configuration["UploadsFolder"] ?? "uploads");
+RewardImageStore rewardImages = new(uploadsRoot);
+builder.Services.AddSingleton(rewardImages);
 
 // Segment strategies (Strategy pattern): a new segment is one class plus one line here.
 IReadOnlyList<ISegmentStrategy> segments = [new BirthdayMonthSegment(), new VipSegment(), new LapsedGuestSegment(lapsedDays)];
@@ -38,6 +43,8 @@ var app = builder.Build();
 
 // A 404 is shown inside the app (sidebar kept): "đang xây dựng" for a menu page not written yet, else "không tìm thấy".
 app.UseStatusCodePagesWithReExecute("/frm999_not_found");
+// Pictures uploaded on frm204 live outside wwwroot so a publish does not overwrite them.
+app.UseStaticFiles(new StaticFileOptions { FileProvider = new PhysicalFileProvider(uploadsRoot), RequestPath = "/uploads" });
 app.UseRouting();
 app.MapStaticAssets();
 app.MapRazorPages().WithStaticAssets();

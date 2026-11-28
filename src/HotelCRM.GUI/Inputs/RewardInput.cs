@@ -32,4 +32,7 @@ public sealed class RewardInput
 
     /// <summary>Whether the gift is offered.</summary>
     public bool IsActive { get; set; } = true;
+
+    /// <summary>Go back to the default gift icon (ignored when a new picture is chosen).</summary>
+    public bool RemoveImage { get; set; }
 }

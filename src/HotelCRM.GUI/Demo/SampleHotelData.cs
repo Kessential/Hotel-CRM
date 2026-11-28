@@ -228,6 +228,11 @@ public sealed class SampleHotelData
             new Reward(6, "Tiệc tối riêng tại nhà hàng", 6000, new VipTier(), 3, true),
             new Reward(7, "Giảm 10% hoá đơn nhà hàng", 200, new StandardTier(), 100, false),
         ]);
+        string[] pictures = ["breakfast", "room-upgrade", "spa", "deluxe-night", "airport-transfer", "private-dinner", "restaurant-discount"];
+        for (int i = 0; i < pictures.Length; i++)
+        {
+            Rewards[i].ChangeImage($"/img/rewards/{pictures[i]}.jpg");
+        }
     }
 
     /// <summary>

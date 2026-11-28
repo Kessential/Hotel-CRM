@@ -57,6 +57,20 @@ public sealed class LoyaltyService
         _rewards.Save(reward);
     }
 
+    /// <summary>
+    /// Sets or removes the picture of a gift (frm204), for example a new picture for each season.
+    /// Steps: 1. read the gift; 2. the gift checks the path; 3. save it.
+    /// </summary>
+    /// <returns>The previous picture path, so the screen can delete a file it uploaded earlier.</returns>
+    public string? ChangeRewardImage(int rewardId, string? imagePath)
+    {
+        Reward reward = _rewards.GetRequired(rewardId);
+        string? previous = reward.ImagePath;
+        reward.ChangeImage(imagePath);
+        _rewards.Save(reward);
+        return previous;
+    }
+
     /// <summary>Redemptions of one customer, newest first (tab "Lượt đổi").</summary>
     public IReadOnlyList<RewardRedemption> GetRedemptions(int customerId)
     {

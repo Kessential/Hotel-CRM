@@ -13,15 +13,25 @@ namespace HotelCRM.GUI.Pages;
 /// form; "Thêm quà" (<c>?add=true</c>) and "Sửa" (<c>?edit=id</c>) reload the page so the server opens the form
 /// empty or filled, without client-side code.
 /// </summary>
+[RequestFormLimits(MultipartBodyLengthLimit = 2 * RewardImageStore.MaxBytes)]
 public sealed class frm204_dm_rewardModel : PageModel
 {
     private readonly LoyaltyService _loyalty;
+    private readonly RewardImageStore _images;
 
-    /// <summary>The service comes from Program.cs (Composition Root).</summary>
-    public frm204_dm_rewardModel(LoyaltyService loyalty)
+    /// <summary>The service and the picture store come from Program.cs (Composition Root).</summary>
+    public frm204_dm_rewardModel(LoyaltyService loyalty, RewardImageStore images)
     {
         _loyalty = loyalty;
+        _images = images;
     }
+
+    /// <summary>New picture chosen in the form, or null to keep the current one.</summary>
+    [BindProperty]
+    public IFormFile? Image { get; set; }
+
+    /// <summary>Current picture of the gift being edited, shown in the form.</summary>
+    public string? CurrentImagePath { get; private set; }
 
     /// <summary>Opens the empty form to add a gift.</summary>
     [BindProperty(SupportsGet = true)]
@@ -57,6 +67,7 @@ public sealed class frm204_dm_rewardModel : PageModel
                 Quantity = reward.Quantity,
                 IsActive = reward.IsActive,
             };
+            CurrentImagePath = reward.ImagePath;
             OpenForm = true;
         }
     }
@@ -74,29 +85,60 @@ public sealed class frm204_dm_rewardModel : PageModel
 
         if (ModelState.IsValid)
         {
-            try
+            string? saved = null;
+            if (Image is not null && !_images.TrySave(Image, out saved, out string imageError))
             {
-                if (Input.RewardId is int id)
-                {
-                    _loyalty.UpdateReward(id, Input.Name!, Input.PointsCost!.Value, Input.MinTier!, Input.Quantity!.Value, Input.IsActive);
-                    TempData[ToastKeys.Success] = $"Đã lưu quà “{Input.Name!.Trim()}”.";
-                }
-                else
-                {
-                    Reward added = _loyalty.AddReward(Input.Name!, Input.PointsCost!.Value, Input.MinTier!, Input.Quantity!.Value, Input.IsActive);
-                    TempData[ToastKeys.Success] = $"Đã thêm quà “{added.Name}” (mã Q{added.Id:00}).";
-                }
-
-                return RedirectToPage();
+                ModelState.AddModelError(nameof(Image), imageError);
             }
-            catch (DomainException ex)
+            else
             {
-                ModelState.AddModelError(string.Empty, ex.Message);
+                try
+                {
+                    TempData[ToastKeys.Success] = Save(saved);
+                    return RedirectToPage();
+                }
+                catch (DomainException ex)
+                {
+                    // The data was refused: the picture saved a moment ago is not used, so remove it.
+                    _images.DeleteIfUploaded(saved);
+                    ModelState.AddModelError(string.Empty, ex.Message);
+                }
             }
         }
 
         Rewards = _loyalty.GetRewards();
+        CurrentImagePath = Rewards.FirstOrDefault(r => r.Id == Input.RewardId)?.ImagePath;
         OpenForm = true;
         return Page();
+    }
+
+    /// <summary>
+    /// Adds or updates the gift, then sets the picture when a new one was saved or removal was asked.
+    /// A replaced uploaded picture is deleted from disk; the built-in pictures are kept.
+    /// </summary>
+    private string Save(string? savedImage)
+    {
+        int id;
+        string message;
+        if (Input.RewardId is int existing)
+        {
+            _loyalty.UpdateReward(existing, Input.Name!, Input.PointsCost!.Value, Input.MinTier!, Input.Quantity!.Value, Input.IsActive);
+            id = existing;
+            message = $"Đã lưu quà “{Input.Name!.Trim()}”.";
+        }
+        else
+        {
+            Reward added = _loyalty.AddReward(Input.Name!, Input.PointsCost!.Value, Input.MinTier!, Input.Quantity!.Value, Input.IsActive);
+            id = added.Id;
+            message = $"Đã thêm quà “{added.Name}” (mã Q{added.Id:00}).";
+        }
+
+        if (savedImage is not null || Input.RemoveImage)
+        {
+            string? previous = _loyalty.ChangeRewardImage(id, savedImage);
+            _images.DeleteIfUploaded(previous);
+        }
+
+        return message;
     }
 }

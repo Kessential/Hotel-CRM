@@ -22,6 +22,7 @@
             <thead>
                 <tr>
                     <th data-col="code" data-label="Mã">Mã</th>
+                    <th data-col="image" data-label="Ảnh">Ảnh</th>
                     <th data-col="name" data-label="Tên quà">Tên quà</th>
                     <th data-col="cost" data-label="Điểm quy đổi" class="num">Điểm quy đổi</th>
                     <th data-col="tier" data-label="Hạng tối thiểu">Hạng tối thiểu</th>
@@ -36,6 +37,16 @@
                     var tier = Labels.Tier(r.MinTier.Name);
                     <tr>
                         <td data-col="code" class="hc-mono">Q@(r.Id.ToString("00"))</td>
+                        <td data-col="image">
+                            @if (r.ImagePath is not null)
+                            {
+                                <img class="hc-thumb" src="@r.ImagePath" alt="" loading="lazy" />
+                            }
+                            else
+                            {
+                                <span class="hc-thumb hc-thumb-empty"><i class="bi bi-gift" aria-hidden="true"></i></span>
+                            }
+                        </td>
                         <td data-col="name"><b>@r.Name</b></td>
                         <td data-col="cost" class="num">@Fmt.Number(r.PointsCost)</td>
                         <td data-col="tier"><span class="hc-chip @tier.CssClass">@tier.Text</span></td>
@@ -55,7 +66,7 @@
                 }
                 @if (Model.Rewards.Count == 0)
                 {
-                    <tr><td colspan="7" class="hc-empty">Chưa có quà nào. Bấm "Thêm quà" để tạo.</td></tr>
+                    <tr><td colspan="8" class="hc-empty">Chưa có quà nào. Bấm "Thêm quà" để tạo.</td></tr>
                 }
             </tbody>
         </table>
@@ -65,7 +76,7 @@
 
 <div class="modal fade @(Model.OpenForm ? "hc-open" : null)" id="rewardModal" tabindex="-1" aria-labelledby="rewardModalTitle" aria-hidden="true">
     <div class="modal-dialog">
-        <form class="modal-content" method="post" asp-page-handler="Save">
+        <form class="modal-content" method="post" asp-page-handler="Save" enctype="multipart/form-data">
             <div class="modal-header">
                 <h2 class="modal-title" id="rewardModalTitle">@(editing ? "Sửa quà" : "Thêm quà")</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
@@ -98,6 +109,24 @@
                     <label class="hc-f hc-chk">
                         <input asp-for="Input.IsActive" class="form-check-input" /> Còn áp dụng
                     </label>
+                    <div class="hc-f hc-full">
+                        <span>Ảnh minh hoạ (đổi được theo từng dịp)</span>
+                        <div class="hc-imgpick">
+                            @if (Model.CurrentImagePath is not null)
+                            {
+                                <img class="hc-thumb hc-thumb-lg" src="@Model.CurrentImagePath" alt="Ảnh hiện tại" />
+                            }
+                            <div class="hc-imgpick-in">
+                                <input asp-for="Image" type="file" class="form-control" accept="@RewardImageStore.Accept" aria-describedby="img-help" />
+                                <span asp-validation-for="Image"></span>
+                                <small id="img-help" class="hc-sub">JPG, PNG hoặc WebP, tối đa 1 MB. Để trống thì giữ ảnh hiện tại.</small>
+                                @if (Model.CurrentImagePath is not null)
+                                {
+                                    <label class="hc-f hc-chk p-0"><input asp-for="Input.RemoveImage" class="form-check-input" /> Bỏ ảnh, dùng icon mặc định</label>
+                                }
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="modal-footer">

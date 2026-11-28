@@ -10,6 +10,8 @@ namespace HotelCRM.Domain.Loyalty;
 /// </summary>
 public sealed class Reward : IEntity
 {
+    private const int MaxImagePathLength = 200;
+
     /// <summary>Creates a reward and checks its data.</summary>
     /// <exception cref="ValidationException">Name is empty, cost is not positive, minimum tier is missing or quantity is negative.</exception>
     public Reward(int id, string name, int pointsCost, MembershipTier minTier, int quantity, bool isActive)
@@ -37,6 +39,12 @@ public sealed class Reward : IEntity
     public bool IsActive { get; private set; }
 
     /// <summary>
+    /// Picture of the gift shown on the gift cards, as a site-relative path such as "/uploads/rewards/x.jpg";
+    /// null shows the default gift icon. Changed with <see cref="ChangeImage"/>, e.g. a new picture for Tết.
+    /// </summary>
+    public string? ImagePath { get; private set; }
+
+    /// <summary>
     /// Changes the catalogue data of the gift (frm204). Every field is checked before any is assigned, so a failed
     /// update leaves the gift unchanged. Redemptions already made keep the points fixed when they were made.
     /// </summary>
@@ -44,6 +52,20 @@ public sealed class Reward : IEntity
     public void Update(string name, int pointsCost, MembershipTier minTier, int quantity, bool isActive)
     {
         (Name, PointsCost, MinTier, Quantity, IsActive) = Validate(name, pointsCost, minTier, quantity, isActive);
+    }
+
+    /// <summary>Sets or removes the picture of the gift. The screen saves the file first and passes its path.</summary>
+    /// <param name="imagePath">Site-relative path starting with "/", or null to go back to the default icon.</param>
+    /// <exception cref="ValidationException">The path is not site-relative, contains "..", or is longer than 200 characters.</exception>
+    public void ChangeImage(string? imagePath)
+    {
+        if (imagePath is not null
+            && (!imagePath.StartsWith('/') || imagePath.Contains("..", StringComparison.Ordinal) || imagePath.Length > MaxImagePathLength))
+        {
+            throw new ValidationException("Đường dẫn ảnh quà không hợp lệ.");
+        }
+
+        ImagePath = imagePath;
     }
 
     /// <summary>

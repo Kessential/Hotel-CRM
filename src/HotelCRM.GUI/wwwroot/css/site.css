@@ -1027,9 +1027,58 @@ table.hc-t tr.hc-total td {
     background: var(--hc-card);
 }
 
-.hc-gift > .bi {
-    font-size: 22px;
+/* Gift picture: 16:9, cropped to fill; without a picture, the gift icon on a soft brass ground. */
+.hc-gift-img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-bottom: 2px;
+}
+
+.hc-gift-img-empty {
+    display: grid;
+    place-items: center;
+    background: var(--hc-accent-soft);
     color: var(--hc-accent);
+    font-size: 34px;
+}
+
+/* Small picture in the catalogue table and in the edit form. */
+.hc-thumb {
+    display: inline-grid;
+    place-items: center;
+    width: 64px;
+    height: 36px;
+    object-fit: cover;
+    border-radius: 5px;
+    vertical-align: middle;
+}
+
+.hc-thumb-empty {
+    background: var(--hc-accent-soft);
+    color: var(--hc-accent);
+}
+
+.hc-thumb-lg {
+    width: 128px;
+    height: 72px;
+    flex: none;
+}
+
+.hc-imgpick {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.hc-imgpick-in {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
 }
 
 .hc-gift h3 {

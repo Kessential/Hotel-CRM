@@ -12,6 +12,7 @@ TestResults/
 
 # Runtime output
 logs/
+src/HotelCRM.GUI/uploads/
 
 # Lecturer's checklist and guide: each member keeps a local copy, not published
 docs/slide_checklist/

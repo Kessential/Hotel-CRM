@@ -120,7 +120,14 @@
                 var state = Labels.Redeem(check);
                 var min = Labels.Tier(reward.MinTier.Name);
                 <article class="hc-gift">
-                    <i class="bi bi-gift" aria-hidden="true"></i>
+                    @if (reward.ImagePath is not null)
+                    {
+                        <img class="hc-gift-img" src="@reward.ImagePath" alt="" loading="lazy" />
+                    }
+                    else
+                    {
+                        <div class="hc-gift-img hc-gift-img-empty"><i class="bi bi-gift" aria-hidden="true"></i></div>
+                    }
                     <h3>@reward.Name</h3>
                     <div class="hc-gift-pts">@Fmt.Number(reward.PointsCost) <small>điểm</small></div>
                     <div class="hc-chips">
