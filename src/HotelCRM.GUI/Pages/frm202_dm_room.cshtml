@@ -12,11 +12,23 @@
         <div class="hc-tb"><span class="text-secondary">@Model.Types.Count loại phòng · @Model.Types.Sum(t => t.RoomCount) phòng</span></div>
         <div class="hc-tw">
             <table class="hc-t">
-                <thead><tr><th>Loại phòng</th><th class="num">Giá/đêm (đ)</th><th class="num">Sức chứa</th><th class="num">Số phòng</th><th class="num">Đang có khách</th><th class="num">Công suất</th></tr></thead>
+                <thead><tr><th>Ảnh</th><th>Loại phòng</th><th class="num">Giá/đêm (đ)</th><th class="num">Sức chứa</th><th class="num">Số phòng</th><th class="num">Đang có khách</th><th class="num">Công suất</th></tr></thead>
                 <tbody>
                     @foreach (var t in Model.Types)
                     {
                         <tr>
+                            <td class="hc-photo-cell">
+                                <a href="?id=@t.RoomTypeId" tabindex="-1" aria-hidden="true">
+                                    @if (t.ImagePath is not null)
+                                    {
+                                        <img class="hc-photo" src="@t.ImagePath" alt="" loading="lazy" />
+                                    }
+                                    else
+                                    {
+                                        <span class="hc-photo hc-photo-empty"><i class="bi bi-door-closed"></i></span>
+                                    }
+                                </a>
+                            </td>
                             <td><a class="hc-rowlink" href="?id=@t.RoomTypeId"><b>@t.Name</b></a></td>
                             <td class="num">@Fmt.Money(t.PricePerNight)</td>
                             <td class="num">@t.Capacity người</td>
@@ -26,7 +38,7 @@
                         </tr>
                     }
                     <tr class="hc-total">
-                        <td>Tổng</td><td></td><td></td>
+                        <td>Tổng</td><td></td><td></td><td></td>
                         <td class="num">@Model.Types.Sum(t => t.RoomCount)</td>
                         <td class="num">@Model.Types.Sum(t => t.OccupiedCount)</td>
                         <td></td>
@@ -42,6 +54,14 @@ else if (Model.Type is { } t)
 
     @section PageActions {
         <a class="btn btn-outline-secondary" href="/frm202_dm_room"><i class="bi bi-arrow-left" aria-hidden="true"></i> Danh sách loại phòng</a>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#imageModal">
+            <i class="bi bi-image" aria-hidden="true"></i> Đổi ảnh
+        </button>
+    }
+
+    @if (t.ImagePath is not null)
+    {
+        <img class="hc-hero" src="@t.ImagePath" alt="Ảnh loại phòng @t.Name" />
     }
 
     <div class="card hc-dh">
@@ -123,6 +143,39 @@ else if (Model.Type is { } t)
         </div>
     </div>
     <p class="hc-note">Đổi giá chỉ áp dụng cho đặt phòng mới; đặt phòng cũ giữ giá đã chốt (thuộc tính lịch sử <span class="hc-mono">bookings.RatePerNight</span>, Q8).</p>
+
+    <div class="modal fade @(Model.OpenImageForm ? "hc-open" : null)" id="imageModal" tabindex="-1" aria-labelledby="imageModalTitle" aria-hidden="true">
+        <div class="modal-dialog">
+            <form class="modal-content" method="post" enctype="multipart/form-data" asp-page-handler="Image" asp-route-id="@t.RoomTypeId">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="imageModalTitle">Đổi ảnh loại phòng @t.Name</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div asp-validation-summary="ModelOnly" class="hc-form-error" role="alert"></div>
+                    <div class="hc-imgpick">
+                        @if (t.ImagePath is not null)
+                        {
+                            <img class="hc-thumb hc-thumb-lg" src="@t.ImagePath" alt="Ảnh hiện tại" />
+                        }
+                        <div class="hc-imgpick-in">
+                            <input asp-for="Image" type="file" class="form-control" accept="@UploadedImageStore.Accept" aria-label="Ảnh mới" aria-describedby="img-help" />
+                            <span asp-validation-for="Image"></span>
+                            <small id="img-help" class="hc-sub">JPG, PNG hoặc WebP, tối đa 1 MB. Nên dùng ảnh ngang (16:9).</small>
+                            @if (t.ImagePath is not null)
+                            {
+                                <label class="hc-f hc-chk p-0"><input asp-for="RemoveImage" class="form-check-input" /> Bỏ ảnh, dùng icon mặc định</label>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy bỏ</button>
+                    <button type="submit" class="btn btn-primary">Thực hiện</button>
+                </div>
+            </form>
+        </div>
+    </div>
 }
 else
 {

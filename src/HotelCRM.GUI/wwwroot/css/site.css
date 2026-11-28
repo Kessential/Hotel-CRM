@@ -1061,6 +1061,36 @@ table.hc-t tr.hc-total td {
     color: var(--hc-accent);
 }
 
+/* Room type photo in the frm202 list, and the wide photo on its detail page. */
+table.hc-t td.hc-photo-cell {
+    width: 164px;
+}
+
+.hc-photo {
+    display: block;
+    width: 140px;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.hc-photo-empty {
+    display: grid;
+    place-items: center;
+    background: var(--hc-accent-soft);
+    color: var(--hc-accent);
+    font-size: 24px;
+}
+
+.hc-hero {
+    display: block;
+    width: 100%;
+    height: 260px;
+    margin-bottom: 14px;
+    object-fit: cover;
+    border-radius: 12px;
+}
+
 .hc-thumb-lg {
     width: 128px;
     height: 72px;

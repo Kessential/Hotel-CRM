@@ -27,8 +27,7 @@ builder.Services.AddSingleton(new CustomerService(new SampleCustomerProfileQuery
 // Settings are read once here and passed by constructor (no configuration singleton).
 int lapsedDays = builder.Configuration.GetValue<int>("LapsedDays");
 string uploadsRoot = Path.Combine(builder.Environment.ContentRootPath, builder.Configuration["UploadsFolder"] ?? "uploads");
-RewardImageStore rewardImages = new(uploadsRoot);
-builder.Services.AddSingleton(rewardImages);
+builder.Services.AddSingleton(new UploadedImageStore(uploadsRoot));
 List<Season> seasons = builder.Configuration.GetSection("Seasons:List").Get<List<Season>>() ?? [];
 builder.Services.AddSingleton(new SeasonCalendar(seasons, builder.Configuration["Seasons:Active"]));
 
@@ -45,7 +44,7 @@ var app = builder.Build();
 
 // A 404 is shown inside the app (sidebar kept): "đang xây dựng" for a menu page not written yet, else "không tìm thấy".
 app.UseStatusCodePagesWithReExecute("/frm999_not_found");
-// Pictures uploaded on frm204 live outside wwwroot so a publish does not overwrite them.
+// Pictures uploaded on frm202 and frm204 live outside wwwroot so a publish does not overwrite them.
 app.UseStaticFiles(new StaticFileOptions { FileProvider = new PhysicalFileProvider(uploadsRoot), RequestPath = "/uploads" });
 app.UseRouting();
 app.MapStaticAssets();

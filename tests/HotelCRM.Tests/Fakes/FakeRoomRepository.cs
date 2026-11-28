@@ -13,4 +13,14 @@ internal sealed class FakeRoomRepository : IRoomRepository
         return Items.FirstOrDefault(r => r.Id == roomId)
             ?? throw new BusinessRuleException($"Room {roomId} does not exist.");
     }
+
+    public RoomType GetRequiredType(int roomTypeId)
+    {
+        return Items.Select(r => r.RoomType).FirstOrDefault(t => t.Id == roomTypeId)
+            ?? throw new BusinessRuleException($"Room type {roomTypeId} does not exist.");
+    }
+
+    public void SaveType(RoomType roomType)
+    {
+    }
 }

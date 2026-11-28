@@ -117,7 +117,7 @@
                                 <img class="hc-thumb hc-thumb-lg" src="@Model.CurrentImagePath" alt="Ảnh hiện tại" />
                             }
                             <div class="hc-imgpick-in">
-                                <input asp-for="Image" type="file" class="form-control" accept="@RewardImageStore.Accept" aria-describedby="img-help" />
+                                <input asp-for="Image" type="file" class="form-control" accept="@UploadedImageStore.Accept" aria-describedby="img-help" />
                                 <span asp-validation-for="Image"></span>
                                 <small id="img-help" class="hc-sub">JPG, PNG hoặc WebP, tối đa 1 MB. Để trống thì giữ ảnh hiện tại.</small>
                                 @if (Model.CurrentImagePath is not null)

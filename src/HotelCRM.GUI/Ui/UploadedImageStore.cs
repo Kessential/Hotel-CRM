@@ -1,33 +1,45 @@
 namespace HotelCRM.GUI.Ui;
 
 /// <summary>
-/// Saves gift pictures uploaded on frm204 into the uploads folder (served at <see cref="RequestPath"/>).
-/// Accepts only JPEG, PNG and WebP up to 1 MB, checked by extension and by the first bytes of the file, so a
-/// renamed script is refused. Files get a new random name: the user's file name never reaches the disk.
-/// SVG is not accepted because it can carry script.
+/// Saves pictures uploaded on frm202 (room types) and frm204 (gifts) into the uploads folder, served under
+/// "/uploads/{folder}". Accepts only JPEG, PNG and WebP up to 1 MB, checked by extension and by the first bytes
+/// of the file, so a renamed script is refused. Files get a new random name: the user's file name never reaches
+/// the disk. SVG is not accepted because it can carry script.
 /// </summary>
-public sealed class RewardImageStore
+public sealed class UploadedImageStore
 {
+    /// <summary>Folder of gift pictures.</summary>
+    public const string Rewards = "rewards";
+
+    /// <summary>Folder of room type pictures.</summary>
+    public const string RoomTypes = "room-types";
+
     /// <summary>Largest accepted file.</summary>
     public const long MaxBytes = 1024 * 1024;
-
-    /// <summary>Address under which the saved pictures are served.</summary>
-    public const string RequestPath = "/uploads/rewards";
 
     /// <summary>File extensions offered by the file picker.</summary>
     public const string Accept = ".jpg,.jpeg,.png,.webp";
 
-    private readonly string _folder;
+    private static readonly string[] Folders = [Rewards, RoomTypes];
 
-    /// <summary>Creates the store over <paramref name="uploadsRoot"/>/rewards (created when missing).</summary>
-    public RewardImageStore(string uploadsRoot)
+    private readonly string _root;
+
+    /// <summary>Creates the store over <paramref name="uploadsRoot"/> and its picture folders (created when missing).</summary>
+    public UploadedImageStore(string uploadsRoot)
     {
-        _folder = Path.Combine(uploadsRoot, "rewards");
-        Directory.CreateDirectory(_folder);
+        _root = uploadsRoot;
+        foreach (string folder in Folders)
+        {
+            Directory.CreateDirectory(Path.Combine(_root, folder));
+        }
     }
 
     /// <summary>Checks and saves the file; on success gives its site path, else a Vietnamese message for the form.</summary>
-    public bool TrySave(IFormFile file, out string? path, out string error)
+    /// <param name="file">Uploaded file.</param>
+    /// <param name="folder"><see cref="Rewards"/> or <see cref="RoomTypes"/>.</param>
+    /// <param name="path">Site path of the saved picture.</param>
+    /// <param name="error">Why the file was refused.</param>
+    public bool TrySave(IFormFile file, string folder, out string? path, out string error)
     {
         path = null;
         error = string.Empty;
@@ -59,24 +71,25 @@ public sealed class RewardImageStore
         }
 
         string name = $"{Guid.NewGuid():N}{kind}";
-        using (FileStream target = File.Create(Path.Combine(_folder, name)))
+        using (FileStream target = File.Create(Path.Combine(_root, folder, name)))
         {
             file.CopyTo(target);
         }
 
-        path = $"{RequestPath}/{name}";
+        path = $"/uploads/{folder}/{name}";
         return true;
     }
 
-    /// <summary>Deletes a picture this store saved earlier; built-in pictures (other folders) are left alone.</summary>
+    /// <summary>Deletes a picture this store saved earlier; built-in pictures (under /img) are left alone.</summary>
     public void DeleteIfUploaded(string? path)
     {
-        if (path is null || !path.StartsWith(RequestPath + "/", StringComparison.Ordinal))
+        string? folder = Folders.FirstOrDefault(f => path?.StartsWith($"/uploads/{f}/", StringComparison.Ordinal) == true);
+        if (folder is null)
         {
             return;
         }
 
-        string file = Path.Combine(_folder, Path.GetFileName(path));
+        string file = Path.Combine(_root, folder, Path.GetFileName(path!));
         if (File.Exists(file))
         {
             File.Delete(file);

@@ -59,7 +59,8 @@ public sealed class SampleStayQuery : IStayQuery
                 .GroupBy(r => r.RoomType)
                 .OrderBy(g => g.Key.PricePerNight)
                 .Select(g => new RoomTypeRow(g.Key.Id, g.Key.Name, g.Key.PricePerNight, g.Key.Capacity, g.Count(),
-                    g.Count(r => _data.Bookings.Any(b => b.RoomId == r.Id && b.Status == BookingStatus.CheckedIn))))
+                    g.Count(r => _data.Bookings.Any(b => b.RoomId == r.Id && b.Status == BookingStatus.CheckedIn)),
+                    g.Key.ImagePath))
                 .ToList();
         }
     }

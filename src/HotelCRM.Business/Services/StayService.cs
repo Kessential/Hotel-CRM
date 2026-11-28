@@ -59,6 +59,20 @@ public sealed class StayService
         return _query.GetUpcomingStays(roomTypeId, today);
     }
 
+    /// <summary>
+    /// Sets or removes the picture of a room type (frm202). Steps: 1. read the room type;
+    /// 2. the room type checks the path; 3. save it.
+    /// </summary>
+    /// <returns>The previous picture path, so the screen can delete a file it uploaded earlier.</returns>
+    public string? ChangeRoomTypeImage(int roomTypeId, string? imagePath)
+    {
+        RoomType roomType = _rooms.GetRequiredType(roomTypeId);
+        string? previous = roomType.ImagePath;
+        roomType.ChangeImage(imagePath);
+        _rooms.SaveType(roomType);
+        return previous;
+    }
+
     /// <summary>Rooms for the booking form.</summary>
     public IReadOnlyList<RoomOption> GetRoomOptions()
     {

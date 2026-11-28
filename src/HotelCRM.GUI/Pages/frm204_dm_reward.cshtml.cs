@@ -13,14 +13,14 @@ namespace HotelCRM.GUI.Pages;
 /// form; "Thêm quà" (<c>?add=true</c>) and "Sửa" (<c>?edit=id</c>) reload the page so the server opens the form
 /// empty or filled, without client-side code.
 /// </summary>
-[RequestFormLimits(MultipartBodyLengthLimit = 2 * RewardImageStore.MaxBytes)]
+[RequestFormLimits(MultipartBodyLengthLimit = 2 * UploadedImageStore.MaxBytes)]
 public sealed class frm204_dm_rewardModel : PageModel
 {
     private readonly LoyaltyService _loyalty;
-    private readonly RewardImageStore _images;
+    private readonly UploadedImageStore _images;
 
     /// <summary>The service and the picture store come from Program.cs (Composition Root).</summary>
-    public frm204_dm_rewardModel(LoyaltyService loyalty, RewardImageStore images)
+    public frm204_dm_rewardModel(LoyaltyService loyalty, UploadedImageStore images)
     {
         _loyalty = loyalty;
         _images = images;
@@ -86,7 +86,7 @@ public sealed class frm204_dm_rewardModel : PageModel
         if (ModelState.IsValid)
         {
             string? saved = null;
-            if (Image is not null && !_images.TrySave(Image, out saved, out string imageError))
+            if (Image is not null && !_images.TrySave(Image, UploadedImageStore.Rewards, out saved, out string imageError))
             {
                 ModelState.AddModelError(nameof(Image), imageError);
             }

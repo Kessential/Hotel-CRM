@@ -74,6 +74,22 @@ public sealed class SampleRepositories :
     }
 
     /// <inheritdoc />
+    public RoomType GetRequiredType(int roomTypeId)
+    {
+        lock (_data.Sync)
+        {
+            return _data.Rooms.Select(r => r.RoomType).FirstOrDefault(t => t.Id == roomTypeId)
+                ?? throw new BusinessRuleException($"Không tìm thấy loại phòng có mã {roomTypeId}.");
+        }
+    }
+
+    /// <inheritdoc />
+    public void SaveType(RoomType roomType)
+    {
+        // Same object as the rooms hold: the changed picture is already there.
+    }
+
+    /// <inheritdoc />
     Customer ICustomerRepository.GetRequired(int customerId)
     {
         lock (_data.Sync)

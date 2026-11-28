@@ -7,7 +7,7 @@ nhóm vẫn ghi để minh bạch): https://unsplash.com/license. Ảnh đã thu
 | File | Ảnh | Tác giả | Trang gốc |
 |---|---|---|---|
 | restaurant-discount.jpg | Elegant dining tables set in a cozy restaurant interior | Tanja Tepavac | https://unsplash.com/photos/jSH-7IjJVsQ |
-| breakfast.jpg | Two coffees and a croissant on a table | Kris Tian | https://unsplash.com/photos/jeHTgSM6Ujc |
+| breakfast-buffet.jpg | A buffet with many different types of food on it | Edwin Petrus | https://unsplash.com/photos/Ri2dPW_kP0k |
 | airport-transfer.jpg | Black sedan | Samuele Errico Piccarini | https://unsplash.com/photos/FMbWFDiVRPs |
 | room-upgrade.jpg | Luxury hotel room with city view and bathtub | Dynamic Hong Kong | https://unsplash.com/photos/Yo-OcToq2XE |
 | spa.jpg | Black and gray stones on white surface | Goami | https://unsplash.com/photos/kA4FIx3N_hw |

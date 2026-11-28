@@ -1,5 +1,7 @@
 using HotelCRM.Business.Services;
+using HotelCRM.Domain.Common;
 using HotelCRM.Domain.Hotel.Queries;
+using HotelCRM.GUI.Ui;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
@@ -9,6 +11,7 @@ namespace HotelCRM.GUI.Pages;
 /// frm202 "Loại phòng & phòng" (F6.1, UC08). Master-Detail: without <c>id</c> the room types with their counts;
 /// with <c>id</c> one type, its summary strip and one tab: its rooms today, or its coming stays.
 /// </summary>
+[RequestFormLimits(MultipartBodyLengthLimit = 2 * UploadedImageStore.MaxBytes)]
 public sealed class frm202_dm_roomModel : PageModel
 {
     /// <summary>Tab keys in the URL (?tab=).</summary>
@@ -16,12 +19,25 @@ public sealed class frm202_dm_roomModel : PageModel
     public const string ScheduleTab = "lich";
 
     private readonly StayService _stays;
+    private readonly UploadedImageStore _images;
 
-    /// <summary>The service comes from Program.cs (Composition Root).</summary>
-    public frm202_dm_roomModel(StayService stays)
+    /// <summary>The service and the picture store come from Program.cs (Composition Root).</summary>
+    public frm202_dm_roomModel(StayService stays, UploadedImageStore images)
     {
         _stays = stays;
+        _images = images;
     }
+
+    /// <summary>New picture of the room type chosen in the form.</summary>
+    [BindProperty]
+    public IFormFile? Image { get; set; }
+
+    /// <summary>Go back to the default icon (ignored when a new picture is chosen).</summary>
+    [BindProperty]
+    public bool RemoveImage { get; set; }
+
+    /// <summary>Opens the picture form on load: it came back with an error.</summary>
+    public bool OpenImageForm { get; private set; }
 
     /// <summary>Room type to show; null shows the list of types.</summary>
     [BindProperty(SupportsGet = true)]
@@ -68,5 +84,40 @@ public sealed class frm202_dm_roomModel : PageModel
             Tab = RoomsTab;
             Rooms = _stays.GetRooms(id, DateTime.Today);
         }
+    }
+
+    /// <summary>
+    /// Changes or removes the picture of the room type being viewed. A new file is checked and saved first; if the
+    /// Domain refuses, that file is deleted. A replaced uploaded picture is deleted from disk.
+    /// </summary>
+    public IActionResult OnPostImage()
+    {
+        string? saved = null;
+        if (Image is not null && !_images.TrySave(Image, UploadedImageStore.RoomTypes, out saved, out string imageError))
+        {
+            ModelState.AddModelError(nameof(Image), imageError);
+        }
+        else if (Image is null && !RemoveImage)
+        {
+            ModelState.AddModelError(nameof(Image), "Chọn ảnh mới, hoặc đánh dấu \"Bỏ ảnh\".");
+        }
+        else
+        {
+            try
+            {
+                _images.DeleteIfUploaded(_stays.ChangeRoomTypeImage(Id ?? 0, saved));
+                TempData[ToastKeys.Success] = saved is null ? "Đã bỏ ảnh loại phòng." : "Đã đổi ảnh loại phòng.";
+                return RedirectToPage(new { id = Id });
+            }
+            catch (DomainException ex)
+            {
+                _images.DeleteIfUploaded(saved);
+                ModelState.AddModelError(string.Empty, ex.Message);
+            }
+        }
+
+        OnGet();
+        OpenImageForm = true;
+        return Page();
     }
 }

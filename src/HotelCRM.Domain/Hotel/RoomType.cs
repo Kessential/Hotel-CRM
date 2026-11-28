@@ -1,5 +1,6 @@
 using HotelCRM.Domain.Common;
 using HotelCRM.Domain.Interfaces;
+using HotelCRM.Domain.Media;
 
 namespace HotelCRM.Domain.Hotel;
 
@@ -52,8 +53,23 @@ public sealed class RoomType : IEntity
     /// <summary>Number of guests the room sleeps; greater than 0.</summary>
     public int Capacity { get; }
 
+    /// <summary>
+    /// Picture of the room type shown on frm202, as a site-relative path; null shows the default icon.
+    /// Changed with <see cref="ChangeImage"/>.
+    /// </summary>
+    public string? ImagePath { get; private set; }
+
     /// <summary>Rooms of this type.</summary>
     public IReadOnlyList<Room> Rooms => _rooms.AsReadOnly();
+
+    /// <summary>Sets or removes the picture of the room type. The screen saves the file first and passes its path.</summary>
+    /// <param name="imagePath">Site-relative path, or null to go back to the default icon.</param>
+    /// <exception cref="ValidationException">The path breaks the rules of <see cref="ImagePaths.Ensure"/>.</exception>
+    public void ChangeImage(string? imagePath)
+    {
+        ImagePaths.Ensure(imagePath, "loại phòng");
+        ImagePath = imagePath;
+    }
 
     /// <summary>Returns the display name, so the room type can be shown directly in lists.</summary>
     public override string ToString()

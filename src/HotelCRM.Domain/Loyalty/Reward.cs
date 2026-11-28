@@ -1,6 +1,7 @@
 using HotelCRM.Domain.Common;
 using HotelCRM.Domain.Customers;
 using HotelCRM.Domain.Interfaces;
+using HotelCRM.Domain.Media;
 
 namespace HotelCRM.Domain.Loyalty;
 
@@ -10,7 +11,6 @@ namespace HotelCRM.Domain.Loyalty;
 /// </summary>
 public sealed class Reward : IEntity
 {
-    private const int MaxImagePathLength = 200;
 
     /// <summary>Creates a reward and checks its data.</summary>
     /// <exception cref="ValidationException">Name is empty, cost is not positive, minimum tier is missing or quantity is negative.</exception>
@@ -59,12 +59,7 @@ public sealed class Reward : IEntity
     /// <exception cref="ValidationException">The path is not site-relative, contains "..", or is longer than 200 characters.</exception>
     public void ChangeImage(string? imagePath)
     {
-        if (imagePath is not null
-            && (!imagePath.StartsWith('/') || imagePath.Contains("..", StringComparison.Ordinal) || imagePath.Length > MaxImagePathLength))
-        {
-            throw new ValidationException("Đường dẫn ảnh quà không hợp lệ.");
-        }
-
+        ImagePaths.Ensure(imagePath, "quà");
         ImagePath = imagePath;
     }
 
