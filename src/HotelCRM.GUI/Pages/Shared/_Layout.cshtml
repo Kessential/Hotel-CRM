@@ -1,10 +1,13 @@
-﻿@{
+@inject SeasonCalendar Seasons
+@{
     // The page being shown, e.g. "/frm201_dm_customer"; the menu entry gives its group for the breadcrumb.
     // A page may stand in for another menu entry (the "being built" page sets MenuPath to the asked page).
     var pagePath = ViewData["MenuPath"] as string ?? ViewContext.RouteData.Values["page"] as string ?? "";
     var current = AppMenu.Find(pagePath);
     var version = typeof(AppMenu).Assembly.GetName().Version;
     string? group = null;
+    // Decorated season (Tết, Giáng sinh…): a faint ornament behind every page; the banner itself is on frm001 and frm205.
+    var season = Seasons.For(DateTime.Today, Context.Request.Query["season"]);
 }
 <!DOCTYPE html>
 <html lang="vi">
@@ -23,7 +26,7 @@
     <link rel="stylesheet" href="~/lib/fonts/cormorant-garamond/600.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body>
+<body data-season="@season?.Key">
     <div class="hc-shell">
         <nav class="hc-side" aria-label="Menu chính">
             <div class="hc-logo">

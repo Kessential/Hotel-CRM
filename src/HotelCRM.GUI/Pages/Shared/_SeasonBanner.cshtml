@@ -1,0 +1,14 @@
+@inject SeasonCalendar Seasons
+@{
+    // Shown on the home page and the gift page while a season is on (see SeasonCalendar).
+    Season? season = Seasons.For(DateTime.Today, Context.Request.Query["season"]);
+}
+@if (season is not null)
+{
+    <section class="hc-season" data-season="@season.Key" aria-label="@season.Name">
+        <div>
+            <div class="hc-season-name">@season.Name</div>
+            <div class="hc-season-greet">@season.Greeting</div>
+        </div>
+    </section>
+}

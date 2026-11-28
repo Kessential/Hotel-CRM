@@ -29,6 +29,8 @@ int lapsedDays = builder.Configuration.GetValue<int>("LapsedDays");
 string uploadsRoot = Path.Combine(builder.Environment.ContentRootPath, builder.Configuration["UploadsFolder"] ?? "uploads");
 RewardImageStore rewardImages = new(uploadsRoot);
 builder.Services.AddSingleton(rewardImages);
+List<Season> seasons = builder.Configuration.GetSection("Seasons:List").Get<List<Season>>() ?? [];
+builder.Services.AddSingleton(new SeasonCalendar(seasons, builder.Configuration["Seasons:Active"]));
 
 // Segment strategies (Strategy pattern): a new segment is one class plus one line here.
 IReadOnlyList<ISegmentStrategy> segments = [new BirthdayMonthSegment(), new VipSegment(), new LapsedGuestSegment(lapsedDays)];

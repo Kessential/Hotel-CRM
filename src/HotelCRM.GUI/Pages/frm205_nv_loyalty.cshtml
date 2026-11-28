@@ -34,6 +34,8 @@
     string Tab(string key) => $"?khach={p.Id}&tab={key}";
 }
 
+<partial name="_SeasonBanner" />
+
 <div class="hc-kpis" style="--hc-kpi-cols:4">
     <div class="hc-kpi"><div class="hc-kpi-l">Hạng (theo điểm đã tích)</div><div class="hc-kpi-v"><span class="hc-chip @tier.CssClass">@tier.Text</span></div></div>
     <div class="hc-kpi"><div class="hc-kpi-l">Điểm đã tích</div><div class="hc-kpi-v">@Fmt.Number(p.LifetimePoints)</div></div>
