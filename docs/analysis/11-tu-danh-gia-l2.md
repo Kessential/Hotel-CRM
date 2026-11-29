@@ -22,7 +22,7 @@ Số đo ngày 29/11. "Tr." là số trang của bộ slide L2 bản 29/11 đã 
 | `git blame` TV2: `.cs`, `.cshtml`, `.js`, `.css`, bỏ `wwwroot/lib`, `*.Designer.cs` | 2.843 / 7.857 dòng = 36,2% |
 | `git blame` TV2: chỉ `.cs` | 2.311 / 7.325 dòng = 31,5% |
 
-- Git (mọi nhánh trên GitHub, không tính merge, đếm chiều 29/11): TV2 70 commit (16–29/11), TV1 56 commit (15–29/11).
+- Git (mọi nhánh trên GitHub, không tính merge, đếm 29/11 lúc 16:06): TV2 70 commit (16–29/11), TV1 58 commit (15–29/11).
 - PR của TV2: #1 (vào `develop`), #2, #3, #5, #7, #10 (vào `v2`) đã merge; #9 đang mở, TV1 approve 29/11 kèm yêu cầu sửa trước khi merge.
 - TV2 review PR của TV1: approve #4, #6, #8, #11–#16 (#6, #8, #12, #15, #16 sau khi đề nghị sửa); #17 yêu cầu sửa.
 
@@ -41,7 +41,7 @@ Số đo ngày 29/11. "Tr." là số trang của bộ slide L2 bản 29/11 đã 
 | 3.1 | Khảo sát tài liệu công bố, chấm 5 hệ thống do AI đề xuất, nhóm kiểm lại (`01` §3.2; tr.7–9, 36, 37, 40); BM4–BM7: ô → cột → trang, truy vết ngược (`01` §4.2; tr.41); đặc tả UC08–UC10, kịch bản demo (`03` §5–6; tr.23) | Biểu mẫu dựng lại, chưa có bản thật; chưa phỏng vấn trực tiếp |
 | 3.2 | ERD 10 bảng, 2 bảng n–n có thuộc tính, thuộc tính lịch sử `RatePerNight`, `PointsSpent` (`06` §3, §6; tr.13, 45); 15 lớp Domain có test (PR #5) | Chưa có `schema.sql` |
 | 3.3 | Q7–Q13 có tiền, hậu điều kiện, ngoại lệ (`04` §4; tr.38); Q7–Q11, Q13 có code Domain và test (PR #2, #5); 3 quy tắc liên phân hệ Q11, Q12, Q13; DFD mức 1 F7 (`05` §5; tr.44) | Q12 (observer) và kiểm quyền ở service chưa code |
-| 4.1 | `class-tv2.iuml`: tên hàm Domain có trong code, trừ `Receptionist` (tr.14); `erd-tv2.iuml` 10 bảng, khóa nối sang TV1 `interactions.TicketId`, `point_transactions.TicketId` (`06` §4; tr.13) | Ảnh sơ đồ tổng nằm ở PR #13, #15, chưa merge; chưa có `schema.sql` |
+| 4.1 | `class-tv2.iuml`: tên hàm Domain có trong code, trừ `Receptionist` (tr.14); `erd-tv2.iuml` 10 bảng, khóa nối sang TV1 `interactions.TicketId`, `point_transactions.TicketId` (`06` §4; tr.13); ảnh sơ đồ tổng `erd.png`, `class.png` đã có trên `v2` (PR #13, #15) | `class.png` chưa vẽ lại theo `class-tv2.iuml` bản mới ở PR #9; chưa có `schema.sql` |
 | 4.2 | Tuần tự L3 có khung rollback, máy trạng thái booking, Call Stack dự kiến (`08` §3–4; tr.39, 47); `Booking.CheckIn/CheckOut/Cancel` có code, test (PR #5) | `seq-l3-checkout`, `state-booking` chưa có ảnh trong repo; Call Stack chưa kiểm trên web |
 | 4.3 | Hợp đồng chỉ truyền Id, số, record nhỏ (`07` §6.2; tr.46); Domain phân hệ TV2 không tham chiếu `Domain/Tickets` (PR #5) | `ITicketQuery` v1 còn trả `SupportTicket`, đổi ở P2; chưa tạo project theo tầng mới |
 | 4.4 | `MembershipTier` và 4 lớp con, so hạng bằng `IsAtLeast`, không `is`/`as`/`switch` (`07` §8.2) | `Receptionist` chờ `Employee` v2; LSP xuyên phân hệ chưa có code |
