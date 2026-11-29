@@ -89,7 +89,7 @@ Exception
 ### 2.2 Quy ước
 - **Kiểm hết rồi mới gán.** Hàm Domain kiểm tra mọi điều kiện trước khi đổi bất kỳ thuộc tính nào, để lỗi giữa chừng không để lại đối tượng sửa dở.
 - **Kiểm hai lần dữ liệu nhập.** Trang kiểm trên InputModel (bắt buộc, độ dài, định dạng) để báo lỗi cạnh ô mà không gọi service. Domain kiểm lại toàn bộ; đây mới là lớp chặn thật. CSDL có CHECK, UNIQUE, khóa ngoại là lớp chặn cuối; nếu tới được lớp này thì thành `DataAccessException`.
-- **Thông báo** là câu tiếng Việt có số liệu cụ thể (mã phiếu, trạng thái hiện tại, ngưỡng, hạn chót `dd/MM/yyyy HH:mm`), không có tên lớp, tên bảng hay chữ tiếng Anh. Mã viết ngay sau tên đối tượng, không thêm chữ "số": "Phiếu yêu cầu 12", "Phiếu khảo sát 8", "Lưu trú 15". Câu trong mục này và mục 3 là bản chuẩn; đặc tả Use Case (`03-use-case.md`) và toast thành công dùng đúng câu này.
+- **Thông báo** là câu tiếng Việt có số liệu cụ thể (mã phiếu, trạng thái hiện tại, ngưỡng, hạn chót `dd/MM/yyyy HH:mm`), không có tên lớp, tên bảng hay chữ tiếng Anh. Mã viết ngay sau tên đối tượng, không thêm chữ "số": "Phiếu yêu cầu 12", "Phiếu khảo sát 8", "Lưu trú 15". Câu trong mục này, mục 2.4 và mục 3 là bản chuẩn; đặc tả Use Case (`03-use-case.md`) và toast thành công dùng đúng câu này.
 - **Không tìm thấy** (ví dụ sửa `?id=` trên đường dẫn): `BusinessRuleException` theo mẫu "Không tìm thấy {đối tượng} {mã}.", ví dụ "Không tìm thấy phiếu yêu cầu 99.", "Không tìm thấy phiếu khảo sát 99.". Service ném khi repository trả về rỗng.
 - **Chỉ ba chỗ bắt ngoại lệ**, không chỗ nào `catch {}` rỗng:
   1. `UnitOfWork.Execute`: bắt mọi ngoại lệ → rollback → `throw;` (ném lại đúng ngoại lệ gốc, không bọc). Lời gọi lồng nhau không tự commit hay rollback; chỉ lời gọi ngoài cùng làm. Nhờ vậy lỗi ở observer của TV2 (L2) hay ở `SurveyScheduler` của TV1 (L3) làm hỏng cả giao dịch.
@@ -103,16 +103,33 @@ Exception
 
 **So với code v1:** v1 có `DomainException`, `ValidationException`, `BusinessRuleException`; lỗi phân quyền ném `BusinessRuleException`; thông báo tiếng Anh; `ErrorHandler` hiện `MessageBox`. P2 thêm `AuthorizationException`, `DataAccessException`, dịch thông báo sang tiếng Việt, và `ErrorHandler` chuyển sang toast + trang lỗi chung.
 
+### 2.4 Câu thông báo ngoài Q1–Q6 (phân hệ CSKH và phần chung)
+Các câu dưới đây dùng trên trang của TV1 (`09-giao-dien.md` mục 2, 3) mà không thuộc quy tắc nào ở mục 3. Ghi ở đây để file này vẫn là bản chuẩn duy nhất.
+
+| Tình huống | Nơi kiểm | Loại | Thông báo |
+|---|---|---|---|
+| Đăng nhập thiếu tên đăng nhập / mật khẩu | trang `frm000_login` | lỗi cạnh ô | "Nhập tên đăng nhập." / "Nhập mật khẩu." |
+| Sai tên đăng nhập hoặc mật khẩu (một câu chung, không nói ô nào sai, để không dò được tên đăng nhập có thật) | `AuthService.Login` | `BusinessRuleException` | "Tên đăng nhập hoặc mật khẩu không đúng." |
+| Tài khoản bị khóa | `AuthService.Login` | `BusinessRuleException` | "Tài khoản đã bị khóa. Liên hệ quản trị hệ thống." |
+| Đổi mật khẩu: mật khẩu hiện tại sai | `AuthService.ChangePassword` | `BusinessRuleException` | "Mật khẩu hiện tại không đúng." |
+| Đổi mật khẩu: mật khẩu mới dưới 8 ký tự | trang + `AuthService.ChangePassword` | `ValidationException` | "Mật khẩu mới phải có ít nhất 8 ký tự." |
+| Đổi mật khẩu: ô nhập lại không khớp | trang | lỗi cạnh ô | "Mật khẩu nhập lại không khớp." |
+| Thêm, sửa nhân viên trùng tên đăng nhập | `EmployeeService.SaveEmployee` | `BusinessRuleException` | "Tên đăng nhập mai.bn đã được dùng." |
+| Bộ lọc khoảng ngày: đến ngày trước từ ngày | trang `frm103`, `frm105`, `frm106` | lỗi cạnh ô | "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu." |
+| Loại phiếu không có trong bảng đăng ký factory (gửi request bằng tay, hoặc CSDL có `tickets.Type` lạ) | `TicketFactory` | `BusinessRuleException` | "Không tìm thấy loại phiếu yêu cầu đã chọn." (theo mẫu "Không tìm thấy …" ở mục 2.2; mã loại như `LostItem` là chữ tiếng Anh nên không đưa vào câu, chỉ ghi vào `logs/error.log`) |
+
+Toast thành công (cùng quy ước với `03-use-case.md` mục 5.1, 5.2): "Đã lập phiếu yêu cầu 12, hạn SLA 20/11/2026 17:00."; "Đã giao phiếu yêu cầu 12 cho Trần Văn Bình."; "Đã đổi mật khẩu.".
+
 ## 3. Quy tắc phân hệ CSKH Q1–Q6 [TV1]
 Thông báo lỗi dưới đây là bản tiếng Việt đề xuất: code v1 còn thông báo tiếng Anh, dịch ở P2. Tên trạng thái trên giao diện: Mới (`Open`), Đang xử lý (`InProgress`), Đã giải quyết (`Resolved`), Đã đóng (`Closed`); mức ưu tiên: Thấp, Trung bình, Cao, Khẩn; loại phiếu: Khiếu nại (`ComplaintTicket`), Yêu cầu dịch vụ (`ServiceRequestTicket`), Sửa chữa (`MaintenanceTicket`).
 
 Cách cài: service kiểm quyền (Q6), tra cứu dữ liệu (kể cả hỏi phân hệ TV2 qua interface), rồi truyền kết quả vào hàm Domain; hàm Domain quyết định và ném ngoại lệ. Ví dụ `MaintenanceTicket.Validate(roomInActiveStay)` nhận kết quả của `IStayLookup`, `SupportTicket.AssignTo(agent, activeCount, maxActive)` nhận số phiếu service đã đếm. Hai ngưỡng `MaxActiveTickets` (5) và `ReopenDays` (7) đọc từ `appsettings.json` một lần ở `Program.cs`, đi vào `BusinessSettings` rồi truyền qua tham số; lớp Domain không tự đọc cấu hình. Thời điểm "bây giờ" lấy từ `IClock`.
 
-Mã ca test là mã dự kiến, đánh theo thứ tự danh sách test TV1 ở `docs/PLAN.md` mục 5.8; M8 chốt ở `10-kiem-thu.md` mục 2 và sửa lại cột này nếu đổi. Cột "Code" cho biết lớp/hàm đã có ở v1 hay viết ở P2/P3.
+Mã ca test đánh theo thứ tự danh sách test TV1 ở `docs/PLAN.md` mục 5.8; M8 chốt ở `10-kiem-thu.md` mục 2 (PR #14), không đổi mã nào. Cột "Code" cho biết lớp/hàm đã có ở v1 hay viết ở P2/P3.
 
 | Mã | Quy tắc | Liên phân hệ | Lớp quyết định | Code | Ca test |
 |---|---|---|---|---|---|
-| Q1 | Vòng đời phiếu yêu cầu, mở lại trong hạn, nhật ký | (L2 khi đóng) | `SupportTicket`, `TicketState` + 4 trạng thái | có (v1); nhật ký `TicketLog` ở P2 | TC1-01, TC1-02, TC1-03, TC1-04, TC1-11 |
+| Q1 | Vòng đời phiếu yêu cầu, mở lại trong hạn, nhật ký | (L2 khi đóng) | `SupportTicket`, `TicketState` + 4 trạng thái | có (v1); nhật ký `TicketLog` ở P2 | TC1-01, TC1-02, TC1-03, TC1-04, TC1-05, TC1-11, TC1-12 |
 | Q2 | Tải tối đa mỗi nhân viên; phân công tự động | | `Agent`, `SupportTicket.AssignTo` | `EnsureCanTake` có; chọn theo bộ phận ở P2 | TC1-05, TC1-14 |
 | Q3 | Hạn SLA và nâng mức ưu tiên theo hạng | ✓ L1 (`ICustomerDirectory`) | `SupportTicket` + 3 lớp con | có (v1) | TC1-06, TC1-08, TC1-10, TC1-13 |
 | Q4 | Phiếu sửa chữa gắn đúng phòng khách đang ở | ✓ L1 (`IStayLookup`) | `MaintenanceTicket` | có (v1) | TC1-07 |
@@ -231,7 +248,7 @@ Code v1 đánh số quy tắc theo bản cũ trong comment (`rule 1`…`rule 11`
 - **Lớp/hàm:** constructor `MaintenanceTicket` (bắt buộc có phòng); `MaintenanceTicket.Validate(roomInActiveStay)` override `SupportTicket.Validate`. `TicketService.CreateTicket` hỏi `IStayLookup.IsRoomInActiveStay(customerId, roomId)` rồi gọi `ticket.Validate(...)` mà không biết lớp con là gì (đa hình; `ComplaintTicket.Validate` kiểm mô tả, `ServiceRequestTicket` dùng bản mặc định của lớp cha).
 - **Liên phân hệ (L1):** `IStayLookup` (TV1 khai báo, TV2 cài `StayLookup`, đọc `bookings` trạng thái Đang ở).
 - **Ca test:** TC1-07 (Fake `IStayLookup` trả `false` → lỗi; trả `true` → lập được).
-- **Giá trị biên:** khách có booking phòng 305: Đang ở → được; Đã đặt (chưa nhận phòng) → lỗi; Đã trả phòng → lỗi. Phòng 305 đang có khách khác ở → lỗi.
+- **Giá trị biên:** khách có booking phòng 305: Đang ở → được; Đã đặt (chưa nhận phòng) → lỗi; Đã trả phòng → lỗi. Phòng 305 đang có khách khác ở → lỗi. Các ca theo trạng thái booking này do `StayLookup` của TV2 quyết định (đọc `bookings`); TC1-07 dùng `FakeStayLookup` chỉ trả `true`/`false` nên không kiểm được, chúng thuộc test của phía cài đặt.
 
 ### Q5 – Ghi khảo sát hài lòng
 - **Phát biểu:**
