@@ -1,4 +1,111 @@
-% [TV1] Tổng quan: đề tài, 2 phân hệ, 4 vai trò + ma trận quyền, kiến trúc 4 tầng, luồng L1-L6.
-\todoframe{Đề tài và hai phân hệ \TC}{4W+1H toàn hệ thống; phạm vi CRM khách sạn; hai phân hệ và ranh giới; 6 luồng liên phân hệ L1--L6.}
-\todoframe{Vai trò và ma trận quyền \TC}{4 vai trò (Admin, Quản lý, Lễ tân, CSKH); ma trận quyền; kiểm quyền ở tầng Service (Q6).}
-\todoframe{Kiến trúc và sơ đồ package \TC}{GUI $\to$ BLL $\to$ Domain $\leftarrow$ DAL; SQLite + \code{IUnitOfWork}; Composition Root; ranh giới module TV1/TV2.}
+% [TV1] Tổng quan: đề tài, 4W+1H, hai phân hệ và luồng L1-L6; vai trò + ma trận quyền; kiến trúc web + package + quy ước tên.
+% Nguồn: docs/analysis/01-khao-sat.md mục 2 (v2), 03-use-case.md mục 1, 4 (PR #11), 04-quy-tac.md mục 1 (PR #12),
+% 07-thiet-ke-lop.md mục 5 (PR #15). Chi tiết ở phụ lục (a-phuluc-tv1.tex).
+
+% Styles with a parameter must be defined outside a frame (a frame body cannot hold #1). Prefix "a" = TV1 file.
+\tikzset{
+  aPh/.style={draw=#1!70!black, fill=#1!10, rounded corners=3pt, minimum width=2.6cm, minimum height=2.6cm, align=center, font=\scriptsize},
+  aFl/.style={-{Stealth[length=1.6mm]}, thick, draw=#1},
+}
+
+\begin{frame}{Đề tài, 4W+1H và hai phân hệ nói chuyện qua 6 luồng \TC}
+\begin{columns}[T]
+\column{0.42\textwidth}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}L{0.95cm}Y@{}}
+\toprule
+\textbf{What} & phiếu yêu cầu (khiếu nại, dịch vụ, sửa chữa) tới khi đóng; khảo sát sau mỗi lần ở; hồ sơ khách 360, lưu trú; điểm, hạng, đổi quà; chương trình chăm sóc; 5 báo cáo R1--R5 \\ \addlinespace
+\textbf{Who} & 4 vai trò đăng nhập: Admin, Quản lý, Lễ tân, Nhân viên CSKH; khách là tác nhân ngoài, không đăng nhập \\ \addlinespace
+\textbf{Where} & quầy lễ tân, bộ phận CSKH, buồng phòng, kỹ thuật, văn phòng quản lý; web chạy tại máy (\code{localhost:5080}) \\ \addlinespace
+\textbf{When} & khách phản ánh $\to$ lập phiếu; trả phòng $\to$ khảo sát; đầu đợt ưu đãi; cuối tháng báo cáo \\ \addlinespace
+\textbf{How} & hiện nay: sổ giao ca, phiếu giấy, điện thoại, Excel; hệ thống mới: 13 trang web, 13 quy tắc kiểm ở Domain \\
+\bottomrule
+\end{tabularx}
+\column{0.56\textwidth}
+\centering
+\begin{tikzpicture}[lb/.style={font=\tiny, fill=white, inner sep=0.8pt, align=center}]
+\node[aPh=tvA] (a) at (0,0) {\textbf{TV1}\\Chăm sóc \&\\hỗ trợ\\khách hàng\\[1mm]F1--F4, 6 trang\\7 bảng, Q1--Q6};
+\node[aPh=tvB] (b) at (5.6,0) {\textbf{TV2}\\Quan hệ\\khách hàng \&\\KH thân thiết\\[1mm]F5--F8, 7 trang\\10 bảng, Q7--Q13};
+\draw[aFl=tvA] ([yshift=9.5mm]a.east) -- node[lb] {L1 lập phiếu: hạng khách,\\phòng khách đang ở} ([yshift=9.5mm]b.west);
+\draw[aFl=tvA] ([yshift=2.5mm]a.east) -- node[lb] {L2 đóng phiếu $\to$ điểm thiện chí\\\textbf{cùng 1 giao dịch}} ([yshift=2.5mm]b.west);
+\draw[aFl=tvB] ([yshift=-4.5mm]b.west) -- node[lb] {L3 trả phòng $\to$ phiếu khảo sát Chờ\\\textbf{cùng 1 giao dịch}} ([yshift=-4.5mm]a.east);
+\draw[aFl=tvB] ([yshift=-11mm]b.west) -- node[lb] {L4--L6 hỏi: khiếu nại chưa đóng,\\có phiếu, thống kê CSKH} ([yshift=-11mm]a.east);
+\end{tikzpicture}
+
+\vspace{1mm}
+\begin{block}{Ranh giới hai phân hệ}
+\tiny Chỉ gọi nhau qua 6 interface trong \code{Domain/Interfaces}, tiêm qua constructor: \code{ICustomerDirectory}, \code{IStayLookup}, \code{ITicketObserver} (TV1 khai báo, TV2 cài) và \code{ITicketQuery}, \code{ISurveyScheduler}, \code{ICustomerCareStats} (TV2 khai báo, TV1 cài). Service phân hệ này không đọc bảng, không gọi service của phân hệ kia.
+\end{block}
+\end{columns}
+
+\vspace{1mm}
+{\tiny Phạm vi CRM: không làm hóa đơn, thanh toán, doanh thu (việc của phần mềm quản lý khách sạn). 11 UC, 13 trang nghiệp vụ, 17 bảng, 13 quy tắc, 5 báo cáo. Nguồn: \code{01-khao-sat.md} mục 2, 7; \code{03-use-case.md} mục 4.\par}
+\end{frame}
+
+\begin{frame}{Vai trò và ma trận quyền (Q6): kiểm ở tầng Service \TC}
+\begin{columns}[T]
+\column{0.54\textwidth}
+\scriptsize
+\renewcommand{\arraystretch}{1.0}
+\begin{tabularx}{\linewidth}{@{}YC{0.7cm}C{0.55cm}C{0.55cm}C{0.95cm}@{}}
+\toprule
+\textbf{Việc} & \textbf{Admin} & \textbf{QL} & \textbf{LT} & \textbf{CSKH} \\
+\midrule
+Tài khoản, phòng ban, nhân viên & \checkmark & xem & -- & -- \\
+Danh mục phòng, quà tặng & \checkmark & xem & xem & xem \\
+Thêm, sửa hồ sơ khách & \checkmark & \checkmark & \checkmark & xem \\
+Xóa khách; tạo chương trình chăm sóc & \checkmark & \checkmark & -- & -- \\
+Đặt, nhận, trả phòng; đổi quà & \checkmark & \checkmark & \checkmark & -- \\
+Lập phiếu yêu cầu; ghi khảo sát & \checkmark & \checkmark & \checkmark & \checkmark \\
+Phân công, đóng, mở lại phiếu & \checkmark & \checkmark & -- & -- \\
+Bắt đầu, giải quyết phiếu & \checkmark & -- & -- & của mình \\
+Báo cáo, dashboard, xuất Excel & \checkmark & \checkmark & -- & -- \\
+\bottomrule
+\end{tabularx}
+\column{0.44\textwidth}
+\begin{block}{Cài đặt: đa hình, không \code{is}/\code{as}}
+\tiny
+\code{Employee} (abstract) khai báo 13 hàm \code{Can...()} trừu tượng; \code{EnsureCan...()} viết \textbf{một lần} ở lớp cha, sai thì ném \code{AuthorizationException}. Lớp con \code{Administrator}, \code{Manager}, \code{Agent} (TV1) và \code{Receptionist} (TV2) chỉ trả \code{true}/\code{false}.\\[0.5mm]
+Service gọi \code{actor.EnsureCan...()} ở dòng đầu, trước khi tra cứu và mở giao dịch. Trang hỏi cùng hàm \code{Can...()} để ẩn nút, lọc menu.
+\end{block}
+\begin{alertblock}{Câu hỏi hay gặp}
+\tiny \textbf{Vượt UI gọi thẳng service?} Lễ tân gửi POST phân công $\to$ \code{Receptionist.CanAssign()} = \code{false} $\to$ ``Bạn không có quyền phân công phiếu yêu cầu.'' (TC1-14).\\[0.3mm]
+\textbf{Admin vượt quyền, không vượt quy tắc:} xử lý được phiếu của người khác (nhật ký ghi Admin) nhưng vẫn bị Q1, Q2, Q13 chặn.\\[0.3mm]
+\textbf{Thêm quyền mới:} thêm 1 hàm trừu tượng; trình biên dịch bắt cả 4 lớp con, kể cả lớp của TV2, phải trả lời.
+\end{alertblock}
+\end{columns}
+
+\vspace{1mm}
+{\tiny Nguồn: \code{04-quy-tac.md} mục 1 (PR \#12), \code{07-thiet-ke-lop.md} mục 2.2 (PR \#15). Code hiện tại (v1) mới có \code{Agent}, \code{Manager} và 3 quyền phiếu; 4 vai trò và \code{AuthorizationException} viết ở P2.\par}
+\end{frame}
+
+\begin{frame}{Kiến trúc web 4 tầng, module TV1/TV2 và quy ước tên \TC}
+\centering
+\begin{tikzpicture}[st/.style={draw=navy!70, fill=navy!8, rounded corners=2pt, font=\tiny, minimum height=0.5cm, align=center, inner sep=2pt},
+  ar/.style={-{Stealth[length=1.5mm]}, draw=black!70}]
+\node[st] (br) at (0,0) {Trình duyệt\\\code{localhost:5080}};
+\node[st] (gui) at (2.75,0) {\textbf{GUI} Razor Pages\\trang \code{frm...}, \code{Program.cs}};
+\node[st] (bll) at (5.65,0) {\textbf{BLL} Services\\Factories, Observers};
+\node[st] (dom) at (8.45,0) {\textbf{Domain}\\quy tắc, interface};
+\node[st] (dal) at (11.15,0) {\textbf{DAL} ADO.NET\\\code{UnitOfWork}};
+\node[st] (db) at (13.6,0) {SQLite\\\code{hotel.db}};
+\draw[ar] (br) -- (gui); \draw[ar] (gui) -- (bll); \draw[ar] (bll) -- (dom); \draw[ar] (dal) -- (dom); \draw[ar] (dal) -- (db);
+\end{tikzpicture}
+
+\vspace{0.5mm}
+\begin{columns}[T]
+\column{0.64\textwidth}
+\centering
+\includegraphics[width=\linewidth]{img/v2/tv1-package.png}
+\column{0.34\textwidth}
+\begin{block}{Không có vòng phụ thuộc}
+\tiny Domain không tham chiếu project nào; BLL không thấy DAL, \code{HttpContext}; GUI thấy DAL chỉ ở \code{Program.cs} (Composition Root: tự \code{new}, mỗi request một \code{UnitOfWork}). Module TV1, TV2 cùng tầng không có mũi tên sang nhau.
+\end{block}
+\begin{block}{Tên theo HuongdanXDHTTTQL}
+\tiny Giữ khung \code{frm} + 3 số + \code{_dm_}/\code{_nv_}, thêm \code{_bc_}; số theo người: \code{0xx} chung, \code{1xx} TV1, \code{2xx} TV2. Tên tiếng Anh (slide 25 cho phép): \code{frm104_nv_ticket_process} là tên file, lớp và đường dẫn. Giữ \code{Database/}, \code{Resource/}; bỏ \code{Dlllib}, tiền tố \code{m_txt_} (dùng NuGet, chuẩn .NET).
+\end{block}
+\end{columns}
+
+\vspace{0.5mm}
+{\tiny Nguồn: \code{07-thiet-ke-lop.md} mục 5 (PR \#15), \code{09-giao-dien.md} mục 5 (PR \#14). Đây là đích của P2: project hiện còn tên \code{Business}, \code{Data}, \code{WinForms} (v1), đổi tên bằng commit chỉ có \code{git mv} ngày 1/12.\par}
+\end{frame}
