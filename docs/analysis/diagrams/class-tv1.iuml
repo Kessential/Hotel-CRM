@@ -1,0 +1,247 @@
+' [TV1] Class diagram of the customer care and support subsystem (07-thiet-ke-lop.md section 3).
+' Included by class.puml together with class-common.iuml (TV1) and class-tv2.iuml (TV2).
+' The TV2 boundary interfaces implemented here (ITicketQuery, ISurveyScheduler, ICustomerCareStats) are declared in class-tv2.iuml.
+' All six UML relations appear: inheritance, implementation, association, aggregation, composition, dependency.
+' Two blocks: CLASSES is included before class-tv2.iuml, RELATIONS after it, so that the TV2 interfaces named in RELATIONS
+' (ITicketQuery, ISurveyScheduler, ICustomerCareStats) are already declared inside TV2's package.
+
+!startsub CLASSES
+
+package "Domain.Tickets" {
+  abstract class SupportTicket <<sửa P2>> {
+    + Id : int
+    + CustomerId : int
+    + RoomId : int?
+    + Title : string
+    + Description : string
+    + Priority : TicketPriority
+    + State : TicketState
+    + AssignedAgentId : int?
+    + CreatedById : int
+    + CreatedAt : DateTime
+    + DueAt : DateTime
+    + ResolvedAt : DateTime?
+    + ResolutionNote : string?
+    + ClosedAt : DateTime?
+    + {abstract} TypeName : string
+    + {abstract} BaseSlaHours : int
+    + {abstract} HandlingDepartmentCode : string
+    + GoodwillPoints : int  (virtual, 10)
+    + CalculateDueAt(slaFactor) : DateTime
+    + IsOverdue(now) : bool
+    + Validate(roomInActiveStay) : void  (virtual)
+    + AssignTo(agent : Agent, activeCount, maxActive) : void
+    + Start(now) : void
+    + Resolve(note, now) : void
+    + Close(now) : void
+    + Reopen(now, reopenDays, agent : Agent, activeCount, maxActive) : void
+    + Attach(observer : ITicketObserver) : void
+    ~ MoveTo(next : TicketState, now) : void
+  }
+  class ComplaintTicket <<đã có>> {
+    + BaseSlaHours = 24, GoodwillPoints = 50
+    + Validate(roomInActiveStay) : void  (phải có mô tả)
+  }
+  class ServiceRequestTicket <<đã có>> {
+    + BaseSlaHours = 8
+  }
+  class MaintenanceTicket <<sửa P2>> {
+    + BaseSlaHours = 12  (RoomId bắt buộc)
+    + Validate(roomInActiveStay) : void  (Q4)
+  }
+  class TicketLog <<P2>> {
+    + Id : int
+    + TicketId : int
+    + EmployeeId : int
+    + Action : TicketAction
+    + FromState : string?
+    + ToState : string
+    + Note : string
+    + At : DateTime
+  }
+  enum TicketPriority <<đã có>> {
+    Low
+    Medium
+    High
+    Urgent
+  }
+  enum TicketAction <<P2>> {
+    Create
+    Assign
+    Start
+    Resolve
+    Close
+    Reopen
+  }
+}
+
+package "Domain.Tickets.States" {
+  abstract class TicketState <<sửa P2>> {
+    + {abstract} Name : string
+    + {abstract} DisplayName : string
+    + {abstract} IsActive : bool
+    + {abstract} IsClosed : bool
+    ~ Start(ticket, now) : void  (mặc định: từ chối)
+    ~ Resolve(ticket, note, now) : void  (từ chối)
+    ~ Close(ticket, now) : void  (từ chối)
+    ~ Reopen(ticket, now, reopenDays, agent, activeCount, maxActive) : void  (từ chối)
+  }
+  class OpenState <<đã có>> {
+    ~ Start(ticket, now) : void
+  }
+  class InProgressState <<đã có>> {
+    ~ Resolve(ticket, note, now) : void
+  }
+  class ResolvedState <<sửa P2>> {
+    ~ Close(ticket, now) : void
+    ~ Reopen(ticket, now, reopenDays, agent, activeCount, maxActive) : void
+  }
+  class ClosedState <<đã có>>
+}
+
+package "Domain.Surveys" {
+  class SatisfactionSurvey <<P2>> {
+    + Id : int
+    + BookingId : int
+    + Status : SurveyStatus
+    + CreatedAt : DateTime
+    + CompletedAt : DateTime?
+    + RecordedById : int?
+    + Comment : string
+    + Answers : IReadOnlyList<SurveyAnswer>
+    + AverageScore : decimal?
+    + {static} CreatePending(bookingId, createdAt) : SatisfactionSurvey
+    + Complete(answers, activeCriteria, comment, recordedById, now) : void
+  }
+  class SurveyAnswer <<P2>> {
+    + CriterionId : int
+    + Score : int
+  }
+  class SurveyCriterion <<P2>> {
+    + Id : int
+    + Name : string
+    + IsActive : bool
+  }
+  enum SurveyStatus <<P2>> {
+    Pending
+    Completed
+  }
+}
+
+package "Domain.Interfaces (TV1 khai báo)" {
+  interface ICustomerDirectory <<sửa P2>> {
+    + Search(keyword) : IReadOnlyList<CustomerSummary>
+    + GetSummary(customerId) : CustomerSummary
+    + GetSlaProfile(customerId) : CustomerSlaProfile
+    + GetSummaries(customerIds) : IReadOnlyDictionary<int, CustomerSummary>
+  }
+  interface IStayLookup <<sửa P2>> {
+    + IsRoomInActiveStay(customerId, roomId) : bool
+    + GetActiveRooms(customerId) : IReadOnlyDictionary<int, string>
+    + GetRoomNumber(roomId) : string
+    + GetStays(bookingIds) : IReadOnlyDictionary<int, StaySummary>
+  }
+  interface ITicketObserver <<sửa P2>> {
+    + OnStateChanged(change : TicketStateChange) : void
+  }
+  class CustomerSummary <<record, đã có>> {
+    Id, FullName, Phone, TierName
+  }
+  class CustomerSlaProfile <<record, đã có>> {
+    SlaFactor : double, PriorityBoost : int
+  }
+  class StaySummary <<record, P2>> {
+    BookingId, CustomerId, CustomerName,
+    RoomNumber, CheckInDate, CheckOutDate
+  }
+  class TicketStateChange <<record, P2>> {
+    TicketId, CustomerId, Title, FromState, ToState,
+    ChangedAt, GoodwillPoints
+    + IsClosing : bool
+  }
+}
+
+package "BLL.Factories (TV1)" {
+  abstract class TicketFactory <<sửa P2>> {
+    + {abstract} TypeKey : string
+    + {abstract} DisplayName : string
+    + {abstract} Create(customerId, title, description, priority, slaProfile, createdById, now, roomId) : SupportTicket
+    + {abstract} Restore(snapshot) : SupportTicket
+  }
+  class ComplaintTicketFactory <<sửa P2>>
+  class ServiceRequestTicketFactory <<sửa P2>>
+  class MaintenanceTicketFactory <<sửa P2>>
+}
+
+package "BLL (TV1)" {
+  class TicketService <<sửa P2>> {
+    + CreateTicket(actor, request : NewTicketRequest) : int
+    + FindCustomers(keyword) : IReadOnlyList<CustomerSummary>
+    + Search(actor, filter, page, sort) : PagedResult<TicketRow>
+    + GetDetail(actor, ticketId) : TicketDetail
+    + GetTodoList(actor), GetHomeStats(actor)
+    + AutoAssign(actor, ticketId) : void
+    + AssignManually(actor, ticketId, agentId) : void
+    + Start(actor, ticketId) : void
+    + Resolve(actor, ticketId, note) : void
+    + Close(actor, ticketId) : void
+    + Reopen(actor, ticketId, agentId, reason) : void
+  }
+  class SurveyService <<P2>> {
+    + GetPending(actor, filter) : IReadOnlyList<PendingSurveyRow>
+    + GetCriteria() : IReadOnlyList<SurveyCriterion>
+    + GetHomeStats(actor)
+    + Complete(actor, surveyId, answers, comment) : void
+  }
+  class TicketQuery <<sửa P2>>
+  class SurveyScheduler <<P2>>
+  class CustomerCareStats <<P2>>
+}
+!endsub
+
+!startsub RELATIONS
+' Inheritance
+SupportTicket <|-- ComplaintTicket
+SupportTicket <|-- ServiceRequestTicket
+SupportTicket <|-- MaintenanceTicket
+TicketState <|-- OpenState
+TicketState <|-- InProgressState
+TicketState <|-- ResolvedState
+TicketState <|-- ClosedState
+TicketFactory <|-- ComplaintTicketFactory
+TicketFactory <|-- ServiceRequestTicketFactory
+TicketFactory <|-- MaintenanceTicketFactory
+
+' Implementation
+IEntity <|.. SupportTicket
+IEntity <|.. SatisfactionSurvey
+ITicketQuery <|.. TicketQuery
+ISurveyScheduler <|.. SurveyScheduler
+ICustomerCareStats <|.. CustomerCareStats
+
+' Association
+SupportTicket "0..*" --> "1" TicketState : State
+SupportTicket "0..*" --> "0..1" Agent : AssignedAgentId
+SurveyAnswer "0..*" --> "1" SurveyCriterion : CriterionId
+TicketService --> "1..*" TicketFactory : bảng đăng ký theo TypeKey
+TicketService --> ICustomerDirectory : L1, Q3
+TicketService --> IStayLookup : L1, Q4
+SurveyService --> IStayLookup : frm105 (theo lô)
+
+' Aggregation
+SupportTicket "0..*" o-- "0..*" ITicketObserver : observers (L2)
+
+' Composition
+SupportTicket "1" *-- "1..*" TicketLog : nhật ký (CASCADE)
+SatisfactionSurvey "1" *-- "0..*" SurveyAnswer : Answers (CASCADE)
+
+' Dependency
+TicketState ..> SupportTicket : đổi trạng thái qua MoveTo
+SupportTicket ..> TicketStateChange : <<create>>
+ComplaintTicketFactory ..> ComplaintTicket : <<create>>
+ServiceRequestTicketFactory ..> ServiceRequestTicket : <<create>>
+MaintenanceTicketFactory ..> MaintenanceTicket : <<create>>
+SurveyScheduler ..> SatisfactionSurvey : <<create>> CreatePending
+TicketService ..> IUnitOfWork
+TicketService ..> IClock
+!endsub

@@ -1,0 +1,42 @@
+@startuml class
+' [Chung – TV1] Overall class diagram (M6, docs/analysis/07-thiet-ke-lop.md section 1).
+' Each person edits only their own include file:
+'   class-common.iuml  TV1: Person, Employee + Administrator, Manager, Agent, Department, exceptions, IEntity, IClock, IUnitOfWork
+'   class-tv1.iuml     TV1: tickets, states, surveys, factories, TV1 boundary interfaces, TV1 services
+'   class-tv2.iuml     TV2: customers, hotel, loyalty, campaigns, Receptionist, segments, TV2 services
+' Stereotypes: <<đã có>> class exists in code as drawn; <<sửa P2>> class exists, P2 changes it to what is drawn;
+' <<P2>> / <<P3>> class is written in that phase. Members are the v2 design agreed at M6.
+title Sơ đồ lớp Hotel CRM v2 (Domain + lớp BLL chính)
+
+set namespaceSeparator none
+left to right direction
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam class {
+  BackgroundColor #FDFDFD
+  BorderColor #1f3a68
+  ArrowColor #1f3a68
+}
+skinparam package {
+  BorderColor #b08d57
+}
+
+!include class-common.iuml
+!includesub class-tv1.iuml!CLASSES
+!include class-tv2.iuml
+!includesub class-tv1.iuml!RELATIONS
+
+legend right
+  <b>Quan hệ</b>
+  A <|-- B : B kế thừa A
+  I <|.. C : C cài đặt interface I
+  A --> B : kết hợp (A giữ B hoặc Id của B)
+  A o-- B : kết tập (B sống độc lập với A)
+  A *-- B : hợp thành (B mất khi A mất; CSDL CASCADE)
+  A ..> B : phụ thuộc (tham số, tạo, ném)
+  <b>Nhãn lớp</b>: «đã có» có code đúng như vẽ; «sửa P2» có code, P2 sửa thành như vẽ; «P2», «P3» viết ở giai đoạn đó
+endlegend
+@enduml

@@ -23,7 +23,7 @@ Cập nhật lần cuối: 28/11/2026 (PR #5 `tv2/domain-2`, TV2).
 | M3 BFD + UC | 24/11 | Chưa làm; làm 27/11 | Đã viết (PR #3, TV1 approve 26/11) | Quá hạn; phần TV1 làm 27/11 |
 | M4 Quy tắc, quyền, DFD | 25/11 | Chưa làm; làm 28/11 | Đã viết (PR #3, TV1 approve 26/11) | Quá hạn; phần TV1 làm 28/11 |
 | M5 ERD + CSDL | 26/11 | Chưa làm; làm 28/11 | Đã viết (PR #3, TV1 approve 26/11) | Quá hạn; phần TV1 làm 28/11 |
-| M6 Lớp + package + hợp đồng | 27/11 | Chưa làm; làm 28/11 | Đã viết (PR #3, TV1 approve 26/11); còn chốt hợp đồng 27/11; code Domain trong PR #2 | Phần TV1 làm 28/11 |
+| M6 Lớp + package + hợp đồng | 27/11 | Đã viết 29/11 (nhánh `tv1/m6-lop-hop-dong`): `class.puml` + `class-common.iuml` + `class-tv1.iuml`, `package.puml`, ảnh PNG; `07` mục 1, 2, 3, 5 (kèm quy ước đặt tên), 6.1, 7.1, 7.3 phía phát, 8.1; biên bản nháp 6.3 | Đã viết (PR #3, TV1 approve 26/11); còn chốt hợp đồng 27/11; code Domain trong PR #2 | Phần TV1 viết 29/11 (trễ 2 ngày); biên bản 6.3 chờ TV2 xác nhận trong PR M6 |
 | M7 Hành vi | 28/11 | Chưa làm; làm 29/11 | Đã viết (PR #3, TV1 approve 26/11) | Phần TV1 làm 29/11 |
 | M8 Giao diện + test | 28/11 | Chưa làm; làm 29/11 | Đã viết (PR #3, TV1 approve 26/11); `09-giao-dien.md` mục 1 và tên trang cần sửa theo web | Phần TV1 làm 29/11 |
 | M9 Slide + tự đánh giá L2 | 29/11 | Chưa làm | Chưa làm | Chưa tới hạn; slide nộp **30/11 (không dời)** |
@@ -37,7 +37,7 @@ Lịch: giữ hạn slide 30/11, TV1 làm dồn phần mình của M2–M8 trong
 - [ ] Cây BFD 8 nhánh, lá F1–F4; sơ đồ Use Case tổng; đặc tả UC04, UC05 (24/11)
 - [ ] Q1–Q6 với tiền/hậu điều kiện và ngoại lệ; ma trận quyền; DFD ngữ cảnh, mức 0, mức 1 của F3 (25/11)
 - [ ] Khung `erd.puml` + 7 bảng TV1; giải thích 3NF (26/11)
-- [ ] Sơ đồ lớp phần chung + TV1; package diagram; khai báo `ICustomerDirectory`, `IStayLookup`, `ITicketObserver`; chốt hợp đồng với TV2 (27/11)
+- [x] Sơ đồ lớp phần chung + TV1; package diagram; khai báo `ICustomerDirectory`, `IStayLookup`, `ITicketObserver`; chốt hợp đồng với TV2 (27/11) — nhánh `tv1/m6-lop-hop-dong` (29/11); chữ ký ở `07` mục 6.1, biên bản nháp mục 6.3 chờ TV2 xác nhận
 - [ ] Sơ đồ tuần tự L2 (đóng ticket, có khung alt rollback); máy trạng thái ticket (28/11)
 - [ ] Bảng Form F1–F4; ma trận test TC1-xx; bảng tính tay R2 (28/11)
 - [ ] Slide phần chung + TV1 + 1 slide kiến trúc web (29/11)
@@ -129,7 +129,7 @@ Các dòng dưới chưa sửa theo quyết định chuyển sang web (phần d�
 
 ## 5. Việc cả hai cùng làm (sao từ PLAN mục 6.6)
 - [x] Merge PR #1 vào `develop` (22/11) — merge 25/11 (`fd7b7e4`)
-- [ ] Chốt chữ ký interface ở PLAN mục 4.5 (27/11)
+- [ ] Chốt chữ ký interface ở PLAN mục 4.5 (27/11) — TV1 soạn biên bản nháp ở `07-thiet-ke-lop.md` mục 6.3 (29/11, PR M6); chờ TV2 xác nhận từng dòng trong PR
 - [ ] Điền tự đánh giá L2 (29/11)
 - [ ] Review PR của nhau trong 24 giờ; mỗi người ≥2 PR được merge trên GitHub
 - [ ] Cập nhật `docs/PROGRESS.md` trong PR của mình sau mỗi module
@@ -191,6 +191,8 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 27/11 | TV1 | Mốc đo `git blame`: 28/11, 4/12, 6/12, 9/12, 13/12 thay cho mỗi Chủ nhật; đo trên `.cs`, `.cshtml`, `.js`, `.css`, bỏ `wwwroot/lib`, `*.Designer.cs` và tài liệu; luật giữ blame (PLAN 3.1, 6.6, 7) | phát hiện lệch sớm hơn; phần dùng chung của TV2 phần lớn là `.cshtml`/`.css`/`.js` (TV2 đề nghị ở review PR #6) | TV1 + TV2 (27/11) |
 | 27/11 | TV1 + TV2 | Tông màu Navy & đồng thau; font Cormorant Garamond + Be Vietnam Pro; không làm chuông báo SLA; giữ hạn P1, TV1 làm dồn M2–M8 trong 27–29/11 (PLAN 3.1, 6.3) | hai người chọn | TV1 + TV2 (27/11) |
 | 28/11 | TV2 | Khung web (bản đầu của PR #6 giao TV1 làm `_Layout`, menu, khung `Program.cs`): TV2 làm project `HotelCRM.GUI`, `_Layout` (thanh bên, thanh trên), menu, toast, `site.css`, `site.js` và khung `Program.cs`. TV1 giữ đăng nhập cookie, lọc menu theo vai trò, `ErrorHandler`, nền SQLite và nội dung trang chủ | cần trang chạy thật cho slide và buổi trình bày 30/11 | TV1 + TV2: đã ghi vào PR #6 (TV2 approve 28/11); TV1 xác nhận thêm khi approve PR #10 |
+| 29/11 | TV1 | PLAN 4.5 (cột "Dùng cho"): `ICustomerDirectory` thêm `GetSummaries` (tên, hạng theo lô; dùng cho lưới frm103 ngoài R2); `IStayLookup` thêm `GetStays` (khách, phòng, ngày của nhiều booking; dùng cho frm105 ngoài Q4); `ITicketQuery` thêm `GetCustomerTickets` cho hồ sơ 360 (đề xuất của TV2, PR #9) | `surveys` chỉ có `BookingId`, `tickets` chỉ có `CustomerId`, và mỗi bên không đọc bảng của bên kia: hai trang cần một hàm theo lô để không N+1 (`07` mục 6.1) | TV1; chờ TV2 (PR M6) |
+| 29/11 | TV1 | File task mục 2, 3.5 ("họp chốt hợp đồng interface 27/11"): chốt bằng biên bản nháp trong PR M6, TV2 xác nhận khi review, thay cho buổi họp 27/11 | phần TV1 của M6 làm dồn 29/11 | TV1; chờ TV2 (PR M6) |
 
 ## 9. Nhật ký
 | Ngày | Ai | Việc |
@@ -215,3 +217,5 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 28/11 | TV2 | Sửa PR #10 theo review TV1: bỏ jQuery, jquery-validation, jquery-validation-unobtrusive và `_ValidationScriptsPartial` (ngoài danh sách thư viện đã chốt); thẻ nền trắng, chữ phụ dùng màu của tông (tương phản 6,53:1 trên thẻ); content root đặt là thư mục chứa file chạy, đã thử `dotnet run`, DLL và bản publish chạy từ thư mục khác. Thêm việc khung web vào mục 4 |
 | 28/11 | TV1 | Sửa PR #8 theo review TV2 (27/11), `01-khao-sat.md`: mục 3.1 trích đủ khóa luận (lễ tân "tiếp nhận, giải quyết" phàn nàn, mục 1.1.5, 2.2.6; "lễ tân không xử lý" ghi là quyết định thiết kế), ghi rõ phần nào là kịch bản nhóm dựng (thêm cột "Căn cứ"), câu Oxmaint về trạng thái; mục 2 ô When (chỉ mở lại từ Đã giải quyết); mục 6 dòng 12 (giao dịch nghiệp vụ, liệt kê cột người làm), dòng 18 (≤ 2 giây trên máy của nhóm), dòng 19 (hai lớp + một dòng đăng ký; không `CHECK` trên `tickets.Type`) |
 | 28/11 | TV1 | Sửa PR #8 theo review approve của TV2 (28/11): ý "nhân viên kỹ thuật giúp" dẫn mục 2.2.10 của khóa luận (không phải 2.2.6); mục 6 dòng 12 nói rõ 4 bảng không lưu người sửa, nhận/trả phòng chỉ lưu thời điểm; mục 3.1 ghi việc lễ tân làm tại quầy nằm trong ghi chú giải quyết (Q6). Merge PR #8 |
+| 29/11 | TV1 | **M6** trên nhánh `tv1/m6-lop-hop-dong` (từ `v2`): sơ đồ `class.puml` (ghép `class-common.iuml`, `class-tv1.iuml` hai khối `!startsub` CLASSES/RELATIONS quanh `class-tv2.iuml`; đủ 6 loại quan hệ), `package.puml` (4 project, module TV1/TV2/chung, không vòng), xuất PNG (`class.png` cần `PLANTUML_LIMIT_SIZE=16384`). `07-thiet-ke-lop.md`: mục 1, 2 (13 hàm quyền của `Employee` cho `Receptionist`; `DataAccessException` ở `Domain/Common`), 3 (chỗ code v1 khác thiết kế), 5 (quy tắc phụ thuộc, `Program.cs`, bảng quy ước đặt tên đối chiếu HuongdanXDHTTTQL), 6.1 (chữ ký C# 5 interface; trả lời (a)–(d) của TV2: đồng ý cả bốn, record sự kiện bỏ `EmployeeId`), 6.3 (biên bản nháp, chờ TV2), 7.1, 7.3 phía phát, 8.1. Chỉ thay dòng chờ của TV1, không sửa phần TV2 |
+| 29/11 | TV1 | M6 đối chiếu lại với PR #12, #13, #14 mới đẩy: `RoomId` chuyển lên `SupportTicket` (`int?`, câu hỏi M5 để lại ở `06-erd.md` mục 2.10); chốt `TicketService.CreateTicket(actor, NewTicketRequest)` (M8 đang ghi `Create`); tên hàm service ở `07` mục 3.2 theo M8 (`GetHomeStats`, `GetTodoList`, `FindCustomers`, `GetAgentPerformance`, `GetTicketSla`, `Login`, `ChangePassword`); bỏ ghi chú lệch `UpdatedAt` (M4 đã sửa); câu lỗi loại phiếu lạ theo `04` mục 2.4; xuất lại `class.png` |
