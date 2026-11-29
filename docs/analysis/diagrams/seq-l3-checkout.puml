@@ -33,14 +33,15 @@ activate UOW
 UOW -> DB : BEGIN
 
 group work: lambda của StayService chạy trong Execute
-SVC -> BR : GetRequired(bookingId)
+SVC -> BR : nạp booking (bookingId)
 BR --> SVC : booking
+note right of SVC : không có → BusinessRuleException\n"Không tìm thấy đặt phòng 15."
 SVC -> BK : CheckOut(now)
 note right of BK : Q8: phải đang CheckedIn
 SVC -> BR : Save(booking)
 
-SVC -> CR : GetRequired(booking.CustomerId)
-CR --> SVC : customer (kèm LifetimePoints)
+SVC -> CR : nạp khách (booking.CustomerId)
+CR --> SVC : customer (LifetimePoints = tổng sổ điểm,\nđọc trước khi ghi dòng mới)
 SVC -> TIER : PointsFor(booking.TotalAmount)
 note right of TIER : Q9: hạng trước khi trả phòng\nthành tiền / 10.000 × EarnRate, làm tròn xuống
 TIER --> SVC : points

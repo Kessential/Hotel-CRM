@@ -16,7 +16,7 @@ Sơ đồ: `diagrams/seq-l3-checkout.puml`. Đặc tả: UC08 luồng C (`03-use
 | # | Đối tượng | Việc | Quy tắc / ghi chú |
 |---|---|---|---|
 | 1 | `frm203_nv_stay.OnPostCheckOut` → `ErrorHandler.Run` | handler của nút Trả phòng bọc trong `ErrorHandler.Run` | trang không có quy tắc, không `try/catch` |
-| 2 | `StayService.CheckOut(actor, bookingId)` | kiểm quyền: `actor.EnsureCan…()` (tên hàm do TV1 chốt) | Q6; ẩn nút chỉ là lớp chặn thứ hai |
+| 2 | `StayService.CheckOut(actor, bookingId)` | kiểm quyền: `actor.EnsureCanManageStays()` | Q6; ẩn nút chỉ là lớp chặn thứ hai |
 | 3 | `IUnitOfWork.Execute` | mở một connection + một giao dịch | mọi bước 4–10 nằm trong giao dịch này |
 | 4 | `Booking.CheckOut(now)` | Đang ở → Đã trả phòng, ghi `CheckedOutAt` | Q8; sai trạng thái → `BusinessRuleException` |
 | 5 | `MembershipTier.PointsFor(TotalAmount)` | điểm theo hạng **trước** khi trả phòng | Q9; `TotalAmount` = số đêm × `RatePerNight` đã chốt |
@@ -56,8 +56,8 @@ frm203_nv_stayModel.OnPostCheckOut
 Chữ ký `ErrorHandler.Run` bản web do TV1 viết ở P2; đối chiếu lại Call Stack khi có code.
 
 **Thử rollback:**
-- Cách làm: dừng ở breakpoint trên, ném một ngoại lệ (Immediate Window hoặc sửa tạm `FakeSurveyScheduler` trong test).
-- Kỳ vọng sau khi tiếp tục: booking vẫn Đang ở, sổ điểm và hạng không đổi. Đây cũng là integration test TC2-12 (`10-kiem-thu.md`).
+- Cách làm: chạy integration test TC2-12 trong debugger (`FakeSurveyScheduler` ném ngoại lệ), hoặc khi debug web thì sửa tạm `SurveyScheduler.ScheduleFor` cho ném ngoại lệ rồi chạy lại.
+- Kỳ vọng sau khi tiếp tục: booking vẫn Đang ở, sổ điểm và hạng không đổi (`10-kiem-thu.md`, TC2-12).
 - Breakpoint nên đặt thêm: `Booking.CheckOut`, `MembershipTier.PointsFor`, `Customer.EarnPoints`.
 
 ## 4. Máy trạng thái booking [TV2]
