@@ -23,7 +23,7 @@ rectangle "HotelCRM.GUI (Razor Pages)" {
 }
 
 rectangle "HotelCRM.BLL" {
-  folder "TV1\nAuthService, EmployeeService\nTicketService, SurveyService\nCustomerCareReportService, Factories\nTicketQuery, SurveyScheduler, CustomerCareStats" as BLL1
+  folder "TV1\nAuthService, EmployeeService\nTicketService, SurveyService\nCustomerCareReportService, Factories\nTicketQuery, SurveyScheduler\nCustomerCareStats, EmployeeDirectory" as BLL1
   folder "Reporting (TV2, dùng chung)\nIReportExporter, ExcelReportExporter" as BLLr
   folder "TV2\nCustomerService, StayService, LoyaltyService\nCampaignService, CustomerReportService\nDashboardService, Segments, Observers\nCustomerDirectory, StayLookup" as BLL2
 }

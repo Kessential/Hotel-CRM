@@ -83,9 +83,11 @@ Quyền (`actor.EnsureCan…()`, trước khi mở transaction) → tra cứu (r
 | `EnsureCanAssign`, `EnsureCanClose`, `EnsureCanReopen` ném `BusinessRuleException`, câu tiếng Anh | ném `AuthorizationException`, câu tiếng Việt | `04-quy-tac.md` mục 1.2, 2.1 |
 | Chưa có `AuthorizationException`, `DataAccessException` | thêm, cả hai ở `Domain/Common` | mục 2.1 |
 | `Department.Agents` + `AddAgent` (constructor của `Agent` tự thêm mình vào danh sách của phòng ban, kiểu giữ hết trong bộ nhớ của v1) | bỏ; trang `frm101_dm_staff` lấy nhân viên theo phòng ban bằng một truy vấn | PLAN 5.6: repository đọc CSDL khi cần |
-| `IRepository<T>` chung (`GetAll`, `NextId`) và `RepositoryExtensions.GetRequired` (ném "X does not exist") | mỗi aggregate một interface repository, khai báo trong thư mục Domain của người giữ bảng (ví dụ `Domain/Tickets/ITicketRepository`), Id do SQLite cấp; service tự ném "Không tìm thấy phiếu yêu cầu 99." | PLAN 5.6; `04-quy-tac.md` mục 2.2 (thông báo phải nêu tên đối tượng). Chữ ký chốt khi TV1 đưa repository mẫu lên (trước 2/12) |
+| `IRepository<T>` chung (`GetAll`, `NextId`) và `RepositoryExtensions.GetRequired` (ném "X does not exist") | mỗi aggregate một interface repository, khai báo trong thư mục Domain của người giữ bảng (ví dụ `Domain/Tickets/ITicketRepository`), Id do SQLite cấp; service tự ném "Không tìm thấy phiếu yêu cầu 99." | PLAN 5.6; `04-quy-tac.md` mục 2.2 (thông báo phải nêu tên đối tượng). Chữ ký chốt khi TV1 đưa repository mẫu lên (trước 2/12). Thứ tự (chốt với TV2 ở review PR #15): TV1 đưa repository mẫu lên và báo TV2 → TV2 chuyển `CustomerDirectory`, `StayLookup`, hai observer và dữ liệu mẫu của các trang sang interface repository mới → TV1 mới bỏ `IRepository<T>`, `RepositoryExtensions` |
 | Thông báo lỗi của `Person`, `Employee`, `BusinessSettings` tiếng Anh | tiếng Việt | CLAUDE.md, mục Ngôn ngữ |
 | `Employee`, `EmployeeRole` nằm ở `Domain/Common`, còn `Agent`, `Manager`, `Department` ở `Domain/Staff`: hai thư mục tham chiếu lẫn nhau (`Employee` → `Department`, `Agent` → `Employee`) | giữ như code; package diagram gộp `Common` + `Staff` thành một module "Chung" nên không có vòng giữa các module (mục 5). Có thể chuyển `Employee`, `EmployeeRole` sang `Domain/Staff` ở P2 để hết vòng giữa hai thư mục | **chưa quyết**: đổi thư mục làm `Receptionist` của TV2 đổi `using`, nên cần TV2 đồng ý |
+
+**"Không tìm thấy" là lỗi duy nhất service tự ném** (chốt với TV2 ở review PR #15). Quy tắc chung vẫn là service tra cứu, lớp Domain quyết định. Nhưng khi Id không có trong CSDL thì không có đối tượng Domain nào để hỏi, nên service (hoặc lớp cài interface ranh giới, ví dụ `CustomerDirectory.GetSummary`) ném `BusinessRuleException` "Không tìm thấy <đối tượng> <mã>.". `CLAUDE.md` (mục Kiến trúc) ghi thêm ngoại lệ này.
 
 ## 3. Lớp phân hệ CSKH [TV1]
 Sơ đồ: `diagrams/class-tv1.iuml`. Phân hệ CSKH gồm hai cụm: phiếu yêu cầu (Q1–Q4, UC02–UC04) và khảo sát hài lòng (Q5, UC05).
@@ -114,6 +116,7 @@ Sơ đồ: `diagrams/class-tv1.iuml`. Phân hệ CSKH gồm hai cụm: phiếu y
 | `TicketQuery` | cài `ITicketQuery` cho TV2 (L4, L5, hồ sơ 360) | 3 hàm ở mục 6.2 | truy vấn trên `tickets` |
 | `SurveyScheduler` | cài `ISurveyScheduler` cho TV2 (L3) | `ScheduleFor(bookingId, checkedOutAt)` | repository khảo sát |
 | `CustomerCareStats` | cài `ICustomerCareStats` cho TV2 (L6) | `GetTicketCounts`, `GetSurveyAverages` | truy vấn trên `tickets`, `surveys`, `survey_answers` |
+| `EmployeeDirectory` | cài `IEmployeeDirectory` cho TV2 (cột "Nhân viên" của `frm201`, "Người ghi" của `frm206`) | `GetNames(employeeIds)` | một truy vấn trên `employees` |
 
 - Mọi hàm ghi nhận `Employee actor` và gọi `actor.EnsureCan…()` ở dòng đầu (Q6). Thời điểm lấy từ `IClock` bên trong service, trang không truyền `now`.
 - Service tra cứu, lớp Domain quyết định: `TicketService.Reopen` đếm số phiếu đang mở của người được chọn rồi truyền vào `SupportTicket.Reopen(now, reopenDays, agent, activeCount, maxActive)`; `TicketService.CreateTicket` hỏi `IStayLookup.IsRoomInActiveStay` rồi truyền kết quả vào `ticket.Validate(...)`.
@@ -198,7 +201,7 @@ Sơ đồ: `diagrams/package.puml`. Khung là project của solution (PLAN 5.6),
 | Module TV1 | module Chung, Interfaces, Reporting (dùng chung) | module TV2 cùng tầng: service, lớp Domain hay bảng của TV2 | review PR (cùng project nên trình biên dịch không chặn) |
 | Module TV2 | module Chung, Interfaces, Reporting | module TV1 cùng tầng | review PR |
 
-- **Không có vòng.** Giữa các project: GUI → BLL → Domain ← DAL; trình biên dịch không cho tham chiếu project vòng. Trong Domain: TV1 và TV2 cùng trỏ về Chung và Interfaces; Chung chỉ trỏ về Interfaces (`IEntity`); Interfaces không trỏ đi đâu, vì mọi kiểu trong hợp đồng là kiểu .NET hoặc record khai báo ngay trong `Domain/Interfaces`.
+- **Không có vòng.** Giữa các project: GUI → BLL → Domain ← DAL; trình biên dịch không cho tham chiếu project vòng. Trong Domain: TV1 và TV2 cùng trỏ về Chung và Interfaces; Chung chỉ trỏ về Interfaces (`IEntity`); Interfaces không trỏ đi đâu, vì mọi kiểu trong hợp đồng là kiểu .NET hoặc record khai báo ngay trong `Domain/Interfaces`. Chú thích `<exception cref>` tới ngoại lệ của Chung viết tên đầy đủ (`HotelCRM.Domain.Common.BusinessRuleException`), không thêm `using`; đây chỉ là chú thích, không có kiểu nào của Chung trong chữ ký.
 - **Hai phân hệ chỉ gặp nhau qua Interfaces**, tiêm qua constructor ở `Program.cs`. Ví dụ `TicketService` (BLL TV1) cần hạng khách thì gọi `ICustomerDirectory`; lớp cài đặt `CustomerDirectory` (BLL TV2) do `Program.cs` tạo và đưa vào.
 - **Vòng ở code v1, bỏ ở P2:**
   1. `Domain/Interfaces` ↔ `Domain/Tickets`: `ITicketObserver`, `ITicketQuery` v1 dùng `SupportTicket`, còn `SupportTicket` dùng `ITicketObserver`, `CustomerSlaProfile`. Hết vòng khi hợp đồng chỉ truyền Id, số và record (đề xuất (a), (b) của TV2, mục 6.1).
@@ -209,7 +212,7 @@ Sơ đồ: `diagrams/package.puml`. Khung là project của solution (PLAN 5.6),
 ### 5.2 `Program.cs`: Composition Root theo từng request
 Thứ tự dựng (chi tiết viết ở P2, PLAN 3.1 việc 3):
 1. Một lần khi chạy: đọc `appsettings.json` → `BusinessSettings`, chuỗi kết nối; `SystemClock` (cài `IClock`); danh sách `TicketFactory` (3 dòng, mỗi loại phiếu một dòng); danh sách `ISegmentStrategy` (TV2).
-2. Mỗi request: `UnitOfWork` (mở connection khi cần) → repository của hai người (cùng `UnitOfWork`) → lớp cài interface của TV2 (`CustomerDirectory`, `StayLookup`, `GoodwillPointsObserver`, `InteractionLogger`) và của TV1 (`TicketQuery`, `SurveyScheduler`, `CustomerCareStats`) → service.
+2. Mỗi request: `UnitOfWork` (mở connection khi cần) → repository của hai người (cùng `UnitOfWork`) → lớp cài interface của TV2 (`CustomerDirectory`, `StayLookup`, `GoodwillPointsObserver`, `InteractionLogger`) và của TV1 (`TicketQuery`, `SurveyScheduler`, `CustomerCareStats`, `EmployeeDirectory`) → service.
 3. Container có sẵn của ASP.NET Core chỉ giao các đối tượng đã tạo cho trang (`AddScoped(sp => …)`), không tự dựng.
 
 Thêm loại phiếu, phân khúc hay observer mới chỉ là thêm một lớp và một dòng ở bước 1 hoặc 2 (Live OCP, mục 7.1, 7.2).
@@ -254,17 +257,23 @@ namespace HotelCRM.Domain.Interfaces;
 public interface ICustomerDirectory
 {
     /// <summary>
-    /// frm102: customers whose name, phone or code contains <paramref name="keyword"/>, ordered by name, at most 20.
+    /// frm102: customers whose name, phone or email contains <paramref name="keyword"/>, ordered by name, at most 20.
     /// An empty keyword returns an empty list.
     /// </summary>
     IReadOnlyList<CustomerSummary> Search(string keyword);
 
+    /// <summary>
+    /// frm103 filter by customer: ids of every customer whose name, phone or email contains <paramref name="keyword"/>,
+    /// with no limit, so that no ticket is left out. An empty keyword returns an empty set.
+    /// </summary>
+    IReadOnlyCollection<int> FindIds(string keyword);
+
     /// <summary>frm104 header, TicketService: one customer.</summary>
-    /// <exception cref="BusinessRuleException">No customer has this id ("Không tìm thấy khách hàng 31.").</exception>
+    /// <exception cref="HotelCRM.Domain.Common.BusinessRuleException">No customer has this id ("Không tìm thấy khách hàng 31.").</exception>
     CustomerSummary GetSummary(int customerId);
 
     /// <summary>L1, Q3: SLA factor and priority boost of the customer's current tier.</summary>
-    /// <exception cref="BusinessRuleException">No customer has this id ("Không tìm thấy khách hàng 31.").</exception>
+    /// <exception cref="HotelCRM.Domain.Common.BusinessRuleException">No customer has this id ("Không tìm thấy khách hàng 31.").</exception>
     CustomerSlaProfile GetSlaProfile(int customerId);
 
     /// <summary>
@@ -295,8 +304,14 @@ public interface IStayLookup
     IReadOnlyDictionary<int, string> GetActiveRooms(int customerId);
 
     /// <summary>frm104 header of a ticket that names a room: the room number.</summary>
-    /// <exception cref="BusinessRuleException">No room has this id ("Không tìm thấy phòng 99.").</exception>
+    /// <exception cref="HotelCRM.Domain.Common.BusinessRuleException">No room has this id ("Không tìm thấy phòng 99.").</exception>
     string GetRoomNumber(int roomId);
+
+    /// <summary>
+    /// frm103 grid: room numbers of many rooms in one query (tickets keep only RoomId).
+    /// Ids with no room are left out. An empty list returns an empty dictionary without querying.
+    /// </summary>
+    IReadOnlyDictionary<int, string> GetRoomNumbers(IReadOnlyCollection<int> roomIds);
 
     /// <summary>
     /// frm105: customer, room and dates of many bookings in one query (surveys keep only BookingId).
@@ -352,7 +367,7 @@ namespace HotelCRM.Domain.Interfaces;
 public interface IUnitOfWork
 {
     /// <summary>Runs <paramref name="work"/> in the transaction; on any exception rolls back and rethrows the same exception.</summary>
-    /// <exception cref="DataAccessException">SQLite failed to begin or commit.</exception>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">SQLite failed to begin or commit.</exception>
     void Execute(Action work);
 
     /// <inheritdoc cref="Execute(Action)"/>
@@ -371,22 +386,25 @@ Mọi hàm đọc CSDL còn có thể ném `DataAccessException` (DAL bọc lỗ
 
 | Interface | Hàm | Trả về | Ngoại lệ | Ai gọi | Ai cài |
 |---|---|---|---|---|---|
-| `ICustomerDirectory` | `Search(keyword)` | ≤ 20 khách, theo tên; từ khóa rỗng → rỗng | – | `TicketService` (frm102) | TV2 `CustomerDirectory` |
+| `ICustomerDirectory` | `Search(keyword)` | ≤ 20 khách khớp tên, SĐT hoặc email, theo tên; từ khóa rỗng → rỗng | – | `TicketService` (frm102) | TV2 `CustomerDirectory` |
+| | `FindIds(keyword)` | mã mọi khách khớp tên, SĐT hoặc email, không giới hạn; từ khóa rỗng → rỗng | – | `TicketService.Search` (lọc theo khách ở frm103) | |
 | | `GetSummary(customerId)` | một khách | `BusinessRuleException` không tìm thấy | `TicketService` (frm104) | |
 | | `GetSlaProfile(customerId)` | hệ số SLA, số bậc nâng | `BusinessRuleException` không tìm thấy | `TicketService.CreateTicket` (L1, Q3) | |
 | | `GetSummaries(customerIds)` | Id → khách; Id không có thì bỏ qua | – | `TicketService.Search` (frm103), `CustomerCareReportService` (R2) | |
 | `IStayLookup` | `IsRoomInActiveStay(customerId, roomId)` | `true` nếu phòng thuộc lưu trú Đang ở của khách | – | `TicketService.CreateTicket` (L1, Q4) | TV2 `StayLookup` |
 | | `GetActiveRooms(customerId)` | Id phòng → số phòng | – | `TicketService` (frm102) | |
 | | `GetRoomNumber(roomId)` | số phòng | `BusinessRuleException` không tìm thấy | `TicketService.GetDetail` (frm104) | |
+| | `GetRoomNumbers(roomIds)` | Id phòng → số phòng; Id không có thì bỏ qua | – | `TicketService.Search` (cột "Phòng" của frm103) | |
 | | `GetStays(bookingIds)` | Id booking → khách, phòng, ngày | – | `SurveyService.GetPending` (frm105) | |
 | `ITicketObserver` | `OnStateChanged(change)` | – | bất kỳ; làm rollback cả thao tác | `SupportTicket.MoveTo` (trong `TicketService.Start`, `Resolve`, `Close`, `Reopen`) | TV2 `GoodwillPointsObserver`, `InteractionLogger` |
 | `IUnitOfWork` | `Execute(work)`, `Execute<T>(work)` | kết quả của `work` | ném lại đúng ngoại lệ của `work` sau rollback; `DataAccessException` khi mở/commit lỗi | mọi service ghi của hai người (`TicketService`, `SurveyService`, `EmployeeService`, `StayService`, `LoyaltyService`, `CampaignService`, `CustomerService`) | TV1 `UnitOfWork` (DAL/Sqlite) |
 | `IClock` | `Now` | giờ địa phương | – | mọi service | TV1 `SystemClock` (GUI, cạnh `ErrorHandler`; chỉ GUI biết đồng hồ thật); test: TV2 `FixedClock` |
 
-- `TicketService.Search` (frm103) lấy phiếu bằng một truy vấn trên `tickets`, rồi gọi `GetSummaries` **một lần** với các `CustomerId` của trang: hai truy vấn cho cả lưới, không N+1, và không JOIN sang bảng của TV2.
+- `TicketService.Search` (frm103) lấy phiếu bằng một truy vấn trên `tickets`, rồi gọi `GetSummaries` **một lần** với các `CustomerId` của trang và `GetRoomNumbers` **một lần** với các `RoomId` của trang: ba truy vấn cho cả lưới, không N+1, và không JOIN sang bảng của TV2.
+- Lọc theo khách trên frm103: gọi `FindIds(từ khóa)` một lần rồi lọc `tickets.CustomerId` theo các mã đó. Không dùng `Search`, vì `Search` chỉ trả 20 khách cho ô chọn khách của frm102: từ khóa khớp hơn 20 khách thì phiếu của các khách còn lại bị bỏ mà không báo.
 - `SurveyService.GetPending` cũng vậy với `GetStays`. Lọc theo tên khách trên `frm105` làm trong bộ nhớ sau khi có tên, vì số phiếu Chờ nhỏ (mỗi lưu trú một phiếu, phiếu rời danh sách khi đã ghi).
 - Hạng trong R2 là hạng **hiện tại** của khách (không lưu lịch sử hạng); ghi chú này đưa vào bảng tính tay R2 ở M8.
-- So với code v1: `ICustomerDirectory` thêm `GetSummaries`; `IStayLookup` thêm `GetStays`; `ITicketObserver` đổi chữ ký; 3 record `CustomerSummary`, `CustomerSlaProfile` giữ nguyên, thêm `StaySummary`, `TicketStateChange`; `IUnitOfWork`, `IClock` mới.
+- So với code v1: `ICustomerDirectory` thêm `FindIds`, `GetSummaries`; `IStayLookup` thêm `GetRoomNumbers`, `GetStays`; `ITicketObserver` đổi chữ ký; 3 record `CustomerSummary`, `CustomerSlaProfile` giữ nguyên, thêm `StaySummary`, `TicketStateChange`; `IUnitOfWork`, `IClock` mới.
 
 ### 6.2 Interface TV2 khai báo [TV2]
 Bên **dùng** khai báo, bên kia cài. Hợp đồng chỉ truyền Id, số và record nhỏ, **không truyền lớp Domain của phân hệ kia**. v1 đang trả `SupportTicket` qua `ITicketQuery`; v2 bỏ cách đó để `Domain/Customers` không phụ thuộc `Domain/Tickets`.
@@ -523,7 +541,7 @@ TV1 viết chữ ký; TV2 cần những thông tin sau để cài đặt:
 TV2 muốn TV1 duyệt ba điểm: (a) bỏ việc trả `SupportTicket` qua `ITicketQuery`; (b) `ITicketObserver` nhận record thay cho `SupportTicket`; (c) `ICustomerCareStats` hỏi điểm khảo sát theo booking.
 
 ### 6.3 Biên bản chốt (27/11) [Chung – TV1 + TV2]
-**Trạng thái: BẢN NHÁP do TV1 soạn ngày 29/11, chờ TV2 xác nhận trong PR M6** (`tv1/m6-lop-hop-dong`). Hạn chốt gốc 27/11; buổi chốt không họp được đúng hạn, nên chốt bằng review PR. Chỉ khi TV2 approve PR này thì cột "TV2" mới đổi thành "đồng ý", và biên bản mới có hiệu lực.
+**Trạng thái: BẢN NHÁP do TV1 soạn ngày 29/11, chờ TV2 xác nhận trong PR M6** (`tv1/m6-lop-hop-dong`). Hạn chốt gốc 27/11; buổi chốt không họp được đúng hạn, nên chốt bằng review PR. Cột "TV2" ghi theo review của TV2 ngày 29/11: dòng TV2 đã đồng ý ghi "đồng ý"; dòng TV1 sửa theo review ghi "chờ" để TV2 xem lại. Biên bản có hiệu lực khi TV2 approve PR này.
 
 - **Ngày:** soạn 29/11/2026; ngày chốt = ngày TV2 approve PR M6.
 - **Căn cứ:** 6.1 (TV1), 6.2 (TV2, bản trên `v2` và đề xuất `GetCustomerTickets` trong PR #9), 3 điểm (a), (b), (c) TV1 đã đồng ý khi approve PR #3 (26/11).
@@ -531,16 +549,17 @@ TV2 muốn TV1 duyệt ba điểm: (a) bỏ việc trả `SupportTicket` qua `IT
 
 | Interface / lớp | Khai báo | Cài đặt | Chữ ký đã chốt | Luồng | TV1 | TV2 |
 |---|---|---|---|---|---|---|
-| `ICustomerDirectory` | TV1 | TV2 `CustomerDirectory` | `Search(string) : IReadOnlyList<CustomerSummary>`; `GetSummary(int) : CustomerSummary`; `GetSlaProfile(int) : CustomerSlaProfile`; `GetSummaries(IReadOnlyCollection<int>) : IReadOnlyDictionary<int, CustomerSummary>`; record `CustomerSummary(Id, FullName, Phone, TierName)`, `CustomerSlaProfile(SlaFactor, PriorityBoost)` | L1, R2, frm103 | đồng ý | chờ |
-| `IStayLookup` | TV1 | TV2 `StayLookup` | `IsRoomInActiveStay(int, int) : bool`; `GetActiveRooms(int) : IReadOnlyDictionary<int, string>`; `GetRoomNumber(int) : string`; `GetStays(IReadOnlyCollection<int>) : IReadOnlyDictionary<int, StaySummary>`; record `StaySummary(BookingId, CustomerId, CustomerName, RoomNumber, CheckInDate, CheckOutDate)` | L1 (Q4), frm104, frm105 | đồng ý | chờ |
-| `ITicketObserver` | TV1 | TV2 `GoodwillPointsObserver`, `InteractionLogger` | `OnStateChanged(TicketStateChange)`; record `TicketStateChange(TicketId, CustomerId, Title, FromState, ToState, ChangedAt, GoodwillPoints)` + `IsClosing`; chạy trong transaction của `TicketService`, ném lỗi thì rollback | L2 (Q12) | đồng ý | chờ (bỏ `EmployeeId` so với yêu cầu của TV2, lý do ở 6.1.1) |
-| `ITicketQuery` | TV2 | TV1 `TicketQuery` | `HasAnyTicket(int) : bool`; `GetCustomersWithOpenComplaints(IReadOnlyCollection<int>) : IReadOnlySet<int>`; `GetCustomerTickets(int) : IReadOnlyList<CustomerTicket>`; record `CustomerTicket(TicketId, TypeName, Title, StateName, CreatedAt)` | L4, L5, frm201 | đồng ý (cả (d)) | đề xuất |
-| `ISurveyScheduler` | TV2 | TV1 `SurveyScheduler` | `ScheduleFor(int bookingId, DateTime checkedOutAt)`; chạy trong transaction của `StayService.CheckOut`; booking đã có phiếu → `BusinessRuleException` "Lưu trú 15 đã có phiếu khảo sát." | L3 (Q5) | đồng ý | đề xuất |
-| `ICustomerCareStats` | TV2 | TV1 `CustomerCareStats` | `GetTicketCounts(IReadOnlyCollection<int>) : IReadOnlyDictionary<int, TicketCounts>`; `GetSurveyAverages(IReadOnlyCollection<int> bookingIds) : IReadOnlyDictionary<int, decimal>`; record `TicketCounts(Total, Complaints)` | L6 (R5) | đồng ý | đề xuất |
-| `IReportExporter` | TV2 | TV2 `ExcelReportExporter` | `Export(ReportTable, string filePath)`; record `ReportTable`, `ReportColumn`, enum `ReportColumnKind` (namespace `HotelCRM.BLL.Reporting`) | R1–R5 | đồng ý | đề xuất |
-| `IUnitOfWork` | TV1 | TV1 `UnitOfWork` | `Execute(Action)`; `Execute<T>(Func<T>) : T`; lồng nhau tham gia transaction ngoài | L2, L3 | đồng ý | chờ |
-| `IClock` | TV1 | TV1 `SystemClock`; test TV2 `FixedClock` | `Now : DateTime` | mọi service | đồng ý | chờ |
-| `Employee` (hàm quyền) | TV1 | TV1 3 vai trò; TV2 `Receptionist` | 13 hàm `Can…()` trừu tượng và `EnsureCan…()` ở mục 2.2; `Receptionist` trả theo cột "Lễ tân" | Q6 | đồng ý | chờ |
+| `ICustomerDirectory` | TV1 | TV2 `CustomerDirectory` | `Search(string) : IReadOnlyList<CustomerSummary>` (≤ 20, tên/SĐT/email); `FindIds(string) : IReadOnlyCollection<int>` (không giới hạn); `GetSummary(int) : CustomerSummary`; `GetSlaProfile(int) : CustomerSlaProfile`; `GetSummaries(IReadOnlyCollection<int>) : IReadOnlyDictionary<int, CustomerSummary>`; record `CustomerSummary(Id, FullName, Phone, TierName)`, `CustomerSlaProfile(SlaFactor, PriorityBoost)` | L1, R2, frm103 | đồng ý | chờ (thêm `FindIds`, sửa "code" thành email theo review 29/11) |
+| `IStayLookup` | TV1 | TV2 `StayLookup` | `IsRoomInActiveStay(int, int) : bool`; `GetActiveRooms(int) : IReadOnlyDictionary<int, string>`; `GetRoomNumber(int) : string`; `GetRoomNumbers(IReadOnlyCollection<int>) : IReadOnlyDictionary<int, string>`; `GetStays(IReadOnlyCollection<int>) : IReadOnlyDictionary<int, StaySummary>`; record `StaySummary(BookingId, CustomerId, CustomerName, RoomNumber, CheckInDate, CheckOutDate)` | L1 (Q4), frm103, frm104, frm105 | đồng ý | chờ (thêm `GetRoomNumbers` theo review 29/11) |
+| `ITicketObserver` | TV1 | TV2 `GoodwillPointsObserver`, `InteractionLogger` | `OnStateChanged(TicketStateChange)`; record `TicketStateChange(TicketId, CustomerId, Title, FromState, ToState, ChangedAt, GoodwillPoints)` + `IsClosing`; chạy trong transaction của `TicketService`, ném lỗi thì rollback | L2 (Q12) | đồng ý | đồng ý (review 29/11; cả việc bỏ `EmployeeId`) |
+| `ITicketQuery` | TV2 | TV1 `TicketQuery` | `HasAnyTicket(int) : bool`; `GetCustomersWithOpenComplaints(IReadOnlyCollection<int>) : IReadOnlySet<int>`; `GetCustomerTickets(int) : IReadOnlyList<CustomerTicket>`; record `CustomerTicket(TicketId, TypeName, Title, StateName, CreatedAt)` | L4, L5, frm201 | đồng ý (cả (d)) | đồng ý (review 29/11) |
+| `ISurveyScheduler` | TV2 | TV1 `SurveyScheduler` | `ScheduleFor(int bookingId, DateTime checkedOutAt)`; chạy trong transaction của `StayService.CheckOut`; booking đã có phiếu → `BusinessRuleException` "Đặt phòng 15 đã có phiếu khảo sát." | L3 (Q5) | đồng ý | đồng ý chữ ký (review 29/11); câu lỗi đã đổi "Lưu trú 15" thành "Đặt phòng 15" theo PR #12 |
+| `ICustomerCareStats` | TV2 | TV1 `CustomerCareStats` | `GetTicketCounts(IReadOnlyCollection<int>) : IReadOnlyDictionary<int, TicketCounts>`; `GetSurveyAverages(IReadOnlyCollection<int> bookingIds) : IReadOnlyDictionary<int, decimal>`; record `TicketCounts(Total, Complaints)` | L6 (R5) | đồng ý | đồng ý (review 29/11) |
+| `IReportExporter` | TV2 | TV2 `ExcelReportExporter` | `Export(IReadOnlyList<ReportTable> tables, Stream output)`: mỗi bảng một trang tính (R2 có 3); record `ReportTable` thêm `Subtitle` (khoảng ngày lọc), `ReportColumn`, enum `ReportColumnKind` (namespace `HotelCRM.BLL.Reporting`); trang trả file từ `Stream`, không ghi file tạm | R1–R5 | đồng ý | đồng ý (TV2 đề xuất ở review PR #14, #15; khai báo ở 6.2 TV2 sửa trong PR #9) |
+| `IEmployeeDirectory` | TV2 | TV1 `EmployeeDirectory` | `GetNames(IReadOnlyCollection<int> employeeIds) : IReadOnlyDictionary<int, string>`; Id không có thì bỏ qua; danh sách rỗng trả rỗng, không truy vấn | frm201 (cột "Nhân viên"), frm206 ("Người ghi") | đồng ý | đồng ý (TV2 đề xuất ở PR #9 và review PR #15; khai báo ở 6.2 do TV2 viết) |
+| `IUnitOfWork` | TV1 | TV1 `UnitOfWork` | `Execute(Action)`; `Execute<T>(Func<T>) : T`; lồng nhau tham gia transaction ngoài | L2, L3 | đồng ý | đồng ý (review 29/11) |
+| `IClock` | TV1 | TV1 `SystemClock`; test TV2 `FixedClock` | `Now : DateTime` | mọi service | đồng ý | đồng ý (review 29/11) |
+| `Employee` (hàm quyền) | TV1 | TV1 3 vai trò; TV2 `Receptionist` | 13 hàm `Can…()` trừu tượng và `EnsureCan…()` ở mục 2.2; `Receptionist` trả theo cột "Lễ tân" | Q6 | đồng ý | đồng ý (review 29/11) |
 
 Việc TV2 cần làm khi review PR M6: xác nhận từng dòng cột "TV2" (đổi thành "đồng ý" hoặc comment chỗ muốn sửa). `ISegmentStrategy` không phải interface ranh giới (cả khai báo lẫn cài đều của TV2) nên không nằm trong biên bản.
 

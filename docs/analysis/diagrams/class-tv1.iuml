@@ -131,6 +131,7 @@ package "Domain.Surveys" {
 package "Domain.Interfaces (TV1 khai báo)" {
   interface ICustomerDirectory <<sửa P2>> {
     + Search(keyword) : IReadOnlyList<CustomerSummary>
+    + FindIds(keyword) : IReadOnlyCollection<int>
     + GetSummary(customerId) : CustomerSummary
     + GetSlaProfile(customerId) : CustomerSlaProfile
     + GetSummaries(customerIds) : IReadOnlyDictionary<int, CustomerSummary>
@@ -139,6 +140,7 @@ package "Domain.Interfaces (TV1 khai báo)" {
     + IsRoomInActiveStay(customerId, roomId) : bool
     + GetActiveRooms(customerId) : IReadOnlyDictionary<int, string>
     + GetRoomNumber(roomId) : string
+    + GetRoomNumbers(roomIds) : IReadOnlyDictionary<int, string>
     + GetStays(bookingIds) : IReadOnlyDictionary<int, StaySummary>
   }
   interface ITicketObserver <<sửa P2>> {
@@ -196,6 +198,8 @@ package "BLL (TV1)" {
   class TicketQuery <<sửa P2>>
   class SurveyScheduler <<P2>>
   class CustomerCareStats <<P2>>
+  ' Implements TV2's IEmployeeDirectory (07 section 6.3); the realization arrow is added once class-tv2.iuml declares it (PR #9).
+  class EmployeeDirectory <<P2>>
 }
 !endsub
 

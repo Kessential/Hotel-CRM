@@ -181,6 +181,7 @@ Chữ ký chốt chung ở M6 (27/11). Bên **dùng** viết file khai báo (vì
 | `ITicketQuery` | TV2 | TV1 (`TicketQuery`) | khách có ticket không, có khiếu nại chưa đóng không (L4, L5) |
 | `ISurveyScheduler` | TV2 | TV1 (`SurveyScheduler`) | tạo phiếu khảo sát chờ khi trả phòng (L3) |
 | `ICustomerCareStats` | TV2 | TV1 (`CustomerCareStats`) | thống kê CSKH theo khách cho dashboard (L6) |
+| `IEmployeeDirectory` | TV2 | TV1 (`EmployeeDirectory`) | tên nhân viên theo lô (frm201, frm206) |
 | Dùng chung | | | `IUnitOfWork`, `IClock` (TV1); `IReportExporter` (TV2) |
 
 ## 5. Thiết kế chi tiết
@@ -359,8 +360,8 @@ Mỗi người tự thử tiêm lỗi vào phần mình (đổi `>=` thành `>`,
 | Tầng | TV1 | TV2 |
 |---|---|---|
 | Domain | `Common/**`, `Staff/**` (trừ `Receptionist`), `Tickets/**`, `Surveys/**` | `Customers/**`, `Hotel/**`, `Loyalty/**`, `Campaigns/**`, `Staff/Receptionist` |
-| Interface (khai báo) | `ICustomerDirectory`, `IStayLookup`, `ITicketObserver`, `IUnitOfWork`, `IClock` | `ITicketQuery`, `ISurveyScheduler`, `ICustomerCareStats`, `IReportExporter`, `ISegmentStrategy` |
-| BLL | `AuthService`, `EmployeeService`, `TicketService`, `SurveyService`, `CustomerCareReportService`, `Factories/**`, `TicketQuery`, `SurveyScheduler`, `CustomerCareStats` | `CustomerService`, `StayService`, `LoyaltyService`, `CampaignService`, `CustomerReportService`, `DashboardService`, `CustomerDirectory`, `StayLookup`, `Observers/**`, `Segments/**`, `ExcelReportExporter` |
+| Interface (khai báo) | `ICustomerDirectory`, `IStayLookup`, `ITicketObserver`, `IUnitOfWork`, `IClock` | `ITicketQuery`, `ISurveyScheduler`, `ICustomerCareStats`, `IEmployeeDirectory`, `IReportExporter`, `ISegmentStrategy` |
+| BLL | `AuthService`, `EmployeeService`, `TicketService`, `SurveyService`, `CustomerCareReportService`, `Factories/**`, `TicketQuery`, `SurveyScheduler`, `CustomerCareStats`, `EmployeeDirectory` | `CustomerService`, `StayService`, `LoyaltyService`, `CampaignService`, `CustomerReportService`, `DashboardService`, `CustomerDirectory`, `StayLookup`, `Observers/**`, `Segments/**`, `ExcelReportExporter` |
 | DAL | `Sqlite/**` (kết nối, UnitOfWork, tạo CSDL, nạp seed); repository + truy vấn báo cáo 7 bảng TV1 | repository + truy vấn báo cáo 10 bảng TV2 |
 | Database | `schema.sql`/`seed.sql`: khung file + 7 bảng TV1 | 10 bảng TV2 |
 | GUI | dòng đăng ký của mình trong `Program.cs`; đăng nhập cookie, lọc menu theo vai trò, `ErrorHandler` (đẩy lỗi ra toast, trang lỗi chung), frm000, nội dung frm001, frm101–frm106 | khung web: project `HotelCRM.GUI`, khung `Program.cs` (mỗi người thêm dòng đăng ký của mình), `_Layout` (thanh bên, thanh trên), menu `AppMenu.cs`, toast, `site.js` (từ 28/11); frm201–frm207; thành phần dùng chung (bảng, thanh lọc, modal, báo lỗi cạnh ô, nhãn trạng thái, ô số liệu, `site.css`), hàm định dạng tiền/ngày, hàm vẽ Chart.js |
