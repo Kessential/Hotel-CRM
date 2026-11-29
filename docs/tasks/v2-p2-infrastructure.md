@@ -77,15 +77,15 @@ Thứ tự gốc (yêu cầu ngày 29/11): (1) đổi tên + xóa v1 + `Database
 | (5) | P2-M6 | giữ, cần P2-M3, M4, M5 | đăng nhập đọc tài khoản từ SQLite và báo lỗi qua `ErrorHandler` |
 | (7) | P2-M7 | thêm `Resource/` | như trên |
 
-Hạn "đăng nhập, `IUnitOfWork` và repository mẫu **trước 2/12**" (PLAN 3.1) khác với PLAN 6.7 (`UnitOfWork` + repository mẫu 4/12). File này lấy mốc chặt hơn: P2-M3 … P2-M6 **mở PR muộn nhất trong ngày 2/12** (câu hỏi 7.6). Vì vậy 1/12 dồn P2-M1 … P2-M4; ngày 3/12 để trống làm đệm.
+Hạn "đăng nhập, `IUnitOfWork` và repository mẫu **trước 2/12**" (PLAN 3.1) từng khác với PLAN 6.7 (`UnitOfWork` + repository mẫu 4/12). Chốt mốc chặt hơn: P2-M3 … P2-M6 **mở PR muộn nhất trong ngày 2/12**; PLAN 6.7 sửa theo trong PR này (câu hỏi 7.6). Vì vậy 1/12 dồn P2-M1 … P2-M4; ngày 3/12 để trống làm đệm.
 
 ### 2.2 Bảng việc TV1
 | Module | Người | Hạn mở PR | Phụ thuộc | Nhánh dự kiến | Sản phẩm | Cách kiểm tra |
 |---|---|---|---|---|---|---|
 | P2-M1 Đổi tên project, xóa code v1, khung `Database/` | TV1 | 1/12 (sáng) | báo TV2 trước khi merge (1.1) | `tv1/p2-m1-doi-ten` | 3 commit: xóa `WinForms`, JSON, 3 strategy, `UserSession`; `git mv` sang `HotelCRM.BLL`, `HotelCRM.DAL`; đổi `namespace` file TV1 + `tools/HashPassword.cs` + `Database/schema.sql`, `seed.sql` khung | build 0 warning **ở cả 3 commit** (`git rebase -x "dotnet build HotelCRM.sln" v2`); test xanh; `git show --stat` commit 2 chỉ có rename + `.sln`/`.csproj`; `git log --follow` một file BLL vẫn thấy lịch sử cũ |
 | P2-M2 Quy ước repo: `.editorconfig`, `.gitattributes`, rules v2 | TV1 (PR cần **cả hai** duyệt) | 1/12 | P2-M1 (đường dẫn mới) | `tv1/p2-m2-quy-uoc` | `.gitattributes`; khối `Pages/` trong `.editorconfig`; `.claude/rules/` theo v2 (`winforms.md` → `web.md`, `business.md` → `bll.md`, `data.md` → `dal.md`, sửa `domain.md`, `tests.md`) | `git ls-files --eol` không đổi; mỗi rules có `paths:` khớp thư mục thật; không còn trỏ PLAN v1 |
-| P2-M3 Ngoại lệ, `IClock`, cấu hình, `ErrorHandler`, trang lỗi chung | TV1 | 1/12 | P2-M1; tên khóa `TempData` chốt với TV2 (7.5) | `tv1/p2-m3-ngoai-le` | `AuthorizationException`, `DataAccessException`; câu lỗi tiếng Việt cho `Person`, `BusinessSettings`; `IClock` + `SystemClock`; `appsettings.json` (+ file mẫu, 7.10); `ErrorHandler`; `Pages/Error` | build, test; chạy app, tạm ném ngoại lệ ở `frm001` trên máy (không commit): thấy trang lỗi, không lộ stack trace, `logs/error.log` có dòng mới; xóa khóa `Business` khỏi `appsettings.json` thì app báo lỗi ngay lúc khởi động |
-| P2-M4 `Employee` + `Administrator`, `Manager`, `Agent` | TV1 | 1/12 (tối) | P2-M3 (`AuthorizationException`) | `tv1/p2-m4-nhan-vien` | `Employee`, `EmployeeRole` chuyển sang `Domain/Staff`; 13 hàm `Can…`/`EnsureCan…`; `IsActive`; `Administrator` mới; `EnsureLoginValid` tiếng Việt + tài khoản khóa | build, test (cần duyệt sửa 1 test có sẵn, 7.1); `grep -rn "^using HotelCRM" src/HotelCRM.Domain` không còn vòng `Common` ↔ `Staff` |
+| P2-M3 Ngoại lệ, `IClock`, cấu hình, `ErrorHandler`, trang lỗi chung | TV1 | 1/12 | P2-M1; tên khóa `TempData` chốt với TV2 (7.5) | `tv1/p2-m3-ngoai-le` | `AuthorizationException`, `DataAccessException`; câu lỗi tiếng Việt cho `Person`, `BusinessSettings`; `IClock` + `SystemClock`; `appsettings.json` (không có file mẫu, 7.10); `ErrorHandler`; `Pages/Error` | build, test; chạy app, tạm ném ngoại lệ ở `frm001` trên máy (không commit): thấy trang lỗi, không lộ stack trace, `logs/error.log` có dòng mới; xóa khóa `Business` khỏi `appsettings.json` thì app báo lỗi ngay lúc khởi động |
+| P2-M4 `Employee` + `Administrator`, `Manager`, `Agent` | TV1 | 1/12 (tối) | P2-M3 (`AuthorizationException`) | `tv1/p2-m4-nhan-vien` | `Employee`, `EmployeeRole` chuyển sang `Domain/Staff`; 13 hàm `Can…`/`EnsureCan…`; `IsActive`; `Administrator` mới; `EnsureLoginValid` tiếng Việt + tài khoản khóa | build, test (sửa 1 test có sẵn, đã duyệt 29/11, 7.1); `grep -rn "^using HotelCRM" src/HotelCRM.Domain` không còn vòng `Common` ↔ `Staff` |
 | P2-M5 Nền SQLite, schema/seed 7 bảng TV1, tài khoản, repository mẫu | TV1 | 2/12 (sáng) | P2-M3, P2-M4 | `tv1/p2-m5-sqlite` | gói `Microsoft.Data.Sqlite`; `UnitOfWork`; `DatabaseInitializer`; `IEmployeeRepository` + `EmployeeRepository`; khối `[TV1]` của `schema.sql` (7 bảng), `seed.sql` (phòng ban, nhân viên 4 vai trò, 5 tiêu chí khảo sát); `UnitOfWork` theo request ở `Program.cs`; README tài khoản mẫu | xóa `hotel.db`, chạy app: tạo file mới; `sqlite3 hotel.db "PRAGMA journal_mode; PRAGMA foreign_key_check; SELECT Username, Role FROM employees;"` ra `wal`, không dòng lỗi, đủ tài khoản; chạy lần hai không tạo lại |
 | P2-M6 Đăng nhập cookie (frm000), `actor`, lọc menu, frm001 | TV1 | 2/12 (chiều) | P2-M3, M4, M5; TV2 đồng ý cách sửa menu (7.4) | `tv1/p2-m6-dang-nhap` | `Pages/frm000_login`; `AuthService` v2; cookie chỉ chứa mã nhân viên; nạp `actor` mỗi request; `[Authorize]` mọi trang trừ frm000, Error; menu lọc theo `Can…()`; `frm001` lời chào | bấm thử mục 3.6; đăng nhập 3 vai trò TV1 (Admin, Quản lý, CSKH), lễ tân sau khi có `Receptionist` |
 | P2-M7 Publish self-contained, máy sạch, `Resource/` | TV1 | 4/12 | P2-M6 merge; khối `[TV2]` của `schema.sql` nếu đã có | `tv1/p2-m7-publish` | `Resource/` (icon file chạy, 7.11); lệnh publish trong README; kết quả thử máy sạch ghi ở PROGRESS | mục 3.7 |
@@ -153,7 +153,7 @@ git mv src/HotelCRM.DAL/HotelCRM.Data.csproj src/HotelCRM.DAL/HotelCRM.DAL.cspro
 
 **Commit 3 — `Move TV1 code to the BLL and DAL namespaces and add the Database folder`**
 - Đổi `namespace`/`using` trong file của TV1: `Factories/**`, `Services/**` (trừ phần TV2 nếu có), `Queries/TicketQuery.cs`, `Security/PasswordHasher.cs`, `Assignment/IAssignmentStrategy.cs`, `AgentWorkload.cs`, `InMemoryRepository.cs`. Không đụng `Segments/`, `Observers/`, `Queries/CustomerDirectory.cs`, `StayLookup.cs` (TV2, P2-T2c).
-- Dòng `using` trong test của TV1 đổi theo: **cần duyệt** (câu hỏi 7.1).
+- Dòng `using` trong test của TV1 đổi theo, không đổi nội dung kiểm (đã duyệt 29/11, câu hỏi 7.1).
 - `tools/HashPassword.cs`: `#:project ../src/HotelCRM.BLL/HotelCRM.BLL.csproj`, `using HotelCRM.BLL.Security`; sửa câu "paste into employees.json" thành `Database/seed.sql`.
 - `Database/schema.sql`, `Database/seed.sql`: chú thích đầu file (SQLite, ai viết khối nào, chạy bởi `DatabaseInitializer`), hai khối đánh dấu `-- ===== [TV1] … =====` và `-- ===== [TV2] … =====`, chưa có câu lệnh.
 
@@ -190,7 +190,6 @@ git mv src/HotelCRM.DAL/HotelCRM.Data.csproj src/HotelCRM.DAL/HotelCRM.DAL.cspro
 | `src/HotelCRM.GUI/ErrorHandler.cs` | mới |
 | `src/HotelCRM.GUI/Pages/Error.cshtml` (+ `.cs`) | mới: "Đã xảy ra lỗi", câu chung ở `09` mục 2.3, nút "Về trang chủ" |
 | `src/HotelCRM.GUI/appsettings.json` | thêm `Database:Path` (`hotel.db`, tính từ thư mục chạy), `Business:MaxActiveTickets` (5), `Business:ReopenDays` (7) |
-| `src/HotelCRM.GUI/appsettings.example.json` | theo PLAN 5.6, chờ câu hỏi 7.10 |
 | `src/HotelCRM.GUI/Program.cs` | đọc cấu hình một lần → `BusinessSettings`; `AddSingleton<IClock>(new SystemClock())`; `UseExceptionHandler("/Error")` cho mọi môi trường |
 | `src/HotelCRM.GUI/HotelCRM.GUI.csproj` | `ProjectReference` tới `HotelCRM.BLL` |
 
@@ -264,7 +263,7 @@ public sealed class Administrator : Employee { /* 13 hàm đều true */ }
 - `EnsureLoginValid`: sai tên hoặc sai mật khẩu → `BusinessRuleException` "Tên đăng nhập hoặc mật khẩu không đúng."; đúng mật khẩu nhưng `IsActive = false` → "Tài khoản đã bị khóa. Liên hệ quản trị hệ thống." (`09` mục 2.1). Xét khóa **sau** khi mật khẩu đúng, để người không biết mật khẩu không dò được tài khoản nào bị khóa.
 - Câu lỗi của `Employee` tiếng Việt.
 
-**Test thuộc P2:** chưa có ca TC1 hoàn chỉnh; P2-M4 là nền cho TC1-14 (RBAC, P4) và TC1-05 (a) (`Agent.CanTake`, đã có). `TicketServiceTests.Close_ByAgent_ThrowsBusinessRule` sẽ đỏ vì quyền nay ném `AuthorizationException`: **không tự sửa**, hỏi trước (câu hỏi 7.1, `10-kiem-thu.md` mục 2.3 đã ghi).
+**Test thuộc P2:** chưa có ca TC1 hoàn chỉnh; P2-M4 là nền cho TC1-14 (RBAC, P4) và TC1-05 (a) (`Agent.CanTake`, đã có). `TicketServiceTests.Close_ByAgent_ThrowsBusinessRule` sẽ đỏ vì quyền nay ném `AuthorizationException`: đổi kỳ vọng sang `AuthorizationException` và đổi tên thành `Close_ByAgent_ThrowsAuthorization` trong cùng commit P2-M4 (đã duyệt 29/11, câu hỏi 7.1; `10-kiem-thu.md` mục 2.3 đã ghi).
 **Bấm thử:** không có trang.
 
 **Câu hỏi vấn đáp có thể gặp**
@@ -326,7 +325,7 @@ public interface IEmployeeRepository
   ```
 - Lệnh ghi (`INSERT … RETURNING Id`, `UPDATE`) chưa có ở P2 vì chưa có chức năng nào ghi bảng TV1; mẫu ghi có ở đầu P3 cùng frm101 (câu hỏi 7.8).
 
-**Test thuộc P2:** không có ca TC1 hoàn chỉnh; P2-M5 là nền cho TC1-11, TC1-12 (L2, rollback), TC1-13, TC1-14 (P3–P4), chạy trên hạ tầng integration của TV2 (P2-T2h). Có thêm test riêng cho `UnitOfWork` (lồng nhau, rollback) hay không: câu hỏi 7.13.
+**Test thuộc P2:** không có ca TC1 hoàn chỉnh; P2-M5 là nền cho TC1-11, TC1-12 (L2, rollback), TC1-13, TC1-14 (P3–P4), chạy trên hạ tầng integration của TV2 (P2-T2h). Thêm 2 test integration nhỏ cho `UnitOfWork` (lời gọi lồng nhau tham gia giao dịch ngoài; ngoại lệ thì rollback cả hai lớp), viết sau khi hạ tầng integration của TV2 merge, không tính vào 14 ca TC1 (đã duyệt 29/11, câu hỏi 7.13).
 **Bấm thử:** xem "Cách kiểm tra" ở 2.2; thêm: mở hai tab cùng lúc tải trang không lỗi "database is locked".
 
 **Câu hỏi vấn đáp có thể gặp**
@@ -453,18 +452,18 @@ Chưa có câu trả lời thì làm theo PLAN; câu nào đổi khung đã ch�
 
 | # | Câu hỏi | Ai duyệt | Đề xuất của TV1 |
 |---|---|---|---|
-| 7.1 | Sửa test có sẵn của TV1: (a) dòng `using` do đổi namespace (P2-M1 commit 3, P2-M4), không đổi nội dung kiểm; (b) `TicketServiceTests.Close_ByAgent_ThrowsBusinessRule` đổi kỳ vọng sang `AuthorizationException` (P2-M4) | TV1 (người dùng phiên) | đồng ý cả hai; (b) đổi tên test thành `Close_ByAgent_ThrowsAuthorization` |
+| 7.1 | Sửa test có sẵn của TV1: (a) dòng `using` do đổi namespace (P2-M1 commit 3, P2-M4), không đổi nội dung kiểm; (b) `TicketServiceTests.Close_ByAgent_ThrowsBusinessRule` đổi kỳ vọng sang `AuthorizationException` (P2-M4) | TV1 (người dùng phiên) | **Đã duyệt 29/11 (TV1):** đồng ý cả hai; (b) đổi tên test thành `Close_ByAgent_ThrowsAuthorization` |
 | 7.2 | Thứ tự module ở mục 2.1 (rules lên đầu, tách `Employee` khỏi SQLite, trang lỗi chung vào P2-M3, `Resource/` sang P2-M7) | TV2 | như mục 2.1 |
 | 7.3 | Quy ước khối chú thích `[TV1]`/`[TV2]` trong `Program.cs`; dòng middleware do TV1 đặt | TV2 | như mục 1.2 |
 | 7.4 | Lọc menu: TV1 thêm tham số `VisibleTo` vào `MenuItem` (TV2 viết), điền quyền dòng `001`, `101`–`106`, sửa vòng `foreach` của `_Layout`; TV2 điền dòng `201`–`207` | TV2 | như mục 3.6; nếu TV2 muốn tự sửa `_Layout` thì TV1 chỉ đưa `MenuItem.IsVisibleTo` và `FindActor` |
 | 7.5 | Tên khóa `TempData` cho toast | TV2 (chủ toast) | `TempData["ToastError"]`, `TempData["ToastSuccess"]` |
-| 7.6 | "Trước 2/12" (PLAN 3.1) và 4/12 (PLAN 6.7) cho `UnitOfWork` + repository mẫu | TV1 + TV2 | mở PR P2-M3 … P2-M6 trong ngày 2/12; sửa PLAN 6.7 cho khớp trong PR của file này hoặc PR sau |
+| 7.6 | "Trước 2/12" (PLAN 3.1) và 4/12 (PLAN 6.7) cho `UnitOfWork` + repository mẫu | TV1 + TV2 | **TV1 đồng ý 29/11, chờ TV2:** mở PR P2-M3 … P2-M6 trong ngày 2/12; PLAN 6.7 đã sửa trong PR này (3 dòng: `UnitOfWork` + repository mẫu, `DatabaseInitializer`, tài khoản 4 vai trò → 2/12) |
 | 7.7 | File `.cs` của interface ranh giới theo biên bản M6 (`07` mục 6.3). File task P1 mục 3.5 ghi "viết ở P2", nhưng đổi chữ ký sẽ làm hỏng build ở lớp cài v1 của người kia (`ICustomerDirectory`, `IStayLookup`, `ITicketObserver` → `CustomerDirectory`, `StayLookup`, 2 observer của TV2; `ITicketQuery` → `TicketQuery` của TV1) và ở `SupportTicket`/`TicketService` v1 | TV1 + TV2 | dời sang **module đầu P3 (5/12)**, làm cùng lúc: mỗi bên xóa lớp cài v1 của mình trước (đằng nào cũng viết lại ở P3), rồi bên khai báo đưa file interface mới; P2 chỉ thêm interface mới không đụng ai (`IUnitOfWork`, `IClock`) |
 | 7.8 | Repository mẫu ở P2 chỉ có đọc (`FindById`, `FindByUsername`); mẫu ghi (`INSERT … RETURNING Id`, `UPDATE`, lỗi UNIQUE) có ở đầu P3 cùng frm101 | TV2 | đủ cho P2, vì repository của TV2 bắt đầu ở P3; thêm hàm ghi lúc chưa ai dùng là code chết |
 | 7.9 | Chữ ký `DatabaseInitializer.Create(databasePath, params string[] scriptPaths)` cho hạ tầng integration test (TC1-13 chỉ nạp `schema.sql` + bộ dữ liệu riêng, không nạp `seed.sql`) | TV2 | như mục 3.5 |
-| 7.10 | `appsettings.example.json` (PLAN 5.6, `CLAUDE.md`): `appsettings.json` đã commit và không có bí mật, file mẫu sẽ trùng nội dung | TV1 + TV2 (`CLAUDE.md` cần cả hai duyệt) | (a) giữ theo PLAN, file mẫu có đủ khóa; hoặc (b) bỏ file mẫu, sửa `CLAUDE.md`, PLAN 5.6. TV1 nghiêng về (b) |
+| 7.10 | `appsettings.example.json` (PLAN 5.6, `CLAUDE.md`): `appsettings.json` đã commit và không có bí mật, file mẫu sẽ trùng nội dung | TV1 + TV2 (`CLAUDE.md` cần cả hai duyệt) | **TV1 chọn (b) ngày 29/11, chờ TV2:** không làm file mẫu; `CLAUDE.md` mục Kiến trúc, PLAN 5.6, 6.4 đã sửa trong PR này. (Phương án (a) là giữ file mẫu có đủ khóa theo PLAN.) |
 | 7.11 | `Resource/` chứa gì | TV1 + TV2 | icon file chạy (`ApplicationIcon`, một dòng trong `GUI.csproj` của TV2) và logo nguồn; trang web vẫn lấy ảnh từ `wwwroot` |
 | 7.12 | (a) Máy sạch ngày 4/12: Windows của ai, hay máy ảo; Linux dùng container không có .NET? (b) Đổi mật khẩu dời sang P3 | TV1 + TV2 | (a) TV1 thử `linux-x64` trong container sạch; `win-x64` trên máy Windows không cài .NET (TV2 hoặc máy mượn); (b) đồng ý |
-| 7.13 | Thêm test riêng cho `UnitOfWork` (lồng nhau, rollback) ngoài 14 ca TC1, hay chỉ dựa vào TC1-11, TC1-12 ở P3–P4 | TV1 | thêm 2 test integration nhỏ sau khi có hạ tầng của TV2; không tính vào 14 ca |
+| 7.13 | Thêm test riêng cho `UnitOfWork` (lồng nhau, rollback) ngoài 14 ca TC1, hay chỉ dựa vào TC1-11, TC1-12 ở P3–P4 | TV1 | **Đã duyệt 29/11 (TV1):** thêm 2 test integration nhỏ sau khi có hạ tầng của TV2; không tính vào 14 ca |
 | 7.14 | Xóa cả project `WinForms`, trong đó có vài dòng TV2 sửa ngày 26/11 (`MainForm`, `SurveyForm`, `Program.cs`) | TV2 | PLAN 6.4 ghi `WinForms` là việc của TV1; TV2 xác nhận khi review P2-M1 |
 | 7.15 | Lệnh "tạo lại CSDL mẫu" của Admin (PLAN 5.2) làm ở giai đoạn nào, trang nào | TV1 + TV2 | P4, một nút chỉ Admin thấy; hoặc bỏ nếu không phục vụ tiêu chí nào |
