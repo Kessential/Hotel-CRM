@@ -68,12 +68,12 @@ Phần TV2 của sơ đồ: `diagrams/use-case-tv2.iuml`. Sơ đồ dùng alias 
 | UC11 | Báo cáo khách hàng & dashboard 360 | Quản lý | frm207 | | L6: hỏi `ICustomerCareStats` |
 
 ## 4. Luồng liên phân hệ L1–L6 [Chung – TV1]
-Hai phân hệ chỉ gọi nhau qua interface trong `Domain/Interfaces`, tiêm qua constructor (`docs/PLAN.md` mục 4.5); service của phân hệ này không gọi service hay đọc bảng của phân hệ kia. Bảng dưới theo `docs/PLAN.md` mục 4.4, thêm cột UC. Chữ ký hàm của interface chốt ở M6 (`07-thiet-ke-lop.md` mục 6).
+Hai phân hệ chỉ gọi nhau qua interface trong `Domain/Interfaces`, tiêm qua constructor (`docs/PLAN.md` mục 4.5); service của phân hệ này không gọi service hay đọc bảng của phân hệ kia. Bảng dưới theo `docs/PLAN.md` mục 4.4, thêm cột UC. Chữ ký hàm của interface chốt ở M6 (`07-thiet-ke-lop.md` mục 6.1, biên bản 6.3; PR #15).
 
 | Luồng | Chiều | Diễn biến | Interface (khai báo → cài) | UC | Ai viết | Test |
 |---|---|---|---|---|---|---|
 | L1 Tạo phiếu yêu cầu | TV1 hỏi TV2 | `TicketService` lấy hệ số SLA và số bậc nâng ưu tiên theo hạng khách để nâng mức ưu tiên và tính hạn SLA (Q3); phiếu sửa chữa hỏi khách có đang ở đúng phòng ghi trên phiếu không (Q4) | `ICustomerDirectory`, `IStayLookup` (TV1 → TV2) | UC02 | TV1 gọi, TV2 cài 2 interface | unit TV1 (`FakeCustomerDirectory`, `FakeStayLookup`) |
-| L2 Đóng phiếu yêu cầu | TV1 → TV2, **một giao dịch** | phiếu → Đã đóng, ghi `ticket_logs` → phát sự kiện tới từng `ITicketObserver` → `GoodwillPointsObserver` (TV2) cộng điểm thiện chí vào sổ điểm (Q12), `InteractionLogger` (TV2) ghi tương tác → commit. Lỗi ở bước TV2 → rollback cả việc đóng phiếu | `ITicketObserver` (TV1 → TV2) | UC04 | TV1: đóng + phát sự kiện; TV2: 2 observer | integration TV1: luồng đầy đủ + rollback |
+| L2 Đóng phiếu yêu cầu | TV1 → TV2, **một giao dịch** | phiếu → Đã đóng → phát sự kiện tới từng `ITicketObserver` → `GoodwillPointsObserver` (TV2) cộng điểm thiện chí vào sổ điểm (Q12), `InteractionLogger` (TV2) ghi tương tác → lưu phiếu, ghi `ticket_logs` → commit. Lỗi ở bước TV2 → rollback cả việc đóng phiếu | `ITicketObserver` (TV1 → TV2) | UC04 | TV1: đóng + phát sự kiện; TV2: 2 observer | integration TV1: luồng đầy đủ + rollback |
 | L3 Trả phòng | TV2 → TV1, **một giao dịch** | booking → Đã trả phòng → cộng điểm lưu trú, nâng hạng → ghi tương tác → `ISurveyScheduler` (TV1) tạo phiếu khảo sát Chờ → commit. Lỗi ở bước TV1 → rollback cả việc trả phòng | `ISurveyScheduler` (TV2 → TV1) | UC08 (tạo phiếu); UC05 (dùng phiếu) | TV2: trả phòng; TV1: `SurveyScheduler` | integration TV2: luồng đầy đủ + rollback |
 | L4 Chọn khách cho chương trình chăm sóc | TV2 hỏi TV1 | phân khúc (Strategy) → bỏ khách không đồng ý nhận ưu đãi → bỏ khách đang có khiếu nại chưa đóng | `ITicketQuery` (TV2 → TV1) | UC10 | TV2 gọi, TV1 cài | unit TV2 (`FakeTicketQuery`) |
 | L5 Xóa khách | TV2 hỏi TV1 | chặn nếu khách có phiếu yêu cầu hoặc có lưu trú (Q13) | `ITicketQuery` (TV2 → TV1) | UC07 | TV2 gọi, TV1 cài | unit TV2 (`FakeTicketQuery`) |
@@ -100,11 +100,11 @@ Hai phân hệ chỉ gọi nhau qua interface trong `Domain/Interfaces`, tiêm q
 | Trang | `frm104_nv_ticket_process` (Master-Detail: phiếu → nhật ký xử lý; trang chi tiết `?id=`) |
 | Biểu mẫu | BM2 Phiếu theo dõi xử lý |
 | Liên phân hệ | L2: đóng phiếu phát sự kiện tới `ITicketObserver` (TV1 khai báo; TV2 cài `GoodwillPointsObserver`, `InteractionLogger`), chạy trong giao dịch `IUnitOfWork.Execute` của `TicketService.Close` |
-| Service | `TicketService` (`GetDetail`, `Start`, `Resolve`, `Close`, `Reopen`; tên chốt ở M6) |
+| Service | `TicketService` (`GetDetail`, `Start`, `Resolve`, `Close`, `Reopen`; `07-thiet-ke-lop.md` mục 3.2) |
 
 Trang chỉ hiện nút hợp lệ với vai trò và trạng thái hiện tại (nút bị khoá có một dòng nêu lý do). Đây là lớp chặn thứ hai; service vẫn kiểm quyền và lớp trạng thái vẫn kiểm thao tác, vì người dùng có thể gửi request mà không bấm nút.
 
-Cả bốn thao tác đều chạy trong một giao dịch `IUnitOfWork.Execute`: nạp lại phiếu từ CSDL, gọi hàm của `SupportTicket` (trạng thái hiện tại của mẫu State quyết định thao tác có hợp lệ không), lưu phiếu, ghi một dòng nhật ký, phát sự kiện đổi trạng thái tới các `ITicketObserver`, commit. Sự kiện được phát ở mọi lần đổi trạng thái (kèm trạng thái cũ và mới); theo Q12, hai observer của TV2 chỉ ghi dữ liệu khi trạng thái mới là Đã đóng.
+Cả bốn thao tác đều chạy trong một giao dịch `IUnitOfWork.Execute`: nạp lại phiếu từ CSDL và gắn các `ITicketObserver`, gọi hàm của `SupportTicket` (trạng thái hiện tại của mẫu State quyết định thao tác có hợp lệ không; khi đổi trạng thái, phiếu phát sự kiện tới từng observer ngay trong lời gọi này), lưu phiếu, ghi một dòng nhật ký, commit. Observer chạy trước khi phiếu được lưu, nhưng cùng một giao dịch nên lỗi ở bất kỳ bước nào cũng rollback hết (`07-thiet-ke-lop.md` mục 7.3). Sự kiện được phát ở mọi lần đổi trạng thái (kèm trạng thái cũ và mới); theo Q12, hai observer của TV2 chỉ ghi dữ liệu khi trạng thái mới là Đã đóng.
 
 **Xem phiếu (mọi vai trò)**
 1. Người dùng mở phiếu từ trang Tra cứu & phân công (`frm103`) hoặc từ "Việc cần làm" ở trang chủ.
@@ -125,11 +125,11 @@ Cả bốn thao tác đều chạy trong một giao dịch `IUnitOfWork.Execute`
 **Luồng chính C – Đóng phiếu (Quản lý; luồng L2, một giao dịch)**
 1. Quản lý mở phiếu "Đã giải quyết", đọc ghi chú giải quyết, bấm "Đóng phiếu". Modal hỏi "Đóng phiếu yêu cầu 12?" và ghi số điểm thiện chí khách sẽ được cộng (khiếu nại 50, loại khác 10).
 2. Quản lý bấm "Thực hiện". Hệ thống kiểm tra quyền đóng (Q6), mở một giao dịch và lần lượt:
-   1. nạp lại phiếu; chuyển "Đã giải quyết" → "Đã đóng", ghi thời điểm đóng (Q1);
-   2. lưu phiếu, ghi một dòng nhật ký "Đóng";
-   3. phát sự kiện đổi trạng thái tới từng `ITicketObserver` đã đăng ký ở `Program.cs`:
+   1. nạp lại phiếu, gắn các `ITicketObserver` đã đăng ký ở `Program.cs`;
+   2. chuyển "Đã giải quyết" → "Đã đóng", ghi thời điểm đóng (Q1); ngay khi đổi trạng thái, phiếu phát sự kiện tới từng observer:
       - `GoodwillPointsObserver` (TV2) ghi một dòng sổ điểm lý do Thiện chí gắn với phiếu, số điểm theo loại phiếu (Q12), xét lại hạng khách;
       - `InteractionLogger` (TV2) ghi một tương tác của khách gắn với phiếu;
+   3. lưu phiếu, ghi một dòng nhật ký "Đóng";
    4. commit.
 3. Toast "Đã đóng phiếu yêu cầu 12; khách được cộng 50 điểm thiện chí."
 
@@ -161,7 +161,7 @@ Cả bốn thao tác đều chạy trong một giao dịch `IUnitOfWork.Execute`
 | E7 | Mọi thao tác trên phiếu "Đã đóng" (Q1) | `BusinessRuleException` | cùng mẫu với E5, ví dụ "Phiếu yêu cầu 12 đang ở trạng thái Đã đóng, không thể mở lại." (`ClosedState` không override thao tác nào, nên dùng câu mặc định của `TicketState`) |
 | E8 | Mở lại và giao cho người đã giữ đủ tải (D2.2, Q2) | `BusinessRuleException` | "Nhân viên Trần Văn Bình đang giữ 5 phiếu yêu cầu chưa xong; mỗi nhân viên giữ tối đa 5 phiếu." Quản lý chọn người khác ở ô "Giao cho" (D1a). |
 | E9 | Phiếu không tồn tại (sửa `?id=` trên đường dẫn) | `BusinessRuleException` | "Không tìm thấy phiếu yêu cầu 99." |
-| E10 | Bước C2.3 của phân hệ TV2 lỗi (observer ném ngoại lệ) hoặc lỗi CSDL ở bất kỳ bước nào | ngoại lệ của bước lỗi (do TV2 ném, hoặc `DataAccessException`) được ném lại sau khi **rollback toàn bộ** | thông báo của ngoại lệ gốc; với `DataAccessException`: "Không ghi được dữ liệu. Vui lòng thử lại; nếu lỗi lặp lại, báo quản trị hệ thống." Phiếu vẫn "Đã giải quyết", không có dòng nhật ký "Đóng", không có điểm thiện chí, không có tương tác; lỗi không lường trước ghi `logs/error.log` |
+| E10 | Bước C2.2 của phân hệ TV2 lỗi (observer ném ngoại lệ) hoặc lỗi CSDL ở bất kỳ bước nào | ngoại lệ của bước lỗi (do TV2 ném, hoặc `DataAccessException`) được ném lại sau khi **rollback toàn bộ** | thông báo của ngoại lệ gốc; với `DataAccessException`: "Không ghi được dữ liệu. Vui lòng thử lại; nếu lỗi lặp lại, báo quản trị hệ thống." Phiếu vẫn "Đã giải quyết", không có dòng nhật ký "Đóng", không có điểm thiện chí, không có tương tác; lỗi không lường trước ghi `logs/error.log` |
 
 Ghi chú cho M4, M6: v1 ném `BusinessRuleException` khi người không được giao xử lý phiếu (`SupportTicket.EnsureAssignedTo`). v2 xếp trường hợp này vào Q6 (quyền), nên đổi thành `AuthorizationException` (E1); Admin được miễn kiểm tra này.
 
@@ -178,8 +178,8 @@ Ghi chú cho M4, M6: v1 ném `BusinessRuleException` khi người không đượ
 | Bảng dữ liệu | đọc `surveys`, `survey_criteria`; ghi `surveys` (`Status`, `CompletedAt`, `RecordedById`, `Comment`), `survey_answers`; qua TV2 (chỉ đọc): khách, phòng, ngày trả phòng của lần ở, lấy theo lô qua `IStayLookup` |
 | Trang | `frm105_nv_survey` (Master-Detail: danh sách phiếu Chờ → điểm từng tiêu chí, điểm trung bình tính ngay; trang chi tiết `?id=`) |
 | Biểu mẫu | BM3 Phiếu khảo sát hài lòng |
-| Liên phân hệ | Phiếu "Chờ" do L3 tạo: `StayService.CheckOut` (TV2) gọi `ISurveyScheduler.ScheduleFor(bookingId, checkedOutAt)` (TV2 khai báo, TV1 cài `SurveyScheduler`) trong giao dịch trả phòng. Danh sách phiếu Chờ hỏi thông tin lần ở qua `IStayLookup` (TV1 khai báo, TV2 cài; hàm theo lô chốt ở M6). Kết quả được đọc lại ở L6 |
-| Service | `SurveyService` (`GetPending`, `GetCriteria`, `Complete`; tên chốt ở M6) |
+| Liên phân hệ | Phiếu "Chờ" do L3 tạo: `StayService.CheckOut` (TV2) gọi `ISurveyScheduler.ScheduleFor(bookingId, checkedOutAt)` (TV2 khai báo, TV1 cài `SurveyScheduler`) trong giao dịch trả phòng. Danh sách phiếu Chờ hỏi thông tin lần ở qua `IStayLookup` (TV1 khai báo, TV2 cài; hàm theo lô `GetStays`, `07-thiet-ke-lop.md` mục 6.1.3). Kết quả được đọc lại ở L6 |
+| Service | `SurveyService` (`GetPending`, `GetCriteria`, `Complete`; `07-thiet-ke-lop.md` mục 3.2) |
 
 **Luồng chính**
 1. Nhân viên mở trang "Phiếu khảo sát". Hệ thống hiện danh sách phiếu "Chờ": số phiếu, khách, phòng, ngày trả phòng, số ngày đã chờ; lọc theo tên khách và khoảng ngày trả phòng. Thông tin khách và phòng lấy một lần cho cả trang qua `IStayLookup`, không hỏi từng dòng.
