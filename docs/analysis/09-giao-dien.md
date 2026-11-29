@@ -74,7 +74,7 @@ Danh sách
 │ Bảng khách                                                                      │
 └ ‹ 1 2 3 ›                                                                       ┘
 Chi tiết ?id=
-┌ ‹ Danh sách khách                                                  (Sửa) (Xóa) ┐
+┌ ‹ Danh sách khách                                (Ghi tương tác) (Sửa) (Xóa) ┐
 │ Thẻ khách: Họ tên · hạng · SĐT · email · giấy tờ · quốc tịch · ngày sinh        │
 │ [Số lần ở] [Tổng chi tiêu (đ)] [Điểm đã tích] [Số dư] [Số phiếu yêu cầu]        │
 │ [ Lưu trú | Tương tác | Sổ điểm | Phiếu yêu cầu ]                               │
@@ -83,6 +83,7 @@ Chi tiết ?id=
 - **Lọc:** từ khóa (tên, SĐT, email, giấy tờ), hạng (Tất cả + 4 hạng), quốc tịch, chỉ khách đồng ý ưu đãi.
 - **Bảng khách:** Mã KH (liên kết) · Họ tên · SĐT · Email · Quốc tịch · Hạng · Đồng ý ưu đãi. Mỗi cột ↔ một ô của BM4 (`01-khao-sat.md` mục 4.2).
 - **Modal thêm/sửa (BM4):** `Input.FullName`, `Input.Phone`, `Input.Email`, `Input.IdentityNumber`, `Input.Nationality`, `Input.DateOfBirth` (không bắt buộc), `Input.MarketingConsent`, `Input.Notes`. Modal xóa hỏi "Xóa khách …?".
+- **Modal ghi tương tác (F5.2.5):** `Input.Channel` (Tại quầy, Điện thoại, Email; không có kênh Hệ thống), `Input.Summary` (bắt buộc). Thời điểm lấy từ `IClock`, nhân viên là người đang đăng nhập.
 - **Kiểm tra ở trang:** ô bắt buộc còn trống; SĐT không đủ 10 số; CCCD không đủ 12 số khi quốc tịch là Việt Nam.
 - **Tab (trang chi tiết):**
   - Lưu trú: Mã ĐP · Phòng · Ngày nhận · Ngày trả · Số đêm · Giá/đêm (đ) · Thành tiền (đ) · Trạng thái.
@@ -90,9 +91,9 @@ Chi tiết ?id=
   - Sổ điểm: Ngày · Lý do · Điểm (+/−) · Liên kết (mã booking, phiếu hoặc lượt đổi).
   - Phiếu yêu cầu (mới nhất trước): Mã phiếu · Ngày lập · Loại · Tiêu đề · Trạng thái.
 - **Tổng tính động:** số lần ở (booking Đã trả phòng), tổng chi tiêu (thành tiền các booking Đã trả phòng), điểm đã tích, số dư, số phiếu yêu cầu (đếm từ danh sách phiếu).
-- **Nút ↔ vai trò:** Thêm, Sửa: Admin, Quản lý, Lễ tân; Xóa: Admin, Quản lý; CSKH chỉ xem.
-- **Handler → Service:** `OnGet` → `CustomerService.Search` (danh sách), `GetProfile` (chi tiết, F5.2; lấy phiếu qua `ITicketQuery.GetCustomerTickets`); `OnPostCreate`, `OnPostUpdate`, `OnPostDelete` → `Create`, `Update`, `Delete` (F5.1).
-- **Còn chờ chốt:** (a) hàm `ITicketQuery.GetCustomerTickets` cho tab Phiếu yêu cầu đang chờ TV1 duyệt (`07-thiet-ke-lop.md` mục 6.2); (b) cột "Nhân viên" cần tên nhân viên, mà TV2 không đọc bảng `employees` và chưa interface nào trả tên.
+- **Nút ↔ vai trò:** Thêm, Sửa, Ghi tương tác: Admin, Quản lý, Lễ tân; Xóa: Admin, Quản lý; CSKH chỉ xem.
+- **Handler → Service:** `OnGet` → `CustomerService.Search` (danh sách), `GetProfile` (chi tiết, F5.2; lấy phiếu qua `ITicketQuery.GetCustomerTickets`); `OnPostCreate`, `OnPostUpdate`, `OnPostDelete` → `Create`, `Update`, `Delete` (F5.1); `OnPostAddInteraction` → `AddInteraction` (F5.2.5).
+- **Còn chờ chốt:** (a) hàm `ITicketQuery.GetCustomerTickets` cho tab Phiếu yêu cầu được TV1 đồng ý ngày 29/11 (PR #9), chữ ký ghi ở biên bản M6; (b) cột "Nhân viên" cần tên nhân viên, mà TV2 không đọc bảng `employees` và chưa interface nào trả tên; (c) ghi tương tác đang dùng chung quyền sửa hồ sơ, muốn CSKH ghi được thì cần TV1 duyệt đổi ma trận quyền.
 
 ### 4.4 frm202_dm_room – Loại phòng và phòng (Master-Detail)
 - **Nút BFD / UC / loại:** F6.1 / UC08 (mở rộng) / danh mục, Master-Detail.

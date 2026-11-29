@@ -211,7 +211,7 @@ Dữ liệu chuẩn bị: khách Nguyễn Văn An hạng Standard, 900 điểm �
 ### 6.3 Quy trình còn thiếu chức năng gì (so với hệ thống tham khảo)
 | Chức năng hệ thống tham khảo có | Có ở | Phân hệ hiện tại | Quyết định |
 |---|---|---|---|
-| Ghi tương tác thủ công (khách gọi điện, gửi email) | HubSpot, OPERA | hồ sơ 360 chỉ có tương tác do hệ thống ghi (trả phòng, đóng phiếu yêu cầu) | **đề xuất thêm** F5.2.5 "Ghi tương tác" trên frm201 (`Interaction` đã hỗ trợ kênh có nhân viên); chờ chốt |
+| Ghi tương tác thủ công (khách gọi điện, gửi email) | HubSpot, OPERA | hồ sơ 360 chỉ có tương tác do hệ thống ghi (trả phòng, đóng phiếu yêu cầu) | **làm** (chốt 29/11): F5.2.5 "Ghi tương tác với khách" trên frm201 (`Interaction` đã hỗ trợ kênh có nhân viên); code ở P3 |
 | Gộp hai hồ sơ trùng của một khách | OPERA | Q7 chặn trùng SĐT, email, giấy tờ ngay lúc nhập | không làm: chặn từ đầu thay cho gộp về sau |
 | Điểm hết hạn khi không hoạt động | Marriott Bonvoy, Hilton Honors | điểm không hết hạn | ngoài phạm vi; ghi ở hướng phát triển |
 | Gửi email/SMS tự động | HubSpot | hệ thống lập danh sách; CSKH gửi tay, ghi kênh và phản hồi | ngoài phạm vi (cần dịch vụ gửi tin bên ngoài) |

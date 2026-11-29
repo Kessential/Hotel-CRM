@@ -37,7 +37,7 @@ Một chỗ lệch so với PLAN 5.3 (ghi ở `docs/PROGRESS.md` mục 8, TV1 + 
 | Lớp | Vai trò | Phụ thuộc (qua constructor) |
 |---|---|---|
 | `ISegmentStrategy` + `VipSegment`, `LapsedGuestSegment`, `BirthdayMonthSegment`, `SegmentCandidate` | Strategy chọn khách (đã có) | – |
-| `CustomerService` | UC07 | repository khách, booking, chương trình (Q13); `ITicketQuery` (L5; danh sách phiếu cho hồ sơ 360 đang đề xuất, mục 6.2) |
+| `CustomerService` | UC07 | repository khách, booking, chương trình (Q13), tương tác (`AddInteraction`, F5.2.5); `ITicketQuery` (L5; danh sách phiếu cho hồ sơ 360 đang đề xuất, mục 6.2) |
 | `StayService` | UC08 | repository phòng, booking, khách, sổ điểm, tương tác; `ISurveyScheduler` (L3); `IUnitOfWork`; `IClock` |
 | `LoyaltyService` | UC09 | repository quà, lượt đổi, sổ điểm, khách; `IUnitOfWork`; `IClock` |
 | `CampaignService` | UC10, Context của Strategy | danh sách `ISegmentStrategy`; repository chương trình, khách; `ITicketQuery` (L4); `IUnitOfWork`; `IClock` |

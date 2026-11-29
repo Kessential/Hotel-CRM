@@ -9,7 +9,7 @@ _[Chung – TV1] chưa điền._
 _[TV1] chưa điền._
 
 ## 3. Minh chứng tiêu chí phần TV2 [TV2]
-Số đo ngày 28/11. "Tr." là số trang của bộ slide L2 bản 28/11 (41 trang); khi TV1 điền slide của mình thì số trang phải rà lại. Tài liệu `01`–`10` nằm trong `docs/analysis/`.
+Số đo ngày 28/11. "Tr." là số trang của bộ slide L2 bản 28/11 (41 trang); khi TV1 điền slide của mình thì số trang phải rà lại (bộ slide đã sắp xếp lại ngày 29/11). Tài liệu `01`–`10` nằm trong `docs/analysis/`.
 
 ### 3.1 Hiện trạng đo được
 
@@ -29,7 +29,7 @@ Số đo ngày 28/11. "Tr." là số trang của bộ slide L2 bản 28/11 (41 t
 
 | Mã | Minh chứng (tệp, slide, chỉ số) | Còn thiếu |
 |---|---|---|
-| 1.1 | 4 nhánh F5–F8, 9 chức năng cấp 3, 31 chức năng cấp 4, tên động từ (`02` §2.2–2.3; tr.14). 5 UC: UC07–UC11, 3 phức hợp, 4 liên phân hệ (`03` §3.2; tr.15). 7 trang thiết kế, 4 vai trò (`09` §4; tr.40) | Chưa code trang và service |
+| 1.1 | 4 nhánh F5–F8, 9 chức năng cấp 3, 34 chức năng cấp 4, tên động từ (`02` §2.2–2.3; tr.14). 5 UC: UC07–UC11, 3 phức hợp, 4 liên phân hệ (`03` §3.2; tr.15). 7 trang thiết kế, 4 vai trò (`09` §4; tr.40) | Chưa code trang và service |
 | 1.2 | 4 trang Master-Detail: frm201, frm202, frm205, frm206 (`09` §4.1). Lọc nhiều điều kiện ở frm201, frm203. R3 (biểu đồ), R4, R5 liên phân hệ, xuất Excel (`09` §4.9; tr.40) | Chưa code; chữ ký `IReportExporter` cho web chưa chốt |
 | 1.3 | Dữ liệu kịch bản demo (`03` §6.2) và bộ dữ liệu tính tay R5 (`10` §5; tr.41) | Chưa có `schema.sql`, `seed.sql` |
 | 1.4 | PR, review và commit ở mục 3.1; `git blame` 28,1% trên `v2`, 31,7% trên PR #5 | Chưa đạt 40–60%; lịch sử mới 2 tuần (cần ≥ 3); chưa có gói chạy, video |

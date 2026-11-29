@@ -10,6 +10,7 @@
 *** F6.1 Cập nhật danh mục loại phòng và phòng
 **** F6.1.1 Thêm, sửa loại phòng
 **** F6.1.2 Thêm, sửa phòng
+**** F6.1.3 Xem phòng theo loại phòng
 *** F7.1 Cập nhật danh mục quà tặng
 **** F7.1.1 Thêm, sửa quà
 **** F7.1.2 Ngừng áp dụng quà
@@ -27,6 +28,8 @@
 **** F5.2.2 Xem lịch sử tương tác
 **** F5.2.3 Xem sổ điểm
 **** F5.2.4 Tính tổng chi tiêu, số lần ở, số dư điểm
+**** F5.2.5 Ghi tương tác với khách
+**** F5.2.6 Xem phiếu yêu cầu của khách
 ** F6 Quản lý lưu trú
 *** F6.2 Đặt phòng, nhận phòng, trả phòng
 **** F6.2.1 Tìm phòng trống

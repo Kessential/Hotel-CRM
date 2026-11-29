@@ -170,6 +170,11 @@ Phần này khảo sát qua tài liệu đã công bố (nghiên cứu tài li�
 | Marriott, [Marriott Bonvoy Loyalty Program Terms & Conditions](https://www.marriott.com/loyalty/terms/default.mi) (bản cập nhật 11/2026) | điều khoản chương trình thành viên | đọc 28/11/2026 | nghiên cứu tài liệu: tích điểm, hạng, đổi điểm, điểm hết hạn, đối tác |
 | HubSpot, [Create segments](https://knowledge.hubspot.com/segments/create-active-or-static-lists), [Filter activity index pages and record timelines](https://knowledge.hubspot.com/records/filter-activities-on-a-record-timeline) | tài liệu hướng dẫn CRM | đọc 28/11/2026 | nghiên cứu tài liệu: phân khúc, gắn chiến dịch tiếp thị, dòng thời gian tương tác |
 | Salesforce Trailhead, [Campaign Members Tracking](https://trailhead.salesforce.com/content/learn/modules/campaign_basics/campaigns_basics_unit_3), [Campaign Reports](https://trailhead.salesforce.com/content/learn/modules/campaign_basics/campaigns_basics_unit_4) | bài học của hãng CRM | đọc 28/11/2026 | nghiên cứu tài liệu: danh sách khách của chiến dịch, trạng thái phản hồi, báo cáo |
+| Salesforce, [Loyalty Management Developer Guide](https://developer.salesforce.com/docs/atlas.en-us.232.0.loyalty.meta/loyalty/meta_loyaltyprogramsetup.htm), [Standard Duplicate Rules](https://help.salesforce.com/s/articleView?id=sales.duplicate_rules_standard_rules.htm&language=en_US&type=5) | tài liệu của hãng | đọc 29/11/2026 (qua công cụ tìm kiếm) | hạng theo điểm, sổ cộng trừ điểm, quản lý trùng |
+| Oracle, [Membership (Loyalty Cloud Service)](https://docs.oracle.com/en/industries/hospitality/opera-cloud/24.3/ocsuh/c_about_loyalty_new.htm), [Marketing Management](https://docs.oracle.com/en/industries/hospitality/opera-cloud/26.1/ocsuh/c_marketing_marketing_management.htm), [Reporting and Analytics](https://www.oracle.com/hospitality/products/opera-reporting-analytics/) | tài liệu của hãng | đọc 29/11/2026 (qua công cụ tìm kiếm) | khách hàng thân thiết, tiếp thị, báo cáo |
+| HubSpot, [Merge records](https://knowledge.hubspot.com/records/merge-records), [Create custom reports](https://knowledge.hubspot.com/reports/create-custom-reports), [Export marketing email performance](https://knowledge.hubspot.com/marketing-email/export-marketing-email-performance-data) | tài liệu của hãng | đọc 29/11/2026 (qua công cụ tìm kiếm) | gộp trùng, báo cáo, xuất dữ liệu |
+| Cloudbeds, [Guest profiles](https://cloudbeds.com/articles/guest-profiles), [Hotel CRM](https://www.cloudbeds.com/hotel-crm-software/), [Property Management System](https://www.cloudbeds.com/property-management-system/) | trang giới thiệu sản phẩm của hãng | đọc 29/11/2026 | hồ sơ khách, đặt/nhận/trả phòng, phân khúc, email, báo cáo |
+| ezCloud, [ezCloudhotel](https://ezcloud.vn/en/product/ezcloudhotel-en), [ezMessage](https://ezcloud.vn/?p=76560) | trang giới thiệu sản phẩm của hãng (Việt Nam) | đọc 29/11/2026 | đặt phòng, quản lý phòng, thống kê khách, nhắn tin cho khách |
 
 #### Phạm vi phân hệ
 Phân hệ quản lý mọi thứ khách sạn biết về một khách và dùng nó để giữ chân khách: hồ sơ khách 360 (F5), lưu trú làm nguồn dữ liệu cho CRM (F6), sổ điểm và đổi quà (F7), chương trình chăm sóc theo phân khúc và báo cáo khách hàng (F8). Phân hệ không quản lý hóa đơn, công nợ, doanh thu hay công suất phòng: đó là việc của phần mềm quản lý khách sạn (PMS), nằm ngoài đề CRM.
@@ -191,6 +196,39 @@ Hệ thống tham khảo (đường dẫn và ngày đọc ở bảng "Nguồn k
 | HubSpot CRM, Salesforce | CRM đa ngành | phân khúc, danh sách khách của chiến dịch tiếp thị, trạng thái phản hồi, báo cáo, dòng thời gian tương tác | chọn khách theo phân khúc, danh sách chăm sóc theo chương trình, phản hồi, tỷ lệ (F8, R4); lịch sử tương tác (F5.2) | gửi email tiếp thị, báo cáo theo cơ hội bán hàng: không phải nghiệp vụ khách sạn nhỏ |
 
 Hilton Honors nêu theo hiểu biết chung, chưa đọc lại tài liệu (trang chính thức chặn công cụ tự động). Phân hệ giữ lại từ các nguồn: hồ sơ khách và lịch sử lưu trú, lịch sử tương tác, điểm và hạng, phân khúc, phản hồi và báo cáo. Những chức năng các hệ thống có mà phân hệ chưa có được rà ở `03-use-case.md` mục 6 (kịch bản demo).
+
+#### Đối tượng khảo sát và hệ thống cũ
+- **Đối tượng khảo sát:** bộ phận Lễ tân và bộ phận chăm sóc khách hàng của một khách sạn quy mô vừa. Căn cứ: khóa luận về khách sạn Lạc Long (quy trình đặt, nhận, trả phòng của lễ tân) và tài liệu của các hệ thống tham khảo; chưa phỏng vấn trực tiếp.
+- **Hệ thống cũ:** sổ đăng ký, phiếu giấy và file Excel (mục "Cách làm hiện tại"). Phần tích điểm, hạng, đổi quà và danh sách gửi ưu đãi là kịch bản nhóm dựng.
+
+#### Chấm điểm 5 hệ thống tham khảo
+Mục đích: học từ hệ thống bên ngoài, chọn phần hợp với đề tài. Prompt dùng với AI (Claude) ngày 29/11:
+
+```text
+Liệt kê 5 hệ thống/phần mềm đang dùng cho quản lý và chăm sóc khách của khách sạn.
+Đọc tài liệu công bố của từng hệ thống, đánh giá theo 5 khía cạnh theo thang điểm 10:
+hồ sơ khách, lưu trú, khách hàng thân thiết, chiến dịch chăm sóc, báo cáo.
+Sắp xếp theo điểm trung bình giảm dần và nêu điều nhóm có thể học cho đề tài.
+```
+
+Thang điểm: 9–10 là chức năng chính, tài liệu mô tả đủ; 7–8 có phần lớn, thiếu vài mục hoặc cần gói riêng; 4–6 chỉ có một phần; 1–3 tài liệu đã đọc hầu như không nêu hoặc chỉ có qua tích hợp. Điểm do AI đề xuất, nhóm kiểm lại; "không thấy trong tài liệu đã đọc" không có nghĩa là hệ thống không có.
+
+| Hệ thống | Hồ sơ khách | Lưu trú | Thân thiết | Chăm sóc | Báo cáo | Trung bình | Học được → đưa vào |
+|---|---|---|---|---|---|---|---|
+| Oracle OPERA Cloud (PMS) | 9 | 10 | 8 | 5 | 8 | **8,0** | hồ sơ tập trung, thống kê lưu trú, giá gắn với phiếu đặt → F5, F6 (Q7, Q8) |
+| Salesforce (CRM) | 7 | 2 | 9 | 9 | 9 | **7,2** | sổ điểm từng giao dịch, hạng theo điểm, trạng thái phản hồi → F7, F8.1 |
+| Cloudbeds (PMS) | 8 | 9 | 2 | 8 | 7 | **6,8** | phân khúc (sinh nhật, mời quay lại), xem kết quả chiến dịch → F8.1, F8.2 |
+| HubSpot (CRM) | 8 | 2 | 2 | 9 | 8 | **5,8** | dòng thời gian tương tác, đồng ý nhận tin → F5.2.5, Q11 |
+| ezCloud (PMS, Việt Nam) | 4 | 8 | 1 | 6 | 6 | **5,0** | đặt phòng gắn thống kê khách, lời chúc sinh nhật → F6, F8.1 |
+
+Căn cứ từng hệ thống (đường dẫn ở bảng "Nguồn khảo sát"):
+- **OPERA Cloud:** hồ sơ, gộp trùng, thống kê lưu trú; đặt, nhận phòng, giá; gói Loyalty riêng có hạng, tích và đổi điểm; mục Marketing Management dựa trên mã thị trường, công cụ chiến dịch thấy rõ chỉ ở bản cũ chạy tại chỗ; Reporting and Analytics là sản phẩm riêng có dashboard.
+- **Salesforce:** có luật phát hiện trùng; không thấy đặt phòng khách sạn; Loyalty Management có nhóm hạng theo điểm và sổ cộng trừ điểm; chiến dịch có trạng thái và báo cáo phản hồi.
+- **Cloudbeds:** hồ sơ tập trung, gộp trùng, lịch sử lưu trú, sở thích; lịch đặt phòng, nhận/trả phòng, giá; về thân thiết chỉ thấy "loyalty status" và chiến dịch, không thấy hạng hay điểm; phân khúc, email, kết quả mở, bấm, đặt phòng; dashboard, xuất danh sách.
+- **HubSpot:** dòng thời gian, gộp trùng; đặt phòng và thân thiết chỉ qua tích hợp bên thứ ba; phân khúc, email tiếp thị, đồng ý khi nhập dữ liệu; báo cáo tùy chỉnh, dashboard, xuất file.
+- **ezCloud:** quản lý đặt phòng, phòng, giá đồng bộ kênh bán; trang đã đọc không nêu hạng hay điểm và không nêu hồ sơ khách tập trung; gửi SMS, email theo phân khúc, lời chúc sinh nhật; thống kê khách, báo cáo thời gian thực.
+
+**Kết luận:** phần chung là hồ sơ khách, liên lạc chăm sóc khách và báo cáo; phần riêng là lưu trú (phần mềm quản lý khách sạn) và khách hàng thân thiết (OPERA, Salesforce). Phân hệ lấy cả bốn nhóm ở mức vừa đủ cho một khách sạn; không làm thanh toán, doanh thu, gửi email/SMS tự động, điểm hết hạn.
 
 #### 4W+1H của phân hệ
 
@@ -476,8 +514,8 @@ Ví dụ tính tay (Q3): phiếu khiếu nại lập lúc 10:00 ngày 27/11/2026
 | Mã | Tên | Mô tả | Vai trò dùng | Trang | UC | Quy tắc / báo cáo |
 |---|---|---|---|---|---|---|
 | F5.1 | Cập nhật hồ sơ khách | Thêm, sửa, xóa, tìm hồ sơ khách; lọc theo từ khóa, hạng, quốc tịch, đồng ý ưu đãi; xóa lọc | Lễ tân, Quản lý, Admin (xóa: Quản lý, Admin); CSKH chỉ xem | `frm201_dm_customer` | UC07 | Q7, Q13; L5 |
-| F5.2 | Tra cứu hồ sơ 360 của khách | Xem lưu trú, tương tác, giao dịch điểm của khách đang chọn; tổng chi tiêu, số lần ở, số dư điểm tính ngay | mọi vai trò | `frm201_dm_customer` (trang chi tiết) | UC07 | – |
-| F6.1 | Cập nhật danh mục loại phòng và phòng | Loại phòng (tên, giá/đêm, sức chứa) và phòng (số, tầng, loại) | Admin; vai trò khác xem | `frm202_dm_room` | UC08 | – |
+| F5.2 | Tra cứu hồ sơ 360 của khách | Xem lưu trú, tương tác, giao dịch điểm, phiếu yêu cầu của khách đang chọn; tổng chi tiêu, số lần ở, số dư điểm tính ngay; ghi tương tác (Lễ tân, Quản lý, Admin) | xem: mọi vai trò | `frm201_dm_customer` (trang chi tiết) | UC07 | – |
+| F6.1 | Cập nhật danh mục loại phòng và phòng | Loại phòng (tên, giá/đêm, sức chứa) và phòng (số, tầng, loại); xem phòng theo loại | Admin; vai trò khác xem | `frm202_dm_room` | UC08 | – |
 | F6.2 | Đặt phòng, nhận phòng, trả phòng | Đặt, nhận, trả, hủy; lọc theo khoảng ngày, trạng thái, khách. Trả phòng: cộng điểm, nâng hạng, ghi tương tác, tạo phiếu khảo sát chờ, trong một giao dịch | Lễ tân, Quản lý, Admin | `frm203_nv_stay` | UC08 | Q8, Q9; L3 |
 | F7.1 | Cập nhật danh mục quà tặng | Tên quà, điểm quy đổi, hạng tối thiểu, số lượng, còn áp dụng | Admin; vai trò khác xem | `frm204_dm_reward` | UC09 | – |
 | F7.2 | Theo dõi sổ điểm và đổi quà | Xem sổ điểm của khách; đổi quà; hủy lượt đổi (trả quà về kho, hoàn điểm) | Lễ tân, Quản lý, Admin | `frm205_nv_loyalty` | UC09 | Q10 |
