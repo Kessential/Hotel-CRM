@@ -1,16 +1,16 @@
 # PROGRESS — Hotel CRM v2
 
-Kế hoạch: `docs/PLAN.md` (v2). Việc chi tiết giai đoạn đang làm: `docs/tasks/v2-p1-analysis.md`. Tiến độ v1 (15–21/11) chỉ còn trong lịch sử git: `git show fd7b7e4:docs/PROGRESS.md`.
+Kế hoạch: `docs/PLAN.md` (v2). Việc chi tiết từng giai đoạn: P1 `docs/tasks/v2-p1-analysis.md`, P2 `docs/tasks/v2-p2-infrastructure.md`. Tiến độ v1 (15–21/11) chỉ còn trong lịch sử git: `git show fd7b7e4:docs/PROGRESS.md`.
 
 Cách cập nhật: mỗi người sửa dòng/ô của mình trong PR của mình, sau mỗi module (đánh dấu `[x]`, đổi cột trạng thái, thêm một dòng nhật ký). Không sửa dòng của người kia.
 
-Cập nhật lần cuối: 28/11/2026 (PR #5 `tv2/domain-2`, TV2).
+Cập nhật lần cuối: 29/11/2026 (nhánh `tv1/p2-task`, TV1).
 
 ## 1. Trạng thái giai đoạn
 | Giai đoạn | Thời gian (plan) | Trạng thái | Mốc kiểm cuối giai đoạn |
 |---|---|---|---|
 | P1 Phân tích thiết kế | 22–29/11, nộp slide 30/11 | **Đang làm**: phần TV2 xong (PR #3); phần TV1 làm dồn 27–29/11 (chốt 27/11) | mọi `.puml` xuất ảnh; bảng 5.10 đạt; slide biên dịch được |
-| P2 Hạ tầng | 1–4/12 | Chưa làm (TV2 đã làm Domain sớm: PR #2 đã merge, đợt 2 trên `tv2/domain-2`) | đăng nhập 4 vai trò trên SQLite qua trình duyệt; bản publish chạy trên máy sạch (4/12); TV2 có 10 unit test xanh |
+| P2 Hạ tầng | 1–4/12 | Chưa làm (TV2 đã làm Domain sớm: PR #2 đã merge, đợt 2 trên `tv2/domain-2`). TV1: file task `docs/tasks/v2-p2-infrastructure.md` viết 29/11 (nhánh `tv1/p2-task`), chia P2-M1…P2-M7, chờ TV2 duyệt thứ tự và 15 câu hỏi ở mục 7 của file | đăng nhập 4 vai trò trên SQLite qua trình duyệt; bản publish chạy trên máy sạch (4/12); TV2 có 10 unit test xanh |
 | P3 Phân hệ | 5–10/12 | Chưa làm | đủ 13 trang, R1–R4, seed ≥150 dòng |
 | P4 Ghép & đóng gói | 11–12/12 | Chưa làm | 28 test xanh; chạy máy sạch ≤3 phút |
 | P5 Vấn đáp | 13/12 → 30/12 | Chưa làm | buổi vấn đáp; nộp cuối 30/12 |
@@ -43,14 +43,14 @@ Lịch: giữ hạn slide 30/11, TV1 làm dồn phần mình của M2–M8 trong
 - [ ] Slide phần chung + TV1 + 1 slide kiến trúc web (29/11)
 - [x] Đưa quyết định chuyển sang web vào `CLAUDE.md`, `docs/PLAN.md`, `docs/PROGRESS.md`, file task P1 (27/11) — PR `tv1/web-plan`, chờ TV2 review
 
-**Nền chung (P2, 1–4/12)**
-- [ ] Đổi tên project thành `HotelCRM.BLL`, `HotelCRM.DAL` bằng commit chỉ có `git mv`; xoá code v1 không còn dùng của TV1 (WinForms, JSON, 3 strategy phân công cũ, `UserSession`, `UiNotificationObserver`); thêm `Database/`, `Resource/` (1/12)
-- [ ] Trên khung web của TV2: đăng nhập cookie (frm000), lọc menu theo vai trò, nội dung trang chủ (frm001), trang lỗi chung; đưa lên trước 2/12
-- [ ] SQLite: kết nối, `UnitOfWork` theo từng request, WAL + `busy_timeout`, tạo CSDL từ `schema.sql` + nạp `seed.sql`; một repository mẫu để TV2 làm theo
-- [ ] Cây ngoại lệ, `ErrorHandler` tiếng Việt, `appsettings.json` + file mẫu (có `Urls`), bỏ Singleton, `IClock`
-- [ ] `Employee` + `Administrator`, `Manager`, `Agent`
-- [ ] `schema.sql` 7 bảng TV1; seed tài khoản 4 vai trò; `.editorconfig` (khối `Pages/`), `.gitattributes`; sửa `.claude/rules/*` theo v2 (`winforms.md` → `web.md`)
-- [ ] Publish self-contained và chạy thử trên máy sạch (4/12)
+**Nền chung (P2, 1–4/12)** — chia module ở `docs/tasks/v2-p2-infrastructure.md` (thứ tự đổi so với danh sách dưới, lý do ở mục 2.1 của file)
+- [ ] Đổi tên project thành `HotelCRM.BLL`, `HotelCRM.DAL` bằng commit chỉ có `git mv`; xoá code v1 không còn dùng của TV1 (WinForms, JSON, 3 strategy phân công cũ, `UserSession`, `UiNotificationObserver`); thêm `Database/`, `Resource/` (1/12) — P2-M1; `Resource/` dời sang P2-M7
+- [ ] Trên khung web của TV2: đăng nhập cookie (frm000), lọc menu theo vai trò, nội dung trang chủ (frm001), trang lỗi chung; đưa lên trước 2/12 — P2-M6 (2/12); trang lỗi chung ở P2-M3
+- [ ] SQLite: kết nối, `UnitOfWork` theo từng request, WAL + `busy_timeout`, tạo CSDL từ `schema.sql` + nạp `seed.sql`; một repository mẫu để TV2 làm theo — P2-M5 (2/12)
+- [ ] Cây ngoại lệ, `ErrorHandler` tiếng Việt, `appsettings.json` + file mẫu (có `Urls`), bỏ Singleton, `IClock` — P2-M3 (1/12)
+- [ ] `Employee` + `Administrator`, `Manager`, `Agent` — P2-M4 (1/12)
+- [ ] `schema.sql` 7 bảng TV1; seed tài khoản 4 vai trò; `.editorconfig` (khối `Pages/`), `.gitattributes`; sửa `.claude/rules/*` theo v2 (`winforms.md` → `web.md`) — schema, seed, tài khoản ở P2-M5; `.editorconfig`, `.gitattributes`, rules ở P2-M2 (1/12)
+- [ ] Publish self-contained và chạy thử trên máy sạch (4/12) — P2-M7
 
 **Phân hệ CSKH (P3, 5–10/12)**
 - [ ] Domain: `SupportTicket` + 3 loại ticket, 4 state (bảng đăng ký thay `switch`), `TicketLog`, `SatisfactionSurvey`, `SurveyAnswer`, `SurveyCriterion`
@@ -239,3 +239,4 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 29/11 | TV1 | Sửa PR #15 theo review approve của TV2 (29/11): biên bản `07` mục 6.3 đổi trạng thái thành đã chốt 29/11, hai ô "chờ" của `ICustomerDirectory`, `IStayLookup` thành "đồng ý"; mục 2.4 và 5.1 ý 3 ghi đã chốt chuyển `Employee`, `EmployeeRole` sang `Domain/Staff` ở P2 (TV2 sửa `using` trong `Receptionist`) |
 | 29/11 | TV1 | **M7** trên nhánh `tv1/m7-hanh-vi` (từ `v2`): `diagrams/seq-l2-close-ticket.puml` (L2 theo M6: `EnsureCanClose` ngoài giao dịch, khung `break` cho E2; nạp phiếu → `Attach` → `SupportTicket.Close` → `ResolvedState.Close` → `RecordClosure`, `MoveTo` → 2 observer TV2 → lưu phiếu, `ticket_logs` → commit; khung `alt` rollback E10), `diagrams/state-ticket.puml` (4 trạng thái kèm lớp State, guard Q1/Q2, phân công là chuyển trong, Đã đóng là trạng thái cuối), xuất 2 ảnh PNG; `08-hanh-vi.md` mục 1 (các bước, vì sao rollback cả việc đóng phiếu, Call Stack và breakpoint), mục 2 (bảng chuyển trạng thái, ca test TC1-01…05, TC1-11, TC1-12). Không sửa phần TV2 |
 | 29/11 | TV1 | Sửa PR #16 theo review TV2 (29/11): sơ đồ L2 vẽ `GoodwillPointsObserver` đọc khách kèm tổng sổ điểm trước, rồi ghi dòng Thiện chí, `Customer.EarnPoints`, cập nhật `customers.Tier` (bảng không có cột điểm); ghi chú `IsClosing` gắn cả `InteractionLogger`; bước 8 bảng 1.1 theo thứ tự này; mục 1.3 thử rollback chỉ bằng TC1-12 (ngoại lệ ném từ Immediate Window không gây rollback); tiêu đề mục 1, 2 dùng "phiếu yêu cầu"; xuất lại `seq-l2-close-ticket.png` |
+| 29/11 | TV1 | File task P2 `docs/tasks/v2-p2-infrastructure.md` trên nhánh `tv1/p2-task` (từ `v2`): điểm xuất phát của code (WinForms không build trên Linux nên xóa trước commit đổi tên), quy ước nhánh/PR và file dùng chung, luật giữ `git blame`, bảng việc P2-M1…P2-M7 (thứ tự đổi: rules lên ngay sau đổi tên, `Employee` tách khỏi SQLite, trang lỗi chung vào P2-M3, `Resource/` sang P2-M7), khung việc P2 của TV2 để TV2 xác nhận, điểm hai người phải khớp, chi tiết từng module TV1, lệnh đo `git blame` 4/12, câu hỏi gửi thầy về `.cshtml`, 15 câu hỏi cần duyệt. Chỉ tài liệu, chưa viết code |
