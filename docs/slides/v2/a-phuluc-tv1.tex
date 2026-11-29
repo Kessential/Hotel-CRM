@@ -1,38 +1,5 @@
 % [TV1] Phụ lục: chi tiết để trả lời câu hỏi, không trình bày trong 15 phút.
-% Nguồn: docs/analysis/01 (v2), 03 (PR #11), 04, 05 (PR #12), 06 (PR #13), 07 (PR #15), 09, 10 (PR #14).
-
-\begin{frame}{Phụ lục: Use Case tổng và đặc tả UC04 \TA}
-\begin{columns}[T]
-\column{0.44\textwidth}
-\centering
-\includegraphics[width=\linewidth]{img/v2/tv1-use-case.png}\\[0.5mm]
-{\tiny 11 UC (TV1 6, TV2 5), 4 vai trò + tác nhân trừu tượng ``Nhân viên''; Admin kế thừa cả 3 vai trò kia (chỉ là tổng quát hóa tác nhân, không phải cây lớp). Phức hợp: UC04, UC05, UC08--UC10.\par}
-\column{0.54\textwidth}
-\begin{block}{UC04 luồng C: Quản lý đóng phiếu (L2, một giao dịch)}
-\tiny
-1. Kiểm quyền \code{actor.EnsureCanClose()} (Q6), trước khi mở giao dịch.\\
-2. \code{IUnitOfWork.Execute}: nạp lại phiếu, gắn \code{ITicketObserver} đã đăng ký ở \code{Program.cs}.\\
-3. \code{ticket.Close(now)} $\to$ \code{ResolvedState.Close} $\to$ \code{MoveTo(Closed)} $\to$ \code{GoodwillPointsObserver} (+50 khiếu nại / +10, xét hạng), \code{InteractionLogger} (TV2).\\
-4. Lưu phiếu, ghi một dòng \code{ticket_logs} ``Đóng''; commit.\\
-5. Toast ``Đã đóng phiếu yêu cầu 12; khách được cộng 50 điểm thiện chí.''
-\end{block}
-\scriptsize
-\renewcommand{\arraystretch}{0.95}
-\begin{tabularx}{\linewidth}{@{}L{0.75cm}YL{1.7cm}@{}}
-\toprule
-\textbf{Mã} & \textbf{Tình huống} & \textbf{Ngoại lệ} \\
-\midrule
-E1, E2 & CSKH xử lý phiếu người khác; Lễ tân, CSKH đóng, mở lại & \code{Authorization} \\
-E3, E5, E7 & chưa phân công; sai trạng thái; phiếu Đã đóng & \code{BusinessRule} \\
-E4 & giải quyết thiếu ghi chú & \code{Validation} \\
-E6, E8 & mở lại quá 7 ngày; người nhận đã giữ 5 phiếu & \code{BusinessRule} \\
-E10 & observer của TV2 hoặc CSDL lỗi giữa chừng & \textbf{rollback toàn bộ}, ném lại \\
-\bottomrule
-\end{tabularx}
-\vspace{0.5mm}
-{\tiny UC05 (khảo sát): phiếu Chờ do L3 tạo; \code{SatisfactionSurvey.Complete} kiểm còn Chờ, đủ tiêu chí, điểm 1--5, rồi mới gán; lỗi thì phiếu giữ Chờ, không có điểm nào được ghi.\par}
-\end{columns}
-\end{frame}
+% Nguồn: docs/analysis/01 (v2), 04, 05 (PR #12), 06 (PR #13), 07 (PR #15), 09, 10 (PR #14).
 
 \begin{frame}{Phụ lục: DFD ngữ cảnh và DFD mức 1 của F3 (Gane--Sarson) \TA}
 \begin{columns}[T]
@@ -252,6 +219,22 @@ Sửa chữa & 2 & 1 & 50,0\% \\
 \end{alertblock}
 {\tiny Bảng theo tháng, theo hạng, bảng chéo: \code{10-kiem-thu.md} mục 4.3.\par}
 \end{columns}
+\end{frame}
+
+\begin{frame}{Phụ lục: Giao diện F1--F4 \TA}
+\begin{columns}[T]
+\column{0.49\textwidth}
+\shotA{tv1-frm102.png}{0}{frm102 Lập phiếu yêu cầu (F2.1, BM1)}{\code{tickets}; hạn SLA hiện trước khi lưu (L1)}
+\vspace{0.3mm}
+\shotA{tv1-frm104.png}{120}{frm104 Xử lý phiếu, Master-Detail (F3.2, BM2)}{\code{tickets} $\to$ \code{ticket_logs}; số bước, thời gian xử lý}
+\column{0.49\textwidth}
+\shotA{tv1-frm103.png}{0}{frm103 Tra cứu \& phân công (F3.1)}{lọc 7 điều kiện, ``Xóa lọc'', chỉ phiếu trễ SLA}
+\vspace{0.3mm}
+\shotA{tv1-frm105-detail.png}{0}{frm105 Phiếu khảo sát, Master-Detail (F4.1, BM3)}{\code{surveys} $\to$ \code{survey_answers}; điểm TB tính ngay}
+\end{columns}
+
+\vspace{0.5mm}
+{\tiny Ảnh chụp \textbf{bản mẫu web} của TV1 (27/11), dữ liệu ví dụ, \textbf{chưa có code} (P3). 6 trang, 3 Master-Detail (frm101, frm104, frm105); nút bị khóa theo vai trò có dòng nêu lý do. frm001, frm106 (R1, R2 có biểu đồ): trang sau.\par}
 \end{frame}
 
 \begin{frame}{Phụ lục: Giao diện F1--F4 (tiếp) \TA}

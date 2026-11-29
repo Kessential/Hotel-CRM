@@ -50,7 +50,7 @@
 \end{block}
 \column{0.49\textwidth}
 \begin{alertblock}{Biên bản 6.3: \textbf{chưa chốt}}
-\tiny TV1 soạn 29/11 (PR \#15). TV2 review 29/11: \textbf{đồng ý 6 dòng}; đề nghị sửa 4 điểm: \code{ICustomerDirectory} thêm \code{FindIds} (lọc \code{frm103} không giới hạn 20 khách), \code{IStayLookup} thêm \code{GetRoomNumbers} theo lô (tránh N+1), \code{IReportExporter} ghi ra \code{Stream}, thêm \code{IEmployeeDirectory}. TV1 đã sửa cả 4 (PR \#15, \code{ee17478}); có hiệu lực khi TV2 approve.
+\tiny TV1 soạn 29/11 (PR \#15). TV2 review 29/11: \textbf{đồng ý 7/10 dòng}; đề nghị sửa 4 điểm: \code{ICustomerDirectory} thêm \code{FindIds} (lọc \code{frm103} không giới hạn 20 khách), \code{IStayLookup} thêm \code{GetRoomNumbers} theo lô (tránh N+1), \code{IReportExporter} ghi ra \code{Stream}, thêm \code{IEmployeeDirectory}. TV1 đã sửa cả 4 (PR \#15, \code{ee17478}); có hiệu lực khi TV2 approve.
 \end{alertblock}
 \end{columns}
 \vspace{0.3mm}
@@ -104,11 +104,11 @@ var factories = new TicketFactory[] {
 % Ảnh của M7 (PR #16; ảnh L2 bản sửa theo review TV2 29/11): diagrams/seq-l2-close-ticket.png, diagrams/state-ticket.png (cắt bỏ hai ghi chú, nội dung ghi ở khung bên phải).
 \begin{frame}{Tuần tự L2 (xuyên phân hệ) và máy trạng thái phiếu yêu cầu \TA}
 \begin{columns}[T]
-\column{0.47\textwidth}
+\column{0.56\textwidth}
 \centering
-\includegraphics[width=\linewidth, height=5.9cm, keepaspectratio]{img/v2/tv1-seq-l2-close-ticket.png}\\[0.3mm]
-{\tiny \code{break}: chặn quyền trước khi mở giao dịch; \code{alt}: COMMIT hoặc ROLLBACK cả phần TV2.\par}
-\column{0.25\textwidth}
+\includegraphics[width=\linewidth, height=6.2cm, keepaspectratio]{img/v2/tv1-seq-l2-slide.png}\\[0.3mm]
+{\tiny Bản rút gọn; sơ đồ đầy đủ (\code{ErrorHandler}, \code{ResolvedState}, từng observer, chặn quyền): phụ lục.\par}
+\column{0.17\textwidth}
 \centering
 \includegraphics[width=\linewidth]{img/v2/tv1-state-ticket-chart.png}
 \column{0.26\textwidth}
@@ -124,20 +124,4 @@ var factories = new TicketFactory[] {
 \end{columns}
 \vspace{0.3mm}
 {\tiny Ảnh cỡ lớn, Call Stack khi đặt breakpoint ở observer của TV2: phụ lục. Nguồn: \code{08-hanh-vi.md} mục 1, 2 (PR \#16, đã sửa theo review TV2).\par}
-\end{frame}
-
-\begin{frame}{Giao diện F1--F4: trang đi ra từ chức năng, biểu mẫu và bảng \TA}
-\begin{columns}[T]
-\column{0.49\textwidth}
-\shotA{tv1-frm102.png}{0}{frm102 Lập phiếu yêu cầu (F2.1, BM1)}{\code{tickets}; hạn SLA hiện trước khi lưu (L1)}
-\vspace{0.3mm}
-\shotA{tv1-frm104.png}{120}{frm104 Xử lý phiếu, Master-Detail (F3.2, BM2)}{\code{tickets} $\to$ \code{ticket_logs}; số bước, thời gian xử lý}
-\column{0.49\textwidth}
-\shotA{tv1-frm103.png}{0}{frm103 Tra cứu \& phân công (F3.1)}{lọc 7 điều kiện, ``Xóa lọc'', chỉ phiếu trễ SLA}
-\vspace{0.3mm}
-\shotA{tv1-frm105-detail.png}{0}{frm105 Phiếu khảo sát, Master-Detail (F4.1, BM3)}{\code{surveys} $\to$ \code{survey_answers}; điểm TB tính ngay}
-\end{columns}
-
-\vspace{0.5mm}
-{\tiny Ảnh chụp \textbf{bản mẫu web} của TV1 (27/11), dữ liệu ví dụ, \textbf{chưa có code} (P3). 6 trang, 3 Master-Detail (frm101, frm104, frm105); nút bị khóa theo vai trò có dòng nêu lý do. frm001, frm106 (R1, R2 có biểu đồ): phụ lục.\par}
 \end{frame}
