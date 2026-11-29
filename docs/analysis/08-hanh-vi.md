@@ -2,7 +2,7 @@
 
 Module M7 của P1 (`docs/tasks/v2-p1-analysis.md` mục 3.6). Định mức N2: ≥ 4 sơ đồ, ≥ 2 mỗi người, ≥ 1 xuyên phân hệ; nhóm có 4 sơ đồ, 2 sơ đồ xuyên phân hệ (L2, L3). Tên lớp/hàm khớp `07-thiet-ke-lop.md`.
 
-## 1. Tuần tự L2 — Đóng ticket (xuyên phân hệ) [TV1]
+## 1. Tuần tự L2 — Đóng phiếu yêu cầu (xuyên phân hệ) [TV1]
 Sơ đồ: `diagrams/seq-l2-close-ticket.puml` (ảnh `diagrams/seq-l2-close-ticket.png`). Đặc tả: UC04 luồng C, E2, E5, E7, E9, E10 (`03-use-case.md` mục 5.1). Quy tắc: Q1, Q6, Q12. Tên lớp/hàm: `07-thiet-ke-lop.md` mục 3.1, 3.2, 6.1.4, 6.1.5, 7.1, 7.3.
 
 ![L2 – Đóng phiếu yêu cầu](diagrams/seq-l2-close-ticket.png)
@@ -18,7 +18,7 @@ Sơ đồ: `diagrams/seq-l2-close-ticket.puml` (ảnh `diagrams/seq-l2-close-tic
 | 5 | `ticket.Attach(observer)` | gắn từng `ITicketObserver` mà `Program.cs` đã tạo cho request (`GoodwillPointsObserver`, `InteractionLogger`) | `TicketService` không biết tên lớp của TV2 |
 | 6 | `SupportTicket.Close(now)` → `ResolvedState.Close(ticket, now)` | `now` lấy từ `IClock`. Phiếu chuyển việc cho trạng thái hiện tại; `ResolvedState` gọi `RecordClosure(now)` (ghi `ClosedAt`) rồi `MoveTo(ClosedState, now)` | Q1. Trạng thái khác Đã giải quyết dùng bản mặc định của `TicketState` → `BusinessRuleException` (E5, E7) |
 | 7 | `SupportTicket.MoveTo` → `ITicketObserver.OnStateChanged(change)` | đổi `State`, tạo `TicketStateChange(Id, CustomerId, Title, "Resolved", "Closed", now, GoodwillPoints)`, gọi từng observer theo thứ tự đăng ký | **xuyên phân hệ** (L2). `change.IsClosing = true` |
-| 8 | `GoodwillPointsObserver`, `InteractionLogger` (**TV2**) | ghi `point_transactions` (Thiện chí, +`GoodwillPoints`: khiếu nại 50, loại khác 10, gắn `TicketId`), cập nhật điểm và `customers.Tier`; ghi `interactions` (kênh `System`, gắn `TicketId`) | Q12, Q9. Sơ đồ chỉ vẽ tới mức lời gọi interface và bảng được ghi; chi tiết bên trong là phần TV2 |
+| 8 | `GoodwillPointsObserver`, `InteractionLogger` (**TV2**) | `GoodwillPointsObserver`: đọc khách kèm tổng sổ điểm (điểm đã tích) **trước** khi ghi; ghi `point_transactions` (Thiện chí, +`GoodwillPoints`: khiếu nại 50, loại khác 10, gắn `TicketId`); `Customer.EarnPoints` cộng điểm, xét hạng; cập nhật `customers.Tier` (bảng `customers` không có cột điểm, `06-erd.md` mục 3). `InteractionLogger`: ghi `interactions` (kênh `System`, gắn `TicketId`). Cả hai chỉ ghi khi `change.IsClosing` | Q12, Q9. Đọc trước khi ghi để dòng mới không bị cộng hai lần khi xét hạng. Sơ đồ vẽ tới mức bảng được đọc, ghi; chi tiết bên trong là phần TV2 |
 | 9 | `ITicketRepository` | lưu phiếu (`State = Closed`, `ClosedAt`); thêm một `TicketLog` (`Action = Close`, `Resolved → Closed`, `EmployeeId = actor.Id`, `At = now`) | Q1 (mỗi thao tác đúng một dòng nhật ký). Tên hàm của repository chốt khi TV1 đưa repository mẫu lên (`07-thiet-ke-lop.md` mục 2.4) |
 | 10 | `IUnitOfWork` | **COMMIT** nếu mọi bước thành công; **ROLLBACK** và ném lại đúng ngoại lệ đó nếu một bước lỗi | khung `alt` trên sơ đồ (E10) |
 | 11 | `ErrorHandler` → trang | thành công: toast "Đã đóng phiếu yêu cầu 12; khách được cộng 50 điểm thiện chí."; lỗi: toast lỗi tiếng Việt, lỗi không lường trước ghi `logs/error.log` | `09-giao-dien.md` mục 2 |
@@ -63,11 +63,11 @@ Xem thêm khi đang dừng:
 - Mở file CSDL bằng một kết nối khác (ví dụ `sqlite3`): `tickets.State` của phiếu vẫn là `Resolved`, vì bước 9 chưa chạy và giao dịch chưa commit.
 
 **Thử rollback:**
-- Cách làm: dừng ở breakpoint trên, ném một ngoại lệ (Immediate Window), hoặc chạy TC1-12 trong debugger: `dotnet test --filter TC=TC1-12`.
+- Cách làm: chạy TC1-12 trong debugger (`dotnet test --filter TC=TC1-12`): test đăng ký thêm `ThrowingTicketObserver` sau `GoodwillPointsObserver`, nên ngoại lệ xảy ra khi dòng điểm thiện chí đã ghi trong giao dịch. Không ném ngoại lệ từ Immediate Window: ngoại lệ ném ở đó không lan vào luồng đang chạy nên không gây rollback.
 - Kỳ vọng sau khi tiếp tục: toast lỗi; phiếu vẫn Đã giải quyết, `ClosedAt` trống; số dòng `ticket_logs`, `point_transactions`, `interactions` không đổi.
 - Breakpoint nên đặt thêm: `Employee.EnsureCanClose` (đăng nhập CSKH để thấy nhánh `break`, Call Stack không có `UnitOfWork.Execute`), `ResolvedState.Close`, `UnitOfWork.Execute` (dòng commit và dòng rollback).
 
-## 2. Máy trạng thái ticket [TV1]
+## 2. Máy trạng thái phiếu yêu cầu [TV1]
 Sơ đồ: `diagrams/state-ticket.puml` (ảnh `diagrams/state-ticket.png`). Quy tắc: Q1, Q2 (`04-quy-tac.md`). Cài bằng mẫu State (`07-thiet-ke-lop.md` mục 7.1): mỗi trạng thái là một lớp con của `TicketState`.
 
 ![Máy trạng thái phiếu yêu cầu](diagrams/state-ticket.png)
@@ -116,7 +116,7 @@ Mỗi mũi tên của sơ đồ là một override trong một lớp `*State`; m
 - "Guard mở lại nằm ở đâu?" → breakpoint ở dòng đầu `ResolvedState.Reopen`, chạy TC1-04; bước qua (F10) phép so `now ≤ ResolvedAt + ReopenDays` với ca 10:01 thì thấy `BusinessRuleException` được ném trước khi `MoveTo` chạy, nên trạng thái giữ nguyên.
 - Trên web: đặt breakpoint ở `ResolvedState.Close`, đóng một phiếu trên `frm104_nv_ticket_process`; Call Stack là phần dưới của Call Stack ở mục 1.3.
 
-Vì sao ticket dùng State còn booking (mục 4.2) thì không: ticket có 4 thao tác, có vòng (Mở lại) và guard khác nhau theo từng ô, nên mỗi lớp trạng thái gánh đúng phần quy tắc của mình. Nhược điểm (vòng đời rải ra 5 file, phải nới `internal` cho `MoveTo`, `RecordResolution`, `RecordClosure`) đã ghi ở `07-thiet-ke-lop.md` mục 7.1; sơ đồ trạng thái này là chỗ xem toàn cảnh.
+Vì sao phiếu yêu cầu dùng State còn booking (mục 4.2) thì không: phiếu có 4 thao tác, có vòng (Mở lại) và guard khác nhau theo từng ô, nên mỗi lớp trạng thái gánh đúng phần quy tắc của mình. Nhược điểm (vòng đời rải ra 5 file, phải nới `internal` cho `MoveTo`, `RecordResolution`, `RecordClosure`) đã ghi ở `07-thiet-ke-lop.md` mục 7.1; sơ đồ trạng thái này là chỗ xem toàn cảnh.
 
 ## 3. Tuần tự L3 — Trả phòng (xuyên phân hệ) [TV2]
 Sơ đồ: `diagrams/seq-l3-checkout.puml`. Đặc tả: UC08 luồng C (`03-use-case.md` mục 5.3). Quy tắc: Q6, Q8, Q9.

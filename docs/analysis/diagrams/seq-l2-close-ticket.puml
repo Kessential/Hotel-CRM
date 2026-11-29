@@ -61,11 +61,16 @@ group work: lambda của TicketService.Close chạy trong Execute
   TK -> GP : OnStateChanged(change)
   activate GP
   note right of GP : chỉ ghi khi change.IsClosing (Q12)
-  GP -> DB : INSERT point_transactions (Thiện chí, +GoodwillPoints, TicketId)\nUPDATE customers (điểm đã tích, Tier)
+  GP -> DB : SELECT customers + tổng point_transactions
+  note right of GP : điểm đã tích đọc **trước** khi ghi dòng mới,\nnếu không dòng mới bị cộng hai lần khi xét hạng
+  GP -> DB : INSERT point_transactions (Thiện chí, +GoodwillPoints, TicketId)
+  note right of GP : Customer.EarnPoints(GoodwillPoints):\ncộng vào điểm đã tích, xét hạng (Q9)
+  GP -> DB : UPDATE customers (Tier)
   GP --> TK
   deactivate GP
   TK -> IL : OnStateChanged(change)
   activate IL
+  note right of IL : chỉ ghi khi change.IsClosing
   IL -> DB : INSERT interactions (kênh System, TicketId)
   IL --> TK
   deactivate IL
