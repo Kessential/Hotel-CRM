@@ -106,7 +106,7 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
 
 6 trang; 3 trang Master-Detail (frm101, frm104, frm105); 1 trang danh mục (frm101, có Detail). Trang chi tiết của Master-Detail mở bằng `?id=`.
 
-**Dữ liệu của phân hệ TV2 trên các trang này** (tên khách, SĐT, hạng, phòng đang ở) chỉ lấy qua `ICustomerDirectory` và `IStayLookup`, không JOIN bảng `customers`, `bookings`. Trang danh sách hỏi **một lần cho cả trang** (danh sách mã khách của các dòng đang hiện), không hỏi từng dòng, nên không thành N+1. Hệ quả: bảng phiếu không sắp xếp được theo tên khách; tìm theo tên khách thì hỏi `ICustomerDirectory.Search(từ khóa)` lấy danh sách mã khách trước, rồi lọc `tickets.CustomerId` theo danh sách đó.
+**Dữ liệu của phân hệ TV2 trên các trang này** (tên khách, SĐT, hạng, phòng đang ở) chỉ lấy qua `ICustomerDirectory` và `IStayLookup`, không JOIN bảng `customers`, `bookings`. Trang danh sách hỏi **một lần cho cả trang** (danh sách mã khách của các dòng đang hiện), không hỏi từng dòng, nên không thành N+1. Hệ quả: bảng phiếu không sắp xếp được theo tên khách; tìm theo khách thì hỏi `ICustomerDirectory.FindIds(từ khóa)` lấy mã của **mọi** khách khớp tên, SĐT hoặc email, rồi lọc `tickets.CustomerId` theo danh sách đó. Không dùng `Search` ở đây: `Search` chỉ trả 20 khách cho ô chọn khách của `frm102`, từ khóa khớp nhiều hơn thì phiếu của các khách còn lại bị bỏ mà không báo (hợp đồng M6, `07-thiet-ke-lop.md` mục 6.1.2).
 
 ### 3.2 Quyền theo vai trò
 
@@ -187,10 +187,10 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
   | 3 | Loại | chọn: Tất cả, Khiếu nại, Yêu cầu dịch vụ, Sửa chữa | Tất cả | `tickets.Type` |
   | 4 | Nhân viên | chọn: Tất cả, Chưa giao, từng nhân viên CSKH đang hoạt động | Tất cả | `tickets.AssignedAgentId` |
   | 5 | Khoảng ngày lập | hai ô ngày "Từ ngày", "Đến ngày" | trống | `tickets.CreatedAt` trong [từ 00:00, đến 23:59] |
-  | 6 | Từ khóa | ô chữ: mã phiếu, tiêu đề, tên hoặc SĐT khách | trống | `Id`, `Title`; khách qua `ICustomerDirectory.Search` |
+  | 6 | Từ khóa | ô chữ: mã phiếu, tiêu đề, tên, SĐT hoặc email khách | trống | `Id`, `Title`; khách qua `ICustomerDirectory.FindIds` |
   | 7 | Chỉ phiếu trễ SLA | ô đánh dấu | bỏ trống | định nghĩa trễ ở Q3: phiếu Mới, Đang xử lý có bây giờ > hạn; phiếu Đã giải quyết, Đã đóng có lần giải quyết gần nhất > hạn |
 
-  "Xóa lọc" là liên kết về `/frm103_nv_ticket_search` (mọi ô về mặc định, trang 1). Kiểm tra ở trang: "Đến ngày" trước "Từ ngày" → lỗi cạnh ô "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.".
+  "Xóa lọc" là liên kết về `/frm103_nv_ticket_search` (mọi ô về mặc định, trang 1). Kiểm tra ở trang: "Đến ngày" trước "Từ ngày" → lỗi cạnh ô "Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.".
 - **Bảng phiếu ↔ BM1:** Mã (Số phiếu; liên kết sang `frm104`) · Ngày lập (Ngày giờ nhận, ẩn mặc định) · Loại (ẩn mặc định) · Khách + nhãn hạng (Khách hàng) · Phòng · Tiêu đề · Ưu tiên (Mức độ; dòng phụ "nâng từ Trung bình" nếu được nâng) · Trạng thái (nhãn) · Người xử lý (Người được giao; "Chưa giao") · Hạn SLA (nhãn "Còn 3 giờ" / "Còn 40 phút" khi dưới 4 giờ / "Quá hạn 2 giờ" / "Đạt SLA" / "Trễ 2 giờ 4 phút", dòng phụ là hạn `dd/MM/yyyy HH:mm`) · Thao tác (nút "Phân công").
   - Cột sắp xếp được (danh sách cho phép): Mã, Ngày lập, Ưu tiên, Trạng thái, Hạn SLA; mặc định Ngày lập giảm dần. Khách, tiêu đề không sắp xếp.
   - Dòng đếm trên bảng: "n dòng · m trễ hoặc quá hạn".
@@ -202,7 +202,7 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
 - **Nút ↔ vai trò:** "Phân công": Quản lý, Admin; Lễ tân và CSKH thấy nút khóa với dòng lý do "Chỉ Quản lý và Admin phân công phiếu yêu cầu.". Phiếu Đã giải quyết, Đã đóng không có nút "Phân công" (Q2 chỉ phân công phiếu Mới, Đang xử lý). "Lập phiếu yêu cầu" (đầu trang): mọi vai trò.
 - **Thông báo lỗi:** "Bạn không có quyền phân công phiếu yêu cầu." (gửi request thẳng); "Nhân viên Trần Văn Bình đang giữ 5 phiếu yêu cầu chưa xong; mỗi nhân viên giữ tối đa 5 phiếu."; "Bộ phận Kỹ thuật không còn nhân viên nào nhận thêm được phiếu yêu cầu."; "Phiếu yêu cầu 12 đang ở trạng thái Đã đóng, không thể phân công.".
 - **Handler → Service:**
-  - `OnGet` → `TicketService.Search(actor, filter, page, sort)`: một truy vấn có `LIMIT/OFFSET` trên `tickets`, rồi một lời gọi `ICustomerDirectory` lấy tên, hạng của các khách trên trang.
+  - `OnGet` → `TicketService.Search(actor, filter, page, sort)`: một truy vấn có `LIMIT/OFFSET` trên `tickets`, rồi một lời gọi `ICustomerDirectory.GetSummaries` lấy tên, hạng của các khách trên trang và một lời gọi `IStayLookup.GetRoomNumbers` lấy số phòng của các phiếu có phòng: ba truy vấn cho cả trang.
   - `OnPostAssign(ticketId)`: `Input.AgentId` trống (chọn "Tự động") → `AutoAssign(actor, ticketId)`; có giá trị → `AssignManually(actor, ticketId, agentId)`. Toast "Đã giao phiếu yêu cầu 12 cho Trần Văn Bình.".
 - **Tổng tính động:** số dòng khớp lọc, số phiếu trễ hoặc quá hạn; nhãn hạn SLA tính lúc tải trang theo `IClock`.
 - **Khác bản mẫu:** bản mẫu có 6 bộ lọc (thiếu khoảng ngày lập) và lọc ngay khi đổi ô; trang thật có đủ 7 bộ lọc và nút "Lọc". Bản mẫu có nút "Phân công tự động" ở đầu trang (giao mọi phiếu Mới một lượt) và phân công ở `frm104`; trang thật phân công từng phiếu ở đây, "Tự động" là một lựa chọn trong modal, vì `AutoAssign(actor, ticketId)` làm trên một phiếu, mỗi lần là một giao dịch, và BM1 ghi "Người được giao" ở `frm103`.
@@ -278,7 +278,7 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
 
 ![frm106, vai trò Quản lý](giao-dien/frm106.png)
 
-- **Thanh lọc:** khoảng ngày lập phiếu "Từ ngày" – "Đến ngày" (mặc định từ ngày 1 của tháng trước tới hôm nay) · "Lọc", "Xóa lọc". Kiểm tra ở trang: "Đến ngày" trước "Từ ngày" → lỗi cạnh ô "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.".
+- **Thanh lọc:** khoảng ngày lập phiếu "Từ ngày" – "Đến ngày" (mặc định từ ngày 1 của tháng trước tới hôm nay) · "Lọc", "Xóa lọc". Kiểm tra ở trang: "Đến ngày" trước "Từ ngày" → lỗi cạnh ô "Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.".
 - **R1 – Hiệu suất nhân viên CSKH** (bảng dùng chung, dòng tổng):
 
   | Cột | Cách tính (phiếu lập trong khoảng lọc) |
@@ -297,7 +297,7 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
   - Dòng tổng tính trên toàn bộ kết quả lọc; tỷ lệ trễ ở dòng tổng = tổng trễ / tổng phiếu, không phải trung bình các dòng.
 - **Xuất Excel:** nút "Xuất Excel R1", "Xuất Excel R2" → trình duyệt tải file `.xlsx` (tiêu đề báo cáo, khoảng ngày lọc, ngày xuất, dòng tổng; tiền và số căn phải). File R2 có 3 trang tính ứng với 3 bảng.
 - **Nút ↔ vai trò:** trang và hai nút xuất: Quản lý, Admin. Lễ tân, CSKH không mở trang; gửi request thẳng thì "Bạn không có quyền xem báo cáo.".
-- **Handler → Service:** `OnGet` → `CustomerCareReportService.GetAgentPerformance(actor, from, to)` (R1), `GetTicketSla(actor, from, to)` (R2; mỗi bảng một truy vấn `GROUP BY` trên `tickets`, cộng một lời gọi `ICustomerDirectory` cho hạng); `OnGetExportR1`, `OnGetExportR2` → cùng hàm trên → `IReportExporter` (TV2 cài `ExcelReportExporter`) → trả file. Cách trả file (ghi file tạm hay `Stream`) theo chữ ký `IReportExporter` TV2 chốt ở M6 (mục 4.9 của TV2 đang ghi "còn chờ chốt").
+- **Handler → Service:** `OnGet` → `CustomerCareReportService.GetAgentPerformance(actor, from, to)` (R1), `GetTicketSla(actor, from, to)` (R2; mỗi bảng một truy vấn `GROUP BY` trên `tickets`, cộng một lời gọi `ICustomerDirectory` cho hạng); `OnGetExportR1`, `OnGetExportR2` → cùng hàm trên → `IReportExporter.Export(tables, output)` (TV2 cài `ExcelReportExporter`): R1 một bảng, R2 ba bảng thành ba trang tính, `Subtitle` ghi khoảng ngày lọc; trang ghi vào `MemoryStream` rồi trả file `.xlsx` cho trình duyệt tải về, không ghi file tạm (hợp đồng M6, `07-thiet-ke-lop.md` mục 6.3).
 - **Tổng tính động:** mọi số tính khi tải trang theo khoảng lọc và `IClock` (phiếu đang mở quá hạn phụ thuộc thời điểm xem).
 - **Khác bản mẫu:** bản mẫu không có bộ lọc khoảng ngày và bảng theo tháng; bảng theo hạng hiện "Đạt SLA %" thay vì "Trễ SLA", "Tỷ lệ trễ". Dòng phụ "không tính phiếu đã hủy" của bản mẫu sai (phiếu yêu cầu không có trạng thái hủy); trang thật ghi "theo ngày lập phiếu trong khoảng lọc".
 
