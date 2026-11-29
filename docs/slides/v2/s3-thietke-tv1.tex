@@ -101,19 +101,19 @@ var factories = new TicketFactory[] {
 \end{columns}
 \end{frame}
 
-% Ảnh của M7 (PR #16, commit dc5a174): diagrams/seq-l2-close-ticket.png, diagrams/state-ticket.png (cắt bỏ hai ghi chú, nội dung ghi ở khung bên phải).
+% Ảnh của M7 (PR #16; ảnh L2 bản sửa theo review TV2 29/11): diagrams/seq-l2-close-ticket.png, diagrams/state-ticket.png (cắt bỏ hai ghi chú, nội dung ghi ở khung bên phải).
 \begin{frame}{Tuần tự L2 (xuyên phân hệ) và máy trạng thái phiếu yêu cầu \TA}
 \begin{columns}[T]
 \column{0.47\textwidth}
 \centering
-\includegraphics[width=\linewidth]{img/v2/tv1-seq-l2-close-ticket.png}\\[0.3mm]
+\includegraphics[width=\linewidth, height=5.9cm, keepaspectratio]{img/v2/tv1-seq-l2-close-ticket.png}\\[0.3mm]
 {\tiny \code{break}: chặn quyền trước khi mở giao dịch; \code{alt}: COMMIT hoặc ROLLBACK cả phần TV2.\par}
 \column{0.25\textwidth}
 \centering
 \includegraphics[width=\linewidth]{img/v2/tv1-state-ticket-chart.png}
 \column{0.26\textwidth}
 \begin{block}{Luồng L2}
-\tiny \code{TicketService.Close} $\to$ \code{actor.EnsureCanClose()} $\to$ \code{IUnitOfWork.Execute}: nạp lại phiếu, \code{Attach} observer $\to$ \code{ResolvedState.Close} $\to$ \code{MoveTo} $\to$ \code{GoodwillPointsObserver} (+50/+10 điểm), \code{InteractionLogger} (TV2) $\to$ lưu phiếu, 1 dòng \code{ticket_logs} $\to$ COMMIT.
+\tiny \code{TicketService.Close} $\to$ \code{actor.EnsureCanClose()} $\to$ \code{IUnitOfWork.Execute}: nạp lại phiếu, \code{Attach} observer $\to$ \code{ResolvedState.Close} $\to$ \code{MoveTo} $\to$ \code{GoodwillPointsObserver} (đọc điểm đã tích, +50/+10 điểm, xét hạng), \code{InteractionLogger} (TV2) $\to$ lưu phiếu, 1 dòng \code{ticket_logs} $\to$ COMMIT.
 \end{block}
 \begin{alertblock}{Vì sao rollback cả việc đóng}
 \tiny Đã đóng là trạng thái cuối: đóng mà mất điểm thì không chạy lại được; có điểm mà chưa đóng thì bấm lại cộng hai lần (TC1-12).
@@ -123,7 +123,7 @@ var factories = new TicketFactory[] {
 \end{block}
 \end{columns}
 \vspace{0.3mm}
-{\tiny Ảnh cỡ lớn, Call Stack khi đặt breakpoint ở observer của TV2: phụ lục. Nguồn: \code{08-hanh-vi.md} mục 1, 2 (PR \#16, chưa review).\par}
+{\tiny Ảnh cỡ lớn, Call Stack khi đặt breakpoint ở observer của TV2: phụ lục. Nguồn: \code{08-hanh-vi.md} mục 1, 2 (PR \#16, đã sửa theo review TV2).\par}
 \end{frame}
 
 \begin{frame}{Giao diện F1--F4: trang đi ra từ chức năng, biểu mẫu và bảng \TA}
