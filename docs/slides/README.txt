@@ -13,8 +13,10 @@ Ban hien hanh: L2 (phan tich thiet ke P1, thiet ke v2), nop 30/11/2026
   v2/s4-kiemthu-tv2.tex    Kiem thu phan TV2    [TV2]
   v2/s5-tudanhgia.tex      Tu danh gia lan 2    [chung; TV2 viet ban dau]
   v2/a-phuluc-tv2.tex      Phu luc phan TV2     [TV2] (sau slide cam on; de tra loi cau hoi, khong trinh bay)
+  v2/a-phuluc-chung.tex    Phu luc chung        [chung] (dinh muc N2, Git va ke hoach)
+  img/v2/                  Anh trang web TV2 (chup tu nhanh trang, du lieu mau)
   Moi nguoi chi sua file cua minh. File *-tv1.tex hien la khung \todoframe cho TV1 dien.
-  Thoi luong trinh bay 15-20 phut cho 2 nguoi: phan chinh moi nguoi ~12 slide, chi tiet dua vao phu luc
+  Thoi luong trinh bay 15 phut cho 2 nguoi, gom ca gioi thieu web: phan chinh moi nguoi khoang 8-10 slide, chi tiet dua vao phu luc
   (TV1 tao v2/a-phuluc-tv1.tex va them \input sau \appendix trong file chinh neu can).
   Checklist_BTL_HTTTQL_v2026_TuDanhGia_L2.xlsx   Tu danh gia lan 2: cot minh chung [TV2] da dien;
                                                  diem chu (cot E) de trong cho hai nguoi cham chung.
