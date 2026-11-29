@@ -26,7 +26,7 @@ Module M8 của P1 (`docs/tasks/v2-p1-analysis.md` mục 3.7). Tên Form theo PL
 ## 2. Đăng nhập và màn hình chính (frm000, frm001) [Chung – TV1]
 Ảnh ở mục 2 và 3 chụp từ bản mẫu web của TV1 (bản 27/11, link trong bản kế hoạch chuyển đổi), để trong thư mục `giao-dien/`. Dữ liệu trong ảnh là ví dụ. Mã phiếu dạng `YC-1024`, `KS-07` chỉ có ở bản mẫu; trang thật hiện mã số (`tickets.Id`, `surveys.Id`), viết như "Phiếu yêu cầu 12". Bản mẫu dựng trước khi chốt UC04 và Q1–Q6 (28–29/11), nên mỗi trang có dòng **Khác bản mẫu**; chỗ nào hai bên khác nhau thì theo tài liệu này.
 
-Câu báo lỗi lấy đúng bản chuẩn ở `04-quy-tac.md` mục 1.2, 2, 3 (câu ngoài Q1–Q6 ở mục 2.4; PR #12); câu báo thành công lấy ở `03-use-case.md` mục 5.1, 5.2 (PR #11). Tên hàm service là tên dự kiến ở `02-bfd.md` mục 2.1, chốt ở M6.
+Câu báo lỗi lấy đúng bản chuẩn ở `04-quy-tac.md` mục 1.2, 2, 3 (câu ngoài Q1–Q6 ở mục 2.4; PR #12); câu báo thành công lấy ở `03-use-case.md` mục 5.1, 5.2 (PR #11). Tên hàm service theo `02-bfd.md` mục 2.1, chốt ở M6 (`07-thiet-ke-lop.md` mục 3.2, PR #15).
 
 ### 2.1 frm000_login – Đăng nhập
 - **Đường dẫn:** `/frm000_login`. Chưa đăng nhập mà mở trang khác thì chuyển về đây kèm `ReturnUrl`.
@@ -40,7 +40,7 @@ Câu báo lỗi lấy đúng bản chuẩn ở `04-quy-tac.md` mục 1.2, 2, 3 (
 - **Kiểm tra ở Service:** `AuthService.Login` tìm tài khoản theo tên, băm mật khẩu nhập vào bằng PBKDF2 với `Salt` của tài khoản rồi so với `PasswordHash`.
   - Sai tên đăng nhập hoặc sai mật khẩu: một câu chung, không nói ô nào sai, để người ngoài không dò được tên đăng nhập nào có thật: "Tên đăng nhập hoặc mật khẩu không đúng.".
   - Tài khoản bị khóa (`employees.IsActive = 0`): "Tài khoản đã bị khóa. Liên hệ quản trị hệ thống.".
-  - Hai lỗi này hiện ở dòng lỗi trên thẻ đăng nhập. Loại ngoại lệ chốt ở M6 (cần tra CSDL mới biết sai, nên theo mục 2.1 của `04-quy-tac.md` là `BusinessRuleException`).
+  - Hai lỗi này hiện ở dòng lỗi trên thẻ đăng nhập. Loại ngoại lệ là `BusinessRuleException` (cần tra CSDL mới biết sai; `04-quy-tac.md` mục 2.1, 2.4).
 - **Đổi mật khẩu (F1.1.2):** bấm tên mình trên thanh trên → modal "Đổi mật khẩu" gồm `Input.CurrentPassword`, `Input.NewPassword`, `Input.ConfirmPassword`, nút "Thực hiện" / "Hủy bỏ".
   - Trang kiểm: ba ô bắt buộc; mật khẩu mới ít nhất 8 ký tự; ô nhập lại khớp ô mới.
   - Service kiểm mật khẩu hiện tại đúng rồi băm mật khẩu mới với `Salt` mới.
@@ -64,7 +64,7 @@ Câu báo lỗi lấy đúng bản chuẩn ở `04-quy-tac.md` mục 1.2, 2, 3 (
 - **Bố cục:** tiêu đề "Chào buổi …, {họ tên}", dòng ngày và vai trò; nút "Lập phiếu yêu cầu" bên phải; dải 4 ô số liệu; hàng giữa "Việc cần làm" và "Sinh nhật 30 ngày tới"; hàng dưới 2 biểu đồ.
 - **Khối và người viết:** PageModel chỉ ghép khối (PLAN 3.1); mỗi người viết khối của phân hệ mình (View Component hoặc partial).
 
-  | Khối | Nội dung | Người viết | Lấy từ (tên chốt ở M6) |
+  | Khối | Nội dung | Người viết | Lấy từ (tên theo `07-thiet-ke-lop.md` mục 3.2) |
   |---|---|---|---|
   | Ô "Khách đang lưu trú" | số booking Đang ở | TV2 | service của TV2 |
   | Ô "Phiếu yêu cầu chưa đóng" | số phiếu Mới, Đang xử lý, Đã giải quyết; dòng phụ "n phiếu quá hạn SLA", tô đỏ khi n > 0 | TV1 | `TicketService.GetHomeStats(actor)` |
@@ -168,7 +168,7 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
 - **Handler → Service:**
   - `OnGet`: form trống, loại mặc định Khiếu nại, mức Trung bình.
   - `OnGetCustomers(keyword)` → `TicketService.FindCustomers(keyword)` (qua `ICustomerDirectory.Search`); `OnGetActiveRooms(customerId)` → `GetActiveRooms`; `OnGetPreview(type, customerId, priority)` → `PreviewDueAt`. Ba handler trả JSON cho ô tìm khách, ô chọn phòng và thẻ hạn SLA (một đoạn JS ngắn gọi `fetch`).
-  - `OnPostCreate` → `TicketService.Create(actor, input)`: factory theo loại → nâng ưu tiên, tính hạn (Q3) → `Validate` (Q4, mô tả khiếu nại) → lưu phiếu + một dòng nhật ký "Lập phiếu". Toast "Đã lập phiếu yêu cầu 12, hạn SLA 20/11/2026 17:00.", rồi chuyển sang `frm104_nv_ticket_process?id=12`.
+  - `OnPostCreate` → `TicketService.CreateTicket(actor, request)` (trang chép InputModel sang record `NewTicketRequest` của BLL; `07-thiet-ke-lop.md` mục 3.2): factory theo loại → nâng ưu tiên, tính hạn (Q3) → `Validate` (Q4, mô tả khiếu nại) → lưu phiếu + một dòng nhật ký "Lập phiếu". Toast "Đã lập phiếu yêu cầu 12, hạn SLA 20/11/2026 17:00.", rồi chuyển sang `frm104_nv_ticket_process?id=12`.
 - **Tổng tính động:** thẻ hạn SLA dự kiến (không lưu tới khi bấm "Lập phiếu").
 - **Khác bản mẫu:** ô Phòng của bản mẫu là ô gõ tự do và ô Khách là danh sách thả; trang thật dùng ô chọn phòng (chỉ phòng khách đang ở, lớp chặn ở trang của Q4) và ô tìm khách. Bản mẫu chuyển Lễ tân sang `frm103` sau khi lập; trang thật chuyển mọi vai trò sang `frm104` (Lễ tân xem chỉ đọc).
 
@@ -268,7 +268,7 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
 - **Kiểm tra ở trang:** mỗi tiêu chí phải chọn đúng một điểm; tiêu chí chưa chấm có lỗi cạnh nhóm nút và con trỏ nhảy tới tiêu chí chưa chấm đầu tiên.
 - **Kiểm tra ở Domain** (`SatisfactionSurvey.Complete`, Q5): "Chưa chấm điểm tiêu chí: Ăn uống, Giá trị so với giá tiền."; "Điểm tiêu chí "Sạch sẽ" phải từ 1 đến 5."; "Tiêu chí 9 không còn dùng trong phiếu khảo sát."; "Tiêu chí "Sạch sẽ" được chấm hai lần." (`ValidationException`); "Phiếu khảo sát 7 đã được ghi ngày 20/11/2026, không ghi lại được."; "Không tìm thấy phiếu khảo sát 99." (`BusinessRuleException`).
 - **Nút ↔ vai trò:** "Lưu khảo sát": mọi vai trò (Q6 không chặn); không có nút bị khóa theo vai trò.
-- **Handler → Service:** `OnGet` → `SurveyService.GetPending(actor, filter)` (danh sách) hoặc `GetCriteria` + chi tiết phiếu (`?id=`); `OnPostComplete(id)` → `Complete(actor, id, scores, comment)`; toast "Đã ghi phiếu khảo sát 7, điểm trung bình 4,2." rồi về danh sách (phiếu rời khỏi danh sách Chờ).
+- **Handler → Service:** `OnGet` → `SurveyService.GetPending(actor, filter)` (danh sách) hoặc `GetCriteria` + chi tiết phiếu (`?id=`); `OnPostComplete(id)` → `Complete(actor, id, answers, comment)`; toast "Đã ghi phiếu khảo sát 7, điểm trung bình 4,2." rồi về danh sách (phiếu rời khỏi danh sách Chờ).
 - **Tổng tính động:** điểm TB (tính ở trình duyệt khi chọn điểm; khi đọc phiếu đã ghi thì server tính từ `survey_answers`), "Đã chấm n/5", "Số ngày đã chờ".
 - **Khác bản mẫu:** bản mẫu chỉ lọc theo trạng thái, thiếu lọc tên khách, khoảng ngày trả phòng và cột "Số ngày đã chờ"; lỗi chưa chấm hiện một dòng dưới cùng, trang thật hiện cạnh từng tiêu chí.
 
