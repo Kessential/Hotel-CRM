@@ -129,9 +129,9 @@ BM3 Điểm TB (mới) & Tính & -- & tính ngay \\
 \tiny (a) không trả \code{SupportTicket}; (b) record thay đối tượng, \textbf{bỏ \code{EmployeeId}} (không bên nào dùng; người đóng tra ở \code{ticket_logs}); (c) điểm khảo sát theo booking; (d) thêm \code{GetCustomerTickets} cho tab phiếu ở \code{frm201}. TV1 đồng ý cả 4.
 \end{block}
 \column{0.49\textwidth}
-\begin{alertblock}{Trạng thái (29/11)}
-\tiny PR \#15: TV2 yêu cầu thêm \code{FindIds}, \code{GetRoomNumbers(roomIds)}, \code{IEmployeeDirectory.GetNames(ids)}, \code{IReportExporter.Export(tables, Stream)}; TV1 đã sửa (\code{ee17478}), chờ TV2 approve. File \code{.cs} v2 viết ở P2; code v1 còn \code{ITicketObserver(SupportTicket, ...)} và \code{ITicketQuery} trả \code{SupportTicket} (vòng \code{Domain/Interfaces} $\leftrightarrow$ \code{Domain/Tickets}, hết khi đổi sang record).
-\end{alertblock}
+\begin{block}{Trạng thái: đã chốt 29/11}
+\tiny PR \#15: TV2 yêu cầu thêm \code{FindIds}, \code{GetRoomNumbers(roomIds)}, \code{IEmployeeDirectory.GetNames(ids)}, \code{IReportExporter.Export(tables, Stream)}; TV1 đã sửa (\code{ee17478}); TV2 approve, PR \#15 đã merge. File \code{.cs} v2 viết ở P2; code v1 còn \code{ITicketObserver(SupportTicket, ...)} và \code{ITicketQuery} trả \code{SupportTicket} (vòng \code{Domain/Interfaces} $\leftrightarrow$ \code{Domain/Tickets}, hết khi đổi sang record).
+\end{block}
 \end{columns}
 \end{frame}
 
@@ -173,9 +173,15 @@ frm104_..._processModel.OnPostClose
 \tiny trang $\to$ \code{ErrorHandler} $\to$ service $\to$ giao dịch $\to$ Context của State $\to$ ConcreteState $\to$ Subject phát sự kiện $\to$ Observer. Đang dừng: \code{change.IsClosing = true}, \code{GoodwillPoints = 50}; kết nối khác vẫn thấy \code{tickets.State = Resolved} (chưa commit).
 \end{block}
 \begin{alertblock}{Thử rollback}
-\tiny Ném ngoại lệ ở breakpoint, hoặc \code{dotnet test --filter TC=TC1-12}: phiếu vẫn Đã giải quyết, 3 bảng không thêm dòng nào.
+\tiny Chạy \code{dotnet test --filter TC=TC1-12} trong debugger (có observer ném lỗi): phiếu vẫn Đã giải quyết, 3 bảng không thêm dòng nào.
 \end{alertblock}
 \end{columns}
+\end{frame}
+
+\begin{frame}{Phụ lục: Máy trạng thái phiếu yêu cầu cỡ lớn (Q1, Q2) \TA}
+\centering
+\includegraphics[width=\linewidth, height=7.1cm, keepaspectratio]{img/v2/tv1-state-ticket.png}\\[0.3mm]
+{\tiny Nguồn: \code{diagrams/state-ticket.puml}, \code{08-hanh-vi.md} mục 2 (PR \#16). Mỗi trạng thái là một lớp con của \code{TicketState}; thao tác không hợp lệ rơi vào bản mặc định của lớp cha.\par}
 \end{frame}
 
 \begin{frame}{Phụ lục: Bảng tính tay R2 -- đáp án của TC1-13 \TA}

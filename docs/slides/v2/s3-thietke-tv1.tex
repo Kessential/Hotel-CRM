@@ -49,9 +49,9 @@
 \tiny Không truyền lớp Domain của phân hệ kia: \code{ITicketQuery} không trả \code{SupportTicket} (tránh vòng \code{Domain/Customers} $\to$ \code{Domain/Tickets} và tránh TV2 gọi \code{Close} bỏ qua kiểm quyền); observer nhận record \code{TicketStateChange}; điểm khảo sát hỏi theo \code{bookingIds} (3NF). Hàm đọc nhiều dòng nhận cả danh sách Id: 1 truy vấn, không N+1.
 \end{block}
 \column{0.49\textwidth}
-\begin{alertblock}{Biên bản 6.3: \textbf{chưa chốt}}
-\tiny TV1 soạn 29/11 (PR \#15). TV2 review 29/11: \textbf{đồng ý 7/10 dòng}; đề nghị sửa 4 điểm: \code{ICustomerDirectory} thêm \code{FindIds} (lọc \code{frm103} không giới hạn 20 khách), \code{IStayLookup} thêm \code{GetRoomNumbers} theo lô (tránh N+1), \code{IReportExporter} ghi ra \code{Stream}, thêm \code{IEmployeeDirectory}. TV1 đã sửa cả 4 (PR \#15, \code{ee17478}); có hiệu lực khi TV2 approve.
-\end{alertblock}
+\begin{block}{Biên bản 6.3: \textbf{đã chốt 29/11}}
+\tiny TV2 approve 29/11 (PR \#15): \textbf{đồng ý cả 10 dòng}, sau khi TV1 sửa 4 điểm TV2 đề nghị: \code{ICustomerDirectory} thêm \code{FindIds} (lọc \code{frm103} không giới hạn 20 khách), \code{IStayLookup} thêm \code{GetRoomNumbers} theo lô (tránh N+1), \code{IReportExporter} ghi ra \code{Stream}, thêm \code{IEmployeeDirectory}. TV1 đã sửa cả 4 (\code{ee17478}).
+\end{block}
 \end{columns}
 \vspace{0.3mm}
 {\tiny Phần chung + TV1: 29 lớp thực chất. Sơ đồ đầy đủ hai người: \code{docs/analysis/diagrams/class.png} (PR \#15); trích phần phiếu yêu cầu ở phụ lục.\par}
@@ -123,5 +123,5 @@ var factories = new TicketFactory[] {
 \end{block}
 \end{columns}
 \vspace{0.3mm}
-{\tiny Ảnh cỡ lớn, Call Stack khi đặt breakpoint ở observer của TV2: phụ lục. Nguồn: \code{08-hanh-vi.md} mục 1, 2 (PR \#16, đã sửa theo review TV2).\par}
+{\tiny Ảnh cỡ lớn của cả hai sơ đồ, Call Stack khi đặt breakpoint ở observer của TV2: phụ lục. Nguồn: \code{08-hanh-vi.md} mục 1, 2 (PR \#16, đã sửa theo review TV2).\par}
 \end{frame}
