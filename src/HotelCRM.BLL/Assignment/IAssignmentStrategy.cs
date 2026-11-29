@@ -1,6 +1,6 @@
 using HotelCRM.Domain.Staff;
 
-namespace HotelCRM.Business.Assignment;
+namespace HotelCRM.BLL.Assignment;
 
 /// <summary>
 /// Algorithm that chooses the agent for a ticket (Strategy pattern). <c>TicketService.AutoAssign</c>

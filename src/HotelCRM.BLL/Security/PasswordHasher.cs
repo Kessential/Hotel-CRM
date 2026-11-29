@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace HotelCRM.Business.Security;
+namespace HotelCRM.BLL.Security;
 
 /// <summary>
 /// Hashes and verifies passwords with PBKDF2-SHA256: 100,000 iterations, a random 16-byte salt per

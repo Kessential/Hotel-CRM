@@ -1,6 +1,6 @@
 using HotelCRM.Domain.Staff;
 
-namespace HotelCRM.Business.Assignment;
+namespace HotelCRM.BLL.Assignment;
 
 /// <summary>An agent together with the number of tickets they are currently working on.</summary>
 /// <param name="Agent">The agent.</param>

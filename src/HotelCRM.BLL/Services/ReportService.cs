@@ -3,7 +3,7 @@ using HotelCRM.Domain.Customers;
 using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Staff;
 
-namespace HotelCRM.Business.Services;
+namespace HotelCRM.BLL.Services;
 
 /// <summary>
 /// UC10: reports for the manager. Read-only. Reads tickets only through <see cref="ITicketQuery"/>.

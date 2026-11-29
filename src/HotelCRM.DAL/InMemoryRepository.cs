@@ -1,6 +1,6 @@
 using HotelCRM.Domain.Interfaces;
 
-namespace HotelCRM.Data;
+namespace HotelCRM.DAL;
 
 /// <summary>
 /// Repository that keeps its entities in a list and never touches a file or a database. Used by the

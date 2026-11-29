@@ -2,7 +2,7 @@ using HotelCRM.Domain.Common;
 using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Tickets;
 
-namespace HotelCRM.Business.Factories;
+namespace HotelCRM.BLL.Factories;
 
 /// <summary>
 /// Creator of the Factory Method pattern. Each subclass creates one kind of ticket.

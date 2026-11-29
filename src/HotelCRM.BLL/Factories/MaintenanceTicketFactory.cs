@@ -1,7 +1,7 @@
 using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Tickets;
 
-namespace HotelCRM.Business.Factories;
+namespace HotelCRM.BLL.Factories;
 
 /// <summary>
 /// Creates <see cref="MaintenanceTicket"/> objects, passing the room Id on to the ticket.

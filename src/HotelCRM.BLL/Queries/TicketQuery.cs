@@ -1,7 +1,7 @@
 using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Tickets;
 
-namespace HotelCRM.Business.Queries;
+namespace HotelCRM.BLL.Queries;
 
 /// <summary>
 /// Answers the customer subsystem's questions about tickets. Built on the ticket repository only

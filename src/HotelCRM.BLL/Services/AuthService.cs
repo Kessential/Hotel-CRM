@@ -1,8 +1,8 @@
-using HotelCRM.Business.Security;
+using HotelCRM.BLL.Security;
 using HotelCRM.Domain.Common;
 using HotelCRM.Domain.Interfaces;
 
-namespace HotelCRM.Business.Services;
+namespace HotelCRM.BLL.Services;
 
 /// <summary>UC1: log in. Logging out is done by the web page, which deletes the login cookie.</summary>
 public sealed class AuthService

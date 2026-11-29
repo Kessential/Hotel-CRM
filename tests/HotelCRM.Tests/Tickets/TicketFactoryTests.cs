@@ -1,4 +1,4 @@
-using HotelCRM.Business.Factories;
+using HotelCRM.BLL.Factories;
 using HotelCRM.Domain.Tickets;
 
 namespace HotelCRM.Tests.Tickets;

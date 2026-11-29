@@ -1,11 +1,11 @@
-using HotelCRM.Business.Assignment;
-using HotelCRM.Business.Factories;
+using HotelCRM.BLL.Assignment;
+using HotelCRM.BLL.Factories;
 using HotelCRM.Domain.Common;
 using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Staff;
 using HotelCRM.Domain.Tickets;
 
-namespace HotelCRM.Business.Services;
+namespace HotelCRM.BLL.Services;
 
 /// <summary>
 /// UC2 to UC5: create, assign, process and search tickets. The service only looks data up and passes

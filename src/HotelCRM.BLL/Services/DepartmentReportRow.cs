@@ -1,4 +1,4 @@
-namespace HotelCRM.Business.Services;
+namespace HotelCRM.BLL.Services;
 
 /// <summary>
 /// One line of the department report (UC10): the figures of one department. A ticket belongs to the

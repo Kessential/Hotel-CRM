@@ -1,7 +1,7 @@
 using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Tickets;
 
-namespace HotelCRM.Business.Factories;
+namespace HotelCRM.BLL.Factories;
 
 /// <summary>Creates <see cref="ComplaintTicket"/> objects. Registered under <see cref="ComplaintTicket.TypeKey"/>.</summary>
 public sealed class ComplaintTicketFactory : TicketFactory

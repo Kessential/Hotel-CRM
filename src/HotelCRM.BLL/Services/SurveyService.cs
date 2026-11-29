@@ -3,7 +3,7 @@ using HotelCRM.Domain.Customers;
 using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Tickets;
 
-namespace HotelCRM.Business.Services;
+namespace HotelCRM.BLL.Services;
 
 /// <summary>
 /// UC8: record the customer's satisfaction with a ticket. Reaches the ticket subsystem only through

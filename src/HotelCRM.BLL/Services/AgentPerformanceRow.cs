@@ -1,4 +1,4 @@
-namespace HotelCRM.Business.Services;
+namespace HotelCRM.BLL.Services;
 
 /// <summary>One line of the agent performance report (UC10): the figures of one agent.</summary>
 /// <param name="AgentName">Full name of the agent.</param>
