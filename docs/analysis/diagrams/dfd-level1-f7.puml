@@ -14,7 +14,7 @@ skinparam rectangle {
 }
 
 rectangle "Khách hàng" as KH #EEEEEE;line.bold
-rectangle "Quản trị hệ thống" as ADM #EEEEEE;line.bold
+rectangle "Admin" as ADM #EEEEEE;line.bold
 
 rectangle "3.0\n──────────\nĐiều phối & xử lý" as P30 #FFFFFF;line.dashed
 rectangle "6.0\n──────────\nLưu trú" as P60 #FFFFFF;line.dashed
@@ -38,8 +38,10 @@ D10 --> P72 : điểm quy đổi, hạng tối thiểu,\nsố lượng còn
 P72 --> D10 : lượt đổi (điểm chốt) / trạng thái hủy;\nsố lượng −1 / +1
 P72 --> D9 : dòng −điểm đổi quà / +điểm hoàn
 
+D9 --> P60 : điểm đã tích
 P60 --> D9 : dòng +điểm lưu trú
 P60 --> D5 : hạng mới
+D9 --> P30 : điểm đã tích
 P30 --> D9 : dòng +điểm thiện chí\n(phiếu yêu cầu đã đóng, Q12)
 P30 --> D5 : hạng mới
 @enduml

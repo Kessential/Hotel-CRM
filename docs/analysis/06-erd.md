@@ -25,7 +25,7 @@ Sơ đồ: `diagrams/erd-tv2.iuml`.
 | `campaign_targets` | **n–n** chương trình–khách, có thuộc tính | `CampaignTarget` | khóa ghép |
 
 ### 3.1 Quy ước tên và kiểu (TV2 đề xuất, TV1 chốt khi viết khung `schema.sql`)
-- **Tên:** bảng là danh từ số nhiều, `snake_case` (`room_types`); cột là `PascalCase` trùng tên thuộc tính C# (`RatePerNight`). Khóa chính `Id INTEGER PRIMARY KEY` (tự tăng), trừ bảng n–n thuần dùng khóa ghép.
+- **Tên:** bảng là danh từ số nhiều, `snake_case` (`room_types`); cột là `PascalCase` trùng tên thuộc tính C# (`RatePerNight`). Khóa chính `Id INTEGER PRIMARY KEY` (tự tăng), trừ bảng n–n mà mỗi cặp chỉ có một dòng (`campaign_targets`, `survey_answers`) thì dùng khóa ghép.
 - **Kiểu SQLite:**
   - Tiền VND: `INTEGER` (đồng, không có phần lẻ; C# đọc thành `decimal`).
   - Ngày: `TEXT 'yyyy-MM-dd'`. Thời điểm: `TEXT 'yyyy-MM-dd HH:mm:ss'`.

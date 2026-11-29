@@ -37,17 +37,17 @@ Một chỗ lệch so với PLAN 5.3 (ghi ở `docs/PROGRESS.md` mục 8, TV1 + 
 | Lớp | Vai trò | Phụ thuộc (qua constructor) |
 |---|---|---|
 | `ISegmentStrategy` + `VipSegment`, `LapsedGuestSegment`, `BirthdayMonthSegment`, `SegmentCandidate` | Strategy chọn khách (đã có) | – |
-| `CustomerService` | UC07 | repository khách, booking, chương trình (Q13), tương tác (`AddInteraction`, F5.2.5); `ITicketQuery` (L5; danh sách phiếu cho hồ sơ 360 đang đề xuất, mục 6.2) |
+| `CustomerService` | UC07 | repository khách, booking, chương trình (Q13), tương tác (`AddInteraction`, F5.2.5); `ITicketQuery` (L5; danh sách phiếu cho hồ sơ 360, mục 6.2); `IEmployeeDirectory` (tên nhân viên ở tab Tương tác) |
 | `StayService` | UC08 | repository phòng, booking, khách, sổ điểm, tương tác; `ISurveyScheduler` (L3); `IUnitOfWork`; `IClock` |
 | `LoyaltyService` | UC09 | repository quà, lượt đổi, sổ điểm, khách; `IUnitOfWork`; `IClock` |
-| `CampaignService` | UC10, Context của Strategy | danh sách `ISegmentStrategy`; repository chương trình, khách; `ITicketQuery` (L4); `IUnitOfWork`; `IClock` |
+| `CampaignService` | UC10, Context của Strategy | danh sách `ISegmentStrategy`; repository chương trình, khách; `ITicketQuery` (L4); `IEmployeeDirectory` (cột "Người ghi"); `IUnitOfWork`; `IClock` |
 | `CustomerReportService` | R3, R4 | truy vấn báo cáo (DAL) |
 | `DashboardService` | R5 | truy vấn báo cáo; `ICustomerCareStats` (L6) |
 | `CustomerDirectory`, `StayLookup` | cài `ICustomerDirectory`, `IStayLookup` cho TV1 | repository khách, booking |
 | `GoodwillPointsObserver`, `InteractionLogger` | cài `ITicketObserver` cho TV1 (Q12) | repository sổ điểm, khách, tương tác |
 | `ExcelReportExporter` | cài `IReportExporter` (ClosedXML), dùng chung | – |
 
-Mọi hàm ghi của service nhận `Employee actor` và gọi kiểm quyền trước (Q6). Service không tự ném lỗi nghiệp vụ.
+Mọi hàm ghi của service nhận `Employee actor` và gọi kiểm quyền trước (Q6). Service không tự ném lỗi nghiệp vụ, trừ lỗi "Không tìm thấy …" khi repository trả về rỗng (đề xuất 29/11 trong PR #15, chờ TV1).
 
 ### 4.3 Câu hỏi còn mở
 1. Tên hàm quyền ở `Employee` v2 (TV1 quyết) để `Receptionist` override.
@@ -80,7 +80,7 @@ public interface ITicketQuery
     /// </summary>
     IReadOnlySet<int> GetCustomersWithOpenComplaints(IReadOnlyCollection<int> customerIds);
 
-    /// <summary>Proposed 28/11, waiting for TV1: the tickets of one customer for the 360 profile, newest first.</summary>
+    /// <summary>Proposed 28/11, accepted by TV1 29/11: the tickets of one customer for the 360 profile, newest first.</summary>
     IReadOnlyList<CustomerTicket> GetCustomerTickets(int customerId);
 }
 
@@ -113,6 +113,14 @@ public interface ICustomerCareStats
 
 /// <summary>Ticket figures of one customer.</summary>
 public sealed record TicketCounts(int Total, int Complaints);
+
+/// <summary>Proposed 29/11, waiting for TV1: names of employees for the customer pages.
+/// Implemented by TV1 (EmployeeDirectory).</summary>
+public interface IEmployeeDirectory
+{
+    /// <summary>Full names by employee id, one query for the whole list. Unknown ids are left out.</summary>
+    IReadOnlyDictionary<int, string> GetNames(IReadOnlyCollection<int> employeeIds);
+}
 ```
 
 Vì sao `ICustomerCareStats` hỏi điểm khảo sát **theo booking** mà không theo khách:
@@ -124,16 +132,21 @@ Vì sao `ICustomerCareStats` hỏi điểm khảo sát **theo booking** mà khô
 ```csharp
 namespace HotelCRM.BLL.Reporting;
 
-/// <summary>Writes a report table to a file. Implemented by TV2 (ExcelReportExporter, ClosedXML); used by both.</summary>
+/// <summary>Writes report tables to a stream. Implemented by TV2 (ExcelReportExporter, ClosedXML); used by both.
+/// Changed 29/11 for the web UI, waiting for TV1: the page returns the stream as a download.</summary>
 public interface IReportExporter
 {
-    /// <summary>Writes the title, export time, column headers, rows and the total row to <paramref name="filePath"/>.</summary>
-    void Export(ReportTable report, string filePath);
+    /// <summary>
+    /// Writes one worksheet per table (title, subtitle, export time, column headers, rows, total row)
+    /// to <paramref name="output"/>. R2 passes three tables.
+    /// </summary>
+    void Export(IReadOnlyList<ReportTable> tables, Stream output);
 }
 
 /// <summary>A report ready to export. Column kinds decide the cell format (VND #,##0 right aligned, dd/MM/yyyy).</summary>
 public sealed record ReportTable(
     string Title,
+    string? Subtitle,   // for example the date range of the filter
     DateTime ExportedAt,
     IReadOnlyList<ReportColumn> Columns,
     IReadOnlyList<IReadOnlyList<object?>> Rows,
@@ -177,13 +190,14 @@ Trạng thái: **TV1 đã đồng ý ba điểm (a), (b), (c) dưới đây khi 
 
 | Interface | Khai báo | Cài đặt | Hàm | Luồng | Test dùng Fake |
 |---|---|---|---|---|---|
-| `ITicketQuery` | TV2 | TV1 `TicketQuery` | `HasAnyTicket`, `GetCustomersWithOpenComplaints`; đề xuất `GetCustomerTickets` | L4, L5; hồ sơ 360 | TV2: `FakeTicketQuery` (TC2-09, TC2-10) |
+| `ITicketQuery` | TV2 | TV1 `TicketQuery` | `HasAnyTicket`, `GetCustomersWithOpenComplaints`; `GetCustomerTickets` (TV1 đồng ý 29/11) | L4, L5; hồ sơ 360 | TV2: `FakeTicketQuery` (TC2-09, TC2-10) |
 | `ISurveyScheduler` | TV2 | TV1 `SurveyScheduler` | `ScheduleFor` | L3 | TV2: `FakeSurveyScheduler` (TC2-12) |
 | `ICustomerCareStats` | TV2 | TV1 `CustomerCareStats` | `GetTicketCounts`, `GetSurveyAverages` | L6 | TV2: `FakeCustomerCareStats` (TC2-13) |
 | `ICustomerDirectory` | TV1 | TV2 `CustomerDirectory` | TV1 điền (xem yêu cầu bên dưới) | L1, R2 | TV1: `FakeCustomerDirectory` |
 | `IStayLookup` | TV1 | TV2 `StayLookup` | TV1 điền (xem yêu cầu bên dưới) | L1 (Q4) | TV1: `FakeStayLookup` |
 | `ITicketObserver` | TV1 | TV2 `GoodwillPointsObserver`, `InteractionLogger` | TV1 điền (xem yêu cầu bên dưới) | L2 | – (integration TV1) |
-| `IReportExporter` | TV2 | TV2 `ExcelReportExporter` | `Export` | R1–R5 | – |
+| `IReportExporter` | TV2 | TV2 `ExcelReportExporter` | `Export(tables, output)` (đổi 29/11) | R1–R5 | – |
+| `IEmployeeDirectory` | TV2 | TV1 `EmployeeDirectory` | `GetNames` (đề xuất 29/11) | frm201, frm206 | – |
 | `IUnitOfWork`, `IClock` | TV1 | TV1 | TV1 điền | L2, L3 | – |
 
 #### Yêu cầu của TV2 với 3 interface phía TV1

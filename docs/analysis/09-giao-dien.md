@@ -3,7 +3,7 @@
 Module M8 của P1 (`docs/tasks/v2-p1-analysis.md` mục 3.7). Giao diện là web ASP.NET Core Razor Pages, chạy tại máy (chốt 27/11). Tên trang theo `docs/PLAN.md` mục 5.1 (đối chiếu HuongdanXDHTTTQL ở mục 5).
 
 ## 1. Quy ước giao diện chung [Chung – TV2]
-Để hai phân hệ trông như một tác giả. TV2 viết thành phần dùng chung (hạn 7/12 để TV1 dùng): bảng, thanh lọc, khung modal, báo lỗi cạnh ô, nhãn trạng thái, ô số liệu, `site.css`, hàm định dạng tiền/ngày, hàm vẽ Chart.js. `_Layout` (thanh bên, thanh trên, toast), đăng nhập và `ErrorHandler` do TV1 viết.
+Để hai phân hệ trông như một tác giả. TV2 viết thành phần dùng chung (hạn 7/12 để TV1 dùng): bảng, thanh lọc, khung modal, báo lỗi cạnh ô, nhãn trạng thái, ô số liệu, `site.css`, hàm định dạng tiền/ngày, hàm vẽ Chart.js. TV2 cũng viết `_Layout` (thanh bên, thanh trên, menu, toast) và khung `Program.cs` (từ 28/11, PR #10); đăng nhập, lọc menu theo vai trò và `ErrorHandler` do TV1 viết.
 
 - **Bố cục:** thanh bên trái nhóm theo phân hệ, thu gọn còn icon (nhớ bằng localStorage); thanh trên có tên trang, ô tìm khách, bộ phận và vai trò người dùng, số phiên bản, Đăng xuất. Chỉ giao diện sáng, chỉ máy tính (từ 1280px), mật độ vừa (cỡ mặc định của Bootstrap 5); hiệu ứng khoảng 150 ms, tắt khi máy đặt giảm chuyển động.
 - **Màu và chữ:** tông Navy & đồng thau (thanh bên `#16213a`, màu chính `#1f3a68`, màu nhấn `#b08d57`, nền `#f2f4f8`) ghi đè biến `--bs-*` trong `site.css`. Cormorant Garamond cho tiêu đề trang, tên khách, trang đăng nhập; Be Vietnam Pro cho mọi chữ khác (mã như `KH001` dùng chữ không chân). Icon Bootstrap Icons. Thư viện và font là file tĩnh trong `wwwroot/lib`.
@@ -93,7 +93,7 @@ Chi tiết ?id=
 - **Tổng tính động:** số lần ở (booking Đã trả phòng), tổng chi tiêu (thành tiền các booking Đã trả phòng), điểm đã tích, số dư, số phiếu yêu cầu (đếm từ danh sách phiếu).
 - **Nút ↔ vai trò:** Thêm, Sửa, Ghi tương tác: Admin, Quản lý, Lễ tân; Xóa: Admin, Quản lý; CSKH chỉ xem.
 - **Handler → Service:** `OnGet` → `CustomerService.Search` (danh sách), `GetProfile` (chi tiết, F5.2; lấy phiếu qua `ITicketQuery.GetCustomerTickets`); `OnPostCreate`, `OnPostUpdate`, `OnPostDelete` → `Create`, `Update`, `Delete` (F5.1); `OnPostAddInteraction` → `AddInteraction` (F5.2.5).
-- **Còn chờ chốt:** (a) hàm `ITicketQuery.GetCustomerTickets` cho tab Phiếu yêu cầu được TV1 đồng ý ngày 29/11 (PR #9), chữ ký ghi ở biên bản M6; (b) cột "Nhân viên" cần tên nhân viên, mà TV2 không đọc bảng `employees` và chưa interface nào trả tên; (c) ghi tương tác đang dùng chung quyền sửa hồ sơ, muốn CSKH ghi được thì cần TV1 duyệt đổi ma trận quyền.
+- **Còn chờ chốt:** (a) hàm `ITicketQuery.GetCustomerTickets` cho tab Phiếu yêu cầu được TV1 đồng ý ngày 29/11 (PR #9), chữ ký ghi ở biên bản M6; (b) cột "Nhân viên" lấy tên qua `IEmployeeDirectory.GetNames` (`07-thiet-ke-lop.md` mục 6.2), đề xuất trong PR #15, chờ ghi vào biên bản M6; (c) ghi tương tác đang dùng chung quyền sửa hồ sơ, muốn CSKH ghi được thì cần TV1 duyệt đổi ma trận quyền.
 
 ### 4.4 frm202_dm_room – Loại phòng và phòng (Master-Detail)
 - **Nút BFD / UC / loại:** F6.1 / UC08 (mở rộng) / danh mục, Master-Detail.
@@ -201,7 +201,7 @@ Modal Tạo:  Tên, Ưu đãi, Từ ngày, Đến ngày, [Phân khúc] [Kênh]  
 - **Kiểm tra ở trang:** ngày "đến" trước ngày "từ".
 - **Nút ↔ vai trò:** trang và xuất Excel chỉ cho Admin, Quản lý.
 - **Handler → Service:** `OnGet` → `CustomerReportService.GetTierReport` (R3), `GetCampaignReport` (R4), `DashboardService.GetDashboard` (R5, L6); `OnGetExport` → `IReportExporter.Export`.
-- **Còn chờ chốt:** chữ ký ở `07-thiet-ke-lop.md` mục 6.2 là `Export(report, filePath)`; bản web cần chọn ghi file tạm rồi trả về, hoặc đổi tham số thành `Stream`.
+- **Còn chờ chốt:** chữ ký đề xuất ở `07-thiet-ke-lop.md` mục 6.2 là `Export(tables, output)`: trang ghi vào `MemoryStream` rồi trả file; chờ ghi vào biên bản M6 (PR #15).
 
 Mọi báo cáo bỏ qua booking Đã hủy; chi tiêu chỉ tính booking Đã trả phòng, theo giá/đêm đã chốt. Định nghĩa đầy đủ và bảng tính tay R5 ở `10-kiem-thu.md` mục 5.
 

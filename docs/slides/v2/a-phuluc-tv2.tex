@@ -254,13 +254,14 @@ số đêm, thành tiền; số dư điểm, điểm đã tích (tổng \code{po
 \toprule
 \textbf{Interface} & \textbf{Khai báo} & \textbf{Cài đặt} & \textbf{Hàm} & \textbf{Luồng} \\
 \midrule
-\code{ITicketQuery} & \TB & \TA\ \code{TicketQuery} & \code{HasAnyTicket(customerId)}; \code{GetCustomersWithOpenComplaints(ids)} (theo lô); đề xuất \code{GetCustomerTickets(customerId)} cho hồ sơ 360 & L4, L5 \\
+\code{ITicketQuery} & \TB & \TA\ \code{TicketQuery} & \code{HasAnyTicket(customerId)}; \code{GetCustomersWithOpenComplaints(ids)} (theo lô); \code{GetCustomerTickets(customerId)} cho hồ sơ 360 & L4, L5 \\
 \code{ISurveyScheduler} & \TB & \TA\ \code{SurveyScheduler} & \code{ScheduleFor(bookingId, checkedOutAt)} -- trong giao dịch của TV2 & L3 \\
 \code{ICustomerCareStats} & \TB & \TA\ \code{CustomerCareStats} & \code{GetTicketCounts(customerIds)}; \code{GetSurveyAverages(bookingIds)} & L6 \\
 \code{ICustomerDirectory} & \TA & \TB\ \code{CustomerDirectory} & tìm khách; hồ sơ SLA; hạng theo lô & L1, R2 \\
 \code{IStayLookup} & \TA & \TB\ \code{StayLookup} & khách có đang ở phòng này; các phòng đang ở & L1 \\
 \code{ITicketObserver} & \TA & \TB\ 2 observer & nhận \textbf{record} sự kiện (TicketId, CustomerId, trạng thái, GoodwillPoints\ldots) & L2 \\
-\code{IReportExporter} & \TB & \TB\ \code{ExcelReportExporter} & \code{Export(ReportTable, path)} -- cả hai dùng & R1--R5 \\
+\code{IReportExporter} & \TB & \TB\ \code{ExcelReportExporter} & \code{Export(tables, stream)} -- cả hai dùng (đề xuất) & R1--R5 \\
+\code{IEmployeeDirectory} & \TB & \TA\ \code{EmployeeDirectory} & \code{GetNames(employeeIds)} -- tên nhân viên (đề xuất) & -- \\
 \bottomrule
 \end{tabularx}
 

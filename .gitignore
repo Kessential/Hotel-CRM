@@ -15,6 +15,8 @@ logs/
 
 # Lecturer's checklist and guide: each member keeps a local copy, not published
 docs/slide_checklist/
+# L2 self-assessment: it contains the lecturer's checklist
+docs/slides/Checklist_BTL_HTTTQL_v2026_TuDanhGia_L2.xlsx*
 
 # Claude Code personal files
 .claude/settings.local.json
