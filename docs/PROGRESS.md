@@ -26,7 +26,7 @@ Cập nhật lần cuối: 26/11/2026 (nhánh `tv2/m9-slides`, TV2).
 | M6 Lớp + package + hợp đồng | 27/11 | Chưa làm | Đã viết (PR #3, TV1 approve 26/11); còn chốt hợp đồng 27/11; code Domain trong PR #2 | Chưa tới hạn; sẽ trễ theo M2–M4 nếu không dời lịch |
 | M7 Hành vi | 28/11 | Chưa làm | Đã viết (PR #3, TV1 approve 26/11) | Chưa tới hạn; sẽ trễ theo M2–M4 nếu không dời lịch |
 | M8 Giao diện + test | 28/11 | Chưa làm | Đã viết (PR #3, TV1 approve 26/11) | Chưa tới hạn; sẽ trễ theo M2–M4 nếu không dời lịch |
-| M9 Slide + tự đánh giá L2 | 29/11 | Chưa làm | Chưa làm | Chưa tới hạn; slide nộp **30/11 (không dời)** |
+| M9 Slide + tự đánh giá L2 | 29/11 | Chưa làm | Đã làm 28/11 (PR #9): slide phần TV2, `11-tu-danh-gia-l2.md` mục 3, minh chứng [TV2] trong file `.xlsx` | Chưa tới hạn; slide nộp **30/11 (không dời)** |
 
 Dời lịch M2–M9 hay giữ: chờ quyết (mục 7).
 
@@ -84,7 +84,7 @@ Dời lịch M2–M9 hay giữ: chờ quyết (mục 7).
 - [ ] Sơ đồ lớp TV2; khai báo `ITicketQuery`, `ISurveyScheduler`, `ICustomerCareStats`; chốt hợp đồng với TV1 (27/11) — sơ đồ lớp và khai báo đã viết (PR #3); còn chốt hợp đồng 27/11
 - [x] Sơ đồ tuần tự L3 (trả phòng, có khung alt rollback); máy trạng thái booking (28/11) — PR #3
 - [x] Bảng Form F5–F8; ma trận test TC2-xx; bảng tính tay R5 (28/11) — PR #3
-- [ ] Slide phần TV2; biên dịch PDF cả bộ (29/11)
+- [x] Slide phần TV2; biên dịch PDF cả bộ (29/11) — PR #9 (28/11); bản PDF còn khung trống phần TV1
 
 **Domain (P2, 1–4/12, chưa cần CSDL)**
 - [ ] Sửa `Customer` (CCCD, ngày sinh, đồng ý nhận ưu đãi), `MembershipTier` (hệ số tích điểm), `Booking` (giá/đêm chốt)
@@ -189,3 +189,4 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 28/11 | TV2 | Rà phần TV2 theo bản web: từ ngữ mới ở `04`, `06`, `07`, `08`, `10`, sơ đồ L3 và DFD F7, slide phần TV2; viết lại `09-giao-dien.md` mục 1 và 4 cho trang web; đổi Call Stack ở `08` sang handler `OnPost…`; ghi ở `07` mục 6.2 việc TV1 đã đồng ý (a)–(c) ở PR #3 |
 | 28/11 | TV2 | Đề xuất thêm `ITicketQuery.GetCustomerTickets` (record `CustomerTicket`) cho tab Phiếu yêu cầu ở `frm201`: PLAN 5.1 bản web có tab này nhưng hợp đồng chỉ trả số lượng, TV2 không đọc bảng `tickets`. Ghi ở `07` mục 6.2, `09` mục 4.3, slide phụ lục; chờ TV1 duyệt, chưa viết code |
 | 28/11 | TV2 | Điền bảng "Nguồn khảo sát" mục 3.2 của `01` bằng tài liệu công bố (khóa luận khách sạn Lạc Long, OPERA Cloud, Marriott Bonvoy, HubSpot, Salesforce), tra cứu với AI; chỉ giữ ở bảng so sánh những chức năng nguồn có nêu; ghi rõ phần "Cách làm hiện tại" là kịch bản nhóm dựng; chưa phỏng vấn trực tiếp |
+| 28/11 | TV2 | Mở PR #9 (`tv2/m9-slides` → `v2`). Tạo `11-tu-danh-gia-l2.md` (khung và mục 3), điền lại minh chứng [TV2] cột H của file tự đánh giá L2 theo số đo cùng ngày (test, `git blame`, commit); file `.xlsx` chưa đưa lên repo, chờ TV1 quyết |
