@@ -3,7 +3,8 @@
 ' level-3 functions F3.1 and F3.2 of the BFD branch "Điều phối và xử lý phiếu yêu cầu" and carry their names.
 ' Same Gane-Sarson rendering as dfd-level0.puml and dfd-level1-f7.puml (05-dfd.md, section 1.1).
 ' Every flow of 3.0 in dfd-level0.puml appears here on 3.1 or 3.2 (balance table in 05-dfd.md, section 4.4).
-' Stores D5, D6, D9 belong to TV2: 3.1 and 3.2 reach them only through ICustomerDirectory and ITicketObserver.
+' Stores D5, D6, D9 belong to TV2: 3.1 and 3.2 reach them only through ICustomerDirectory and ITicketObserver
+' (the goodwill observer reads the points earned so far before it adds a line and re-rates the tier, Q9).
 left to right direction
 skinparam shadowing false
 skinparam roundCorner 20
@@ -47,6 +48,7 @@ P32 --> D2 : trạng thái mới, ghi chú,\nthời điểm giải quyết / đ�
 D3 --> P32 : nhật ký xử lý
 P32 --> D3 : dòng nhật ký Bắt đầu,\nGiải quyết, Đóng, Mở lại
 D5 --> P32 : tên khách\n(ICustomerDirectory)
+D9 --> P32 : điểm đã tích\n(ITicketObserver, L2, Q9)
 P32 --> D9 : dòng +điểm thiện chí\n(ITicketObserver, L2, Q12)
 P32 --> D5 : hạng mới\n(ITicketObserver, L2)
 P32 --> D6 : tương tác\n(ITicketObserver, L2)

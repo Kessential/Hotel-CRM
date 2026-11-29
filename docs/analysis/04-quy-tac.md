@@ -89,7 +89,7 @@ Exception
 ### 2.2 Quy ước
 - **Kiểm hết rồi mới gán.** Hàm Domain kiểm tra mọi điều kiện trước khi đổi bất kỳ thuộc tính nào, để lỗi giữa chừng không để lại đối tượng sửa dở.
 - **Kiểm hai lần dữ liệu nhập.** Trang kiểm trên InputModel (bắt buộc, độ dài, định dạng) để báo lỗi cạnh ô mà không gọi service. Domain kiểm lại toàn bộ; đây mới là lớp chặn thật. CSDL có CHECK, UNIQUE, khóa ngoại là lớp chặn cuối; nếu tới được lớp này thì thành `DataAccessException`.
-- **Thông báo** là câu tiếng Việt có số liệu cụ thể (mã phiếu, trạng thái hiện tại, ngưỡng, hạn chót `dd/MM/yyyy HH:mm`), không có tên lớp, tên bảng hay chữ tiếng Anh. Mã viết ngay sau tên đối tượng, không thêm chữ "số": "Phiếu yêu cầu 12", "Phiếu khảo sát 8", "Lưu trú 15". Câu trong mục này, mục 2.4 và mục 3 là bản chuẩn; đặc tả Use Case (`03-use-case.md`) và toast thành công dùng đúng câu này.
+- **Thông báo** là câu tiếng Việt có số liệu cụ thể (mã phiếu, trạng thái hiện tại, ngưỡng, hạn chót `dd/MM/yyyy HH:mm`), không có tên lớp, tên bảng hay chữ tiếng Anh. Mã viết ngay sau tên đối tượng, không thêm chữ "số": "Phiếu yêu cầu 12", "Phiếu khảo sát 8", "Đặt phòng 15". Câu trong mục này, mục 2.4 và mục 3 là bản chuẩn; đặc tả Use Case (`03-use-case.md`) và toast thành công dùng đúng câu này.
 - **Không tìm thấy** (ví dụ sửa `?id=` trên đường dẫn): `BusinessRuleException` theo mẫu "Không tìm thấy {đối tượng} {mã}.", ví dụ "Không tìm thấy phiếu yêu cầu 99.", "Không tìm thấy phiếu khảo sát 99.". Service ném khi repository trả về rỗng.
 - **Chỉ ba chỗ bắt ngoại lệ**, không chỗ nào `catch {}` rỗng:
   1. `UnitOfWork.Execute`: bắt mọi ngoại lệ → rollback → `throw;` (ném lại đúng ngoại lệ gốc, không bọc). Lời gọi lồng nhau không tự commit hay rollback; chỉ lời gọi ngoài cùng làm. Nhờ vậy lỗi ở observer của TV2 (L2) hay ở `SurveyScheduler` của TV1 (L3) làm hỏng cả giao dịch.
@@ -115,7 +115,7 @@ Các câu dưới đây dùng trên trang của TV1 (`09-giao-dien.md` mục 2, 
 | Đổi mật khẩu: mật khẩu mới dưới 8 ký tự | trang + `AuthService.ChangePassword` | `ValidationException` | "Mật khẩu mới phải có ít nhất 8 ký tự." |
 | Đổi mật khẩu: ô nhập lại không khớp | trang | lỗi cạnh ô | "Mật khẩu nhập lại không khớp." |
 | Thêm, sửa nhân viên trùng tên đăng nhập | `EmployeeService.SaveEmployee` | `BusinessRuleException` | "Tên đăng nhập mai.bn đã được dùng." |
-| Bộ lọc khoảng ngày: đến ngày trước từ ngày | trang `frm103`, `frm105`, `frm106` | lỗi cạnh ô | "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu." |
+| Bộ lọc khoảng ngày: đến ngày trước từ ngày | trang `frm103`, `frm105`, `frm106` | lỗi cạnh ô | "Ngày kết thúc phải bằng hoặc sau ngày bắt đầu." |
 | Loại phiếu không có trong bảng đăng ký factory (gửi request bằng tay, hoặc CSDL có `tickets.Type` lạ) | `TicketFactory` | `BusinessRuleException` | "Không tìm thấy loại phiếu yêu cầu đã chọn." (theo mẫu "Không tìm thấy …" ở mục 2.2; mã loại như `LostItem` là chữ tiếng Anh nên không đưa vào câu, chỉ ghi vào `logs/error.log`) |
 
 Toast thành công (cùng quy ước với `03-use-case.md` mục 5.1, 5.2): "Đã lập phiếu yêu cầu 12, hạn SLA 20/11/2026 17:00."; "Đã giao phiếu yêu cầu 12 cho Trần Văn Bình."; "Đã đổi mật khẩu.".
@@ -265,7 +265,7 @@ Code v1 đánh số quy tắc theo bản cũ trong comment (`rule 1`…`rule 11`
   - Điểm ngoài 1–5 → `ValidationException` "Điểm tiêu chí "Thái độ phục vụ" phải từ 1 đến 5."
   - Tiêu chí đã ngưng hoặc không tồn tại → `ValidationException` "Tiêu chí 9 không còn dùng trong phiếu khảo sát."
   - Một tiêu chí được chấm hai lần (gửi request bằng tay) → `ValidationException` "Tiêu chí "Sạch sẽ" được chấm hai lần."
-  - (L3) Tạo phiếu Chờ cho lưu trú đã có phiếu → `BusinessRuleException` "Lưu trú 15 đã có phiếu khảo sát."; ngoại lệ này làm `StayService.CheckOut` của TV2 rollback.
+  - (L3) Tạo phiếu Chờ cho lưu trú đã có phiếu → `BusinessRuleException` "Đặt phòng 15 đã có phiếu khảo sát."; ngoại lệ này làm `StayService.CheckOut` của TV2 rollback.
 - **Lớp/hàm:** `SatisfactionSurvey` (gốc, giữ danh sách `SurveyAnswer`), `SatisfactionSurvey.Complete(...)` kiểm hết rồi mới gán; `SurveyCriterion`; enum `SurveyStatus`. `SurveyService` (ghi kết quả) và `SurveyScheduler` (cài `ISurveyScheduler.ScheduleFor(bookingId, checkedOutAt)`, tạo phiếu Chờ). Chữ ký chốt ở M6.
 - **Liên phân hệ:** L3: phiếu Chờ do `StayService.CheckOut` (TV2) tạo qua `ISurveyScheduler` (TV2 khai báo, TV1 cài), cùng transaction với việc trả phòng. L6: điểm trung bình từng phiếu đi sang dashboard 360 qua `ICustomerCareStats.GetSurveyAverages`.
 - **Ca test:** TC1-09 (thiếu tiêu chí; điểm 0 / 1 / 5 / 6). Luồng L3 do TV2 test (TC2-11, TC2-12).

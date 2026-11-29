@@ -78,7 +78,7 @@ P30 <--> D2 : phiếu / người giao,\ntrạng thái
 P30 <--> D3 : nhật ký
 P30 <--> D5 : tên khách /\nhạng mới (L2)
 P30 --> D6 : tương tác (L2)
-P30 --> D9 : cộng điểm thiện chí (L2)
+P30 <--> D9 : điểm đã tích /\ncộng điểm thiện chí (L2)
 
 ' ---- 4.0 Đánh giá hài lòng (TV1) ----
 KH --> P40 : điểm khảo sát (BM3)
@@ -99,7 +99,7 @@ P50 <--> D5 : hồ sơ khách
 P50 <-- D6 : tương tác
 P50 <-- D8 : lưu trú
 P50 <-- D9 : giao dịch điểm
-P50 <-- D2 : có phiếu không (L5)
+P50 <-- D2 : có phiếu không (L5);\nphiếu của khách
 P50 <-- D11 : đã trong\nchương trình
 
 ' ---- 6.0 Lưu trú (TV2) ----
@@ -110,7 +110,7 @@ LT <-- P60 : danh sách\nđặt phòng
 P60 <--> D7 : phòng, giá/đêm
 P60 <--> D8 : đặt phòng
 P60 <--> D5 : khách / hạng mới
-P60 --> D9 : cộng điểm lưu trú
+P60 <--> D9 : điểm đã tích /\ncộng điểm lưu trú
 P60 --> D6 : tương tác
 P60 --> D4 : phiếu khảo sát\nchờ (L3)
 

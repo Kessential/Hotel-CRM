@@ -58,14 +58,14 @@ Mỗi kho ứng với bảng ở `docs/PLAN.md` mục 5.2. Hai cột cuối lấ
 | Mã | Kho | Bảng | Chủ | Tiến trình ghi | Tiến trình đọc |
 |---|---|---|---|---|---|
 | D1 | Nhân viên & phòng ban | `departments`, `employees` | TV1 | 1.0 | 1.0, 3.0, 4.0 |
-| D2 | Phiếu yêu cầu | `tickets` | TV1 | 2.0, 3.0 | 1.0, 3.0, 4.0, 5.0 (L5), 8.0 (L4, L6) |
+| D2 | Phiếu yêu cầu | `tickets` | TV1 | 2.0, 3.0 | 1.0, 3.0, 4.0, 5.0 (L5, hồ sơ 360), 8.0 (L4, L6) |
 | D3 | Nhật ký xử lý | `ticket_logs` | TV1 | 2.0, 3.0 | 3.0 |
 | D4 | Khảo sát | `survey_criteria`, `surveys`, `survey_answers` | TV1 | 4.0, 6.0 (L3) | 4.0, 8.0 (L6) |
 | D5 | Khách hàng | `customers` | TV2 | 5.0, 6.0, 3.0 (L2) | 2.0 (L1), 3.0, 4.0, 5.0, 6.0, 7.0, 8.0 |
 | D6 | Tương tác | `interactions` | TV2 | 3.0 (L2), 6.0 | 5.0 |
 | D7 | Phòng | `room_types`, `rooms` | TV2 | 6.0 | 6.0 |
 | D8 | Lưu trú | `bookings` | TV2 | 6.0 | 2.0 (L1), 4.0, 5.0, 6.0, 8.0 |
-| D9 | Sổ điểm | `point_transactions` | TV2 | 3.0 (L2), 6.0, 7.0 | 5.0, 7.0, 8.0 |
+| D9 | Sổ điểm | `point_transactions` | TV2 | 3.0 (L2), 6.0, 7.0 | 3.0 (L2), 5.0, 6.0, 7.0, 8.0 |
 | D10 | Quà tặng & lượt đổi | `rewards`, `reward_redemptions` | TV2 | 7.0 | 7.0 |
 | D11 | Chương trình chăm sóc | `campaigns`, `campaign_targets` | TV2 | 8.0 | 5.0, 8.0 |
 
@@ -128,6 +128,7 @@ Sơ đồ: `diagrams/dfd-level0.puml`. Tám tiến trình 1.0–8.0 (mục 1.4),
 | D3 | 3.0 | nhật ký xử lý | |
 | 3.0 | D3 | dòng nhật ký | Q1 |
 | D5 | 3.0 | tên khách | `ICustomerDirectory` |
+| D9 | 3.0 | điểm đã tích của khách | `ITicketObserver`, L2, Q9 (xét hạng sau khi cộng điểm) |
 | 3.0 | D9 | dòng +điểm thiện chí | `ITicketObserver`, L2, Q12 |
 | 3.0 | D5 | hạng mới | `ITicketObserver`, L2, Q9 |
 | 3.0 | D6 | tương tác | `ITicketObserver`, L2 |
@@ -149,7 +150,7 @@ Sơ đồ: `diagrams/dfd-level0.puml`. Tám tiến trình 1.0–8.0 (mục 1.4),
 | D5 | 5.0 | hồ sơ khách | |
 | 5.0 | D5 | hồ sơ mới / đã sửa / đã xóa | |
 | D6, D8, D9 | 5.0 | tương tác; lưu trú; giao dịch điểm | hồ sơ 360 |
-| D2 | 5.0 | khách có phiếu yêu cầu không | `ITicketQuery`, L5, Q13 |
+| D2 | 5.0 | khách có phiếu yêu cầu không; danh sách phiếu của khách | `ITicketQuery`: L5, Q13; `GetCustomerTickets` cho hồ sơ 360 |
 | D11 | 5.0 | khách đã nằm trong chương trình chăm sóc | Q13 |
 | **6.0** | | | |
 | Admin | 6.0 | loại phòng, phòng | |
@@ -161,6 +162,7 @@ Sơ đồ: `diagrams/dfd-level0.puml`. Tám tiến trình 1.0–8.0 (mục 1.4),
 | D8 | 6.0 | đặt phòng | |
 | 6.0 | D8 | đặt phòng mới, trạng thái mới | Q8 |
 | D5 | 6.0 | khách, hạng | |
+| D9 | 6.0 | điểm đã tích của khách | Q9 (xét hạng sau khi cộng điểm) |
 | 6.0 | D9 | dòng +điểm lưu trú | Q9 |
 | 6.0 | D5 | hạng mới | Q9 |
 | 6.0 | D6 | tương tác | |
@@ -203,7 +205,7 @@ Luồng D8 → 4.0: trang `frm105_nv_survey` cần biết phiếu chờ thuộc 
   | Lễ tân | 1.0 | 4.0, 5.0, 6.0 |
   | Nhân viên CSKH | 1.0, 3.0 | 3.0, 8.0 |
 
-- **Khớp DFD mức 1 F7 của TV2 (mục 5.4):** bốn luồng của 7.0 mà TV2 liệt kê đều có ở mức 0: Admin → 7.0 (thông tin quà; F7 ghi tác nhân là "Quản trị hệ thống", mục 1.2), Khách hàng → 7.0 (yêu cầu đổi quà), 7.0 → Khách hàng (phiếu đổi quà, sổ điểm), 7.0 với D5 (chỉ đọc), D9, D10 (đọc và ghi). Hai luồng 3.0 → D9, D5 và 6.0 → D9, D5 mà TV2 vẽ thêm ở mức 1 F7 cũng có ở mức 0, thuộc tiến trình 3.0 và 6.0.
+- **Khớp DFD mức 1 F7 của TV2 (mục 5.4):** bốn luồng của 7.0 mà TV2 liệt kê đều có ở mức 0: Admin → 7.0 (thông tin quà; F7 ghi tác nhân là "Quản trị hệ thống", mục 1.2), Khách hàng → 7.0 (yêu cầu đổi quà), 7.0 → Khách hàng (phiếu đổi quà, sổ điểm), 7.0 với D5 (chỉ đọc), D9, D10 (đọc và ghi). Hai luồng 3.0 ↔ D9, 3.0 → D5 và 6.0 ↔ D9, 6.0 → D5 mà TV2 vẽ thêm ở mức 1 F7 cũng có ở mức 0, thuộc tiến trình 3.0 và 6.0 (D9 hai chiều vì xét hạng theo điểm đã tích, Q9).
 - **Khớp DFD mức 1 F3:** mục 4.4.
 
 ## 4. DFD mức 1 — F3 Điều phối & xử lý [TV1]
@@ -220,7 +222,7 @@ Sơ đồ: `diagrams/dfd-level1-f3.puml` (tách tiến trình 3.0 của DFD mứ
 | Kho | D1 Nhân viên & phòng ban | `departments`, `employees` |
 | Kho | D2 Phiếu yêu cầu | `tickets` |
 | Kho | D3 Nhật ký xử lý | `ticket_logs` |
-| Kho của TV2 | D5 Khách hàng, D6 Tương tác, D9 Sổ điểm | chỉ tới được qua `ICustomerDirectory` (đọc tên khách) và `ITicketObserver` (ghi khi đóng phiếu) |
+| Kho của TV2 | D5 Khách hàng, D6 Tương tác, D9 Sổ điểm | chỉ tới được qua `ICustomerDirectory` (đọc tên khách) và `ITicketObserver` (khi đóng phiếu: đọc điểm đã tích, ghi điểm, hạng, tương tác) |
 
 ### 4.2 Luồng dữ liệu
 | Từ | Đến | Luồng | Nội dung |
@@ -244,6 +246,7 @@ Sơ đồ: `diagrams/dfd-level1-f3.puml` (tách tiến trình 3.0 của DFD mứ
 | D3 | 3.2 | nhật ký xử lý | |
 | 3.2 | D3 | dòng nhật ký Bắt đầu, Giải quyết, Đóng, Mở lại | Q1 |
 | D5 | 3.2 | tên khách | `ICustomerDirectory` |
+| D9 | 3.2 | điểm đã tích của khách | khi đóng phiếu; `GoodwillPointsObserver` (TV2) đọc để xét hạng, L2, Q9 |
 | 3.2 | D9 | dòng +điểm thiện chí | khi đóng phiếu; `ITicketObserver` → `GoodwillPointsObserver` (TV2), L2, Q12 |
 | 3.2 | D5 | hạng mới | cùng observer, Q9 |
 | 3.2 | D6 | tương tác | `ITicketObserver` → `InteractionLogger` (TV2), L2 |
@@ -260,7 +263,7 @@ Mỗi bước trùng một chức năng cấp 4 của `02-bfd.md` (bước 3.1.1
 | 3.1.3 | Phân công tự động | D1, D2 | D2, D3 | `TicketService.AutoAssign` → `SupportTicket.AssignTo` → `Agent.EnsureCanTake` |
 | 3.2.1 | Bắt đầu xử lý | D2 | D2, D3 | `TicketService.Start` → `actor.EnsureCanWorkOn` → `SupportTicket.Start` → `OpenState.Start` |
 | 3.2.2 | Giải quyết phiếu | D2 | D2, D3 | `TicketService.Resolve` → `SupportTicket.Resolve` → `InProgressState.Resolve` |
-| 3.2.3 | Đóng phiếu (L2) | D2, D5 | D2, D3, D5, D6, D9 | `TicketService.Close` → `SupportTicket.Close` → `ResolvedState.Close` → `SupportTicket.MoveTo` → từng `ITicketObserver` |
+| 3.2.3 | Đóng phiếu (L2) | D2, D5, D9 | D2, D3, D5, D6, D9 | `TicketService.Close` → `SupportTicket.Close` → `ResolvedState.Close` → `SupportTicket.MoveTo` → từng `ITicketObserver` |
 | 3.2.4 | Mở lại phiếu | D1, D2 | D2, D3 | `TicketService.Reopen` → `SupportTicket.Reopen` → `ResolvedState.Reopen` → `Agent.EnsureCanTake` (Q2) |
 | 3.2.5 | Xem nhật ký xử lý | D2, D3, D5 | – | `TicketService.GetDetail` (Master-Detail: phiếu → nhật ký) |
 
@@ -280,6 +283,7 @@ Mọi luồng vào/ra tiến trình 3.0 ở mức 0 đều có ở mức 1:
 | D2 ↔ 3.0 | 3.1 đọc, ghi người được giao; 3.2 đọc, ghi trạng thái |
 | D3 ↔ 3.0 | 3.1 ghi; 3.2 đọc và ghi |
 | D5 → 3.0: tên khách | vào 3.1 và 3.2 |
+| D9 → 3.0: điểm đã tích (`ITicketObserver`, L2) | vào 3.2 |
 | 3.0 → D9, D5, D6 (`ITicketObserver`, L2) | ra từ 3.2 |
 
 Không có luồng mới nào ở mức 1 mà mức 0 không có.
