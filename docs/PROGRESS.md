@@ -24,7 +24,7 @@ Cập nhật lần cuối: 28/11/2026 (PR #5 `tv2/domain-2`, TV2).
 | M4 Quy tắc, quyền, DFD | 25/11 | Đã viết 29/11 (PR `tv1/m4-quy-tac-dfd`, chờ TV2 review; merge sau PR #11 vì dùng cây BFD mới); ảnh `dfd-context.png`, `dfd-level0.png`, `dfd-level1-f3.png` đã xuất | Đã viết (PR #3, TV1 approve 26/11) | Phần TV1 chờ review; `dfd-level1-f7.png` chờ TV2 xuất |
 | M5 ERD + CSDL | 26/11 | Đã viết 29/11 (PR `tv1/m5-erd`, chờ TV2 review); ảnh `erd.png` đã xuất (17 bảng) | Đã viết (PR #3, TV1 approve 26/11) | Phần TV1 chờ review |
 | M6 Lớp + package + hợp đồng | 27/11 | Đã viết 29/11 (nhánh `tv1/m6-lop-hop-dong`): `class.puml` + `class-common.iuml` + `class-tv1.iuml`, `package.puml`, ảnh PNG; `07` mục 1, 2, 3, 5 (kèm quy ước đặt tên), 6.1, 7.1, 7.3 phía phát, 8.1; biên bản 6.3 đã chốt 29/11 (TV2 approve PR #15) | Đã viết (PR #3, TV1 approve 26/11); còn chốt hợp đồng 27/11; code Domain trong PR #2 | Phần TV1 viết 29/11 (trễ 2 ngày); biên bản 6.3 đã chốt 29/11 (TV2 approve PR #15) |
-| M7 Hành vi | 28/11 | Chưa làm; làm 29/11 | Đã viết (PR #3, TV1 approve 26/11) | Phần TV1 làm 29/11 |
+| M7 Hành vi | 28/11 | Đã viết 29/11 (PR #16 `tv1/m7-hanh-vi`, TV2 approve 29/11): `08-hanh-vi.md` mục 1, 2; `seq-l2-close-ticket.puml`, `state-ticket.puml` + ảnh PNG | Đã viết (PR #3, TV1 approve 26/11) | Phần TV1 đã viết 29/11, chờ PR và review của TV2 |
 | M8 Giao diện + test | 28/11 | Đã viết 29/11 (PR #14, TV2 approve 29/11); ảnh 12 màn hình chụp từ bản mẫu web (`docs/analysis/giao-dien/`); mã TC1 khớp `04-quy-tac.md` (PR #12) | Đã viết (PR #3, TV1 approve 26/11); `09-giao-dien.md` mục 1 và tên trang cần sửa theo web | Phần TV1 chờ review |
 | M9 Slide + tự đánh giá L2 | 29/11 | Chưa làm | Chưa làm | Chưa tới hạn; slide nộp **30/11 (không dời)** |
 
@@ -38,7 +38,7 @@ Lịch: giữ hạn slide 30/11, TV1 làm dồn phần mình của M2–M8 trong
 - [x] Q1–Q6 với tiền/hậu điều kiện và ngoại lệ; ma trận quyền; DFD ngữ cảnh, mức 0, mức 1 của F3 (25/11) — PR `tv1/m4-quy-tac-dfd` (29/11)
 - [x] Khung `erd.puml` + 7 bảng TV1; giải thích 3NF (26/11) — PR `tv1/m5-erd` (29/11)
 - [x] Sơ đồ lớp phần chung + TV1; package diagram; khai báo `ICustomerDirectory`, `IStayLookup`, `ITicketObserver`; chốt hợp đồng với TV2 (27/11) — nhánh `tv1/m6-lop-hop-dong` (29/11); chữ ký ở `07` mục 6.1, biên bản nháp mục 6.3 chờ TV2 xác nhận
-- [ ] Sơ đồ tuần tự L2 (đóng ticket, có khung alt rollback); máy trạng thái ticket (28/11)
+- [x] Sơ đồ tuần tự L2 (đóng ticket, có khung alt rollback); máy trạng thái ticket (28/11) — PR #16 `tv1/m7-hanh-vi` (29/11)
 - [x] Bảng Form F1–F4; ma trận test TC1-xx; bảng tính tay R2 (28/11) — nhánh `tv1/m8-giao-dien-kiem-thu` (29/11)
 - [ ] Slide phần chung + TV1 + 1 slide kiến trúc web (29/11)
 - [x] Đưa quyết định chuyển sang web vào `CLAUDE.md`, `docs/PLAN.md`, `docs/PROGRESS.md`, file task P1 (27/11) — PR `tv1/web-plan`, chờ TV2 review
@@ -129,7 +129,7 @@ Các dòng dưới chưa sửa theo quyết định chuyển sang web (phần d�
 
 ## 5. Việc cả hai cùng làm (sao từ PLAN mục 6.6)
 - [x] Merge PR #1 vào `develop` (22/11) — merge 25/11 (`fd7b7e4`)
-- [ ] Chốt chữ ký interface ở PLAN mục 4.5 (27/11) — TV1 soạn biên bản nháp ở `07-thiet-ke-lop.md` mục 6.3 (29/11, PR M6); chờ TV2 xác nhận từng dòng trong PR
+- [x] Chốt chữ ký interface ở PLAN mục 4.5 (27/11) — biên bản `07-thiet-ke-lop.md` mục 6.3, chốt 29/11 (TV2 approve PR #15)
 - [ ] Điền tự đánh giá L2 (29/11)
 - [ ] Review PR của nhau trong 24 giờ; mỗi người ≥2 PR được merge trên GitHub
 - [ ] Cập nhật `docs/PROGRESS.md` trong PR của mình sau mỗi module
@@ -237,3 +237,5 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 29/11 | TV1 | M6 đối chiếu lại với PR #12, #13, #14 mới đẩy: `RoomId` chuyển lên `SupportTicket` (`int?`, câu hỏi M5 để lại ở `06-erd.md` mục 2.10); chốt `TicketService.CreateTicket(actor, NewTicketRequest)` (M8 đang ghi `Create`); tên hàm service ở `07` mục 3.2 theo M8 (`GetHomeStats`, `GetTodoList`, `FindCustomers`, `GetAgentPerformance`, `GetTicketSla`, `Login`, `ChangePassword`); bỏ ghi chú lệch `UpdatedAt` (M4 đã sửa); câu lỗi loại phiếu lạ theo `04` mục 2.4; xuất lại `class.png` |
 | 29/11 | TV1 | Sửa PR #15 theo review TV2 (29/11), `07` mục 6.3 và chỗ liên quan: `ICustomerDirectory` thêm `FindIds` (lọc frm103 không giới hạn 20), `Search` khớp tên/SĐT/email; `IStayLookup` thêm `GetRoomNumbers` (cột "Phòng" frm103, hết N+1); dòng `IReportExporter` theo bản `Stream` + nhiều bảng + `Subtitle`; thêm dòng `IEmployeeDirectory` (TV2 khai báo, TV1 cài `EmployeeDirectory`) vào biên bản, `CLAUDE.md`, PLAN 4.5, 6.2, `class-tv1.iuml`, `package.puml`; "không tìm thấy" do service ném (mục 2.4, `CLAUDE.md`); thứ tự bỏ `IRepository` (mục 2.4); `cref` viết tên đầy đủ (mục 5.1); câu lỗi `ISurveyScheduler` dùng "Đặt phòng 15"; cột TV2 ghi theo review. Xuất lại `class.png`, `package.png` |
 | 29/11 | TV1 | Sửa PR #15 theo review approve của TV2 (29/11): biên bản `07` mục 6.3 đổi trạng thái thành đã chốt 29/11, hai ô "chờ" của `ICustomerDirectory`, `IStayLookup` thành "đồng ý"; mục 2.4 và 5.1 ý 3 ghi đã chốt chuyển `Employee`, `EmployeeRole` sang `Domain/Staff` ở P2 (TV2 sửa `using` trong `Receptionist`) |
+| 29/11 | TV1 | **M7** trên nhánh `tv1/m7-hanh-vi` (từ `v2`): `diagrams/seq-l2-close-ticket.puml` (L2 theo M6: `EnsureCanClose` ngoài giao dịch, khung `break` cho E2; nạp phiếu → `Attach` → `SupportTicket.Close` → `ResolvedState.Close` → `RecordClosure`, `MoveTo` → 2 observer TV2 → lưu phiếu, `ticket_logs` → commit; khung `alt` rollback E10), `diagrams/state-ticket.puml` (4 trạng thái kèm lớp State, guard Q1/Q2, phân công là chuyển trong, Đã đóng là trạng thái cuối), xuất 2 ảnh PNG; `08-hanh-vi.md` mục 1 (các bước, vì sao rollback cả việc đóng phiếu, Call Stack và breakpoint), mục 2 (bảng chuyển trạng thái, ca test TC1-01…05, TC1-11, TC1-12). Không sửa phần TV2 |
+| 29/11 | TV1 | Sửa PR #16 theo review TV2 (29/11): sơ đồ L2 vẽ `GoodwillPointsObserver` đọc khách kèm tổng sổ điểm trước, rồi ghi dòng Thiện chí, `Customer.EarnPoints`, cập nhật `customers.Tier` (bảng không có cột điểm); ghi chú `IsClosing` gắn cả `InteractionLogger`; bước 8 bảng 1.1 theo thứ tự này; mục 1.3 thử rollback chỉ bằng TC1-12 (ngoại lệ ném từ Immediate Window không gây rollback); tiêu đề mục 1, 2 dùng "phiếu yêu cầu"; xuất lại `seq-l2-close-ticket.png` |
