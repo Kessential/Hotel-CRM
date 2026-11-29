@@ -1,0 +1,53 @@
+@startuml state-ticket
+' [TV1] State machine of a support ticket (Q1, Q2). Implemented with the State pattern: TicketState + 4 subclasses.
+' Names follow 07-thiet-ke-lop.md (M6) section 7.1.
+title Máy trạng thái của phiếu yêu cầu (Q1, Q2) – mẫu State
+
+state "Mới" as Open
+Open : <<OpenState>>, tickets.State = 'Open'
+Open : IsActive = true (tính vào tải Q2)
+Open : AssignTo(agent, activeCount, maxActive)
+Open : · [activeCount < MaxActiveTickets] / AssignedAgentId = agent.Id
+
+state "Đang xử lý" as InProgress
+InProgress : <<InProgressState>>, tickets.State = 'InProgress'
+InProgress : IsActive = true (tính vào tải Q2)
+InProgress : AssignTo(agent, activeCount, maxActive)
+InProgress : · [activeCount < MaxActiveTickets] / AssignedAgentId = agent.Id
+
+state "Đã giải quyết" as Resolved
+Resolved : <<ResolvedState>>, tickets.State = 'Resolved'
+Resolved : IsActive = false
+
+state "Đã đóng" as Closed
+Closed : <<ClosedState>>, tickets.State = 'Closed'
+Closed : IsClosed = true; không override thao tác nào
+
+[*] --> Open : CreateTicket(...)\n(TicketFactory.Create)
+
+Open --> InProgress : Start(now)\n[AssignedAgentId != null]
+InProgress --> Resolved : Resolve(note, now)\n[note không rỗng sau khi cắt khoảng trắng]\n/ RecordResolution: ResolvedAt, ResolutionNote
+Resolved --> Closed : Close(now)\n/ RecordClosure: ClosedAt;\nobserver của TV2 (L2)
+Resolved --> InProgress : Reopen(now, reopenDays, agent, activeCount, maxActive)\n[now ≤ ResolvedAt + ReopenDays\nvà activeCount < MaxActiveTickets]\n/ AssignedAgentId = agent.Id\n(giữ ResolvedAt, ResolutionNote cũ)
+
+Closed --> [*]
+
+note as N1
+  <b>Thao tác không hợp lệ</b> ở trạng thái hiện tại: dùng bản mặc định của
+  <b>TicketState</b> (lớp cha), ném BusinessRuleException
+  "Phiếu yêu cầu {mã} đang ở trạng thái {DisplayName}, không thể {thao tác}.";
+  trạng thái giữ nguyên. ClosedState không override gì nên Đã đóng là trạng thái cuối.
+  Phân công (AssignTo) không phải thao tác của TicketState: SupportTicket.AssignTo
+  tự từ chối phiếu Đã giải quyết, Đã đóng với cùng mẫu câu.
+end note
+
+note as N2
+  <b>Guard sai</b> → ngoại lệ, trạng thái giữ nguyên:
+  · Start chưa có người được giao: BusinessRuleException "… chưa được phân công, không thể bắt đầu xử lý."
+  · Resolve ghi chú trống: ValidationException "Cần nhập ghi chú cách giải quyết."
+  · Reopen quá ReopenDays (7 ngày): BusinessRuleException "… chỉ mở lại được trong 7 ngày …"
+  · AssignTo, Reopen cho người đã giữ MaxActiveTickets (5) phiếu: BusinessRuleException (Q2)
+  <b>Mỗi lần chuyển thành công:</b> SupportTicket.MoveTo phát TicketStateChange tới từng
+  ITicketObserver; TicketService ghi một dòng ticket_logs, cùng giao dịch.
+end note
+@enduml

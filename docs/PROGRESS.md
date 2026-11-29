@@ -24,7 +24,7 @@ Cập nhật lần cuối: 28/11/2026 (PR #5 `tv2/domain-2`, TV2).
 | M4 Quy tắc, quyền, DFD | 25/11 | Chưa làm; làm 28/11 | Đã viết (PR #3, TV1 approve 26/11) | Quá hạn; phần TV1 làm 28/11 |
 | M5 ERD + CSDL | 26/11 | Chưa làm; làm 28/11 | Đã viết (PR #3, TV1 approve 26/11) | Quá hạn; phần TV1 làm 28/11 |
 | M6 Lớp + package + hợp đồng | 27/11 | Chưa làm; làm 28/11 | Đã viết (PR #3, TV1 approve 26/11); còn chốt hợp đồng 27/11; code Domain trong PR #2 | Phần TV1 làm 28/11 |
-| M7 Hành vi | 28/11 | Chưa làm; làm 29/11 | Đã viết (PR #3, TV1 approve 26/11) | Phần TV1 làm 29/11 |
+| M7 Hành vi | 28/11 | Đã viết 29/11 (nhánh `tv1/m7-hanh-vi`, chưa mở PR): `08-hanh-vi.md` mục 1, 2; `seq-l2-close-ticket.puml`, `state-ticket.puml` + ảnh PNG | Đã viết (PR #3, TV1 approve 26/11) | Phần TV1 đã viết 29/11, chờ PR và review của TV2 |
 | M8 Giao diện + test | 28/11 | Chưa làm; làm 29/11 | Đã viết (PR #3, TV1 approve 26/11); `09-giao-dien.md` mục 1 và tên trang cần sửa theo web | Phần TV1 làm 29/11 |
 | M9 Slide + tự đánh giá L2 | 29/11 | Chưa làm | Chưa làm | Chưa tới hạn; slide nộp **30/11 (không dời)** |
 
@@ -38,7 +38,7 @@ Lịch: giữ hạn slide 30/11, TV1 làm dồn phần mình của M2–M8 trong
 - [ ] Q1–Q6 với tiền/hậu điều kiện và ngoại lệ; ma trận quyền; DFD ngữ cảnh, mức 0, mức 1 của F3 (25/11)
 - [ ] Khung `erd.puml` + 7 bảng TV1; giải thích 3NF (26/11)
 - [ ] Sơ đồ lớp phần chung + TV1; package diagram; khai báo `ICustomerDirectory`, `IStayLookup`, `ITicketObserver`; chốt hợp đồng với TV2 (27/11)
-- [ ] Sơ đồ tuần tự L2 (đóng ticket, có khung alt rollback); máy trạng thái ticket (28/11)
+- [x] Sơ đồ tuần tự L2 (đóng ticket, có khung alt rollback); máy trạng thái ticket (28/11) — viết 29/11, nhánh `tv1/m7-hanh-vi`, chờ PR
 - [ ] Bảng Form F1–F4; ma trận test TC1-xx; bảng tính tay R2 (28/11)
 - [ ] Slide phần chung + TV1 + 1 slide kiến trúc web (29/11)
 - [x] Đưa quyết định chuyển sang web vào `CLAUDE.md`, `docs/PLAN.md`, `docs/PROGRESS.md`, file task P1 (27/11) — PR `tv1/web-plan`, chờ TV2 review
@@ -215,3 +215,4 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 28/11 | TV2 | Sửa PR #10 theo review TV1: bỏ jQuery, jquery-validation, jquery-validation-unobtrusive và `_ValidationScriptsPartial` (ngoài danh sách thư viện đã chốt); thẻ nền trắng, chữ phụ dùng màu của tông (tương phản 6,53:1 trên thẻ); content root đặt là thư mục chứa file chạy, đã thử `dotnet run`, DLL và bản publish chạy từ thư mục khác. Thêm việc khung web vào mục 4 |
 | 28/11 | TV1 | Sửa PR #8 theo review TV2 (27/11), `01-khao-sat.md`: mục 3.1 trích đủ khóa luận (lễ tân "tiếp nhận, giải quyết" phàn nàn, mục 1.1.5, 2.2.6; "lễ tân không xử lý" ghi là quyết định thiết kế), ghi rõ phần nào là kịch bản nhóm dựng (thêm cột "Căn cứ"), câu Oxmaint về trạng thái; mục 2 ô When (chỉ mở lại từ Đã giải quyết); mục 6 dòng 12 (giao dịch nghiệp vụ, liệt kê cột người làm), dòng 18 (≤ 2 giây trên máy của nhóm), dòng 19 (hai lớp + một dòng đăng ký; không `CHECK` trên `tickets.Type`) |
 | 28/11 | TV1 | Sửa PR #8 theo review approve của TV2 (28/11): ý "nhân viên kỹ thuật giúp" dẫn mục 2.2.10 của khóa luận (không phải 2.2.6); mục 6 dòng 12 nói rõ 4 bảng không lưu người sửa, nhận/trả phòng chỉ lưu thời điểm; mục 3.1 ghi việc lễ tân làm tại quầy nằm trong ghi chú giải quyết (Q6). Merge PR #8 |
+| 29/11 | TV1 | **M7** trên nhánh `tv1/m7-hanh-vi` (từ `v2`): `diagrams/seq-l2-close-ticket.puml` (L2 theo M6: `EnsureCanClose` ngoài giao dịch, khung `break` cho E2; nạp phiếu → `Attach` → `SupportTicket.Close` → `ResolvedState.Close` → `RecordClosure`, `MoveTo` → 2 observer TV2 → lưu phiếu, `ticket_logs` → commit; khung `alt` rollback E10), `diagrams/state-ticket.puml` (4 trạng thái kèm lớp State, guard Q1/Q2, phân công là chuyển trong, Đã đóng là trạng thái cuối), xuất 2 ảnh PNG; `08-hanh-vi.md` mục 1 (các bước, vì sao rollback cả việc đóng phiếu, Call Stack và breakpoint), mục 2 (bảng chuyển trạng thái, ca test TC1-01…05, TC1-11, TC1-12). Không sửa phần TV2 |
