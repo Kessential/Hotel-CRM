@@ -4,7 +4,7 @@ using HotelCRM.Domain.Interfaces;
 
 namespace HotelCRM.Business.Services;
 
-/// <summary>UC1: log in and log out.</summary>
+/// <summary>UC1: log in. Logging out is done by the web page, which deletes the login cookie.</summary>
 public sealed class AuthService
 {
     private readonly IRepository<Employee> _employees;
@@ -18,10 +18,9 @@ public sealed class AuthService
 
     /// <summary>
     /// Logs an employee in. Looks the account up by username (case-insensitive), verifies the password
-    /// with <see cref="PasswordHasher"/>, lets <see cref="Employee.EnsureLoginValid"/> decide, and then
-    /// starts the <see cref="UserSession"/>.
+    /// with <see cref="PasswordHasher"/> and lets <see cref="Employee.EnsureLoginValid"/> decide.
     /// </summary>
-    /// <returns>The employee who is now logged in.</returns>
+    /// <returns>The employee who logged in; the caller keeps who is logged in (the login cookie).</returns>
     /// <exception cref="BusinessRuleException">The username does not exist or the password is wrong.</exception>
     public Employee Login(string username, string password)
     {
@@ -31,14 +30,6 @@ public sealed class AuthService
         bool passwordMatches = account is not null
             && PasswordHasher.Verify(password ?? string.Empty, account.PasswordHash, account.Salt);
 
-        Employee employee = Employee.EnsureLoginValid(account, passwordMatches);
-        UserSession.Start(employee);
-        return employee;
-    }
-
-    /// <summary>Ends the session of the logged-in employee.</summary>
-    public void Logout()
-    {
-        UserSession.End();
+        return Employee.EnsureLoginValid(account, passwordMatches);
     }
 }

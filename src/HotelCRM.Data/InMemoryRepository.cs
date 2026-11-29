@@ -3,9 +3,9 @@ using HotelCRM.Domain.Interfaces;
 namespace HotelCRM.Data;
 
 /// <summary>
-/// Repository that keeps its entities in a list and never touches a file. Used by the unit tests in
-/// place of <see cref="JsonRepository{TEntity, TRecord}"/>; the services cannot tell the difference
-/// because they only know <see cref="IRepository{T}"/>.
+/// Repository that keeps its entities in a list and never touches a file or a database. Used by the
+/// unit tests in place of a stored repository; the services cannot tell the difference because they
+/// only know <see cref="IRepository{T}"/>.
 /// </summary>
 /// <typeparam name="T">Entity type kept by the repository.</typeparam>
 public sealed class InMemoryRepository<T> : IRepository<T>

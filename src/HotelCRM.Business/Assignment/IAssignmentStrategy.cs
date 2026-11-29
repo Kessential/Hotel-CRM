@@ -4,8 +4,8 @@ namespace HotelCRM.Business.Assignment;
 
 /// <summary>
 /// Algorithm that chooses the agent for a ticket (Strategy pattern). <c>TicketService.AutoAssign</c>
-/// is the context: it knows only this interface. The strategy in use is chosen by
-/// <c>DefaultAssignmentStrategy</c> in <c>appsettings.json</c> through a lookup table built in <c>Program.cs</c>.
+/// is the context: it knows only this interface. The v1 strategies are gone; the unit tests pass their
+/// own, and assignment is rewritten with <c>TicketService</c> in P3.
 /// </summary>
 public interface IAssignmentStrategy
 {
