@@ -1,0 +1,55 @@
+@startuml dfd-level1-f3
+' [TV1] Level-1 DFD of process 3.0 "Điều phối & xử lý" (05-dfd.md, section 4). 3.1 and 3.2 are the
+' level-3 functions F3.1 and F3.2 of the BFD branch "Điều phối và xử lý phiếu yêu cầu" and carry their names.
+' Same Gane-Sarson rendering as dfd-level0.puml and dfd-level1-f7.puml (05-dfd.md, section 1.1).
+' Every flow of 3.0 in dfd-level0.puml appears here on 3.1 or 3.2 (balance table in 05-dfd.md, section 4.4).
+' Stores D5, D6, D9 belong to TV2: 3.1 and 3.2 reach them only through ICustomerDirectory and ITicketObserver
+' (the goodwill observer reads the points earned so far before it adds a line and re-rates the tier, Q9).
+left to right direction
+skinparam shadowing false
+skinparam roundCorner 20
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #333333
+}
+
+rectangle "Quản lý" as QL #EEEEEE;line.bold
+rectangle "Nhân viên CSKH" as CSKH #EEEEEE;line.bold
+rectangle "Khách hàng" as KH #EEEEEE;line.bold
+
+rectangle "3.1\n──────────\nTra cứu và phân công\nphiếu yêu cầu" as P31
+rectangle "3.2\n──────────\nXử lý phiếu yêu cầu\nvà ghi nhật ký" as P32
+
+rectangle "D1 │ Nhân viên & phòng ban" as D1 #F5F5F5
+rectangle "D2 │ Phiếu yêu cầu" as D2 #F5F5F5
+rectangle "D3 │ Nhật ký xử lý" as D3 #F5F5F5
+rectangle "D5 │ Khách hàng" as D5 #F5F5F5
+rectangle "D6 │ Tương tác" as D6 #F5F5F5
+rectangle "D9 │ Sổ điểm" as D9 #F5F5F5
+
+' ---- 3.1 Tra cứu và phân công phiếu yêu cầu (F3.1, frm103_nv_ticket_search) ----
+QL --> P31 : điều kiện tra cứu;\nquyết định phân công\n(tự động / chọn người)
+P31 --> QL : danh sách phiếu yêu cầu\n(trễ SLA)
+P31 --> CSKH : phiếu được giao
+D1 --> P31 : nhân viên CSKH\ntheo bộ phận
+D2 --> P31 : phiếu yêu cầu,\nsố phiếu đang mở\ncủa từng người
+D5 --> P31 : tên khách\n(ICustomerDirectory)
+P31 --> D2 : người được giao
+P31 --> D3 : dòng nhật ký Phân công
+
+' ---- 3.2 Xử lý phiếu yêu cầu và ghi nhật ký (F3.2, frm104_nv_ticket_process) ----
+CSKH --> P32 : bắt đầu xử lý,\nghi chú giải quyết
+QL --> P32 : quyết định đóng;\nmở lại (lý do, người được giao)
+P32 --> QL : nhật ký xử lý
+P32 --> KH : kết quả giải quyết
+D1 --> P32 : nhân viên CSKH\n(ô Giao cho khi mở lại)
+D2 --> P32 : phiếu yêu cầu; số phiếu đang mở\ncủa người sẽ được giao (Q2)
+P32 --> D2 : trạng thái mới, ghi chú,\nthời điểm giải quyết / đóng;\nngười được giao khi mở lại
+D3 --> P32 : nhật ký xử lý
+P32 --> D3 : dòng nhật ký Bắt đầu,\nGiải quyết, Đóng, Mở lại
+D5 --> P32 : tên khách\n(ICustomerDirectory)
+D9 --> P32 : điểm đã tích\n(ITicketObserver, L2, Q9)
+P32 --> D9 : dòng +điểm thiện chí\n(ITicketObserver, L2, Q12)
+P32 --> D5 : hạng mới\n(ITicketObserver, L2)
+P32 --> D6 : tương tác\n(ITicketObserver, L2)
+@enduml

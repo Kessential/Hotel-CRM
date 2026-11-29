@@ -44,7 +44,7 @@ tests/HotelCRM.Tests Unit/, Integration/, Fakes/
 - Chiều phụ thuộc: `GUI → BLL → Domain ← DAL`. `Domain` không tham chiếu project nào. `GUI` tham chiếu `DAL` chỉ để `Program.cs` khởi tạo. `Tests` tham chiếu `Domain`, `BLL`, `DAL`. Trang (PageModel) không chứa SQL hay quy tắc nghiệp vụ; BLL không dùng `HttpContext`.
 - Khởi tạo đối tượng bằng tay trong `Program.cs`, dựng theo từng request (mỗi request một `UnitOfWork`, vì `UnitOfWork` giữ transaction đang mở); container có sẵn của ASP.NET Core chỉ dùng để giao các đối tượng đã tạo cho trang. Không thêm thư viện DI. Thêm loại ticket, phân khúc hay observer mới chỉ cần thêm lớp và một dòng đăng ký ở `Program.cs`; không `switch` cứng theo tên.
 - Cấu hình: một `appsettings.json` (+ `appsettings.example.json`), đọc một lần ở `Program.cs` rồi truyền qua constructor. Không Singleton cấu hình. Lấy thời gian qua `IClock`.
-- Quy tắc nghiệp vụ: **service tra cứu, lớp Domain quyết định và ném ngoại lệ.** Cây ngoại lệ: `DomainException` → `ValidationException` (sai dữ liệu một đối tượng), `BusinessRuleException` (sai quy tắc giữa các đối tượng hoặc sai trạng thái), `AuthorizationException` (sai quyền). DAL bọc lỗi SQLite thành `DataAccessException`. Không `catch {}` rỗng.
+- Quy tắc nghiệp vụ: **service tra cứu, lớp Domain quyết định và ném ngoại lệ.** Riêng "không tìm thấy" (Id không có trong CSDL) thì service hoặc lớp cài interface ném `BusinessRuleException`, vì không có đối tượng Domain để hỏi. Cây ngoại lệ: `DomainException` → `ValidationException` (sai dữ liệu một đối tượng), `BusinessRuleException` (sai quy tắc giữa các đối tượng hoặc sai trạng thái), `AuthorizationException` (sai quyền). DAL bọc lỗi SQLite thành `DataAccessException`. Không `catch {}` rỗng.
 - Phân quyền ở tầng Service: service nhận `actor` và gọi `actor.EnsureCan…()` trước khi làm. Quyền là hàm đa hình của 4 lớp con `Employee` (`Administrator`, `Manager`, `Receptionist`, `Agent`), không `is`/`as`. Ẩn hay khóa nút trên trang và `[Authorize]` chỉ là lớp chặn thứ hai.
 - Đăng nhập bằng cookie: đọc mã nhân viên từ cookie, nạp `Employee`, truyền làm `actor`; không dùng biến tĩnh kiểu `UserSession`. Giữ antiforgery mặc định của Razor Pages; không dùng `Html.Raw` với dữ liệu người dùng nhập; cột sắp xếp lấy từ danh sách cho phép, không ghép chuỗi SQL.
 - CSDL: SQLite qua `Microsoft.Data.Sqlite` (ADO.NET), mọi câu SQL có tham số. Bật `PRAGMA foreign_keys=ON` mỗi kết nối; bật `journal_mode=WAL` và `busy_timeout` vì nhiều request chạy cùng lúc. `IUnitOfWork.Execute(...)` dùng chung một connection và một transaction; lời gọi lồng nhau tham gia transaction ngoài. Luồng L2 (đóng ticket) và L3 (trả phòng) chạy trọn trong một transaction. Repository đọc CSDL khi cần, không nạp hết vào bộ nhớ. Giữa các aggregate tham chiếu bằng Id. Lưới và báo cáo dùng truy vấn JOIN, không N+1.
@@ -61,6 +61,7 @@ Hai phân hệ chỉ nói chuyện qua các interface dưới đây (trong `Doma
 | `ITicketQuery` | TV2 | TV1 (`TicketQuery`) | khách có ticket không, có khiếu nại chưa đóng không (L4, L5) |
 | `ISurveyScheduler` | TV2 | TV1 (`SurveyScheduler`) | tạo phiếu khảo sát chờ khi trả phòng (L3) |
 | `ICustomerCareStats` | TV2 | TV1 (`CustomerCareStats`) | thống kê CSKH theo khách cho dashboard (L6) |
+| `IEmployeeDirectory` | TV2 | TV1 (`EmployeeDirectory`) | tên nhân viên theo lô (frm201, frm206) |
 
 Dùng chung: `IUnitOfWork`, `IClock` (TV1 khai báo và cài); `IReportExporter` (TV2 khai báo, TV2 cài `ExcelReportExporter`).
 
@@ -80,7 +81,7 @@ Chữ ký chốt ở M6 (27/11). Bên dùng viết file khai báo, bên kia cài
 - **TV1** (`Kessential`, chủ repo), Chăm sóc & hỗ trợ khách hàng + nền chung:
   - Domain: `Common/**`, `Staff/**` (trừ `Receptionist`), `Tickets/**`, `Surveys/**`.
   - Interface khai báo: `ICustomerDirectory`, `IStayLookup`, `ITicketObserver`, `IUnitOfWork`, `IClock`.
-  - BLL: `AuthService`, `EmployeeService`, `TicketService`, `SurveyService`, `CustomerCareReportService`, `Factories/**`, `TicketQuery`, `SurveyScheduler`, `CustomerCareStats`.
+  - BLL: `AuthService`, `EmployeeService`, `TicketService`, `SurveyService`, `CustomerCareReportService`, `Factories/**`, `TicketQuery`, `SurveyScheduler`, `CustomerCareStats`, `EmployeeDirectory`.
   - DAL: `Sqlite/**` (kết nối, UnitOfWork, tạo CSDL, nạp seed); repository và truy vấn báo cáo cho 7 bảng `departments`, `employees`, `tickets`, `ticket_logs`, `survey_criteria`, `surveys`, `survey_answers`.
   - Database: khung `schema.sql`/`seed.sql` + 7 bảng trên.
   - GUI: dòng đăng ký của mình trong `Program.cs` (đăng nhập cookie, `UnitOfWork` theo request, service TV1), đăng nhập cookie, lọc menu theo vai trò, `ErrorHandler` (đẩy thông báo lỗi ra toast, trang lỗi chung), frm000, nội dung trang chủ frm001, frm101–frm106.
@@ -88,7 +89,7 @@ Chữ ký chốt ở M6 (27/11). Bên dùng viết file khai báo, bên kia cài
   - Tài liệu và slide: phần chung (4W+1H, cây BFD, sơ đồ UC tổng, DFD ngữ cảnh + mức 0, ma trận quyền, kiến trúc/package) + phân hệ TV1.
 - **TV2** (`munn8726`), Quan hệ khách hàng & khách hàng thân thiết:
   - Domain: `Customers/**`, `Hotel/**`, `Loyalty/**`, `Campaigns/**`, `Staff/Receptionist`.
-  - Interface khai báo: `ITicketQuery`, `ISurveyScheduler`, `ICustomerCareStats`, `IReportExporter`, `ISegmentStrategy`.
+  - Interface khai báo: `ITicketQuery`, `ISurveyScheduler`, `ICustomerCareStats`, `IEmployeeDirectory`, `IReportExporter`, `ISegmentStrategy`.
   - BLL: `CustomerService`, `StayService`, `LoyaltyService`, `CampaignService`, `CustomerReportService`, `DashboardService`, `CustomerDirectory`, `StayLookup`, `Observers/**`, `Segments/**`, `ExcelReportExporter`.
   - DAL: repository và truy vấn báo cáo cho 10 bảng `customers`, `interactions`, `room_types`, `rooms`, `bookings`, `point_transactions`, `rewards`, `reward_redemptions`, `campaigns`, `campaign_targets`.
   - Database: 10 bảng trên trong `schema.sql`/`seed.sql`.

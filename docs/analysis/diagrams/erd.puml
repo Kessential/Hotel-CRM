@@ -1,0 +1,29 @@
+@startuml erd
+' [Chung - TV1] Overall ERD of Hotel CRM v2: 17 tables in two subsystems.
+' Each member edits only their own include file: erd-tv1.iuml (TV1), erd-tv2.iuml (TV2).
+' A foreign key is drawn by the owner of the table that holds it.
+' Notation: crow's foot; * = NOT NULL; <<PK>>, <<FK>>, <<UQ>> = UNIQUE.
+'
+' Include order: both files draw links to the other file's entities, so every entity must be
+' declared before any link. TV1 entities come first (sub-block ENTITIES), then the whole TV2 file
+' (its entities, then its links into tickets/employees), then the TV1 links (sub-block LINKS).
+'
+' Export: java -jar tools/plantuml.jar -tpng docs/analysis/diagrams/*.puml  ->  erd.png
+
+hide circle
+hide empty members
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam packageStyle rectangle
+skinparam nodesep 60
+skinparam ranksep 70
+set separator none
+
+title Sơ đồ thực thể liên kết - Hotel CRM v2 (17 bảng)
+
+!includesub erd-tv1.iuml!ENTITIES
+!include erd-tv2.iuml
+!includesub erd-tv1.iuml!LINKS
+
+@enduml
