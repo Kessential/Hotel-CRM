@@ -1,6 +1,6 @@
 # 02. Sơ đồ phân cấp chức năng (BFD)
 
-Module M3 của P1 (`docs/tasks/v2-p1-analysis.md` mục 3.2). Sơ đồ: `diagrams/bfd.puml` (TV1) `!include` `bfd-tv1.iuml` và `bfd-tv2.iuml`; mỗi người chỉ sửa file `.iuml` của mình.
+Module M3 của P1 (`docs/tasks/v2-p1-analysis.md` mục 3.2). Sơ đồ: `diagrams/bfd.puml` (TV1) lấy từng khối bằng `!includesub` từ `bfd-tv1.iuml` và `bfd-tv2.iuml`; mỗi người chỉ sửa file `.iuml` của mình.
 
 ## 1. Cây BFD (ảnh) [Chung – TV1]
 
@@ -98,7 +98,7 @@ Ngày 27/11 nhóm định giữ 8 nhánh theo phân hệ (lý do cũ: hướng d
 | Tên là động từ, chỉ ghi chức năng | mọi nút từ cấp 2 trở xuống là cụm động từ; không ghi bảng, cột hay tên trang trên cây | đạt |
 | Thể hiện đủ chức năng | 16 chức năng cấp 3, phân rã cấp 4 (mục 2.1 và phần của TV2); gồm cả chức năng tự động (F4.1.1 tạo phiếu khảo sát chờ, F7.3 cộng điểm thiện chí) | đạt |
 | Chức năng chương trình, mỗi chức năng ↔ một form | mỗi chức năng cấp 3 ↔ một trang web. Ngoại lệ: F5.1 và F5.2 cùng trang Master-Detail `frm201` (lý do ở mục 2.2); F7.3 chạy tự động, không có trang | đạt, có 2 trường hợp ghi rõ |
-| Hợp lý và cân đối | mỗi nhánh 1–2 chức năng cấp 3, 2–6 chức năng cấp 4; TV1 7 chức năng cấp 3, TV2 9 | đạt |
+| Hợp lý và cân đối | mỗi nhánh 1–2 chức năng cấp 3; mỗi chức năng cấp 3 có 2–6 chức năng cấp 4, trừ F7.3 (tự động); TV1 7 chức năng cấp 3, TV2 9 | đạt |
 | Checklist nhóm 2 người: ≥ 6 nhánh cấp 2, ≥ 3 nhánh mỗi người | 10 nhánh; TV1 4, TV2 5 nhánh chỉ gồm chức năng của mình | đạt |
 
 **Những điểm cần nói khi vấn đáp:**

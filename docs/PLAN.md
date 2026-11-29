@@ -335,7 +335,7 @@ Mỗi người tự thử tiêm lỗi vào phần mình (đổi `>=` thành `>`,
 | Hạng mục | Định mức N2 | TV1 | TV2 | Tổng |
 |---|---|---|---|---|
 | Nhánh BFD cấp 2 | ≥6, ≥3/TV | 4 | 5 | 10 (3 chung + 7 nghiệp vụ; Báo cáo thống kê có chức năng của cả hai) |
-| Use Case | ≥8, ≥4/TV, ≥4 phức hợp, ≥2 liên PH | 6 | 5 | 11; 5 phức hợp; 7 liên PH |
+| Use Case | ≥8, ≥4/TV, ≥4 phức hợp, ≥2 liên PH | 6 | 5 | 11; 5 phức hợp; 8 liên PH |
 | Form nghiệp vụ (trang web) | ≥9, ≥4/TV, ≤40% danh mục | 6 | 7 | 13; danh mục 23% |
 | Form Master-Detail | ≥4, ≥2/TV | 3 | 4 | 7 |
 | Báo cáo | ≥5, ≥2/TV, ≥1 tổng hợp, ≥1 biểu đồ, xuất file | 2 | 3 | 5; 2 liên PH; 2 biểu đồ |

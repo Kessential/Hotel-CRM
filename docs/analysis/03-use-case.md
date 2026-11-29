@@ -81,7 +81,7 @@ Hai phân hệ chỉ gọi nhau qua interface trong `Domain/Interfaces`, tiêm q
 
 - **Một giao dịch (L2, L3):** bên bắt đầu gọi `IUnitOfWork.Execute(...)`; mọi repository và lời gọi interface bên trong (kể cả observer hoặc scheduler của phân hệ kia) dùng chung một connection, một transaction. Lời gọi lồng nhau tham gia transaction ngoài, không mở transaction mới. Bất kỳ bước nào ném ngoại lệ thì rollback toàn bộ, ngoại lệ được ném lại cho `ErrorHandler` hiện thông báo tiếng Việt.
 - **Đọc theo lô:** L4, L6 và R2 hỏi một lần cho cả danh sách (không hỏi từng khách) để không thành N+1.
-- **Ngoài 6 luồng có mã:** UC06 (R2) lấy hạng khách theo lô qua `ICustomerDirectory`; UC05 lấy thông tin lần ở (khách, phòng, ngày trả phòng) của các phiếu Chờ qua `IStayLookup`. Hai lời gọi này chỉ đọc, không đặt mã L riêng (PLAN 4.4 chỉ có L1–L6).
+- **Ngoài 6 luồng có mã:** UC06 (R2) lấy hạng khách theo lô qua `ICustomerDirectory`; UC05 lấy thông tin lần ở (khách, phòng, ngày trả phòng) của các phiếu Chờ qua `IStayLookup`; UC07 (hồ sơ 360) lấy danh sách phiếu yêu cầu của khách qua `ITicketQuery.GetCustomerTickets`. Ba lời gọi này chỉ đọc, không đặt mã L riêng (PLAN 4.4 chỉ có L1–L6).
 - Sơ đồ tuần tự của L2 và L3 ở `08-hanh-vi.md` (M7).
 
 ## 5. Đặc tả Use Case phức hợp
