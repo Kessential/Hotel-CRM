@@ -26,7 +26,7 @@ Module M8 của P1 (`docs/tasks/v2-p1-analysis.md` mục 3.7). Tên Form theo PL
 ## 2. Đăng nhập và màn hình chính (frm000, frm001) [Chung – TV1]
 Ảnh ở mục 2 và 3 chụp từ bản mẫu web của TV1 (bản 27/11, link trong bản kế hoạch chuyển đổi), để trong thư mục `giao-dien/`. Dữ liệu trong ảnh là ví dụ. Mã phiếu dạng `YC-1024`, `KS-07` chỉ có ở bản mẫu; trang thật hiện mã số (`tickets.Id`, `surveys.Id`), viết như "Phiếu yêu cầu 12". Bản mẫu dựng trước khi chốt UC04 và Q1–Q6 (28–29/11), nên mỗi trang có dòng **Khác bản mẫu**; chỗ nào hai bên khác nhau thì theo tài liệu này.
 
-Câu báo lỗi lấy đúng bản chuẩn ở `04-quy-tac.md` mục 1.2, 2, 3 (PR #12); câu báo thành công lấy ở `03-use-case.md` mục 5.1, 5.2 (PR #11). Câu ghi **(đề xuất)** là câu mới, chưa có trong hai file đó; khi duyệt thì chép sang `04-quy-tac.md` để chỉ còn một bản chuẩn. Tên hàm service là tên dự kiến ở `02-bfd.md` mục 2.1, chốt ở M6.
+Câu báo lỗi lấy đúng bản chuẩn ở `04-quy-tac.md` mục 1.2, 2, 3 (câu ngoài Q1–Q6 ở mục 2.4; PR #12); câu báo thành công lấy ở `03-use-case.md` mục 5.1, 5.2 (PR #11). Tên hàm service là tên dự kiến ở `02-bfd.md` mục 2.1, chốt ở M6.
 
 ### 2.1 frm000_login – Đăng nhập
 - **Đường dẫn:** `/frm000_login`. Chưa đăng nhập mà mở trang khác thì chuyển về đây kèm `ReturnUrl`.
@@ -36,13 +36,13 @@ Câu báo lỗi lấy đúng bản chuẩn ở `04-quy-tac.md` mục 1.2, 2, 3 (
 
 - **Bố cục:** bên trái là dải tên hệ thống (Cormorant Garamond, nền màu thanh bên); bên phải là thẻ đăng nhập.
 - **Ô nhập (lớp `LoginInput` ở GUI):** `Input.Username` (Tên đăng nhập), `Input.Password` (Mật khẩu, `type="password"`).
-- **Kiểm tra ở trang:** hai ô bắt buộc, lỗi cạnh ô, con trỏ nhảy tới ô lỗi đầu tiên: "Nhập tên đăng nhập.", "Nhập mật khẩu." (đề xuất).
+- **Kiểm tra ở trang:** hai ô bắt buộc, lỗi cạnh ô, con trỏ nhảy tới ô lỗi đầu tiên: "Nhập tên đăng nhập.", "Nhập mật khẩu.".
 - **Kiểm tra ở Service:** `AuthService.Login` tìm tài khoản theo tên, băm mật khẩu nhập vào bằng PBKDF2 với `Salt` của tài khoản rồi so với `PasswordHash`.
-  - Sai tên đăng nhập hoặc sai mật khẩu: một câu chung, không nói ô nào sai, để người ngoài không dò được tên đăng nhập nào có thật: "Tên đăng nhập hoặc mật khẩu không đúng." (đề xuất).
-  - Tài khoản bị khóa (`employees.IsActive = 0`): "Tài khoản đã bị khóa. Liên hệ quản trị hệ thống." (đề xuất).
+  - Sai tên đăng nhập hoặc sai mật khẩu: một câu chung, không nói ô nào sai, để người ngoài không dò được tên đăng nhập nào có thật: "Tên đăng nhập hoặc mật khẩu không đúng.".
+  - Tài khoản bị khóa (`employees.IsActive = 0`): "Tài khoản đã bị khóa. Liên hệ quản trị hệ thống.".
   - Hai lỗi này hiện ở dòng lỗi trên thẻ đăng nhập. Loại ngoại lệ chốt ở M6 (cần tra CSDL mới biết sai, nên theo mục 2.1 của `04-quy-tac.md` là `BusinessRuleException`).
 - **Đổi mật khẩu (F1.1.2):** bấm tên mình trên thanh trên → modal "Đổi mật khẩu" gồm `Input.CurrentPassword`, `Input.NewPassword`, `Input.ConfirmPassword`, nút "Thực hiện" / "Hủy bỏ".
-  - Trang kiểm: ba ô bắt buộc; mật khẩu mới ít nhất 8 ký tự; ô nhập lại khớp ô mới (đề xuất).
+  - Trang kiểm: ba ô bắt buộc; mật khẩu mới ít nhất 8 ký tự; ô nhập lại khớp ô mới.
   - Service kiểm mật khẩu hiện tại đúng rồi băm mật khẩu mới với `Salt` mới.
   - Modal là partial `_ChangePasswordModal` do TV1 viết; `_Layout` (TV2) gọi nó bằng một dòng `<partial>`. Form gửi về `/frm000_login?handler=ChangePassword`, để F1.1 ứng với đúng một trang.
 - **Đăng xuất (F1.1.3):** nút trên thanh trên gửi POST có antiforgery tới `OnPostLogout`, xóa cookie, về trang đăng nhập.
@@ -50,7 +50,7 @@ Câu báo lỗi lấy đúng bản chuẩn ở `04-quy-tac.md` mục 1.2, 2, 3 (
 - **Handler → Service:**
   - `OnGet`: đã đăng nhập thì chuyển sang `frm001_main`.
   - `OnPostLogin` → `AuthService.Login(username, password)` trả về `Employee` → tạo cookie chỉ chứa mã nhân viên → chuyển tới `ReturnUrl` (chỉ nhận đường dẫn trong ứng dụng) hoặc `frm001_main`.
-  - `OnPostChangePassword` → `AuthService.ChangePassword(actor, currentPassword, newPassword)`; toast "Đã đổi mật khẩu." (đề xuất).
+  - `OnPostChangePassword` → `AuthService.ChangePassword(actor, currentPassword, newPassword)`; toast "Đã đổi mật khẩu.".
   - `OnPostLogout` → xóa cookie.
   - Mỗi request sau đó đọc mã nhân viên từ cookie và nạp lại `Employee` từ bảng `employees` để làm `actor`; tài khoản vừa bị khóa thì phải đăng nhập lại (`04-quy-tac.md` mục 1.3). Không có biến tĩnh kiểu `UserSession`.
 - **Khác bản mẫu:** bỏ ô "Vai trò dùng thử" (chỉ để xem bản mẫu theo từng vai trò) và câu "Sai 5 lần thì khoá tạm" (không có trong F1.1 hay quy tắc nào, không làm).
@@ -136,7 +136,7 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
 - **Modal "Thêm phòng ban" / "Sửa phòng ban":** `Input.Code`, `Input.Name`.
 - **Modal "Thêm nhân viên" / "Sửa nhân viên":** `Input.FullName`, `Input.Username`, `Input.Phone`, `Input.Email`, `Input.Role` (Admin, Quản lý, Lễ tân, Nhân viên CSKH), `Input.DepartmentId`, `Input.Password` (bắt buộc khi thêm; khi sửa để trống là giữ mật khẩu cũ).
 - **Modal "Khóa tài khoản {họ tên}?":** nút "Thực hiện" màu đỏ; câu phụ "Phiếu đang giao cho người này giữ nguyên; Quản lý phân công lại ở trang Tra cứu & phân công." Mở khóa dùng modal thường.
-- **Kiểm tra ở trang:** mã, tên phòng ban; họ tên, tên đăng nhập, vai trò, bộ phận bắt buộc; mật khẩu bắt buộc khi thêm; SĐT 10 chữ số bắt đầu bằng 0, email đúng dạng (cùng quy tắc của lớp `Person`, Q7). Domain kiểm lại; trùng tên đăng nhập: "Tên đăng nhập {tên} đã được dùng." (đề xuất).
+- **Kiểm tra ở trang:** mã, tên phòng ban; họ tên, tên đăng nhập, vai trò, bộ phận bắt buộc; mật khẩu bắt buộc khi thêm; SĐT 10 chữ số bắt đầu bằng 0, email đúng dạng (cùng quy tắc của lớp `Person`, Q7). Domain kiểm lại; trùng tên đăng nhập: "Tên đăng nhập {tên} đã được dùng.".
 - **Nút ↔ vai trò:** "Thêm phòng ban", "Sửa", "Thêm nhân viên", "Khóa"/"Mở khóa": chỉ Admin. Quản lý thấy nút khóa với dòng lý do "Chỉ Admin thêm, sửa phòng ban, nhân viên và tài khoản."; service vẫn chặn bằng "Bạn không có quyền thêm, sửa tài khoản, phòng ban, nhân viên.". Lễ tân, CSKH không mở trang.
 - **Handler → Service:** `OnGet` → `EmployeeService.GetDepartments(actor)` (danh sách) hoặc `GetEmployees(actor, departmentId)` (chi tiết); `OnPostSaveDepartment` → `SaveDepartment`; `OnPostSaveEmployee` → `SaveEmployee`; `OnPostSetActive` → `SetActive(actor, employeeId, isActive)`.
 - **Tổng tính động:** số nhân viên, số đang hoạt động, phiếu đang giữ của từng người và của phòng ban; đếm bằng một truy vấn `GROUP BY AssignedAgentId` khi tải trang, không lưu CSDL.
@@ -168,7 +168,7 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
 - **Handler → Service:**
   - `OnGet`: form trống, loại mặc định Khiếu nại, mức Trung bình.
   - `OnGetCustomers(keyword)` → `TicketService.FindCustomers(keyword)` (qua `ICustomerDirectory.Search`); `OnGetActiveRooms(customerId)` → `GetActiveRooms`; `OnGetPreview(type, customerId, priority)` → `PreviewDueAt`. Ba handler trả JSON cho ô tìm khách, ô chọn phòng và thẻ hạn SLA (một đoạn JS ngắn gọi `fetch`).
-  - `OnPostCreate` → `TicketService.Create(actor, input)`: factory theo loại → nâng ưu tiên, tính hạn (Q3) → `Validate` (Q4, mô tả khiếu nại) → lưu phiếu + một dòng nhật ký "Lập phiếu". Toast "Đã lập phiếu yêu cầu 12, hạn SLA 20/11/2026 17:00." (đề xuất), rồi chuyển sang `frm104_nv_ticket_process?id=12`.
+  - `OnPostCreate` → `TicketService.Create(actor, input)`: factory theo loại → nâng ưu tiên, tính hạn (Q3) → `Validate` (Q4, mô tả khiếu nại) → lưu phiếu + một dòng nhật ký "Lập phiếu". Toast "Đã lập phiếu yêu cầu 12, hạn SLA 20/11/2026 17:00.", rồi chuyển sang `frm104_nv_ticket_process?id=12`.
 - **Tổng tính động:** thẻ hạn SLA dự kiến (không lưu tới khi bấm "Lập phiếu").
 - **Khác bản mẫu:** ô Phòng của bản mẫu là ô gõ tự do và ô Khách là danh sách thả; trang thật dùng ô chọn phòng (chỉ phòng khách đang ở, lớp chặn ở trang của Q4) và ô tìm khách. Bản mẫu chuyển Lễ tân sang `frm103` sau khi lập; trang thật chuyển mọi vai trò sang `frm104` (Lễ tân xem chỉ đọc).
 
@@ -190,7 +190,7 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
   | 6 | Từ khóa | ô chữ: mã phiếu, tiêu đề, tên hoặc SĐT khách | trống | `Id`, `Title`; khách qua `ICustomerDirectory.Search` |
   | 7 | Chỉ phiếu trễ SLA | ô đánh dấu | bỏ trống | định nghĩa trễ ở Q3: phiếu Mới, Đang xử lý có bây giờ > hạn; phiếu Đã giải quyết, Đã đóng có lần giải quyết gần nhất > hạn |
 
-  "Xóa lọc" là liên kết về `/frm103_nv_ticket_search` (mọi ô về mặc định, trang 1). Kiểm tra ở trang: "Đến ngày" trước "Từ ngày" → lỗi cạnh ô "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu." (đề xuất).
+  "Xóa lọc" là liên kết về `/frm103_nv_ticket_search` (mọi ô về mặc định, trang 1). Kiểm tra ở trang: "Đến ngày" trước "Từ ngày" → lỗi cạnh ô "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.".
 - **Bảng phiếu ↔ BM1:** Mã (Số phiếu; liên kết sang `frm104`) · Ngày lập (Ngày giờ nhận, ẩn mặc định) · Loại (ẩn mặc định) · Khách + nhãn hạng (Khách hàng) · Phòng · Tiêu đề · Ưu tiên (Mức độ; dòng phụ "nâng từ Trung bình" nếu được nâng) · Trạng thái (nhãn) · Người xử lý (Người được giao; "Chưa giao") · Hạn SLA (nhãn "Còn 3 giờ" / "Còn 40 phút" khi dưới 4 giờ / "Quá hạn 2 giờ" / "Đạt SLA" / "Trễ 2 giờ 4 phút", dòng phụ là hạn `dd/MM/yyyy HH:mm`) · Thao tác (nút "Phân công").
   - Cột sắp xếp được (danh sách cho phép): Mã, Ngày lập, Ưu tiên, Trạng thái, Hạn SLA; mặc định Ngày lập giảm dần. Khách, tiêu đề không sắp xếp.
   - Dòng đếm trên bảng: "n dòng · m trễ hoặc quá hạn".
@@ -203,7 +203,7 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
 - **Thông báo lỗi:** "Bạn không có quyền phân công phiếu yêu cầu." (gửi request thẳng); "Nhân viên Trần Văn Bình đang giữ 5 phiếu yêu cầu chưa xong; mỗi nhân viên giữ tối đa 5 phiếu."; "Bộ phận Kỹ thuật không còn nhân viên nào nhận thêm được phiếu yêu cầu."; "Phiếu yêu cầu 12 đang ở trạng thái Đã đóng, không thể phân công.".
 - **Handler → Service:**
   - `OnGet` → `TicketService.Search(actor, filter, page, sort)`: một truy vấn có `LIMIT/OFFSET` trên `tickets`, rồi một lời gọi `ICustomerDirectory` lấy tên, hạng của các khách trên trang.
-  - `OnPostAssign(ticketId)`: `Input.AgentId` trống (chọn "Tự động") → `AutoAssign(actor, ticketId)`; có giá trị → `AssignManually(actor, ticketId, agentId)`. Toast "Đã giao phiếu yêu cầu 12 cho Trần Văn Bình." (đề xuất).
+  - `OnPostAssign(ticketId)`: `Input.AgentId` trống (chọn "Tự động") → `AutoAssign(actor, ticketId)`; có giá trị → `AssignManually(actor, ticketId, agentId)`. Toast "Đã giao phiếu yêu cầu 12 cho Trần Văn Bình.".
 - **Tổng tính động:** số dòng khớp lọc, số phiếu trễ hoặc quá hạn; nhãn hạn SLA tính lúc tải trang theo `IClock`.
 - **Khác bản mẫu:** bản mẫu có 6 bộ lọc (thiếu khoảng ngày lập) và lọc ngay khi đổi ô; trang thật có đủ 7 bộ lọc và nút "Lọc". Bản mẫu có nút "Phân công tự động" ở đầu trang (giao mọi phiếu Mới một lượt) và phân công ở `frm104`; trang thật phân công từng phiếu ở đây, "Tự động" là một lựa chọn trong modal, vì `AutoAssign(actor, ticketId)` làm trên một phiếu, mỗi lần là một giao dịch, và BM1 ghi "Người được giao" ở `frm103`.
 
@@ -278,7 +278,7 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
 
 ![frm106, vai trò Quản lý](giao-dien/frm106.png)
 
-- **Thanh lọc:** khoảng ngày lập phiếu "Từ ngày" – "Đến ngày" (mặc định từ ngày 1 của tháng trước tới hôm nay) · "Lọc", "Xóa lọc". Kiểm tra ở trang: "Đến ngày" trước "Từ ngày" → lỗi cạnh ô "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu." (đề xuất).
+- **Thanh lọc:** khoảng ngày lập phiếu "Từ ngày" – "Đến ngày" (mặc định từ ngày 1 của tháng trước tới hôm nay) · "Lọc", "Xóa lọc". Kiểm tra ở trang: "Đến ngày" trước "Từ ngày" → lỗi cạnh ô "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.".
 - **R1 – Hiệu suất nhân viên CSKH** (bảng dùng chung, dòng tổng):
 
   | Cột | Cách tính (phiếu lập trong khoảng lọc) |
