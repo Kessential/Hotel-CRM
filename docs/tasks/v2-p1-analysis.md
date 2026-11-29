@@ -32,7 +32,7 @@ Ngày 26/11 thầy yêu cầu đổi giao diện sang web; quyết định chố
 ### 1.5 Danh mục dùng chung để hai người vẽ khớp nhau
 **Tác nhân (Use Case, DFD):** Quản trị hệ thống (Admin), Quản lý, Lễ tân, Nhân viên CSKH; tác nhân ngoài cho DFD: Khách hàng.
 
-**Tiến trình DFD mức 0** (trùng 8 nhánh BFD): 1.0 Hệ thống & nhân sự · 2.0 Tiếp nhận yêu cầu · 3.0 Điều phối & xử lý · 4.0 Đánh giá hài lòng · 5.0 Hồ sơ khách hàng 360 · 6.0 Lưu trú · 7.0 Khách hàng thân thiết · 8.0 Chương trình chăm sóc & báo cáo khách hàng.
+**Tiến trình DFD mức 0** (8 nhóm nghiệp vụ, trùng mã F1–F8 của BFD; từ 29/11 cây BFD gom thêm 3 nhánh chung, xem `docs/PLAN.md` mục 4.2): 1.0 Quản trị hệ thống · 2.0 Tiếp nhận yêu cầu · 3.0 Điều phối & xử lý · 4.0 Đánh giá hài lòng · 5.0 Hồ sơ khách hàng 360 · 6.0 Lưu trú · 7.0 Khách hàng thân thiết · 8.0 Chương trình chăm sóc & báo cáo khách hàng.
 
 **Kho dữ liệu DFD** (khớp bảng ở PLAN 5.2):
 | Mã | Kho | Bảng | Chủ |
@@ -60,7 +60,7 @@ Ngày 26/11 thầy yêu cầu đổi giao diện sang web; quyết định chố
 | Module | Hạn (plan) | Hạn TV1 (27/11) | TV1 | TV2 | Phụ thuộc |
 |---|---|---|---|---|---|
 | M2 Khảo sát | 23/11 | 27/11 | 3.1 [TV1] | 3.1 [TV2] | — |
-| M3 BFD + UC | 24/11 | 27/11 | 3.2 [TV1] | 3.2 [TV2] | giữ cây BFD 8 nhánh (chốt 27/11; TV1 tạo khung trước, TV2 thêm lá) |
+| M3 BFD + UC | 24/11 | 27/11 | 3.2 [TV1] | 3.2 [TV2] | cây BFD 3 nhánh chung + nhánh nghiệp vụ (sửa 29/11 theo góp ý của thầy; TV1 tạo khung `bfd.puml`, mỗi người viết khối `!startsub` trong `.iuml` của mình) |
 | M4 Quy tắc, quyền, DFD | 25/11 | 28/11 | 3.3 [TV1] | 3.3 [TV2] | DFD mức 1 F7 dùng ký hiệu + kho ở 1.5 (không cần chờ mức 0) |
 | M5 ERD + CSDL | 26/11 | 28/11 | 3.4 [TV1] | 3.4 [TV2] | TV1 tạo `erd.puml` khung trước để TV2 `!include` |
 | M6 Lớp + package + hợp đồng | 27/11 | 28/11 | 3.5 [TV1] | 3.5 [TV2] | **họp chốt hợp đồng interface 27/11** |
@@ -140,15 +140,15 @@ Ngày 26/11 thầy yêu cầu đổi giao diện sang web; quyết định chố
 **Mẫu đặc tả UC** (dùng chung): Mã, tên · Tác nhân · Mô tả ngắn · Tiền điều kiện · Luồng chính (đánh số) · Luồng phụ / ngoại lệ (mỗi ngoại lệ ghi loại ngoại lệ + thông báo tiếng Việt) · Hậu điều kiện · Quy tắc Q liên quan · Bảng dữ liệu đọc/ghi · Form · Biểu mẫu · Luồng liên phân hệ (L) và interface dùng.
 
 **[TV1]**
-- `bfd.puml`: gốc "Hệ thống CRM khách sạn" → 8 nhánh F1–F8; `bfd-tv1.iuml`: lá F1.1, F1.2, F2.1, F3.1, F3.2, F4.1, F4.2 (PLAN 4.2). Mỗi lá ↔ 1 Form (Huongdan: chức năng chương trình, không phải chức năng nghiệp vụ).
-- `02-bfd.md` mục 1, 2.1, 3. Mục 3: Huongdan gợi ý khoảng 5 nhánh, 3 cấp, gồm 3 nhánh chung (Quản trị hệ thống, Quản lý danh mục, Báo cáo thống kê). Nhóm chốt 27/11 giữ 8 nhánh theo phân hệ, danh mục và báo cáo nằm trong từng nhánh; ghi lập luận (slide chỉ ghi "thông thường"; checklist đòi ≥3 nhánh/TV; chia dọc dễ chứng minh phần của từng người).
+- `bfd.puml`: gốc "Hệ thống CRM khách sạn" → 3 nhánh chung + 7 nhánh nghiệp vụ (PLAN 4.2, sửa 29/11), lấy khối bằng `!includesub`; `bfd-tv1.iuml`: khối `QTHT` (F1), `NGHIEPVU` (F2–F4), `BAOCAO` (F4.2), phân rã tới cấp 4, tên động từ, không ghi dữ liệu hay tên trang. Mỗi chức năng cấp 3 ↔ 1 trang (Huongdan: chức năng chương trình, không phải chức năng nghiệp vụ).
+- `02-bfd.md` mục 1, 2.1 (kèm bảng cấp 4), 3. Mục 3: đối chiếu slide BFD của Huongdan và góp ý của thầy (3 nhánh chung + nhánh nghiệp vụ riêng, tên động từ, đủ chức năng, không ghi dữ liệu); vì sao vẫn tách nhánh nghiệp vụ theo phân hệ (checklist ≥ 6 nhánh, ≥ 3/TV) và giữ mã F cũ.
 - `use-case.puml`: khai báo 4 tác nhân + `!include` 2 file; `use-case-tv1.iuml`: UC01–UC06 và quan hệ với tác nhân (PLAN 4.3).
 - `03-use-case.md` mục 1, 2, 3.1, 4 (bảng L1–L6 như PLAN 4.4, thêm cột UC), 5.1, 5.2.
 - UC04: 4 thao tác bắt đầu/giải quyết/đóng/mở lại; Q1, Q2, Q6, Q12; L2 (đóng ticket → observer TV2, 1 transaction). UC05: Q5; phiếu Chờ do L3 tạo.
 - Mã: F1–F4, UC01–UC06, Q1–Q6, L1, L2, BM1–BM3.
 
 **[TV2]**
-- `bfd-tv2.iuml`: lá F5.1, F5.2, F6.1, F6.2, F7.1, F7.2, F8.1, F8.2; `02-bfd.md` mục 2.2.
+- `bfd-tv2.iuml` (sửa 29/11): khối `DANHMUC` (F6.1, F7.1), `NGHIEPVU` (nhánh F5, F6 với F6.2, F7 với F7.2–F7.3, F8 với F8.1), `BAOCAO` (F8.2), viết bằng `!startsub`/`!endsub`, phân rã tới cấp 4; `02-bfd.md` mục 2.2.
 - `use-case-tv2.iuml`: UC07–UC11 và quan hệ với tác nhân; `03-use-case.md` mục 3.2, 5.3, 5.4, 5.5.
 - UC08: đặt, nhận, trả, hủy; Q8, Q9, Q6; L3 (trả phòng → `ISurveyScheduler` của TV1, 1 transaction). UC09: Q10. UC10: Q11; L4 (`ITicketQuery`), Strategy phân khúc.
 - Mã: F5–F8, UC07–UC11, Q7–Q13, L3–L6, BM4–BM7.
