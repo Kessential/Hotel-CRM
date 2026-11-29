@@ -104,7 +104,7 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
   - Mỗi khách xuất hiện một lần trong một chương trình. Chương trình phải có ít nhất một khách.
   - Ngày kết thúc ≥ ngày bắt đầu.
   - Phản hồi ghi được tới hết ngày kết thúc; ghi lại thì thay phản hồi cũ.
-  - Phản hồi ghi được cả trước ngày bắt đầu: ưu đãi được gửi ngay khi lưu chiến dịch, nên khách nhận được là trả lời được (TV1 góp ý ở PR #2, TV2 giữ có chủ ý).
+  - Phản hồi ghi được cả trước ngày bắt đầu: ưu đãi được gửi ngay khi lưu chương trình, nên khách nhận được là trả lời được (TV1 góp ý ở PR #2, TV2 giữ có chủ ý).
   - "Tỷ lệ phản hồi" cuối BM7/frm206 (`Campaign.ResponseRate`) đếm mọi phản hồi, kể cả Từ chối. Tỷ lệ quan tâm và tỷ lệ đặt phòng của R4 do truy vấn báo cáo đếm từ `campaign_targets`.
   - Lúc lưu, khách nào vừa trở nên không đủ điều kiện thì bị loại, các khách còn lại vẫn được lưu và hệ thống báo khách bị loại.
   - Hai điểm "ít nhất một khách" và "loại khách lúc lưu" là quyết định ở `docs/PROGRESS.md` mục 8.

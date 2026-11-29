@@ -195,13 +195,13 @@ Theo góp ý của thầy: có kịch bản demo nêu người dùng mong muốn
 | Quản lý | Xem toàn cảnh một khách: chi tiêu, số phiếu yêu cầu, mức hài lòng | F8.2.3 (R5, L6) |
 
 ### 6.2 Kịch bản demo (khoảng 4 phút)
-Dữ liệu chuẩn bị: khách Nguyễn Văn An hạng Standard, 900 điểm đã tích; phòng 305 loại Deluxe đôi 1.250.000đ/đêm; quà "Voucher spa" 800 điểm và quà "Đêm phòng miễn phí" 2.000 điểm, cả hai hạng tối thiểu Standard.
+Dữ liệu chuẩn bị: khách Nguyễn Văn An hạng Standard, 900 điểm đã tích; phòng 305 loại Deluxe đôi 1.250.000đ/đêm, chưa ai đặt từ ngày N đến N+4 (N là ngày demo, để bước 3 nhận được phòng ngay, Q8); quà "Voucher spa" 800 điểm và quà "Đêm phòng miễn phí" 2.000 điểm, cả hai hạng tối thiểu Standard.
 
 | Bước | Ai | Thao tác | Kết quả phải thấy | Chức năng, quy tắc |
 |---|---|---|---|---|
 | 1 | Lễ tân | Thêm khách mới quốc tịch Việt Nam, nhập CCCD 11 số, rồi sửa thành 12 số | Lần đầu báo "Số CCCD phải gồm đúng 12 chữ số.", lần sau lưu được, hạng Standard | F5.1.1, Q7 |
-| 2 | Lễ tân | Đặt phòng 305 cho khách An từ 10/12 đến 14/12, sau đó đặt thử 11/12–13/12 cho khách khác | Booking Đã đặt, giá/đêm 1.250.000đ được chốt; lần đặt thứ hai bị chặn, thông báo nêu ngày đang bị giữ | F6.2.2, Q8 |
-| 3 | Lễ tân | Nhận phòng ngày 10/12, trả phòng ngày 14/12 | 4 đêm × 1.250.000 = 5.000.000đ → +500 điểm → 1.400 điểm, lên Silver; bên TV1 có phiếu khảo sát Chờ | F6.2.3, F6.2.4, Q9, L3 |
+| 2 | Lễ tân | Đặt phòng 305 cho khách An từ ngày N đến N+4, sau đó đặt thử N+1 đến N+3 cho khách khác | Booking Đã đặt, giá/đêm 1.250.000đ được chốt; lần đặt thứ hai bị chặn, thông báo nêu ngày đang bị giữ | F6.2.2, Q8 |
+| 3 | Lễ tân | Nhận phòng, rồi trả phòng ngay trong buổi demo (Q8: trả sớm được, vẫn tính đủ 4 đêm đã đặt) | 4 đêm × 1.250.000 = 5.000.000đ → +500 điểm → 1.400 điểm, lên Silver; bên TV1 có phiếu khảo sát Chờ | F6.2.3, F6.2.4, Q9, L3 |
 | 4 | Lễ tân | Đổi "Đêm phòng miễn phí" (2.000 điểm, thiếu điểm), rồi đổi Voucher spa, rồi hủy lượt đổi | Lần đầu bị chặn; lần hai số dư 600; hủy thì số dư về 1.400, hạng vẫn Silver | F7.2.2–F7.2.4, Q10 |
 | 5 | Quản lý | Tạo chương trình "Sinh nhật tháng 12", Xem trước | Danh sách bỏ khách không đồng ý và khách đang có khiếu nại chưa đóng (hỏi phân hệ TV1) | F8.1.1–F8.1.3, Q11, L4 |
 | 6 | CSKH | Ghi phản hồi "Đã đặt phòng" cho một khách | Tỷ lệ phản hồi ở cuối danh sách tăng ngay | F8.1.4 |
