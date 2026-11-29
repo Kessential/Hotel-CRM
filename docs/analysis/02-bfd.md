@@ -11,7 +11,7 @@ _[Chung – TV1] chưa điền._
 _[TV1] chưa điền._
 
 ### 2.2 F5–F8 [TV2]
-File sơ đồ: `diagrams/bfd-tv2.iuml` (nhánh cấp 2 F5–F8, chức năng cấp 3, chức năng con cấp 4). Mọi tên là cụm động từ (góp ý của thầy), nên tên nhánh cấp 2 đổi từ danh từ của PLAN 4.2 sang động từ: F5 Quản lý hồ sơ khách hàng, F6 Quản lý lưu trú, F7 Quản lý khách hàng thân thiết, F8 Chăm sóc khách hàng theo chương trình; mã F giữ nguyên. Tên tiến trình 5.0–8.0 của DFD mức 0 (TV1) và PLAN 4.2 cần đổi theo (ghi ở `docs/PROGRESS.md` mục 8). Bảng dưới: mỗi chức năng cấp 3 trong bảng ứng với một trang (F7.3 chạy tự động, không có trang, xem mục 2.3); phân rã cấp 4 ở mục 2.3.
+File sơ đồ: `diagrams/bfd-tv2.iuml` (nhánh cấp 2 F5–F8, chức năng cấp 3, chức năng con cấp 4), chia ba khối để `bfd.puml` ghép vào cây tổng (mục 2.4). Mọi tên là cụm động từ (góp ý của thầy), nên tên nhánh cấp 2 đổi từ danh từ của PLAN 4.2 sang động từ: F5 Quản lý hồ sơ khách hàng, F6 Quản lý lưu trú, F7 Quản lý khách hàng thân thiết, F8 Chăm sóc khách hàng theo chương trình; mã F giữ nguyên. PLAN 4.2 đổi theo trong PR #11; tên tiến trình 5.0–8.0 của DFD mức 0 vẫn theo danh mục ở file task mục 1.5. Bảng dưới: mỗi chức năng cấp 3 trong bảng ứng với một trang (F7.3 chạy tự động, không có trang, xem mục 2.3); phân rã cấp 4 ở mục 2.3.
 
 | Cấp 2 | Nút lá (cấp 3) | Mô tả | Trang | UC | Service | Hàm (dự kiến) | Lớp Domain quyết định |
 |---|---|---|---|---|---|---|---|
@@ -45,15 +45,17 @@ Theo góp ý của thầy: sơ đồ phân rã thể hiện **tất cả** chứ
 
 F7.3 là chức năng mới có tên trên cây: trước đây chỉ ghi ở `01-khao-sat.md` mục 5.2 là "việc tự động không có trang". Mã F khác không đổi.
 
-### 2.4 Xếp vào cây theo chuẩn 3 nhánh chung (đề xuất, chờ TV1 chốt cây tổng)
-Thầy yêu cầu hệ thống nào cũng có nhánh **Quản trị hệ thống**, **Quản lý danh mục**, **Báo cáo thống kê**; checklist ghi chuẩn "3 nhánh chung + nhánh nghiệp vụ riêng". Đề xuất của TV2, **giữ nguyên mã F** để không phải sửa các tài liệu khác:
+### 2.4 Vị trí trên cây tổng 3 nhánh chung [TV2]
+Thầy yêu cầu hệ thống nào cũng có nhánh **Quản trị hệ thống**, **Quản lý danh mục**, **Báo cáo thống kê**; checklist ghi chuẩn "3 nhánh chung + nhánh nghiệp vụ riêng". Cây tổng (mục 1, PR #11) theo chuẩn này và **giữ nguyên mã F** để không phải sửa các tài liệu khác. Chức năng của TV2 nằm ở:
 
-| Nhánh trên cây tổng | Chức năng của TV2 xếp vào |
-|---|---|
-| Quản trị hệ thống (TV1) | – (đăng nhập, nhân viên, phân quyền thuộc TV1) |
-| Quản lý danh mục (chung) | F6.1 Cập nhật danh mục loại phòng và phòng, F7.1 Cập nhật danh mục quà tặng |
-| Nghiệp vụ quan hệ khách hàng (TV2) | F5 Quản lý hồ sơ khách hàng, F6.2 Đặt phòng, nhận phòng, trả phòng, F7.2–F7.3 sổ điểm, đổi quà, điểm thiện chí, F8.1 Lập và theo dõi chương trình chăm sóc |
-| Báo cáo thống kê (chung) | F8.2.1 Lập báo cáo phân khúc khách theo hạng (R3) · F8.2.2 Lập báo cáo hiệu quả chương trình (R4) · F8.2.3 Xem dashboard khách hàng 360 (R5) |
+| Nhánh trên cây tổng | Khối trong `bfd-tv2.iuml` | Chức năng của TV2 |
+|---|---|---|
+| Quản trị hệ thống (chung) | – | – (đăng nhập, nhân viên, phân quyền thuộc TV1) |
+| Quản lý danh mục (chung) | `DANHMUC` | F6.1, F7.1 |
+| Bốn nhánh nghiệp vụ F5, F6, F7, F8 | `NGHIEPVU` | F5.1, F5.2; F6.2; F7.2, F7.3; F8.1 |
+| Báo cáo thống kê (chung) | `BAOCAO` | F8.2 (F8.2.1–F8.2.4) |
+
+Không gom F5–F8 vào một nhánh "Nghiệp vụ quan hệ khách hàng": cây khi đó chỉ còn 5 nhánh cấp 2, không đạt định mức ≥ 6 nhánh của checklist.
 
 ### 2.5 Dùng AI rà soát đủ chức năng: prompt và mẫu phân rã [TV2]
 Thầy gợi ý đưa cho AI một mẫu sơ đồ phân rã để AI học cách trình bày, rồi yêu cầu AI liệt kê đủ chức năng nghiệp vụ từ các hệ thống tham khảo. Prompt TV2 dùng:
