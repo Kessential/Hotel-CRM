@@ -47,7 +47,7 @@ E10 & observer của TV2 hoặc CSDL lỗi giữa chừng & \textbf{rollback to�
 \end{columns}
 
 \vspace{1mm}
-{\tiny Quy ước: nhãn luồng là danh từ; nội dung khách cung cấp vẽ từ Khách hàng dù lễ tân gõ máy; kiểm quyền không vẽ thành luồng. Ảnh của PR \#12 bản 29/11 sáng; TV2 đề nghị thêm luồng đọc D9 (xét hạng khi đóng phiếu), chưa sửa.\par}
+{\tiny Quy ước: nhãn luồng là danh từ; nội dung khách cung cấp vẽ từ Khách hàng dù lễ tân gõ máy; kiểm quyền không vẽ thành luồng. Ảnh của PR \#12 bản 29/11 chiều: đã thêm luồng đọc D9 ở 3.0 và 6.0 (xét hạng theo điểm đã tích, Q9) theo góp ý của TV2.\par}
 \end{frame}
 
 \begin{frame}{Phụ lục: DFD mức 0 (8 tiến trình, 11 kho, 5 tác nhân) \TC}
@@ -146,12 +146,12 @@ BM3 Điểm TB (mới) & Tính & -- & tính ngay \\
 \toprule
 \textbf{Interface (TV1 khai báo)} & \textbf{Hàm} & \textbf{Ai gọi} \\
 \midrule
-\code{ICustomerDirectory} & \code{Search(keyword)}; \code{GetSummary(id)}; \code{GetSlaProfile(id) : CustomerSlaProfile(SlaFactor, PriorityBoost)}; \code{GetSummaries(ids)} (theo lô) & \code{TicketService} (L1, frm103), R2 \\
-\code{IStayLookup} & \code{IsRoomInActiveStay(customerId, roomId)}; \code{GetActiveRooms(customerId)}; \code{GetRoomNumber(roomId)}; \code{GetStays(bookingIds)} (theo lô) & \code{TicketService} (L1, Q4), \code{SurveyService} (frm105) \\
+\code{ICustomerDirectory} & \code{Search(keyword)} ($\le$ 20, frm102); \code{FindIds(keyword)} (không giới hạn, lọc frm103); \code{GetSummary(id)}; \code{GetSlaProfile(id) : CustomerSlaProfile(SlaFactor, PriorityBoost)}; \code{GetSummaries(ids)} (theo lô) & \code{TicketService} (L1, frm103), R2 \\
+\code{IStayLookup} & \code{IsRoomInActiveStay(customerId, roomId)}; \code{GetActiveRooms(customerId)}; \code{GetRoomNumber(roomId)}; \code{GetRoomNumbers(roomIds)}, \code{GetStays(bookingIds)} (theo lô) & \code{TicketService} (L1, Q4, frm103), \code{SurveyService} (frm105) \\
 \code{ITicketObserver} & \code{OnStateChanged(TicketStateChange)}; record \code{(TicketId, CustomerId, Title, FromState, ToState, ChangedAt, GoodwillPoints)} + \code{IsClosing}; ném lỗi $\to$ rollback & \code{SupportTicket.MoveTo} (L2) \\
 \code{IUnitOfWork}, \code{IClock} & \code{Execute(Action)}, \code{Execute<T>(Func<T>)}: lồng nhau tham gia giao dịch ngoài; \code{Now} & mọi service ghi của hai người \\
 \midrule
-\textbf{TV1 cài cho TV2} & \code{TicketQuery}: \code{HasAnyTicket}, \code{GetCustomersWithOpenComplaints(ids)}, \code{GetCustomerTickets}; \code{SurveyScheduler.ScheduleFor(bookingId, checkedOutAt)}; \code{CustomerCareStats}: \code{GetTicketCounts(ids)}, \code{GetSurveyAverages(bookingIds)} & L3--L6 \\
+\textbf{TV1 cài cho TV2} & \code{TicketQuery}: \code{HasAnyTicket}, \code{GetCustomersWithOpenComplaints(ids)}, \code{GetCustomerTickets}; \code{SurveyScheduler.ScheduleFor(bookingId, checkedOutAt)}; \code{CustomerCareStats}: \code{GetTicketCounts(ids)}, \code{GetSurveyAverages(bookingIds)}; \code{EmployeeDirectory.GetNames(ids)} (frm201, frm206) & L3--L6 \\
 \bottomrule
 \end{tabularx}
 
@@ -163,7 +163,7 @@ BM3 Điểm TB (mới) & Tính & -- & tính ngay \\
 \end{block}
 \column{0.49\textwidth}
 \begin{alertblock}{Trạng thái (29/11)}
-\tiny Bản nháp trong PR \#15; TV2 \textbf{yêu cầu sửa}: thêm \code{FindIds}, \code{GetRoomNumbers(roomIds)}, \code{IEmployeeDirectory.GetNames(ids)}; \code{IReportExporter.Export(tables, Stream)}. File \code{.cs} v2 viết ở P2; code v1 còn \code{ITicketObserver(SupportTicket, ...)} và \code{ITicketQuery} trả \code{SupportTicket} (vòng \code{Domain/Interfaces} $\leftrightarrow$ \code{Domain/Tickets}, hết khi đổi sang record).
+\tiny PR \#15: TV2 yêu cầu thêm \code{FindIds}, \code{GetRoomNumbers(roomIds)}, \code{IEmployeeDirectory.GetNames(ids)}, \code{IReportExporter.Export(tables, Stream)}; TV1 đã sửa (\code{ee17478}), chờ TV2 approve. File \code{.cs} v2 viết ở P2; code v1 còn \code{ITicketObserver(SupportTicket, ...)} và \code{ITicketQuery} trả \code{SupportTicket} (vòng \code{Domain/Interfaces} $\leftrightarrow$ \code{Domain/Tickets}, hết khi đổi sang record).
 \end{alertblock}
 \end{columns}
 \end{frame}
