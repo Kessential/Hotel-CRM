@@ -93,7 +93,7 @@ Chi tiết ?id=
 - **Tổng tính động:** số lần ở (booking Đã trả phòng), tổng chi tiêu (thành tiền các booking Đã trả phòng), điểm đã tích, số dư, số phiếu yêu cầu (đếm từ danh sách phiếu).
 - **Nút ↔ vai trò:** Thêm, Sửa, Ghi tương tác: Admin, Quản lý, Lễ tân; Xóa: Admin, Quản lý; CSKH chỉ xem.
 - **Handler → Service:** `OnGet` → `CustomerService.Search` (danh sách), `GetProfile` (chi tiết, F5.2; lấy phiếu qua `ITicketQuery.GetCustomerTickets`); `OnPostCreate`, `OnPostUpdate`, `OnPostDelete` → `Create`, `Update`, `Delete` (F5.1); `OnPostAddInteraction` → `AddInteraction` (F5.2.5).
-- **Còn chờ chốt:** (a) hàm `ITicketQuery.GetCustomerTickets` cho tab Phiếu yêu cầu được TV1 đồng ý ngày 29/11 (PR #9), chữ ký ghi ở biên bản M6; (b) cột "Nhân viên" lấy tên qua `IEmployeeDirectory.GetNames` (`07-thiet-ke-lop.md` mục 6.2), đề xuất trong PR #15, chờ ghi vào biên bản M6; (c) ghi tương tác đang dùng chung quyền sửa hồ sơ, muốn CSKH ghi được thì cần TV1 duyệt đổi ma trận quyền.
+- **Đã chốt (29/11):** (a) tab Phiếu yêu cầu lấy qua `ITicketQuery.GetCustomerTickets`; (b) cột "Nhân viên" lấy tên qua `IEmployeeDirectory.GetNames` (`07-thiet-ke-lop.md` mục 6.2; cả hai ghi ở biên bản M6, PR #15); (c) ghi tương tác dùng chung quyền sửa hồ sơ (Admin, Quản lý, Lễ tân), không đổi ma trận quyền: CSKH liên hệ khách qua phiếu yêu cầu, và việc đó được ghi tự động khi đóng phiếu.
 
 ### 4.4 frm202_dm_room – Loại phòng và phòng (Master-Detail)
 - **Nút BFD / UC / loại:** F6.1 / UC08 (mở rộng) / danh mục, Master-Detail.
@@ -185,7 +185,7 @@ Modal Tạo:  Tên, Ưu đãi, Từ ngày, Đến ngày, [Phân khúc] [Kênh]  
 - **Tổng tính động:** số khách, số phản hồi, tỷ lệ phản hồi.
 - **Nút ↔ vai trò:** xem trước, tạo cho Admin, Quản lý; ghi phản hồi cho mọi vai trò.
 - **Handler → Service:** `CampaignService.GetSegments`; `OnPostPreview` → `PreviewTargets` (L4); `OnPostCreate` → `Create`; `OnPostRecordResponse` → `RecordResponse`.
-- **Còn chờ chốt:** cột "Người ghi" cần tên nhân viên (xem mục 4.3).
+- Cột "Người ghi" lấy tên nhân viên qua `IEmployeeDirectory.GetNames` (chốt 29/11, xem mục 4.3).
 
 ### 4.9 frm207_bc_customer_360 – Báo cáo khách hàng và dashboard 360
 - **Nút BFD / UC / loại:** F8.2 / UC11 / báo cáo.
@@ -201,7 +201,7 @@ Modal Tạo:  Tên, Ưu đãi, Từ ngày, Đến ngày, [Phân khúc] [Kênh]  
 - **Kiểm tra ở trang:** ngày "đến" trước ngày "từ".
 - **Nút ↔ vai trò:** trang và xuất Excel chỉ cho Admin, Quản lý.
 - **Handler → Service:** `OnGet` → `CustomerReportService.GetTierReport` (R3), `GetCampaignReport` (R4), `DashboardService.GetDashboard` (R5, L6); `OnGetExport` → `IReportExporter.Export`.
-- **Còn chờ chốt:** chữ ký đề xuất ở `07-thiet-ke-lop.md` mục 6.2 là `Export(tables, output)`: trang ghi vào `MemoryStream` rồi trả file; chờ ghi vào biên bản M6 (PR #15).
+- Chữ ký `IReportExporter.Export(tables, output)` (`07-thiet-ke-lop.md` mục 6.2; chốt 29/11, biên bản M6 ở PR #15): trang ghi vào `MemoryStream` rồi trả file.
 
 Mọi báo cáo bỏ qua booking Đã hủy; chi tiêu chỉ tính booking Đã trả phòng, theo giá/đêm đã chốt. Định nghĩa đầy đủ và bảng tính tay R5 ở `10-kiem-thu.md` mục 5.
 

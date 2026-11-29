@@ -257,11 +257,11 @@ số đêm, thành tiền; số dư điểm, điểm đã tích (tổng \code{po
 \code{ITicketQuery} & \TB & \TA\ \code{TicketQuery} & \code{HasAnyTicket(customerId)}; \code{GetCustomersWithOpenComplaints(ids)} (theo lô); \code{GetCustomerTickets(customerId)} cho hồ sơ 360 & L4, L5 \\
 \code{ISurveyScheduler} & \TB & \TA\ \code{SurveyScheduler} & \code{ScheduleFor(bookingId, checkedOutAt)} -- trong giao dịch của TV2 & L3 \\
 \code{ICustomerCareStats} & \TB & \TA\ \code{CustomerCareStats} & \code{GetTicketCounts(customerIds)}; \code{GetSurveyAverages(bookingIds)} & L6 \\
-\code{ICustomerDirectory} & \TA & \TB\ \code{CustomerDirectory} & tìm khách; hồ sơ SLA; hạng theo lô & L1, R2 \\
-\code{IStayLookup} & \TA & \TB\ \code{StayLookup} & khách có đang ở phòng này; các phòng đang ở & L1 \\
+\code{ICustomerDirectory} & \TA & \TB\ \code{CustomerDirectory} & tìm khách; mã mọi khách khớp từ khóa; hồ sơ SLA; tên, hạng theo lô & L1, R2 \\
+\code{IStayLookup} & \TA & \TB\ \code{StayLookup} & khách có đang ở phòng này; các phòng đang ở; số phòng, lượt ở theo lô & L1 \\
 \code{ITicketObserver} & \TA & \TB\ 2 observer & nhận \textbf{record} sự kiện (TicketId, CustomerId, trạng thái, GoodwillPoints\ldots) & L2 \\
-\code{IReportExporter} & \TB & \TB\ \code{ExcelReportExporter} & \code{Export(tables, stream)} -- cả hai dùng (đề xuất) & R1--R5 \\
-\code{IEmployeeDirectory} & \TB & \TA\ \code{EmployeeDirectory} & \code{GetNames(employeeIds)} -- tên nhân viên (đề xuất) & -- \\
+\code{IReportExporter} & \TB & \TB\ \code{ExcelReportExporter} & \code{Export(tables, stream)} -- cả hai dùng & R1--R5 \\
+\code{IEmployeeDirectory} & \TB & \TA\ \code{EmployeeDirectory} & \code{GetNames(employeeIds)} -- tên nhân viên & -- \\
 \bottomrule
 \end{tabularx}
 
@@ -276,7 +276,7 @@ số đêm, thành tiền; số dư điểm, điểm đã tích (tổng \code{po
 \tiny \code{surveys} chỉ có \code{BookingId} (3NF); muốn ra khách phải JOIN \code{bookings} -- bảng của TV2, TV1 không được đọc. TV2 gửi booking, TV1 trả điểm từng phiếu, TV2 tính TB theo khách.
 \end{block}
 \end{columns}
-{\tiny Trạng thái: TV1 đồng ý (a), (b), (c) ở PR \#3; biên bản chốt chữ ký chưa điền; \code{GetCustomerTickets} đề xuất 28/11, TV1 đồng ý 29/11 (PR \#9).\par}
+{\tiny Trạng thái: TV1 đồng ý (a), (b), (c) ở PR \#3; chữ ký chốt 29/11 ở biên bản 6.3 (PR \#15, hai người đồng ý); chưa có file \code{.cs} v2.\par}
 \end{frame}
 
 \begin{frame}{Phụ lục: Máy trạng thái booking (Q8) \TB}

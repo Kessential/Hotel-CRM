@@ -47,10 +47,10 @@ Một chỗ lệch so với PLAN 5.3 (ghi ở `docs/PROGRESS.md` mục 8, TV1 + 
 | `GoodwillPointsObserver`, `InteractionLogger` | cài `ITicketObserver` cho TV1 (Q12) | repository sổ điểm, khách, tương tác |
 | `ExcelReportExporter` | cài `IReportExporter` (ClosedXML), dùng chung | – |
 
-Mọi hàm ghi của service nhận `Employee actor` và gọi kiểm quyền trước (Q6). Service không tự ném lỗi nghiệp vụ, trừ lỗi "Không tìm thấy …" khi repository trả về rỗng (đề xuất 29/11 trong PR #15, chờ TV1).
+Mọi hàm ghi của service nhận `Employee actor` và gọi kiểm quyền trước (Q6). Service không tự ném lỗi nghiệp vụ, trừ lỗi "Không tìm thấy …" khi repository trả về rỗng: service hoặc lớp cài interface ranh giới ném `BusinessRuleException` (chốt 29/11, PR #15).
 
-### 4.3 Câu hỏi còn mở
-1. Tên hàm quyền ở `Employee` v2 (TV1 quyết) để `Receptionist` override.
+### 4.3 Điểm đã chốt
+Tên hàm quyền ở `Employee` v2 để `Receptionist` override: `Can…()` và `EnsureCan…()`, ma trận ở `04-quy-tac.md` mục 1.2 (chốt 29/11, PR #12).
 
 Đã chốt với TV1 (PR #3, 26/11): Q13 mở rộng sang khách đã nằm trong chương trình chăm sóc (`06-erd.md` mục 3.5), nên hàm là `Customer.EnsureCanBeDeleted(hasStays, hasTickets, inCampaigns)`. `CustomerService` tra cứu ba giá trị, `Customer` quyết định và ném `BusinessRuleException`.
 
@@ -114,7 +114,7 @@ public interface ICustomerCareStats
 /// <summary>Ticket figures of one customer.</summary>
 public sealed record TicketCounts(int Total, int Complaints);
 
-/// <summary>Proposed 29/11, waiting for TV1: names of employees for the customer pages.
+/// <summary>Agreed 29/11 (PR #15): names of employees for the customer pages.
 /// Implemented by TV1 (EmployeeDirectory).</summary>
 public interface IEmployeeDirectory
 {
@@ -133,7 +133,7 @@ Vì sao `ICustomerCareStats` hỏi điểm khảo sát **theo booking** mà khô
 namespace HotelCRM.BLL.Reporting;
 
 /// <summary>Writes report tables to a stream. Implemented by TV2 (ExcelReportExporter, ClosedXML); used by both.
-/// Changed 29/11 for the web UI, waiting for TV1: the page returns the stream as a download.</summary>
+/// Changed 29/11 for the web UI (agreed in PR #15): the page returns the stream as a download.</summary>
 public interface IReportExporter
 {
     /// <summary>
@@ -196,8 +196,8 @@ Trạng thái: **TV1 đã đồng ý ba điểm (a), (b), (c) dưới đây khi 
 | `ICustomerDirectory` | TV1 | TV2 `CustomerDirectory` | TV1 điền (xem yêu cầu bên dưới) | L1, R2 | TV1: `FakeCustomerDirectory` |
 | `IStayLookup` | TV1 | TV2 `StayLookup` | TV1 điền (xem yêu cầu bên dưới) | L1 (Q4) | TV1: `FakeStayLookup` |
 | `ITicketObserver` | TV1 | TV2 `GoodwillPointsObserver`, `InteractionLogger` | TV1 điền (xem yêu cầu bên dưới) | L2 | – (integration TV1) |
-| `IReportExporter` | TV2 | TV2 `ExcelReportExporter` | `Export(tables, output)` (đổi 29/11) | R1–R5 | – |
-| `IEmployeeDirectory` | TV2 | TV1 `EmployeeDirectory` | `GetNames` (đề xuất 29/11) | frm201, frm206 | – |
+| `IReportExporter` | TV2 | TV2 `ExcelReportExporter` | `Export(tables, output)` (đổi 29/11, đã chốt) | R1–R5 | – |
+| `IEmployeeDirectory` | TV2 | TV1 `EmployeeDirectory` | `GetNames` (chốt 29/11) | frm201, frm206 | – |
 | `IUnitOfWork`, `IClock` | TV1 | TV1 | TV1 điền | L2, L3 | – |
 
 #### Yêu cầu của TV2 với 3 interface phía TV1
@@ -210,17 +210,17 @@ TV1 viết chữ ký; TV2 cần những thông tin sau để cài đặt:
   - Khách có đang ở phòng này không (Q4).
   - Các phòng khách đang ở: Id → số phòng, để TV1 nạp danh sách chọn phòng của phiếu sửa chữa.
 - **`ITicketObserver`** đề xuất nhận một record thay cho cả đối tượng `SupportTicket`, để observer của TV2 không phụ thuộc `Domain/Tickets`. Record gồm:
-  - `TicketId`, `CustomerId`, trạng thái cũ và mới (tên), thời điểm, `EmployeeId` (người thao tác, có thể null);
+  - `TicketId`, `CustomerId`, trạng thái cũ và mới (tên), thời điểm, `EmployeeId` (người thao tác, có thể null; đã chốt bỏ ngày 29/11 vì không observer nào dùng, PR #15);
   - `GoodwillPoints` (TV1 tính theo loại phiếu);
   - tiêu đề phiếu (ghi vào tương tác).
 - **Giao dịch:** observer chạy bên trong `IUnitOfWork.Execute` của TV1. Observer ném lỗi thì TV1 rollback cả việc đóng phiếu (Q12).
 
 Ba điểm TV1 đã đồng ý (PR #3): (a) bỏ việc trả `SupportTicket` qua `ITicketQuery`; (b) `ITicketObserver` nhận record thay cho `SupportTicket`; (c) `ICustomerCareStats` hỏi điểm khảo sát theo booking.
 
-**Đề xuất bổ sung (28/11, chờ TV1 duyệt):** `ITicketQuery.GetCustomerTickets` cho tab Phiếu yêu cầu ở `frm201_dm_customer` (PLAN 5.1 bản web).
+**Bổ sung (đề xuất 28/11, TV1 đồng ý 29/11):** `ITicketQuery.GetCustomerTickets` cho tab Phiếu yêu cầu ở `frm201_dm_customer` (PLAN 5.1 bản web).
 - TV2 không được đọc bảng `tickets`, nên phải hỏi qua interface.
 - Khi duyệt PR #3, điểm (a) được hiểu là `ITicketQuery` chỉ trả Id và bool. Hàm này trả thêm một record nhỏ, vẫn không truyền lớp Domain của phân hệ kia.
-- Code viết sau khi TV1 đồng ý.
+- Chưa có code; viết ở P2–P3.
 
 ### 6.3 Biên bản chốt (27/11) [Chung – TV1 + TV2]
 _[Chung – TV1 + TV2] chưa điền (họp chốt 27/11)._
