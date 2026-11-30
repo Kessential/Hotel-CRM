@@ -4,13 +4,21 @@ using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using Microsoft.Extensions.WebEncoders;
 // --- [TV1] usings ---
+using System.Globalization;
+using System.Security.Claims;
+using HotelCRM.BLL.Services;
 using HotelCRM.DAL.Repositories;
 using HotelCRM.DAL.Sqlite;
 using HotelCRM.Domain.Common;
 using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Staff;
 using HotelCRM.GUI;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Data.Sqlite;
+// Microsoft.AspNetCore.Authentication has an (obsolete) SystemClock too; ours is the IClock one.
+using SystemClock = HotelCRM.GUI.SystemClock;
 // --- [TV1] end ---
 
 // The content root is the program's own folder, not the current directory, so appsettings.json and
@@ -63,6 +71,49 @@ string connectionString = new SqliteConnectionStringBuilder
 builder.Services.AddScoped(_ => new UnitOfWork(connectionString));
 builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<UnitOfWork>());
 builder.Services.AddScoped<IEmployeeRepository>(sp => new EmployeeRepository(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped(sp => new AuthService(sp.GetRequiredService<IEmployeeRepository>()));
+// --- [TV1] end ---
+
+// --- [TV1] Login cookie and [Authorize] (09-giao-dien.md 2.1; 04-quy-tac.md 1.3) ---
+builder.Services
+    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        // Not logged in: redirected here with ?ReturnUrl=. The same page logs out (handler Logout).
+        options.LoginPath = "/frm000_login";
+        options.LogoutPath = "/frm000_login";
+        // Scripts cannot read the cookie, and no other site can make the browser send it.
+        // Secure stays at its default (only over HTTPS): the app runs over HTTP on localhost.
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Strict;
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.SlidingExpiration = true;
+        // The cookie holds only the employee Id. Every request reloads the employee, so a locked account
+        // or a changed role takes effect at once instead of when the cookie expires.
+        options.Events.OnValidatePrincipal = async context =>
+        {
+            string? idText = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+            Employee? actor = int.TryParse(idText, NumberStyles.None, CultureInfo.InvariantCulture, out int id)
+                ? context.HttpContext.RequestServices.GetRequiredService<IEmployeeRepository>().FindById(id)
+                : null;
+            if (actor is null || !actor.IsActive)
+            {
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                return;
+            }
+
+            context.HttpContext.SetActor(actor);
+        };
+    });
+// Every page needs a login except the login page itself and the error page. This is the second barrier;
+// the services still call actor.EnsureCan...().
+builder.Services.Configure<RazorPagesOptions>(options =>
+{
+    options.Conventions.AuthorizeFolder("/");
+    options.Conventions.AllowAnonymousToPage("/frm000_login");
+    options.Conventions.AllowAnonymousToPage("/Error");
+});
 // --- [TV1] end ---
 
 var app = builder.Build();
@@ -71,6 +122,10 @@ var app = builder.Build();
 app.UseExceptionHandler("/Error");
 // --- [TV1] end ---
 app.UseRouting();
+// --- [TV1] After routing (authorization reads the page's endpoint), before the endpoints run ---
+app.UseAuthentication();
+app.UseAuthorization();
+// --- [TV1] end ---
 app.MapStaticAssets();
 app.MapRazorPages().WithStaticAssets();
 

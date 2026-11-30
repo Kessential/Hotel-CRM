@@ -4,6 +4,10 @@
     var current = AppMenu.Find(pagePath);
     var version = typeof(AppMenu).Assembly.GetName().Version;
     string? group = null;
+    // [TV1] Only the entries the logged-in employee may open, filtered before the loop so a group with no
+    // entry left gets no heading. Nobody logged in (Error page, cookie expired mid-way): no entry at all.
+    var actor = Context.FindActor();
+    IReadOnlyList<MenuItem> menu = actor is null ? [] : AppMenu.Items.Where(item => item.IsVisibleTo(actor)).ToList();
 }
 <!DOCTYPE html>
 <html lang="vi">
@@ -29,7 +33,7 @@
                 <span class="hc-mark" aria-hidden="true">H</span>
                 <div><b>Hotel CRM</b><small>Chăm sóc khách hàng</small></div>
             </div>
-            @foreach (var item in AppMenu.Items)
+            @foreach (var item in menu)
             {
                 if (item.Group != group)
                 {

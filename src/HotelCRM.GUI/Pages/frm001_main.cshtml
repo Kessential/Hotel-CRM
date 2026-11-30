@@ -1,7 +1,9 @@
 @page
+@model frm001_mainModel
 @{
-    ViewData["Title"] = "Trang chủ";
-    ViewData["Trace"] = "F1";
+    // [TV1] The page header of _Layout shows these: greeting as the title, date and role under it.
+    ViewData["Title"] = Model.Greeting;
+    ViewData["Trace"] = Model.DateAndRole;
 }
 <div class="card">
     <div class="card-body">
