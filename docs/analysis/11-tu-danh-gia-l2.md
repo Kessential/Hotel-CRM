@@ -109,4 +109,16 @@ Số đo ngày 28/11. "Tr." là số trang của bộ slide L2 bản 28/11 (41 t
 | 5.3 | Lỗi tiêm thử cho từng ca (`10` §6); chỗ đặt breakpoint và Call Stack (`08` §3.3, §4.4) | Chưa tập tiêm lỗi, debug, Live OCP |
 
 ## 4. Điểm tự chấm và việc còn thiếu [Chung – TV1 + TV2]
-_[Chung – TV1 + TV2] chưa điền._
+Thang 10 cho 5 khía cạnh của slide tr.23, trọng số theo sheet "Nhóm 02 người". Chấm theo minh chứng có thật tới 29/11: thiết kế P1 đã đủ, code v2 chưa có (Cổng sản phẩm hiện là FAIL_RUN, P2 xử lý). Điểm chữ từng tiêu chí ở `Checklist_BTL_HTTTQL_v2026_TuDanhGia_L2.xlsx`.
+
+### 4.1 Điểm TV1 [TV1]
+| Khía cạnh (trọng số) | Tiêu chí (mục 2) | TV1 /10 | Việc còn thiếu chính |
+|---|---|---|---|
+| 1. Khối lượng, hoàn thiện chức năng (2,0) | 1.1–1.4 | 6 | trang frm000, frm001, frm101–frm106 và service v2; seed 7 bảng TV1; gói publish, README v2 |
+| 2. Chất lượng, độ tin cậy (2,0) | 2.1–2.4 | 6 | SQLite, `UnitOfWork`, `AuthorizationException`, `DataAccessException`; đổi tên project; đo thời gian lưới frm103 |
+| 3. Hiểu sâu phân tích (1,5) | 3.1–3.3 | 7 | phỏng vấn trực tiếp; `schema.sql`; Q5, Q6 bản v2; luồng 5.0 → D6 trên DFD |
+| 4. Hiểu sâu thiết kế (3,0) | 4.1–4.6 | 7 | file `.cs` interface v2; bảng đăng ký thay `switch`; tập Live OCP khi tắt AI; đọc Call Stack L2 trên bản web |
+| 5. Kiểm thử (1,5) | 5.1–5.3 | 6 | TC1-02, 08, 09 và 4 ca integration; tập tiêm lỗi, debug xuyên phân hệ |
+
+### 4.2 Điểm TV2 và điểm chốt chung [TV2]
+_[TV2] chưa điền; điểm đề xuất của TV2 ở slide tr.23._
