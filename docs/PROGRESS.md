@@ -26,7 +26,7 @@ Cập nhật lần cuối: 29/11/2026 (nhánh `tv2/m9-slides`, TV2).
 | M6 Lớp + package + hợp đồng | 27/11 | Chưa làm; làm 28/11 | Đã viết (PR #3, TV1 approve 26/11); còn chốt hợp đồng 27/11; code Domain trong PR #2 | Phần TV1 làm 28/11 |
 | M7 Hành vi | 28/11 | Chưa làm; làm 29/11 | Đã viết (PR #3, TV1 approve 26/11) | Phần TV1 làm 29/11 |
 | M8 Giao diện + test | 28/11 | Chưa làm; làm 29/11 | Đã viết (PR #3, TV1 approve 26/11); `09-giao-dien.md` mục 1, 4 và tên trang đã sửa theo web (PR #9) | Phần TV1 làm 29/11 |
-| M9 Slide + tự đánh giá L2 | 29/11 | Chưa làm | Đã làm 28/11 (PR #9): slide phần TV2, `11-tu-danh-gia-l2.md` mục 3, minh chứng [TV2] trong file `.xlsx` | Chưa tới hạn; slide nộp **30/11 (không dời)** |
+| M9 Slide + tự đánh giá L2 | 29/11 | Phần TV1 xong 29/11 (PR #17 vào `tv2/m9-slides`, TV2 review 29/11): slide phần chung + TV1 (`v2/s0`–`s4-*-tv1.tex`, phụ lục `v2/a-phuluc-tv1.tex`), `11-tu-danh-gia-l2.md` mục 1, 2; biên dịch thử được (xelatex, 51 trang sau khi thêm phụ lục máy trạng thái cỡ lớn); slide tuần tự L2 + máy trạng thái dùng ảnh M7 (PR #16) | Đã làm 28/11 (PR #9): slide phần TV2, `11-tu-danh-gia-l2.md` mục 3, minh chứng [TV2] trong file `.xlsx` | Chưa tới hạn; slide nộp **30/11 (không dời)** |
 
 Lịch: giữ hạn slide 30/11, TV1 làm dồn phần mình của M2–M8 trong 27–29/11 (chốt 27/11, mục 8; lịch từng module ở `docs/tasks/v2-p1-analysis.md` mục 2).
 
@@ -40,7 +40,7 @@ Lịch: giữ hạn slide 30/11, TV1 làm dồn phần mình của M2–M8 trong
 - [ ] Sơ đồ lớp phần chung + TV1; package diagram; khai báo `ICustomerDirectory`, `IStayLookup`, `ITicketObserver`; chốt hợp đồng với TV2 (27/11)
 - [ ] Sơ đồ tuần tự L2 (đóng ticket, có khung alt rollback); máy trạng thái ticket (28/11)
 - [ ] Bảng Form F1–F4; ma trận test TC1-xx; bảng tính tay R2 (28/11)
-- [ ] Slide phần chung + TV1 + 1 slide kiến trúc web (29/11)
+- [x] Slide phần chung + TV1 + 1 slide kiến trúc web (29/11) — nhánh `tv1/m9-slides` (29/11): 10 slide chính + 11 slide phụ lục; `11-tu-danh-gia-l2.md` mục 1, 2; PR #17 (vào nhánh của PR #9)
 - [x] Đưa quyết định chuyển sang web vào `CLAUDE.md`, `docs/PLAN.md`, `docs/PROGRESS.md`, file task P1 (27/11) — PR `tv1/web-plan`, chờ TV2 review
 
 **Nền chung (P2, 1–4/12)**
@@ -231,3 +231,7 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 29/11 | TV2 | Theo ghi chú của thầy và giới hạn 15 phút: thêm F5.2.5, F5.2.6, F6.1.3 vào cây chức năng và tài liệu; thêm đối tượng khảo sát, bảng chấm 5 hệ thống (AI đề xuất theo tài liệu công bố) vào `01` mục 3.2; sắp xếp lại slide phần TV2, chuyển Q7–Q13, tuần tự L3 và hai slide tự đánh giá phụ xuống phụ lục; thêm ảnh trang web chụp từ nhánh `tv2/frm201` (dữ liệu mẫu) |
 | 29/11 | TV2 | Review PR #11–#15. Sửa theo review: DFD F7 (tác nhân "Admin", 3.0 và 6.0 đọc sổ điểm, xuất `dfd-level1-f7.png`), `class-tv2.iuml`, `07` mục 4.2 và 6.2, `09` mục 1, 4.3, 4.9, câu khóa ghép ở `06`; bỏ qua file `.xlsx` tự đánh giá L2 trong `.gitignore` |
 | 29/11 | TV2 | Sửa theo góp ý M7 của TV1 (PR #16): `seq-l3-checkout.puml` bỏ `GetRequired`, ghi rõ đọc sổ điểm trước khi ghi dòng mới; `08-hanh-vi.md` dùng `EnsureCanManageStays`, đổi cách thử rollback (tên trang và handler đã đổi theo web từ 28/11) |
+| 29/11 | TV1 | M9: điền slide phần chung + TV1 trên khung của TV2 (`v2/s0`–`s4-*-tv1.tex`, thêm `v2/a-phuluc-tv1.tex` và một dòng `\input` sau `\appendix`), 17 ảnh `img/v2/tv1-*.png` lấy từ nhánh M3–M8 (ERD, sơ đồ lớp, sơ đồ trạng thái cắt phần cần dùng); `11-tu-danh-gia-l2.md` mục 1 (số đo `git blame` trên `origin/v2` `c434f86`, đo 29/11: TV1 63,8%, TV2 36,2%) và mục 2. Biên dịch thử bằng xelatex trên máy TV1: 51 trang, không lỗi. Biên bản 6.3 ghi đúng trạng thái: TV2 yêu cầu sửa 4 điểm ở PR #15, chưa chốt |
+| 29/11 | TV1 | Sửa PR #17 theo review TV2 (29/11): bỏ Use Case khỏi slide (chân tr.3, cột UC ở tr.10, slide phụ lục UC; xóa ảnh `tv1-use-case.png`, tài liệu `03` giữ nguyên); slide L2 dùng sơ đồ rút gọn `seq-l2-close-ticket-slide.puml`, bản đầy đủ ở phụ lục; ảnh ERD tr.11 không còn đè khối 3NF; slide giao diện F1–F4 chuyển xuống phụ lục; biên bản 6.3 ghi TV2 đồng ý 7/10 dòng; `11` mục 1, 2: số trang theo bộ 50 trang, commit đo lại (TV1 56, TV2 68), trạng thái PR |
+| 29/11 | TV1 | Sửa PR #17 theo review lần hai của TV2 (29/11): biên bản 6.3 trên slide ghi đã chốt (tr.15, phụ lục hợp đồng) vì #15 đã merge; tr.3 ghi 7 interface (thêm `IEmployeeDirectory`); thêm phụ lục máy trạng thái phiếu cỡ lớn (ảnh `state-ticket.png` của #16), bộ slide 51 trang; ô "Thử rollback" theo `08` mục 1.3 (chạy TC1-12 trong debugger); `11` mục 1, 2 cập nhật trạng thái PR (#11–#16 đã merge), số commit đo lại (TV1 58, TV2 71) và số trang |
+| 30/11 | TV1 | M9 (PR #17): điền điểm TV1 ở slide tự đánh giá L2 (tr.23, cột "TV1 /10": 6, 6, 7, 7, 6) và `11-tu-danh-gia-l2.md` mục 4.1 (điểm, việc còn thiếu theo 5 khía cạnh); mục 4.2 để TV2 điền |

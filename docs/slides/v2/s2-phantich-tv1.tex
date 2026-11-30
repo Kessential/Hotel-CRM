@@ -1,5 +1,117 @@
-% [TV1] Phân tích phần TV1: cây BFD tổng + F1-F4, sơ đồ UC tổng, đặc tả UC04/UC05, Q1-Q6, DFD ngữ cảnh/mức 0/mức 1 F3, ERD 7 bảng.
-\todoframe{Cây BFD tổng và nhánh F1--F4 \TA}{Cây BFD 8 nhánh cấp 2; lá F1--F4 $\to$ Form frm000--frm106.}
-\todoframe{Sơ đồ Use Case tổng, đặc tả UC04, UC05 \TA}{11 UC, 4 tác nhân; UC04 xử lý ticket (luồng L2), UC05 khảo sát.}
-\todoframe{Quy tắc Q1--Q6, DFD ngữ cảnh, mức 0, mức 1 của F3 \TA}{Vòng đời ticket, tải tối đa, SLA, phòng đang ở, khảo sát, phân quyền.}
-\todoframe{ERD 7 bảng TV1 và giải thích 3NF \TA}{\code{departments}, \code{employees}, \code{tickets}, \code{ticket_logs}, \code{survey_criteria}, \code{surveys}, \code{survey_answers}.}
+% [TV1] Phân tích phần TV1: phân rã chức năng F1-F4 (+ F4.2 dưới nhánh chung Báo cáo), chức năng -> trang;
+% ERD 7 bảng, 3NF và quy tắc Q1-Q6 (Domain quyết định, CSDL chặn lớp cuối).
+% Nguồn: 02-bfd.md mục 1, 2.1, 03-use-case.md (PR #11); 04-quy-tac.md (PR #12); 06-erd.md mục 2, 4, 5 (PR #13).
+% Slide L2 không trình bày Use Case (tài liệu 03-use-case.md giữ nguyên). DFD ngữ cảnh / mức 0 / mức 1 F3: phụ lục.
+
+\begin{frame}{Phân rã chức năng F1--F4: tên là động từ, chỉ ghi chức năng \TA}
+\forestset{
+  dqA/.style={for tree={folder, grow'=0, font=\scriptsize, inner xsep=1.5pt, inner ysep=0.5pt,
+    s sep=0.4pt, l sep=4pt, folder indent=2.5pt, edge={black!50}}},
+  b2A/.style={draw=tvA!70!black, fill=tvA!18, font=\scriptsize\bfseries, rounded corners=1pt},
+  cmA/.style={draw=black!55, fill=common!30, font=\scriptsize\bfseries, rounded corners=1pt},
+  b3A/.style={font=\scriptsize\bfseries, text=tvA!70!black},
+}
+\begin{columns}[T]
+\column{0.245\textwidth}
+\begin{forest} dqA
+[F1 Quản trị hệ thống, cmA
+  [{F1.1 Đăng nhập, đổi mật khẩu}, b3A
+    [Đăng nhập] [Đổi mật khẩu] [Đăng xuất]]
+  [{F1.2 Cập nhật phòng ban,\\nhân viên, tài khoản}, b3A, align=left
+    [{Thêm, sửa phòng ban}] [{Thêm, sửa nhân viên,\\tài khoản}, align=left] [{Khóa, mở tài khoản}]
+    [{Xem nhân viên\\theo phòng ban}, align=left]]]
+\end{forest}
+
+\column{0.245\textwidth}
+\begin{forest} dqA
+[F2 Tiếp nhận yêu cầu, b2A
+  [F2.1 Lập phiếu yêu cầu, b3A
+    [Tìm khách] [{Kiểm tra phòng đang ở (Q4)}]
+    [{Tính hạn SLA dự kiến (Q3)}] [Lưu phiếu yêu cầu]]]
+\end{forest}
+
+\vspace{1mm}
+\begin{forest} dqA
+[F4 Đánh giá hài lòng, b2A
+  [F4.1 Ghi phiếu khảo sát, b3A
+    [{Tạo phiếu chờ (tự động, L3)}] [Tìm phiếu chờ]
+    [{Chấm điểm từng tiêu chí}] [Lưu phiếu khảo sát]
+    [{Xem lại phiếu đã khảo sát}]]]
+\end{forest}
+\column{0.245\textwidth}
+\begin{forest} dqA
+[{F3 Điều phối và xử lý\\phiếu yêu cầu}, b2A, align=left
+  [{F3.1 Tra cứu và phân công}, b3A
+    [{Tìm và lọc phiếu}] [Phân công thủ công]
+    [{Phân công tự động (Q2)}]]
+  [{F3.2 Xử lý và ghi nhật ký}, b3A
+    [Bắt đầu xử lý] [Giải quyết phiếu] [{Đóng phiếu (L2)}]
+    [Mở lại phiếu] [Xem nhật ký xử lý]]]
+\end{forest}
+
+\vspace{1mm}
+\begin{forest} dqA
+[Báo cáo thống kê, cmA
+  [F4.2 Lập báo cáo CSKH, b3A
+    [{Lập báo cáo hiệu suất (R1)}]
+    [{Lập báo cáo phiếu và SLA (R2)}]
+    [Xuất báo cáo ra Excel]]]
+\end{forest}
+\column{0.245\textwidth}
+\begin{block}{Chức năng $\to$ trang}
+\tiny
+\renewcommand{\arraystretch}{1.0}
+\begin{tabular}{@{}l@{\ }l@{\ }l@{}}
+F1.1 & \code{frm000} & \\
+F1.2 & \code{frm101} M-D & \\
+F2.1 & \code{frm102} & L1 \\
+F3.1 & \code{frm103} & \\
+F3.2 & \code{frm104} M-D & L2 \\
+F4.1 & \code{frm105} M-D & L3 \\
+F4.2 & \code{frm106} & R1, R2 \\
+\end{tabular}\\[0.5mm]
+M-D: Master-Detail; L: luồng liên phân hệ; R: báo cáo.
+\end{block}
+\begin{block}{Cây tổng}
+\tiny 3 nhánh chung (\colorbox{common!30}{nền xám}) + 7 nhánh nghiệp vụ, theo góp ý của thầy (29/11). TV1: 4 nhánh, 7 chức năng cấp 3, 27 cấp 4. Mã F giữ nguyên vì đã gắn với trang và DFD.
+\end{block}
+\end{columns}
+\end{frame}
+
+\begin{frame}{ERD 7 bảng TV1, 3NF và nơi giữ quy tắc Q1--Q6 \TA}
+\begin{columns}[T]
+\column{0.31\textwidth}
+\centering
+\includegraphics[width=\linewidth, height=6.3cm, keepaspectratio]{img/v2/tv1-erd.png}
+\column{0.67\textwidth}
+\tiny
+\renewcommand{\arraystretch}{0.95}
+\begin{tabularx}{\linewidth}{@{}L{0.4cm}YL{3.1cm}L{2.1cm}@{}}
+\toprule
+\textbf{Mã} & \textbf{Quy tắc} & \textbf{Lớp Domain quyết định} & \textbf{CSDL chặn lớp cuối} \\
+\midrule
+Q1 & vòng đời 4 trạng thái; giải quyết có ghi chú; mở lại trong 7 ngày; Đã đóng bất biến; nhật ký & \code{TicketState} + 4 lớp & CHECK \code{State}, \code{ClosedAt} \\
+Q2 & CSKH giữ tối đa 5 phiếu đang mở & \code{Agent.EnsureCanTake} & -- (đếm nhiều dòng) \\
+Q3 & hạn SLA, nâng ưu tiên theo hạng (L1) & \code{SupportTicket} & \code{DueAt} chốt \\
+Q4 & phiếu sửa chữa đúng phòng khách đang ở (L1) & \code{MaintenanceTicket.Validate} & CHECK \code{RoomId} \\
+Q5 & khảo sát: phiếu Chờ, đủ tiêu chí, điểm 1--5 (L3) & \code{SatisfactionSurvey.Complete} & CHECK 1--5, UQ \code{BookingId} \\
+Q6 & quyền theo vai trò ở Service & \code{Employee} + 4 lớp con & \code{Role} CHECK \\
+\bottomrule
+\end{tabularx}
+
+\vspace{1.2mm}
+\begin{columns}[T]
+\column{0.5\linewidth}
+\begin{block}{3NF: không lưu}
+\tiny tên/hạng khách, số phòng (\code{CustomerId}, \code{RoomId} $\to$ hỏi TV2); thời gian xử lý, cờ trễ SLA, điểm TB (tính khi đọc); \code{surveys.CustomerId} (suy từ \code{bookings}: lưu thì hai bảng có thể lệch, R5 tính sai người).
+\end{block}
+\column{0.48\linewidth}
+\begin{block}{n--n có thuộc tính, khóa nối}
+\tiny \code{ticket_logs} (phiếu--nhân viên: thao tác, từ $\to$ đến, lúc), \code{survey_answers} (phiếu--tiêu chí: điểm). 3 khóa sang TV2: \code{tickets.CustomerId}, \code{tickets.RoomId}, \code{surveys.BookingId}, đều RESTRICT.
+\end{block}
+\end{columns}
+\end{columns}
+
+\vspace{0.5mm}
+{\tiny \code{tickets.Type} cố ý \textbf{không CHECK}: tập loại phiếu do bảng đăng ký factory giữ, thêm loại không sửa \code{schema.sql} (Live OCP). Ảnh trích phần TV1 của \code{erd.png} (PR \#13); tiền/hậu điều kiện, ngoại lệ Q1--Q6: phụ lục.\par}
+\end{frame}

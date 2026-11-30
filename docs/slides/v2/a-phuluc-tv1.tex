@@ -1,0 +1,266 @@
+% [TV1] Phụ lục: chi tiết để trả lời câu hỏi, không trình bày trong 15 phút.
+% Nguồn: docs/analysis/01 (v2), 04, 05 (PR #12), 06 (PR #13), 07 (PR #15), 09, 10 (PR #14).
+
+\begin{frame}{Phụ lục: DFD ngữ cảnh và DFD mức 1 của F3 (Gane--Sarson) \TA}
+\begin{columns}[T]
+\column{0.36\textwidth}
+\centering
+\includegraphics[width=\linewidth]{img/v2/tv1-dfd-context.png}\\[0.5mm]
+{\tiny \textbf{Ngữ cảnh}: 1 tiến trình ``0 Hệ thống CRM khách sạn'', 5 tác nhân ngoài (Khách hàng, Admin, Quản lý, Lễ tân, Nhân viên CSKH), không vẽ kho.\par}
+\column{0.62\textwidth}
+\centering
+\includegraphics[width=\linewidth]{img/v2/tv1-dfd-level1-f3.png}\\[0.5mm]
+{\tiny \textbf{Mức 1 của 3.0 Điều phối \& xử lý}: 3.1 Tra cứu và phân công, 3.2 Xử lý và ghi nhật ký. Kho D1, D2, D3 của TV1; D5, D6, D9 của TV2 chỉ đi qua interface (nhãn ghi \code{ITicketObserver}, \code{ICustomerDirectory}, mã L). Cân bằng với mức 0: mọi luồng vào/ra 3.0 đều có ở mức 1, không thêm luồng mới.\par}
+\end{columns}
+
+\vspace{1mm}
+{\tiny Quy ước: nhãn luồng là danh từ; nội dung khách cung cấp vẽ từ Khách hàng dù lễ tân gõ máy; kiểm quyền không vẽ thành luồng. Ảnh của PR \#12 bản 29/11 chiều: đã thêm luồng đọc D9 ở 3.0 và 6.0 (xét hạng theo điểm đã tích, Q9) theo góp ý của TV2.\par}
+\end{frame}
+
+\begin{frame}{Phụ lục: DFD mức 0 (8 tiến trình, 11 kho, 5 tác nhân) \TC}
+\begin{columns}[T]
+\column{0.3\textwidth}
+\centering
+\includegraphics[height=7.1cm]{img/v2/tv1-dfd-level0.png}
+\column{0.68\textwidth}
+\scriptsize
+\renewcommand{\arraystretch}{0.95}
+\begin{tabularx}{\linewidth}{@{}L{2.2cm}YL{2.35cm}@{}}
+\toprule
+\textbf{Tiến trình} & \textbf{Làm gì} & \textbf{Ghi vào} \\
+\midrule
+1.0 Quản trị hệ thống & đăng nhập (PBKDF2), phòng ban, nhân viên, tài khoản & D1 \\
+2.0 Tiếp nhận yêu cầu & lập phiếu, nâng ưu tiên, hạn SLA (Q3), kiểm phòng (Q4); hỏi D5, D8 qua L1 & D2, D3 \\
+3.0 Điều phối \& xử lý & phân công (Q2), đổi trạng thái (Q1), nhật ký; đóng phiếu $\to$ L2 & D2, D3; D5, D6, D9 qua \code{ITicketObserver} \\
+4.0 Đánh giá hài lòng & ghi khảo sát (Q5); R1, R2 & D4 \\
+5.0--8.0 (TV2) & hồ sơ 360; lưu trú (L3 tạo phiếu Chờ ở D4); thân thiết; chương trình chăm sóc, R3--R5 & D5--D11; D4 qua \code{ISurveyScheduler} \\
+\bottomrule
+\end{tabularx}
+
+\vspace{1mm}
+{\tiny Ba cột: tác nhân trái, tiến trình giữa, kho phải; đọc/ghi cùng kho gộp thành mũi tên hai đầu. Nhãn trên ảnh là bản rút gọn; danh sách đủ ở \code{05-dfd.md} mục 3.2. Tiến trình 1.0--8.0 trùng mã F1--F8 của BFD.\par}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Phụ lục: Quy tắc Q1--Q6: tiền, hậu điều kiện và ngoại lệ \TA}
+\scriptsize
+\renewcommand{\arraystretch}{0.95}
+\begin{tabularx}{\textwidth}{@{}L{0.45cm}L{3.2cm}YL{3.6cm}@{}}
+\toprule
+\textbf{Mã} & \textbf{Tiền điều kiện} & \textbf{Hậu điều kiện} & \textbf{Vi phạm $\to$ ngoại lệ} \\
+\midrule
+Q1 & phiếu tồn tại; có quyền (Q6) & trạng thái mới; giải quyết lưu \code{ResolvedAt}, ghi chú; đóng lưu \code{ClosedAt}, phát sự kiện (L2); thêm 1 dòng nhật ký & sai trạng thái, chưa giao, quá hạn mở lại: \code{BusinessRule}; thiếu ghi chú: \code{Validation} \\ \addlinespace
+Q2 & Quản lý/Admin; phiếu Mới, Đang xử lý (hoặc mở lại) & \code{AssignedAgentId} = người chọn; trạng thái không đổi; nhật ký ``Phân công'' & người nhận đã giữ 5 phiếu: \code{BusinessRule} \\ \addlinespace
+Q3 & khách tồn tại; loại có trong bảng đăng ký factory & lưu \code{Priority} (đã nâng), \code{DueAt}; \code{frm102} hiện hạn dự kiến bằng cùng hàm & khách không có, loại lạ: \code{BusinessRule} \\ \addlinespace
+Q4 & đã chọn khách; ô phòng chỉ liệt kê phòng đang ở & \code{RoomId} = phòng đã kiểm & sai phòng: \code{BusinessRule}; sửa chữa không phòng: \code{Validation} \\ \addlinespace
+Q5 & phiếu tồn tại, đang Chờ & Đã khảo sát, \code{CompletedAt}, người ghi; N dòng điểm (N = số tiêu chí đang dùng), 1 giao dịch & đã ghi: \code{BusinessRule}; thiếu tiêu chí, điểm ngoài 1--5: \code{Validation} \\ \addlinespace
+Q6 & đã đăng nhập, tài khoản đang hoạt động & không đổi dữ liệu; chỉ cho phép hoặc chặn, trước khi mở giao dịch & \code{AuthorizationException} (ghi log mức cảnh báo) \\
+\bottomrule
+\end{tabularx}
+
+\vspace{1.5mm}
+\begin{columns}[T]
+\column{0.49\textwidth}
+\begin{block}{Ví dụ tính tay Q3}
+\tiny Khiếu nại lập 10:00 27/11/2026, chọn Trung bình, khách Gold: Gold nâng 1 bậc $\to$ Cao (0,5); hệ số Gold 0,75 $\Rightarrow$ 24 $\times$ 0,5 $\times$ 0,75 = 9 giờ $\to$ hạn 19:00 27/11/2026.
+\end{block}
+\column{0.49\textwidth}
+\begin{block}{Thứ tự kiểm trong một thao tác}
+\tiny quyền $\to$ tra cứu (repository, interface phân hệ kia) $\to$ quy tắc ở lớp Domain $\to$ ghi CSDL (\code{DataAccessException}). Chỉ 3 chỗ bắt ngoại lệ: \code{UnitOfWork.Execute} (rollback, \code{throw;}), DAL (bọc \code{SqliteException}), \code{ErrorHandler}.
+\end{block}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Phụ lục: BM1--BM3 (ô $\to$ cột $\to$ trang), phi chức năng \TA}
+\begin{columns}[T]
+\column{0.56\textwidth}
+\scriptsize
+\renewcommand{\arraystretch}{0.95}
+\begin{tabularx}{\linewidth}{@{}L{2.1cm}L{0.75cm}YL{1.6cm}@{}}
+\toprule
+\textbf{Ô trên phiếu} & \textbf{Loại} & \textbf{Bảng.cột} & \textbf{Trên trang} \\
+\midrule
+BM1 Loại & Nhập & \code{tickets.Type} & \code{Input.Type} \\
+BM1 Mức độ & Nhập & \code{tickets.Priority} (đã nâng) & \code{Input.Priority} \\
+BM1 Hạng khách (mới) & Tính & -- (qua \code{ICustomerDirectory}) & nhãn hạng \\
+BM1 Hạn xử lý (mới) & \textbf{Chốt} & \code{tickets.DueAt} & hiện trước khi lưu \\
+BM2 Dòng: người, việc & Tự ghi & \code{ticket_logs.EmployeeId}, \code{Action} & bảng nhật ký \\
+BM2 Kết quả cuối & Nhập & \code{tickets.ResolutionNote} & ô ghi chú \\
+BM2 Số bước, thời gian & Tính & -- (đếm, trừ khi đọc) & ô tổng \\
+BM3 Điểm tiêu chí & Nhập & \code{survey_answers.Score} & \code{Input.Scores} \\
+BM3 Phòng, ngày ở & Tự ghi & \code{surveys.BookingId} (UQ) & đầu trang \\
+BM3 Điểm TB (mới) & Tính & -- & tính ngay \\
+\bottomrule
+\end{tabularx}
+{\tiny Bảng đủ: \code{01-khao-sat.md} mục 4.1. BM1--BM3 là mẫu dựng lại, chưa có bản thật.\par}
+\column{0.42\textwidth}
+\begin{block}{Phi chức năng (21 yêu cầu, chọn 6)}
+\tiny
+\textbf{Chạy:} giải nén $\to$ đăng nhập $\le$ 3 phút, không cài .NET; lần đầu tự tạo CSDL mẫu.\\
+\textbf{Dữ liệu:} L2, L3 một giao dịch; WAL + \code{busy_timeout} cho nhiều request.\\
+\textbf{Bảo mật:} PBKDF2 + salt; cookie, không biến tĩnh; SQL có tham số; antiforgery.\\
+\textbf{Giao diện:} tiếng Việt, \texttt{\#,\#\#0}, \code{dd/MM/yyyy}, WCAG 2.1 AA.\\
+\textbf{Hiệu năng:} trang, báo cáo $\le$ 2 giây với seed; JOIN, không N+1.\\
+\textbf{Bảo trì:} thêm loại phiếu = 2 lớp + 1 dòng đăng ký.
+\end{block}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Phụ lục: Hợp đồng interface phía TV1 (biên bản 6.3) \TA}
+\tiny
+\renewcommand{\arraystretch}{1.05}
+\begin{tabularx}{\textwidth}{@{}L{2.4cm}YL{3.0cm}@{}}
+\toprule
+\textbf{Interface (TV1 khai báo)} & \textbf{Hàm} & \textbf{Ai gọi} \\
+\midrule
+\code{ICustomerDirectory} & \code{Search(keyword)} ($\le$ 20, frm102); \code{FindIds(keyword)} (không giới hạn, lọc frm103); \code{GetSummary(id)}; \code{GetSlaProfile(id) : CustomerSlaProfile(SlaFactor, PriorityBoost)}; \code{GetSummaries(ids)} (theo lô) & \code{TicketService} (L1, frm103), R2 \\
+\code{IStayLookup} & \code{IsRoomInActiveStay(customerId, roomId)}; \code{GetActiveRooms(customerId)}; \code{GetRoomNumber(roomId)}; \code{GetRoomNumbers(roomIds)}, \code{GetStays(bookingIds)} (theo lô) & \code{TicketService} (L1, Q4, frm103), \code{SurveyService} (frm105) \\
+\code{ITicketObserver} & \code{OnStateChanged(TicketStateChange)}; record \code{(TicketId, CustomerId, Title, FromState, ToState, ChangedAt, GoodwillPoints)} + \code{IsClosing}; ném lỗi $\to$ rollback & \code{SupportTicket.MoveTo} (L2) \\
+\code{IUnitOfWork}, \code{IClock} & \code{Execute(Action)}, \code{Execute<T>(Func<T>)}: lồng nhau tham gia giao dịch ngoài; \code{Now} & mọi service ghi của hai người \\
+\midrule
+\textbf{TV1 cài cho TV2} & \code{TicketQuery}: \code{HasAnyTicket}, \code{GetCustomersWithOpenComplaints(ids)}, \code{GetCustomerTickets}; \code{SurveyScheduler.ScheduleFor(bookingId, checkedOutAt)}; \code{CustomerCareStats}: \code{GetTicketCounts(ids)}, \code{GetSurveyAverages(bookingIds)}; \code{EmployeeDirectory.GetNames(ids)} (frm201, frm206) & L3--L6 \\
+\bottomrule
+\end{tabularx}
+
+\vspace{1.5mm}
+\begin{columns}[T]
+\column{0.49\textwidth}
+\begin{block}{Trả lời 4 đề xuất của TV2}
+\tiny (a) không trả \code{SupportTicket}; (b) record thay đối tượng, \textbf{bỏ \code{EmployeeId}} (không bên nào dùng; người đóng tra ở \code{ticket_logs}); (c) điểm khảo sát theo booking; (d) thêm \code{GetCustomerTickets} cho tab phiếu ở \code{frm201}. TV1 đồng ý cả 4.
+\end{block}
+\column{0.49\textwidth}
+\begin{block}{Trạng thái: đã chốt 29/11}
+\tiny PR \#15: TV2 yêu cầu thêm \code{FindIds}, \code{GetRoomNumbers(roomIds)}, \code{IEmployeeDirectory.GetNames(ids)}, \code{IReportExporter.Export(tables, Stream)}; TV1 đã sửa (\code{ee17478}); TV2 approve, PR \#15 đã merge. File \code{.cs} v2 viết ở P2; code v1 còn \code{ITicketObserver(SupportTicket, ...)} và \code{ITicketQuery} trả \code{SupportTicket} (vòng \code{Domain/Interfaces} $\leftrightarrow$ \code{Domain/Tickets}, hết khi đổi sang record).
+\end{block}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Phụ lục: Trích sơ đồ lớp, LSP xuyên phân hệ \TA}
+\begin{columns}[T]
+\column{0.62\textwidth}
+\centering
+\includegraphics[width=\linewidth, height=6.2cm, keepaspectratio]{img/v2/tv1-class-state-factory.png}\\
+{\tiny Trích \code{class.png} (PR \#15): phiếu yêu cầu và 4 trạng thái; factory ở slide lớp. Nhãn: «đã có» code đúng như vẽ; «sửa P2» có code v1, P2 sửa; «P2» viết mới.\par}
+\column{0.36\textwidth}
+\begin{block}{LSP: \code{Receptionist} (TV2) đi qua \code{TicketService} (TV1)}
+\tiny \code{TicketService} nhận \code{Employee actor}. Lễ tân lập phiếu: không cần quyền riêng, \code{CreatedById = actor.Id}. Lễ tân phân công: \code{actor.EnsureCanAssign()} $\to$ \code{Receptionist.CanAssign()} trả \code{false} $\to$ \code{AuthorizationException}. Không có \code{if (actor is Receptionist)} ở đâu.
+\end{block}
+\begin{block}{Observer phía phát (cầu nối)}
+\tiny Subject là \code{SupportTicket}: mọi lần đổi trạng thái đi qua \code{MoveTo} nên không thao tác nào quên phát. Nhược điểm: phải gắn observer mỗi lần nạp phiếu (quên thì không có lỗi, TC1-11 bắt); gọi đồng bộ trong giao dịch giữ khóa ghi SQLite lâu hơn; phát trước khi lưu nên record phải mang đủ dữ liệu.
+\end{block}
+\end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Phụ lục: Tuần tự L2 cỡ lớn và Call Stack khi đặt breakpoint \TA}
+\begin{columns}[T]
+\column{0.6\textwidth}
+\centering
+\includegraphics[height=6.9cm]{img/v2/tv1-seq-l2-close-ticket.png}
+\column{0.38\textwidth}
+\begin{lstlisting}[basicstyle=\ttfamily\tiny]
+GoodwillPointsObserver.OnStateChanged  <- TV2
+SupportTicket.MoveTo
+ResolvedState.Close
+SupportTicket.Close
+TicketService.Close.AnonymousMethod
+UnitOfWork.Execute
+TicketService.Close
+frm104_..._processModel.OnPostClose.Anon.
+ErrorHandler.Run
+frm104_..._processModel.OnPostClose
+\end{lstlisting}
+\begin{block}{Đọc từ dưới lên}
+\tiny trang $\to$ \code{ErrorHandler} $\to$ service $\to$ giao dịch $\to$ Context của State $\to$ ConcreteState $\to$ Subject phát sự kiện $\to$ Observer. Đang dừng: \code{change.IsClosing = true}, \code{GoodwillPoints = 50}; kết nối khác vẫn thấy \code{tickets.State = Resolved} (chưa commit).
+\end{block}
+\begin{alertblock}{Thử rollback}
+\tiny Chạy \code{dotnet test --filter TC=TC1-12} trong debugger (có observer ném lỗi): phiếu vẫn Đã giải quyết, 3 bảng không thêm dòng nào.
+\end{alertblock}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Phụ lục: Máy trạng thái phiếu yêu cầu cỡ lớn (Q1, Q2) \TA}
+\centering
+\includegraphics[width=\linewidth, height=7.1cm, keepaspectratio]{img/v2/tv1-state-ticket.png}\\[0.3mm]
+{\tiny Nguồn: \code{diagrams/state-ticket.puml}, \code{08-hanh-vi.md} mục 2 (PR \#16). Mỗi trạng thái là một lớp con của \code{TicketState}; thao tác không hợp lệ rơi vào bản mặc định của lớp cha.\par}
+\end{frame}
+
+\begin{frame}{Phụ lục: Bảng tính tay R2 -- đáp án của TC1-13 \TA}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\tiny
+\renewcommand{\arraystretch}{1.0}
+\begin{tabularx}{\linewidth}{@{}L{0.25cm}L{1.05cm}L{1.0cm}YL{1.05cm}@{}}
+\toprule
+\textbf{Id} & \textbf{Loại} & \textbf{Hạng lúc lập} & \textbf{Hạn SLA (chốt) / giải quyết} & \textbf{Nhóm} \\
+\midrule
+1 & Khiếu nại & Standard & 06/10 09:00 / 06/10 09:00 & đúng hạn \\
+2 & Dịch vụ & Silver & 12/10 21:12 / 21:13 & \textbf{trễ} \\
+3 & Sửa chữa & Gold & 21/10 00:15 / 20/10 23:50 & đúng hạn \\
+4 & Khiếu nại & VIP & 01/11 02:00 / 03:00 & \textbf{trễ} \\
+5 & Khiếu nại & Silver & 04/11 05:36 / 05:00 & đúng hạn \\
+6 & Dịch vụ & Standard & 11/11 00:00 / \textbf{mở lại}, đang xử lý & \textbf{quá hạn} \\
+7 & Sửa chữa & Silver & 18/11 09:42 / đang xử lý & \textbf{quá hạn} \\
+8 & Khiếu nại & Gold & 25/11 17:00 / Mới & còn hạn \\
+9 & Dịch vụ & VIP & 22/11 11:00 / 10:40 & đúng hạn \\
+10 & Khiếu nại & Silver & lập 30/09, ngoài khoảng & không tính \\
+\bottomrule
+\end{tabularx}
+{\tiny Bây giờ 25/11/2026 12:00; lọc 01/10--30/11 theo ngày lập; hạng trong báo cáo là hạng \textbf{hiện tại} (KH5 nay Gold).\par}
+\column{0.43\textwidth}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}YC{0.7cm}C{0.6cm}C{0.85cm}@{}}
+\toprule
+\textbf{Theo loại} & \textbf{Phiếu} & \textbf{Trễ} & \textbf{Tỷ lệ} \\
+\midrule
+Khiếu nại & 4 & 1 & 25,0\% \\
+Yêu cầu dịch vụ & 3 & 2 & 66,7\% \\
+Sửa chữa & 2 & 1 & 50,0\% \\
+\textbf{Tổng} & \textbf{9} & \textbf{4} & \textbf{44,4\%} \\
+\bottomrule
+\end{tabularx}
+
+\vspace{1mm}
+\begin{alertblock}{Cách cài sai $\to$ số lệch}
+\tiny \code{(ResolvedAt ?? now) > DueAt} (v1): trễ 3. \ \code{>=} thay \code{>}: trễ 5 (phiếu 1). \ Tính lại hạn theo hạng hiện tại: trễ 5 (phiếu 5). \ Quên lọc ngày: 10 phiếu. \ Tổng lấy trung bình tỷ lệ theo hạng: 50,0\% thay 44,4\%.
+\end{alertblock}
+{\tiny Bảng theo tháng, theo hạng, bảng chéo: \code{10-kiem-thu.md} mục 4.3.\par}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Phụ lục: Giao diện F1--F4 \TA}
+\begin{columns}[T]
+\column{0.49\textwidth}
+\shotA{tv1-frm102.png}{0}{frm102 Lập phiếu yêu cầu (F2.1, BM1)}{\code{tickets}; hạn SLA hiện trước khi lưu (L1)}
+\vspace{0.3mm}
+\shotA{tv1-frm104.png}{120}{frm104 Xử lý phiếu, Master-Detail (F3.2, BM2)}{\code{tickets} $\to$ \code{ticket_logs}; số bước, thời gian xử lý}
+\column{0.49\textwidth}
+\shotA{tv1-frm103.png}{0}{frm103 Tra cứu \& phân công (F3.1)}{lọc 7 điều kiện, ``Xóa lọc'', chỉ phiếu trễ SLA}
+\vspace{0.3mm}
+\shotA{tv1-frm105-detail.png}{0}{frm105 Phiếu khảo sát, Master-Detail (F4.1, BM3)}{\code{surveys} $\to$ \code{survey_answers}; điểm TB tính ngay}
+\end{columns}
+
+\vspace{0.5mm}
+{\tiny Ảnh chụp \textbf{bản mẫu web} của TV1 (27/11), dữ liệu ví dụ, \textbf{chưa có code} (P3). 6 trang, 3 Master-Detail (frm101, frm104, frm105); nút bị khóa theo vai trò có dòng nêu lý do. frm001, frm106 (R1, R2 có biểu đồ): trang sau.\par}
+\end{frame}
+
+\begin{frame}{Phụ lục: Giao diện F1--F4 (tiếp) \TA}
+\begin{columns}[T]
+\column{0.32\textwidth}
+\shotA{tv1-frm001.png}{278}{frm001 Trang chủ}{ô số liệu theo vai trò, việc cần làm}
+\column{0.32\textwidth}
+\shotA{tv1-frm101-list.png}{0}{frm101 Phòng ban \& nhân viên (F1.2)}{Master-Detail; số phiếu đang giữ}
+\column{0.32\textwidth}
+\shotA{tv1-frm106.png}{113}{frm106 Báo cáo CSKH (F4.2)}{R1, R2 có biểu đồ, xuất Excel}
+\end{columns}
+
+\vspace{2mm}
+\begin{columns}[T]
+\column{0.49\textwidth}
+\shotA{tv1-frm104-nhat-ky.png}{0}{frm104 tab Nhật ký}{\code{ticket_logs}: thao tác, từ $\to$ đến, người làm}
+\column{0.49\textwidth}
+\begin{block}{Quyền trên trang (lớp chặn thứ hai)}
+\tiny frm101: Admin sửa, Quản lý xem. frm103: phân công chỉ Quản lý, Admin. frm104: CSKH bắt đầu, giải quyết phiếu của mình; Quản lý đóng, mở lại. frm106: Quản lý, Admin. Gõ thẳng đường dẫn thì service ném \code{AuthorizationException}.\\[0.5mm]
+Ảnh chụp bản mẫu web 27/11 (dữ liệu ví dụ; mã \code{YC-1024} chỉ có ở bản mẫu, trang thật hiện ``Phiếu yêu cầu 12'').
+\end{block}
+\end{columns}
+\end{frame}
