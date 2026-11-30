@@ -5,14 +5,14 @@
 
 package "Domain.Customers" {
   class Customer {
-    - IdentityNumber : string
-    - Nationality : string
-    - DateOfBirth : DateTime?
-    - MarketingConsent : bool
-    - Tier : MembershipTier
-    - LifetimePoints : int
-    - Notes : string
-    - CreatedAt : DateTime
+    + IdentityNumber : string
+    + Nationality : string
+    + DateOfBirth : DateTime?
+    + MarketingConsent : bool
+    + Tier : MembershipTier
+    + LifetimePoints : int
+    + Notes : string
+    + CreatedAt : DateTime
     + Customer(id, fullName, phone, email, identityNumber, nationality, dateOfBirth, marketingConsent, notes, now)
     + UpdateProfile(...) : void
     + EnsureUnique(phoneTaken, emailTaken, identityTaken) : void
@@ -176,9 +176,21 @@ package "BLL.Queries + Observers (TV2 cài interface của TV1)" {
 }
 
 package "Domain.Interfaces (TV2 khai báo)" {
-  interface ITicketQuery
-  interface ISurveyScheduler
-  interface ICustomerCareStats
+  interface ITicketQuery {
+    + HasAnyTicket(customerId) : bool
+    + GetCustomersWithOpenComplaints(customerIds) : IReadOnlySet<int>
+    + GetCustomerTickets(customerId) : IReadOnlyList<CustomerTicket>
+  }
+  interface ISurveyScheduler {
+    + ScheduleFor(bookingId, checkedOutAt) : void
+  }
+  interface ICustomerCareStats {
+    + GetTicketCounts(customerIds) : IReadOnlyDictionary<int, TicketCounts>
+    + GetSurveyAverages(bookingIds) : IReadOnlyDictionary<int, decimal>
+  }
+  interface IEmployeeDirectory {
+    + GetNames(employeeIds) : IReadOnlyDictionary<int, string>
+  }
 }
 
 ' Inheritance
@@ -211,4 +223,6 @@ CampaignService --> ITicketQuery : L4
 CustomerService --> ITicketQuery : L5
 StayService --> ISurveyScheduler : L3
 DashboardService --> ICustomerCareStats : L6
+CustomerService --> IEmployeeDirectory : tên nhân viên
+CampaignService --> IEmployeeDirectory : người ghi
 GoodwillPointsObserver ..> PointTransaction : ForGoodwill

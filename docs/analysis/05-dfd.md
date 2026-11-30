@@ -298,10 +298,10 @@ Cách vẽ Gane–Sarson trong PlantUML: tác nhân ngoài là hộp nền xám 
 | Loại | Tên | Ghi chú |
 |---|---|---|
 | Tác nhân ngoài | Khách hàng | yêu cầu xem điểm, đổi quà, hủy đổi; nhận phiếu đổi quà (giao tiếp qua lễ tân) |
-| Tác nhân ngoài | Quản trị hệ thống | cung cấp thông tin quà |
-| Tiến trình nhánh khác | 3.0 Điều phối & xử lý (TV1), 6.0 Lưu trú (TV2) | ghi vào kho D9, D5; vẽ để thấy nguồn của điểm |
-| Tiến trình | 7.1 Danh mục quà tặng | nút lá F7.1, frm204 |
-| Tiến trình | 7.2 Sổ điểm & đổi quà | nút lá F7.2, frm205 |
+| Tác nhân ngoài | Admin | cung cấp thông tin quà |
+| Tiến trình nhánh khác | 3.0 Điều phối & xử lý (TV1), 6.0 Lưu trú (TV2) | đọc và ghi kho D9, ghi D5; vẽ để thấy nguồn của điểm |
+| Tiến trình | 7.1 Danh mục quà tặng | chức năng F7.1, frm204 |
+| Tiến trình | 7.2 Sổ điểm & đổi quà | chức năng F7.2, frm205 |
 | Kho | D5 Khách hàng | bảng `customers` (hạng) |
 | Kho | D9 Sổ điểm | bảng `point_transactions` |
 | Kho | D10 Quà tặng & lượt đổi | bảng `rewards`, `reward_redemptions` |
@@ -310,7 +310,7 @@ Cách vẽ Gane–Sarson trong PlantUML: tác nhân ngoài là hộp nền xám 
 
 | Từ | Đến | Luồng | Nội dung |
 |---|---|---|---|
-| Quản trị hệ thống | 7.1 | thông tin quà | tên, điểm quy đổi, hạng tối thiểu, số lượng, còn áp dụng |
+| Admin | 7.1 | thông tin quà | tên, điểm quy đổi, hạng tối thiểu, số lượng, còn áp dụng |
 | 7.1 | D10 | quà mới / quà đã sửa | |
 | D10 | 7.1 | quà hiện có | để sửa |
 | Khách hàng | 7.2 | yêu cầu xem điểm, đổi quà, hủy đổi | mã khách, mã quà hoặc mã lượt đổi |
@@ -320,6 +320,7 @@ Cách vẽ Gane–Sarson trong PlantUML: tác nhân ngoài là hộp nền xám 
 | 7.2 | D10 | lượt đổi (điểm chốt) / trạng thái hủy; số lượng −1 / +1 | điểm quy đổi chốt lúc đổi |
 | 7.2 | D9 | dòng −điểm đổi quà / +điểm hoàn | sổ điểm chỉ ghi thêm |
 | 7.2 | Khách hàng | sổ điểm, số dư, phiếu đổi quà, thông báo từ chối | BM6 |
+| D9 | 3.0, 6.0 | điểm đã tích (tổng dòng Lưu trú và Thiện chí) | để xét hạng sau khi cộng điểm (Q9) |
 | 6.0 | D9, D5 | dòng +điểm lưu trú, hạng mới | Q9, luồng L3 |
 | 3.0 | D9, D5 | dòng +điểm thiện chí, hạng mới | Q12, luồng L2 (qua `ITicketObserver`) |
 
@@ -339,9 +340,9 @@ Mọi luồng vào/ra tiến trình 7.0 ở mức 0 phải xuất hiện ở m�
 
 | Luồng ở mức 0 | Ở mức 1 |
 |---|---|
-| Quản trị hệ thống → 7.0: thông tin quà | vào 7.1 |
+| Admin → 7.0: thông tin quà | vào 7.1 |
 | Khách hàng → 7.0: yêu cầu đổi quà | vào 7.2 |
 | 7.0 → Khách hàng: phiếu đổi quà, sổ điểm | ra từ 7.2 |
 | 7.0 ↔ D5, D9, D10 | 7.1 dùng D10; 7.2 dùng D5, D9, D10 |
 
-Luồng 3.0 → D9, D5 và 6.0 → D9, D5 thuộc tiến trình 3.0, 6.0 ở mức 0, không phải luồng của 7.0; mức 1 vẽ lại chỉ để thấy nguồn điểm. TV1 đối chiếu bảng này khi vẽ mức 0.
+Luồng 3.0, 6.0 đọc D9 và ghi D9, D5 thuộc tiến trình 3.0, 6.0 ở mức 0, không phải luồng của 7.0; mức 1 vẽ lại chỉ để thấy nguồn điểm. TV1 đối chiếu bảng này khi vẽ mức 0.
