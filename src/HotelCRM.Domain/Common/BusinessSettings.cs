@@ -12,12 +12,12 @@ public sealed class BusinessSettings
     {
         if (maxActiveTickets <= 0)
         {
-            throw new ValidationException("MaxActiveTickets must be greater than 0.");
+            throw new ValidationException("Số phiếu đang mở tối đa của một nhân viên (MaxActiveTickets) phải lớn hơn 0.");
         }
 
         if (reopenDays <= 0)
         {
-            throw new ValidationException("ReopenDays must be greater than 0.");
+            throw new ValidationException("Số ngày được mở lại phiếu sau khi giải quyết (ReopenDays) phải lớn hơn 0.");
         }
 
         MaxActiveTickets = maxActiveTickets;

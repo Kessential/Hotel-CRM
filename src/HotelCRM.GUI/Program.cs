@@ -3,6 +3,11 @@
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using Microsoft.Extensions.WebEncoders;
+// --- [TV1] usings ---
+using HotelCRM.Domain.Common;
+using HotelCRM.Domain.Interfaces;
+using HotelCRM.GUI;
+// --- [TV1] end ---
 
 // The content root is the program's own folder, not the current directory, so appsettings.json and
 // wwwroot are still found when the published app is started from somewhere else.
@@ -23,8 +28,21 @@ builder.Services.Configure<WebEncoderOptions>(options =>
 // "/" opens the home page; every other page keeps its frm name as its URL (/frm201_dm_customer).
 builder.Services.AddRazorPages(options => options.Conventions.AddPageRoute("/frm001_main", ""));
 
+// --- [TV1] Configuration and clock (07-thiet-ke-lop.md 5.2, step 1) ---
+// Read once here and handed to the services by constructor; no configuration singleton.
+// A missing key reads as 0, so BusinessSettings throws now and the app does not start with a wrong limit.
+var businessSettings = new BusinessSettings(
+    builder.Configuration.GetValue<int>("Business:MaxActiveTickets"),
+    builder.Configuration.GetValue<int>("Business:ReopenDays"));
+// The only real clock; pages and services see IClock, tests use FixedClock.
+builder.Services.AddSingleton<IClock>(new SystemClock());
+// --- [TV1] end ---
+
 var app = builder.Build();
 
+// --- [TV1] Error page for every environment: no stack trace on screen, details go to logs/error.log ---
+app.UseExceptionHandler("/Error");
+// --- [TV1] end ---
 app.UseRouting();
 app.MapStaticAssets();
 app.MapRazorPages().WithStaticAssets();
