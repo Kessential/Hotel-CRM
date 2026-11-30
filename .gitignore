@@ -35,3 +35,6 @@ CLAUDE.local.md
 *.snm
 *.vrb
 docs/slides/*.pdf
+
+# PlantUML jar (28 MB); each member downloads the same release into tools/
+tools/plantuml.jar

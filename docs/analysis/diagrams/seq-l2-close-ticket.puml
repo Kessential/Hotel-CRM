@@ -1,0 +1,102 @@
+@startuml seq-l2-close-ticket
+' [TV1] Sequence diagram of flow L2: closing a ticket, crossing into the TV2 subsystem, in one database transaction.
+' Names follow 07-thiet-ke-lop.md (M6): sections 3.1, 3.2, 6.1.4, 6.1.5, 7.1, 7.3.
+title L2 – Đóng phiếu yêu cầu (UC04, luồng C) – một giao dịch CSDL
+
+actor "Quản lý" as QL
+boundary "frm104_nv_ticket_process" as FRM
+participant "ErrorHandler" as EH
+control "TicketService" as SVC
+participant "actor : Employee" as ACT
+participant "IUnitOfWork" as UOW
+participant "ITicketRepository" as TR
+entity "ticket : SupportTicket" as TK
+entity "ResolvedState" as RS
+box "Phân hệ TV2" #FFF6E5
+  participant "ITicketObserver\n(GoodwillPointsObserver)" as GP
+  participant "ITicketObserver\n(InteractionLogger)" as IL
+end box
+database "SQLite" as DB
+
+QL -> FRM : bấm "Đóng phiếu" → "Thực hiện"
+activate FRM
+note right of FRM : actor = nhân viên nạp từ cookie\n(mã nhân viên) cho request này
+FRM -> EH : OnPostClose: Run(...)
+activate EH
+EH -> SVC : Close(actor, ticketId)
+activate SVC
+SVC -> ACT : EnsureCanClose()
+note right of ACT : Q6; gọi CanClose() (đa hình,\nManager/Administrator trả true)
+
+break CanClose() = false (E2: Lễ tân, CSKH)
+  ACT --> SVC : AuthorizationException\n"Bạn không có quyền đóng phiếu yêu cầu."
+  SVC --> EH : ngoại lệ
+  EH --> FRM : toast lỗi
+  note over SVC, DB : chưa mở giao dịch: CSDL không đổi (TC1-14 c)
+end
+
+SVC -> UOW : Execute(work)
+activate UOW
+UOW -> DB : BEGIN
+
+group work: lambda của TicketService.Close chạy trong Execute
+  SVC -> TR : nạp phiếu (ticketId)
+  TR -> DB : SELECT tickets
+  TR --> SVC : ticket (đúng lớp con qua TicketFactory.Restore)
+  note right of SVC : không có → BusinessRuleException\n"Không tìm thấy phiếu yêu cầu 99." (E9)
+  loop mỗi ITicketObserver đăng ký ở Program.cs
+    SVC -> TK : Attach(observer)
+  end
+  note right of SVC : now = IClock.Now
+  SVC -> TK : Close(now)
+  activate TK
+  TK -> RS : State.Close(this, now)
+  activate RS
+  note right of RS : trạng thái khác Đã giải quyết:\nbản mặc định của TicketState ném\nBusinessRuleException (E5, E7)
+  RS -> TK : RecordClosure(now)
+  note right of TK : ClosedAt = now
+  RS -> TK : MoveTo(ClosedState, now)
+  deactivate RS
+  TK -> TK : State = ClosedState;\nchange = TicketStateChange(Id, CustomerId, Title,\n"Resolved", "Closed", now, GoodwillPoints)
+  TK -> GP : OnStateChanged(change)
+  activate GP
+  note right of GP : chỉ ghi khi change.IsClosing (Q12)
+  GP -> DB : SELECT customers + tổng point_transactions
+  note right of GP : điểm đã tích đọc **trước** khi ghi dòng mới,\nnếu không dòng mới bị cộng hai lần khi xét hạng
+  GP -> DB : INSERT point_transactions (Thiện chí, +GoodwillPoints, TicketId)
+  note right of GP : Customer.EarnPoints(GoodwillPoints):\ncộng vào điểm đã tích, xét hạng (Q9)
+  GP -> DB : UPDATE customers (Tier)
+  GP --> TK
+  deactivate GP
+  TK -> IL : OnStateChanged(change)
+  activate IL
+  note right of IL : chỉ ghi khi change.IsClosing
+  IL -> DB : INSERT interactions (kênh System, TicketId)
+  IL --> TK
+  deactivate IL
+  TK --> SVC
+  deactivate TK
+  SVC -> TR : lưu phiếu (ticket)
+  TR -> DB : UPDATE tickets (State = Closed, ClosedAt)
+  SVC -> TR : thêm TicketLog (Action = Close,\nResolved → Closed, EmployeeId = actor.Id, At = now)
+  TR -> DB : INSERT ticket_logs
+end
+
+alt mọi bước thành công
+  UOW -> DB : COMMIT
+  UOW --> SVC
+  SVC --> EH
+  EH --> FRM
+  FRM --> QL : toast "Đã đóng phiếu yêu cầu 12;\nkhách được cộng 50 điểm thiện chí."
+else một bước ném ngoại lệ (observer của TV2 lỗi, lỗi CSDL: E10; sai trạng thái: E5, E7; E9)
+  UOW -> DB : ROLLBACK
+  note over UOW, DB : phiếu vẫn Đã giải quyết, ClosedAt trống; không có dòng ticket_logs "Đóng",\nkhông có điểm thiện chí, hạng không đổi, không có tương tác (TC1-12)
+  UOW --> SVC : ném lại đúng ngoại lệ đó
+  SVC --> EH : ngoại lệ
+  EH --> FRM : toast lỗi tiếng Việt;\nlỗi không lường trước ghi logs/error.log
+end
+deactivate UOW
+deactivate SVC
+deactivate EH
+deactivate FRM
+@enduml

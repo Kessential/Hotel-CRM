@@ -1,0 +1,137 @@
+@startuml dfd-level0
+' [Chung - TV1] Level-0 DFD: the 8 processes 1.0-8.0 (business groups F1-F8) and stores D1-D11
+' (05-dfd.md, section 3). Names follow docs/tasks/v2-p1-analysis.md, section 1.5 (29/11).
+' Same Gane-Sarson rendering as dfd-level1-f7.puml (05-dfd.md, section 1.1):
+'   external entity: grey box with a bold border
+'   process: rounded box, number on top, name under a line
+'   data store: box "Dn | name"; PlantUML cannot leave the right side open
+' Three columns: actors on the left (A --> P input, A <-- P output), processes in the middle, stores on
+' the right (P --> D write, P <-- D read, P <--> D read and write). Labels are short; the full list of
+' flows is the table in 05-dfd.md, section 3.2.
+' A flow through a boundary interface is drawn between the process that runs the transaction and the
+' store of the other subsystem, with the L code on the label.
+left to right direction
+skinparam shadowing false
+skinparam roundCorner 20
+skinparam nodesep 25
+skinparam ranksep 260
+skinparam defaultFontSize 13
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #333333
+}
+scale max 4000 width
+
+rectangle "Khách hàng" as KH #EEEEEE;line.bold
+rectangle "Admin" as ADM #EEEEEE;line.bold
+rectangle "Quản lý" as QL #EEEEEE;line.bold
+rectangle "Lễ tân" as LT #EEEEEE;line.bold
+rectangle "Nhân viên CSKH" as CSKH #EEEEEE;line.bold
+
+rectangle "1.0\n──────────\nQuản trị\nhệ thống" as P10
+rectangle "2.0\n──────────\nTiếp nhận\nyêu cầu" as P20
+rectangle "3.0\n──────────\nĐiều phối\n& xử lý" as P30
+rectangle "4.0\n──────────\nĐánh giá\nhài lòng" as P40
+rectangle "5.0\n──────────\nHồ sơ khách\nhàng 360" as P50
+rectangle "6.0\n──────────\nLưu trú" as P60
+rectangle "7.0\n──────────\nKhách hàng\nthân thiết" as P70
+rectangle "8.0\n──────────\nChương trình chăm sóc\n& báo cáo khách hàng" as P80
+
+rectangle "D1 │ Nhân viên & phòng ban" as D1 #F5F5F5
+rectangle "D2 │ Phiếu yêu cầu" as D2 #F5F5F5
+rectangle "D3 │ Nhật ký xử lý" as D3 #F5F5F5
+rectangle "D4 │ Khảo sát" as D4 #F5F5F5
+rectangle "D5 │ Khách hàng" as D5 #F5F5F5
+rectangle "D6 │ Tương tác" as D6 #F5F5F5
+rectangle "D7 │ Phòng" as D7 #F5F5F5
+rectangle "D8 │ Lưu trú" as D8 #F5F5F5
+rectangle "D9 │ Sổ điểm" as D9 #F5F5F5
+rectangle "D10 │ Quà tặng & lượt đổi" as D10 #F5F5F5
+rectangle "D11 │ Chương trình chăm sóc" as D11 #F5F5F5
+
+' ---- 1.0 Quản trị hệ thống (TV1) ----
+ADM --> P10 : đăng nhập;\ntài khoản, nhân viên
+ADM <-- P10 : danh sách\nnhân viên
+QL --> P10 : đăng nhập
+QL <-- P10 : danh sách\nnhân viên
+LT --> P10 : đăng nhập
+CSKH --> P10 : đăng nhập
+P10 <--> D1 : tài khoản, phòng ban
+P10 <-- D2 : số phiếu\nđang giữ
+
+' ---- 2.0 Tiếp nhận yêu cầu (TV1) ----
+KH --> P20 : phản ánh (BM1)
+KH <-- P20 : mã phiếu,\nhạn xử lý
+P20 <-- D5 : hệ số SLA\n(L1)
+P20 <-- D8 : phòng đang ở\n(L1)
+P20 --> D2 : phiếu mới
+P20 --> D3 : nhật ký Lập
+
+' ---- 3.0 Điều phối & xử lý (TV1) ----
+QL --> P30 : phân công,\nđóng, mở lại
+QL <-- P30 : danh sách phiếu,\nnhật ký
+CSKH --> P30 : bắt đầu,\nghi chú giải quyết
+CSKH <-- P30 : phiếu được giao
+KH <-- P30 : kết quả\ngiải quyết
+P30 <-- D1 : nhân viên CSKH
+P30 <--> D2 : phiếu / người giao,\ntrạng thái
+P30 <--> D3 : nhật ký
+P30 <--> D5 : tên khách /\nhạng mới (L2)
+P30 --> D6 : tương tác (L2)
+P30 <--> D9 : điểm đã tích /\ncộng điểm thiện chí (L2)
+
+' ---- 4.0 Đánh giá hài lòng (TV1) ----
+KH --> P40 : điểm khảo sát (BM3)
+LT <-- P40 : phiếu khảo sát chờ
+QL --> P40 : kỳ báo cáo
+QL <-- P40 : báo cáo R1, R2
+P40 <--> D4 : phiếu chờ /\nđiểm tiêu chí
+P40 <-- D8 : lưu trú của phiếu
+P40 <-- D1 : nhân viên (R1)
+P40 <-- D2 : phiếu (R1, R2)
+P40 <-- D5 : hạng theo lô (R2)
+
+' ---- 5.0 Hồ sơ khách hàng 360 (TV2) ----
+KH --> P50 : thông tin cá nhân (BM4)
+QL --> P50 : yêu cầu xóa khách
+LT <-- P50 : hồ sơ 360
+P50 <--> D5 : hồ sơ khách
+P50 <-- D6 : tương tác
+P50 <-- D8 : lưu trú
+P50 <-- D9 : giao dịch điểm
+P50 <-- D2 : có phiếu không (L5);\nphiếu của khách
+P50 <-- D11 : đã trong\nchương trình
+
+' ---- 6.0 Lưu trú (TV2) ----
+ADM --> P60 : loại phòng, phòng
+KH --> P60 : yêu cầu đặt, nhận,\ntrả, hủy (BM5)
+KH <-- P60 : xác nhận
+LT <-- P60 : danh sách\nđặt phòng
+P60 <--> D7 : phòng, giá/đêm
+P60 <--> D8 : đặt phòng
+P60 <--> D5 : khách / hạng mới
+P60 <--> D9 : điểm đã tích /\ncộng điểm lưu trú
+P60 --> D6 : tương tác
+P60 --> D4 : phiếu khảo sát\nchờ (L3)
+
+' ---- 7.0 Khách hàng thân thiết (TV2); must match 05-dfd.md, section 5.4 ----
+ADM --> P70 : thông tin quà
+KH --> P70 : yêu cầu đổi quà
+KH <-- P70 : sổ điểm,\nphiếu đổi quà
+P70 <-- D5 : hạng khách
+P70 <--> D9 : giao dịch điểm
+P70 <--> D10 : quà, lượt đổi
+
+' ---- 8.0 Chương trình chăm sóc & báo cáo khách hàng (TV2) ----
+QL --> P80 : chương trình,\nkỳ báo cáo
+QL <-- P80 : báo cáo R3–R5
+CSKH <-- P80 : danh sách khách\n(BM7)
+KH <-- P80 : ưu đãi
+KH --> P80 : phản hồi
+P80 <-- D5 : khách, hạng
+P80 <-- D8 : lưu trú
+P80 <-- D9 : điểm (R3)
+P80 <-- D2 : khiếu nại chưa đóng (L4),\nsố phiếu (L6)
+P80 <-- D4 : điểm hài lòng (L6)
+P80 <--> D11 : chương trình,\nphản hồi
+@enduml

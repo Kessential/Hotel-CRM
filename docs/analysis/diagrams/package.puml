@@ -1,0 +1,97 @@
+@startuml package
+' [Chung – TV1] Package diagram (M6, 07-thiet-ke-lop.md section 5). Projects of the solution (frames) and, inside each,
+' the module of each person (folders). Dashed arrows are "depends on" (using / project reference). There is no cycle:
+' GUI -> BLL -> Domain <- DAL; inside Domain every arrow points towards "Chung" and "Interfaces".
+title Sơ đồ package Hotel CRM v2 và chiều phụ thuộc
+
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam ArrowColor #1f3a68
+skinparam rectangle {
+  BorderColor #1f3a68
+  FontStyle bold
+}
+skinparam folder {
+  BorderColor #b08d57
+  BackgroundColor #FDFDFD
+}
+
+rectangle "HotelCRM.GUI (Razor Pages)" {
+  folder "Chung\nProgram.cs (Composition Root)\n_Layout, frm000, frm001" as GUIc
+  folder "TV1\nfrm101–frm106\nErrorHandler, đăng nhập cookie" as GUI1
+  folder "TV2\nfrm201–frm207\nthành phần giao diện dùng chung" as GUI2
+}
+
+rectangle "HotelCRM.BLL" {
+  folder "TV1\nAuthService, EmployeeService\nTicketService, SurveyService\nCustomerCareReportService, Factories\nTicketQuery, SurveyScheduler\nCustomerCareStats, EmployeeDirectory" as BLL1
+  folder "Reporting (TV2, dùng chung)\nIReportExporter, ExcelReportExporter" as BLLr
+  folder "TV2\nCustomerService, StayService, LoyaltyService\nCampaignService, CustomerReportService\nDashboardService, Segments, Observers\nCustomerDirectory, StayLookup" as BLL2
+}
+
+rectangle "HotelCRM.Domain (không tham chiếu project nào)" {
+  folder "TV1\nTickets, Surveys" as D1
+  folder "Interfaces\nhợp đồng hai phân hệ\nIUnitOfWork, IClock, IEntity" as Di
+  folder "TV2\nCustomers, Hotel\nLoyalty, Campaigns" as D2
+  folder "Chung (TV1)\nCommon, Staff: Person, Employee\n+ 4 vai trò, Department, ngoại lệ" as Dc
+}
+
+rectangle "HotelCRM.DAL" {
+  folder "Sqlite (TV1)\nkết nối, UnitOfWork\nDatabaseInitializer" as DALs
+  folder "TV1\nRepositories, ReadModels\n7 bảng CSKH" as DAL1
+  folder "TV2\nRepositories, ReadModels\n10 bảng khách hàng" as DAL2
+}
+
+rectangle "tests/HotelCRM.Tests" {
+  folder "Unit, Integration, Fakes" as T
+}
+
+' GUI
+GUI1 ..> BLL1
+GUI2 ..> BLL2
+GUIc ..> BLL1
+GUIc ..> BLL2
+GUIc ..> DALs : chỉ Program.cs
+GUIc ..> DAL1
+GUIc ..> DAL2
+GUI1 ..> Dc
+GUI2 ..> Dc
+
+' BLL
+BLL1 ..> D1
+BLL1 ..> Di
+BLL1 ..> Dc
+BLL1 ..> BLLr
+BLL2 ..> D2
+BLL2 ..> Di
+BLL2 ..> Dc
+BLL2 ..> BLLr
+
+' Domain
+D1 ..> Dc
+D1 ..> Di
+D2 ..> Dc
+D2 ..> Di
+Dc ..> Di
+
+' DAL
+DAL1 ..> DALs
+DAL2 ..> DALs
+DAL1 ..> D1
+DAL2 ..> D2
+DALs ..> Di
+DALs ..> Dc
+
+' Tests
+T ..> BLL1
+T ..> BLL2
+T ..> DAL1
+T ..> DAL2
+
+note right of Di
+  Không có mũi tên TV1 ↔ TV2 ở cùng tầng:
+  BLL TV1 không gọi BLL TV2, Domain TV1 không dùng
+  Domain TV2, DAL TV1 không đọc bảng của TV2.
+  Hai phân hệ chỉ gặp nhau qua Interfaces,
+  tiêm qua constructor ở Program.cs.
+end note
+@enduml

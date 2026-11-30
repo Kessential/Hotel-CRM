@@ -1,0 +1,38 @@
+@startuml use-case
+' [Chung – TV1] Overall use case diagram: actors + the two subsystems.
+' This file declares the actors; use-case-tv1.iuml (TV1, UC01-UC06) and use-case-tv2.iuml (TV2, UC07-UC11)
+' draw the use cases and their actor links using these aliases:
+'   NV = Nhân viên (abstract), ADM = Admin, QL = Quản lý, LT = Lễ tân, CSKH = Nhân viên CSKH
+' Actor generalization (03-use-case.md, section 1):
+'   - QL, LT, CSKH specialise the abstract actor NV, so a link to NV means "every role";
+'   - ADM specialises QL, LT and CSKH, so Admin reaches every use case without extra links.
+' Export: java -jar tools/plantuml.jar -tpng docs/analysis/diagrams/use-case.puml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #1F3A68
+}
+skinparam rectangle {
+  BorderColor #1F3A68
+  FontStyle bold
+}
+
+actor "Nhân viên\n(trừu tượng)" as NV
+actor "Quản lý" as QL
+actor "Lễ tân" as LT
+actor "Nhân viên CSKH" as CSKH
+actor "Quản trị hệ thống\n(Admin)" as ADM
+
+ADM --|> QL
+ADM --|> LT
+ADM --|> CSKH
+QL --|> NV
+LT --|> NV
+CSKH --|> NV
+
+!include use-case-tv1.iuml
+!include use-case-tv2.iuml
+@enduml

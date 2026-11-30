@@ -77,7 +77,7 @@ Ngày 26/11 thầy yêu cầu đổi giao diện từ WinForms sang web. TV1 so�
 11. Bảo mật: giữ antiforgery mặc định; không dùng `Html.Raw` với dữ liệu nhập; `[Authorize]` trên trang chỉ là lớp chặn thứ hai, service vẫn gọi `actor.EnsureCan…()`.
 12. `.editorconfig` thêm khối tắt quy tắc tên lớp cho `Pages/` (lớp `frm…Model`); thêm `.gitattributes` (`* text=auto eol=lf`).
 
-**Quy ước theo HuongdanXDHTTTQL:** giữ cây BFD 8 nhánh theo phân hệ (ghi đối chiếu vào `02-bfd.md` mục 3); tên trang theo khung `frm` + 3 số + `_dm_`/`_nv_`/`_bc_` + tên tiếng Anh, số đầu cho biết của ai (0 chung, 1 TV1, 2 TV2); tên biến/control giữ chuẩn .NET, không dùng `m_dc_…`, `m_txt_…` (thêm bảng "Quy ước đặt tên" đối chiếu với slide trong `07-thiet-ke-lop.md`); giữ `Database/`, `Resource/`; **bỏ** tên solution kèm phiên bản, thư mục `Dlllib` và tên bảng viết hoa.
+**Quy ước theo HuongdanXDHTTTQL:** cây BFD gồm 3 nhánh chung (Quản trị hệ thống, Quản lý danh mục, Báo cáo thống kê) + các nhánh nghiệp vụ của từng phân hệ, tên động từ, phân rã tới cấp 4 (sửa 29/11 theo góp ý của thầy, thay cách giữ 8 nhánh chốt 27/11; đối chiếu ở `02-bfd.md` mục 3); tên trang theo khung `frm` + 3 số + `_dm_`/`_nv_`/`_bc_` + tên tiếng Anh, số đầu cho biết của ai (0 chung, 1 TV1, 2 TV2); tên biến/control giữ chuẩn .NET, không dùng `m_dc_…`, `m_txt_…` (thêm bảng "Quy ước đặt tên" đối chiếu với slide trong `07-thiet-ke-lop.md`); giữ `Database/`, `Resource/`; **bỏ** tên solution kèm phiên bản, thư mục `Dlllib` và tên bảng viết hoa.
 
 **Phân công và `git blame`**
 - Giữ chia theo phân hệ. TV2 nhận thêm **phần dùng chung** (khoảng 350–450 dòng, hạn 7/12): thành phần bảng, thanh lọc có "Xóa lọc", khung modal, báo lỗi cạnh ô, nhãn trạng thái, ô số liệu, định dạng tiền/ngày, `site.css`, hàm vẽ Chart.js, `ExcelReportExporter`, hạ tầng integration test (CSDL SQLite tạm từ `schema.sql` + `seed.sql`, `FixedClock`; làm sau khi TV1 có `DatabaseInitializer`).
@@ -125,23 +125,26 @@ Ngày 26/11 thầy yêu cầu đổi giao diện từ WinForms sang web. TV1 so�
 
 Cài đặt: `Employee` (abstract) có 4 lớp con `Administrator`, `Manager`, `Receptionist`, `Agent`, mỗi lớp override hàm quyền (đa hình, không `is/as`). Service nhận `actor` và gọi `actor.EnsureCan…()` trước khi làm; ẩn nút trên Form chỉ là lớp chặn thứ hai. Quy tắc nghiệp vụ (tải tối đa, trạng thái) vẫn áp cho Admin; mọi thao tác ghi người làm. Khi vấn đáp: cho Admin vượt "chỉ người được giao mới xử lý" là quyết định có chủ đích (giám sát can thiệp, có nhật ký).
 
-### 4.2 BFD (gốc → 8 nhánh cấp 2 → nút lá cấp 3; mỗi nút lá ↔ 1 trang)
-| Nhánh cấp 2 | TV | Nút lá cấp 3 | Trang |
-|---|---|---|---|
-| F1 Hệ thống & nhân sự | 1 | F1.1 Đăng nhập, đổi mật khẩu | frm000 |
-| | | F1.2 Phòng ban, nhân viên, tài khoản | frm101 |
-| F2 Tiếp nhận yêu cầu | 1 | F2.1 Lập phiếu yêu cầu (khiếu nại, yêu cầu dịch vụ, sửa chữa) | frm102 |
-| F3 Điều phối & xử lý | 1 | F3.1 Tra cứu & phân công phiếu yêu cầu | frm103 |
-| | | F3.2 Xử lý phiếu yêu cầu & nhật ký | frm104 |
-| F4 Đánh giá hài lòng | 1 | F4.1 Ghi phiếu khảo sát | frm105 |
-| | | F4.2 Báo cáo CSKH | frm106 |
-| F5 Hồ sơ khách hàng 360 | 2 | F5.1 Quản lý hồ sơ khách; F5.2 Xem lịch sử lưu trú, tương tác, điểm | frm201 |
-| F6 Lưu trú | 2 | F6.1 Danh mục loại phòng & phòng | frm202 |
-| | | F6.2 Đặt phòng, nhận phòng, trả phòng | frm203 |
-| F7 Khách hàng thân thiết | 2 | F7.1 Danh mục quà tặng | frm204 |
-| | | F7.2 Sổ điểm & đổi quà | frm205 |
-| F8 Chương trình chăm sóc & báo cáo khách hàng | 2 | F8.1 Chương trình chăm sóc | frm206 |
-| | | F8.2 Báo cáo khách hàng & dashboard 360 | frm207 |
+### 4.2 BFD (gốc → 3 nhánh chung + 7 nhánh nghiệp vụ → chức năng cấp 3 → chức năng con cấp 4; sửa 29/11 theo góp ý của thầy)
+Mọi tên là cụm động từ; cây chỉ ghi chức năng, không ghi dữ liệu hay tên trang. Mã F giữ theo nhóm nghiệp vụ của phân hệ (trùng tiến trình DFD mức 0), nên F6.1, F7.1 nằm dưới "Quản lý danh mục", F4.2, F8.2 dưới "Báo cáo thống kê". Mỗi chức năng cấp 3 ↔ 1 trang, trừ F7.3 (tự động). Chức năng cấp 4 ghi ở `docs/analysis/02-bfd.md` mục 2.
+
+| Nhánh cấp 2 | Loại | TV | Chức năng cấp 3 | Trang |
+|---|---|---|---|---|
+| F1 Quản trị hệ thống | chung | 1 | F1.1 Đăng nhập, đổi mật khẩu | frm000 |
+| | | 1 | F1.2 Cập nhật phòng ban, nhân viên, tài khoản | frm101 |
+| Quản lý danh mục | chung | 2 | F6.1 Cập nhật danh mục loại phòng và phòng | frm202 |
+| | | 2 | F7.1 Cập nhật danh mục quà tặng | frm204 |
+| F2 Tiếp nhận yêu cầu | nghiệp vụ | 1 | F2.1 Lập phiếu yêu cầu (khiếu nại, yêu cầu dịch vụ, sửa chữa) | frm102 |
+| F3 Điều phối và xử lý phiếu yêu cầu | nghiệp vụ | 1 | F3.1 Tra cứu và phân công phiếu yêu cầu | frm103 |
+| | | 1 | F3.2 Xử lý phiếu yêu cầu và ghi nhật ký | frm104 |
+| F4 Đánh giá hài lòng | nghiệp vụ | 1 | F4.1 Ghi phiếu khảo sát | frm105 |
+| F5 Quản lý hồ sơ khách hàng | nghiệp vụ | 2 | F5.1 Cập nhật hồ sơ khách; F5.2 Tra cứu hồ sơ 360 của khách | frm201 |
+| F6 Quản lý lưu trú | nghiệp vụ | 2 | F6.2 Đặt phòng, nhận phòng, trả phòng | frm203 |
+| F7 Quản lý khách hàng thân thiết | nghiệp vụ | 2 | F7.2 Theo dõi sổ điểm và đổi quà | frm205 |
+| | | 2 | F7.3 Cộng điểm thiện chí (tự động khi đóng phiếu yêu cầu, L2) | – |
+| F8 Chăm sóc khách hàng theo chương trình | nghiệp vụ | 2 | F8.1 Lập và theo dõi chương trình chăm sóc | frm206 |
+| Báo cáo thống kê | chung | 1 | F4.2 Lập báo cáo CSKH | frm106 |
+| | | 2 | F8.2 Lập báo cáo khách hàng và dashboard 360 | frm207 |
 
 ### 4.3 Use Case (11)
 | UC | Tên | TV | Tác nhân | Trang | Phức hợp | Liên PH |
@@ -181,6 +184,7 @@ Chữ ký chốt chung ở M6 (27/11). Bên **dùng** viết file khai báo (vì
 | `ITicketQuery` | TV2 | TV1 (`TicketQuery`) | khách có ticket không, có khiếu nại chưa đóng không (L4, L5) |
 | `ISurveyScheduler` | TV2 | TV1 (`SurveyScheduler`) | tạo phiếu khảo sát chờ khi trả phòng (L3) |
 | `ICustomerCareStats` | TV2 | TV1 (`CustomerCareStats`) | thống kê CSKH theo khách cho dashboard (L6) |
+| `IEmployeeDirectory` | TV2 | TV1 (`EmployeeDirectory`) | tên nhân viên theo lô (frm201, frm206) |
 | Dùng chung | | | `IUnitOfWork`, `IClock` (TV1); `IReportExporter` (TV2) |
 
 ## 5. Thiết kế chi tiết
@@ -331,8 +335,8 @@ Mỗi người tự thử tiêm lỗi vào phần mình (đổi `>=` thành `>`,
 ### 5.10 Đối chiếu định mức N2
 | Hạng mục | Định mức N2 | TV1 | TV2 | Tổng |
 |---|---|---|---|---|
-| Nhánh BFD cấp 2 | ≥6, ≥3/TV | 4 | 4 | 8 |
-| Use Case | ≥8, ≥4/TV, ≥4 phức hợp, ≥2 liên PH | 6 | 5 | 11; 5 phức hợp; 7 liên PH |
+| Nhánh BFD cấp 2 | ≥6, ≥3/TV | 4 | 5 | 10 (3 chung + 7 nghiệp vụ; Báo cáo thống kê có chức năng của cả hai) |
+| Use Case | ≥8, ≥4/TV, ≥4 phức hợp, ≥2 liên PH | 6 | 5 | 11; 5 phức hợp; 8 liên PH |
 | Form nghiệp vụ (trang web) | ≥9, ≥4/TV, ≤40% danh mục | 6 | 7 | 13; danh mục 23% |
 | Form Master-Detail | ≥4, ≥2/TV | 3 | 4 | 7 |
 | Báo cáo | ≥5, ≥2/TV, ≥1 tổng hợp, ≥1 biểu đồ, xuất file | 2 | 3 | 5; 2 liên PH; 2 biểu đồ |
@@ -359,8 +363,8 @@ Mỗi người tự thử tiêm lỗi vào phần mình (đổi `>=` thành `>`,
 | Tầng | TV1 | TV2 |
 |---|---|---|
 | Domain | `Common/**`, `Staff/**` (trừ `Receptionist`), `Tickets/**`, `Surveys/**` | `Customers/**`, `Hotel/**`, `Loyalty/**`, `Campaigns/**`, `Staff/Receptionist` |
-| Interface (khai báo) | `ICustomerDirectory`, `IStayLookup`, `ITicketObserver`, `IUnitOfWork`, `IClock` | `ITicketQuery`, `ISurveyScheduler`, `ICustomerCareStats`, `IReportExporter`, `ISegmentStrategy` |
-| BLL | `AuthService`, `EmployeeService`, `TicketService`, `SurveyService`, `CustomerCareReportService`, `Factories/**`, `TicketQuery`, `SurveyScheduler`, `CustomerCareStats` | `CustomerService`, `StayService`, `LoyaltyService`, `CampaignService`, `CustomerReportService`, `DashboardService`, `CustomerDirectory`, `StayLookup`, `Observers/**`, `Segments/**`, `ExcelReportExporter` |
+| Interface (khai báo) | `ICustomerDirectory`, `IStayLookup`, `ITicketObserver`, `IUnitOfWork`, `IClock` | `ITicketQuery`, `ISurveyScheduler`, `ICustomerCareStats`, `IEmployeeDirectory`, `IReportExporter`, `ISegmentStrategy` |
+| BLL | `AuthService`, `EmployeeService`, `TicketService`, `SurveyService`, `CustomerCareReportService`, `Factories/**`, `TicketQuery`, `SurveyScheduler`, `CustomerCareStats`, `EmployeeDirectory` | `CustomerService`, `StayService`, `LoyaltyService`, `CampaignService`, `CustomerReportService`, `DashboardService`, `CustomerDirectory`, `StayLookup`, `Observers/**`, `Segments/**`, `ExcelReportExporter` |
 | DAL | `Sqlite/**` (kết nối, UnitOfWork, tạo CSDL, nạp seed); repository + truy vấn báo cáo 7 bảng TV1 | repository + truy vấn báo cáo 10 bảng TV2 |
 | Database | `schema.sql`/`seed.sql`: khung file + 7 bảng TV1 | 10 bảng TV2 |
 | GUI | dòng đăng ký của mình trong `Program.cs`; đăng nhập cookie, lọc menu theo vai trò, `ErrorHandler` (đẩy lỗi ra toast, trang lỗi chung), frm000, nội dung frm001, frm101–frm106 | khung web: project `HotelCRM.GUI`, khung `Program.cs` (mỗi người thêm dòng đăng ký của mình), `_Layout` (thanh bên, thanh trên), menu `AppMenu.cs`, toast, `site.js` (từ 28/11); frm201–frm207; thành phần dùng chung (bảng, thanh lọc, modal, báo lỗi cạnh ô, nhãn trạng thái, ô số liệu, `site.css`), hàm định dạng tiền/ngày, hàm vẽ Chart.js |
@@ -375,7 +379,7 @@ Mỗi người tự thử tiêm lỗi vào phần mình (đổi `>=` thành `>`,
 |---|---|---|---|
 | M1 Chuẩn bị | 22/11 | `CLAUDE.md`, `docs/PLAN.md` v2, `docs/PROGRESS.md` v2, file task P1, nhánh `v2` | đọc plan, xác nhận phân công; cùng merge PR #1 |
 | M2 Khảo sát (`01-khao-sat.md`) | 23/11 | 4W+1H toàn hệ thống; yêu cầu phi chức năng; BM1–BM3 | hiện trạng phần khách hàng/lưu trú/điểm; BM4–BM7; yêu cầu chức năng F5–F8 |
-| M3 BFD + UC (`02-bfd.md`, `03-use-case.md`) | 24/11 | cây BFD 8 nhánh, lá F1–F4; sơ đồ UC tổng; đặc tả UC04, UC05 | lá F5–F8; đặc tả UC08, UC09, UC10 |
+| M3 BFD + UC (`02-bfd.md`, `03-use-case.md`) | 24/11 | cây BFD tổng (3 nhánh chung + nhánh nghiệp vụ), chức năng F1–F4; sơ đồ UC tổng; đặc tả UC04, UC05 | lá F5–F8; đặc tả UC08, UC09, UC10 |
 | M4 Quy tắc, quyền, DFD (`04-quy-tac.md`, `05-dfd.md`) | 25/11 | Q1–Q6 (tiền/hậu điều kiện, ngoại lệ); ma trận quyền; DFD ngữ cảnh + mức 0; DFD mức 1 của F3 | Q7–Q13; DFD mức 1 của F7 |
 | M5 ERD + CSDL (`06-erd.md`) | 26/11 | khung `erd.puml` + phần 7 bảng TV1; giải thích 3NF | phần 10 bảng TV2; giải thích thuộc tính lịch sử (giá chốt, điểm chốt) |
 | M6 Lớp + package + hợp đồng (`07-thiet-ke-lop.md`) | 27/11 | sơ đồ lớp phần chung + TV1; package diagram; khai báo 3 interface phía TV1 | sơ đồ lớp TV2; khai báo 3 interface phía TV2; **cả hai chốt bảng hợp đồng** |
@@ -399,7 +403,7 @@ Trong ngoặc là hạn. Trạng thái (đánh dấu `[x]`) theo dõi ở `docs/
 **Tài liệu & sơ đồ (P1)**
 - M1: `CLAUDE.md`, `docs/PLAN.md` v2, `docs/PROGRESS.md` v2, file task P1, nhánh `v2` (22/11)
 - 4W+1H toàn hệ thống; yêu cầu phi chức năng; biểu mẫu BM1 Phiếu yêu cầu/khiếu nại, BM2 Phiếu theo dõi xử lý, BM3 Phiếu khảo sát (23/11)
-- Cây BFD 8 nhánh, lá F1–F4; sơ đồ Use Case tổng; đặc tả UC04, UC05 (24/11)
+- Cây BFD tổng (3 nhánh chung + nhánh nghiệp vụ), chức năng F1–F4 đến cấp 4; sơ đồ Use Case tổng; đặc tả UC04, UC05 (24/11)
 - Q1–Q6 với tiền/hậu điều kiện và ngoại lệ; ma trận quyền; DFD ngữ cảnh, mức 0, mức 1 của F3 (25/11)
 - Khung `erd.puml` + 7 bảng TV1; giải thích 3NF (26/11)
 - Sơ đồ lớp phần chung + TV1; package diagram; khai báo `ICustomerDirectory`, `IStayLookup`, `ITicketObserver`; chốt hợp đồng với TV2 (27/11)
