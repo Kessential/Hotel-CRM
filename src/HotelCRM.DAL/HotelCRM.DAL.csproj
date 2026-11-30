@@ -8,4 +8,9 @@
     <ProjectReference Include="..\HotelCRM.Domain\HotelCRM.Domain.csproj" />
   </ItemGroup>
 
+  <!-- ADO.NET provider for SQLite; the only NuGet package of the DAL (CLAUDE.md). 10.0.x matches .NET 10. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+  </ItemGroup>
+
 </Project>
