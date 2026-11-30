@@ -4,13 +4,13 @@ Kế hoạch: `docs/PLAN.md` (v2). Việc chi tiết từng giai đoạn: P1 `do
 
 Cách cập nhật: mỗi người sửa dòng/ô của mình trong PR của mình, sau mỗi module (đánh dấu `[x]`, đổi cột trạng thái, thêm một dòng nhật ký). Không sửa dòng của người kia.
 
-Cập nhật lần cuối: 29/11/2026 (nhánh `tv1/p2-task`, TV1).
+Cập nhật lần cuối: 30/11/2026 (nhánh `tv1/p2-task`, TV1).
 
 ## 1. Trạng thái giai đoạn
 | Giai đoạn | Thời gian (plan) | Trạng thái | Mốc kiểm cuối giai đoạn |
 |---|---|---|---|
 | P1 Phân tích thiết kế | 22–29/11, nộp slide 30/11 | **Đang làm**: phần TV2 xong (PR #3); phần TV1 làm dồn 27–29/11 (chốt 27/11) | mọi `.puml` xuất ảnh; bảng 5.10 đạt; slide biên dịch được |
-| P2 Hạ tầng | 1–4/12 | Chưa làm (TV2 đã làm Domain sớm: PR #2 đã merge, đợt 2 trên `tv2/domain-2`). TV1: file task `docs/tasks/v2-p2-infrastructure.md` viết 29/11 (nhánh `tv1/p2-task`), chia P2-M1…P2-M7, chờ TV2 duyệt thứ tự và 15 câu hỏi ở mục 7 của file | đăng nhập 4 vai trò trên SQLite qua trình duyệt; bản publish chạy trên máy sạch (4/12); TV2 có 10 unit test xanh |
+| P2 Hạ tầng | 1–4/12 | Chưa làm (TV2 đã làm Domain sớm: PR #2 đã merge, đợt 2 trên `tv2/domain-2`). TV1: file task `docs/tasks/v2-p2-infrastructure.md` viết 29/11 (nhánh `tv1/p2-task`), chia P2-M1…P2-M7; TV2 đồng ý thứ tự và câu 7.2–7.6 (review PR #18, 29/11), còn chờ 7.10, 7.14 | đăng nhập 4 vai trò trên SQLite qua trình duyệt; bản publish chạy trên máy sạch (4/12); TV2 có 10 unit test xanh |
 | P3 Phân hệ | 5–10/12 | Chưa làm | đủ 13 trang, R1–R4, seed ≥150 dòng |
 | P4 Ghép & đóng gói | 11–12/12 | Chưa làm | 28 test xanh; chạy máy sạch ≤3 phút |
 | P5 Vấn đáp | 13/12 → 30/12 | Chưa làm | buổi vấn đáp; nộp cuối 30/12 |
@@ -201,7 +201,7 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 29/11 | TV1 | File task mục 2, 3.5 ("họp chốt hợp đồng interface 27/11"): chốt bằng biên bản nháp trong PR M6, TV2 xác nhận khi review, thay cho buổi họp 27/11 | phần TV1 của M6 làm dồn 29/11 | TV1; chờ TV2 (PR M6) |
 | 29/11 | TV1 + TV2 | Hợp đồng M6 sửa theo review PR #15: thêm `ICustomerDirectory.FindIds`, `IStayLookup.GetRoomNumbers`, interface mới `IEmployeeDirectory` (TV2 khai báo, TV1 cài); `IReportExporter.Export(IReadOnlyList<ReportTable>, Stream)`; "không tìm thấy" là lỗi service tự ném (`CLAUDE.md`, mục Kiến trúc) | `Search` giới hạn 20 làm frm103 thiếu phiếu; cột "Phòng" frm103 và cột tên nhân viên frm201, frm206 cần hàm theo lô; R2 cần 3 trang tính | TV2 đề xuất (review PR #14, #15); TV1 đồng ý, chờ TV2 approve PR #15 |
 | 29/11 | TV1 | PLAN 5.6, `CLAUDE.md` (mục Kiến trúc), PLAN 6.4: bỏ `appsettings.example.json`, chỉ có `appsettings.json` | file không chứa bí mật và đã nằm trong repo, file mẫu chỉ trùng nội dung (file task P2 câu hỏi 7.10) | TV1; chờ TV2 (PR #18) |
-| 29/11 | TV1 | PLAN 6.7: `UnitOfWork` + repository mẫu + `schema.sql`, `DatabaseInitializer`, tài khoản 4 vai trò đưa lên 2/12 thay cho 4/12 | khớp PLAN 3.1 ("trước 2/12"); TV2 có nền CSDL sớm hơn 2 ngày (file task P2 câu hỏi 7.6) | TV1; chờ TV2 (PR #18) |
+| 29/11 | TV1 | PLAN 6.7: `UnitOfWork` + repository mẫu + `schema.sql`, `DatabaseInitializer`, tài khoản 4 vai trò đưa lên 2/12 thay cho 4/12 | khớp PLAN 3.1 ("trước 2/12"); TV2 có nền CSDL sớm hơn 2 ngày (file task P2 câu hỏi 7.6) | TV1 + TV2 (review PR #18, 29/11) |
 
 ## 9. Nhật ký
 | Ngày | Ai | Việc |
@@ -244,3 +244,4 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 29/11 | TV1 | File task P2 `docs/tasks/v2-p2-infrastructure.md` trên nhánh `tv1/p2-task` (từ `v2`): điểm xuất phát của code (WinForms không build trên Linux nên xóa trước commit đổi tên), quy ước nhánh/PR và file dùng chung, luật giữ `git blame`, bảng việc P2-M1…P2-M7 (thứ tự đổi: rules lên ngay sau đổi tên, `Employee` tách khỏi SQLite, trang lỗi chung vào P2-M3, `Resource/` sang P2-M7), khung việc P2 của TV2 để TV2 xác nhận, điểm hai người phải khớp, chi tiết từng module TV1, lệnh đo `git blame` 4/12, câu hỏi gửi thầy về `.cshtml`, 15 câu hỏi cần duyệt. Chỉ tài liệu, chưa viết code |
 | 29/11 | TV1 | Duyệt câu hỏi 7.1 và 7.13 của file task P2: được sửa test có sẵn của TV1 (dòng `using` khi đổi namespace; `Close_ByAgent_ThrowsBusinessRule` → `Close_ByAgent_ThrowsAuthorization`); thêm 2 test integration cho `UnitOfWork` ngoài 14 ca TC1, viết sau khi có hạ tầng integration của TV2 |
 | 29/11 | TV1 | Trả lời câu 7.6 (đồng ý: PR P2-M3…M6 lên trong 2/12; sửa 3 dòng PLAN 6.7 sang 2/12) và 7.10 (bỏ `appsettings.example.json`; sửa `CLAUDE.md`, PLAN 5.6, 6.4) của file task P2; thêm 2 dòng mục 8, chờ TV2 duyệt ở PR #18 |
+| 30/11 | TV1 | Sửa PR #18 theo review TV2 (29/11), file task P2: lệnh đo `git blame` (mục 4.1) thêm `--first-parent`; `ErrorHandler` (mục 3.3) còn một hàm `Run(page, handler, onRefused)`, `OnPost…` nạp lại dữ liệu rồi `Page()`, `OnGet…` chuyển hướng về trang cha; dùng `ToastKeys.Error` của TV2 thay `ErrorKey`; P2-M5 mở kết nối khởi tạo với `Pooling=False`, ghi rõ `Create`/`CreateIfMissing` khi file đã có; P2-M6 lọc menu trước `foreach`, `_Layout` chạy được khi chưa có `actor`; ghi câu trả lời 7.2–7.6 của TV2 |

@@ -84,7 +84,7 @@ Hạn "đăng nhập, `IUnitOfWork` và repository mẫu **trước 2/12**" (PLA
 |---|---|---|---|---|---|---|
 | P2-M1 Đổi tên project, xóa code v1, khung `Database/` | TV1 | 1/12 (sáng) | báo TV2 trước khi merge (1.1) | `tv1/p2-m1-doi-ten` | 3 commit: xóa `WinForms`, JSON, 3 strategy, `UserSession`; `git mv` sang `HotelCRM.BLL`, `HotelCRM.DAL`; đổi `namespace` file TV1 + `tools/HashPassword.cs` + `Database/schema.sql`, `seed.sql` khung | build 0 warning **ở cả 3 commit** (`git rebase -x "dotnet build HotelCRM.sln" v2`); test xanh; `git show --stat` commit 2 chỉ có rename + `.sln`/`.csproj`; `git log --follow` một file BLL vẫn thấy lịch sử cũ |
 | P2-M2 Quy ước repo: `.editorconfig`, `.gitattributes`, rules v2 | TV1 (PR cần **cả hai** duyệt) | 1/12 | P2-M1 (đường dẫn mới) | `tv1/p2-m2-quy-uoc` | `.gitattributes`; khối `Pages/` trong `.editorconfig`; `.claude/rules/` theo v2 (`winforms.md` → `web.md`, `business.md` → `bll.md`, `data.md` → `dal.md`, sửa `domain.md`, `tests.md`) | `git ls-files --eol` không đổi; mỗi rules có `paths:` khớp thư mục thật; không còn trỏ PLAN v1 |
-| P2-M3 Ngoại lệ, `IClock`, cấu hình, `ErrorHandler`, trang lỗi chung | TV1 | 1/12 | P2-M1; tên khóa `TempData` chốt với TV2 (7.5) | `tv1/p2-m3-ngoai-le` | `AuthorizationException`, `DataAccessException`; câu lỗi tiếng Việt cho `Person`, `BusinessSettings`; `IClock` + `SystemClock`; `appsettings.json` (không có file mẫu, 7.10); `ErrorHandler`; `Pages/Error` | build, test; chạy app, tạm ném ngoại lệ ở `frm001` trên máy (không commit): thấy trang lỗi, không lộ stack trace, `logs/error.log` có dòng mới; xóa khóa `Business` khỏi `appsettings.json` thì app báo lỗi ngay lúc khởi động |
+| P2-M3 Ngoại lệ, `IClock`, cấu hình, `ErrorHandler`, trang lỗi chung | TV1 | 1/12 | P2-M1; `ToastKeys` và toast của TV2 lên `v2` (1/12, 7.5) | `tv1/p2-m3-ngoai-le` | `AuthorizationException`, `DataAccessException`; câu lỗi tiếng Việt cho `Person`, `BusinessSettings`; `IClock` + `SystemClock`; `appsettings.json` (không có file mẫu, 7.10); `ErrorHandler`; `Pages/Error` | build, test; chạy app, tạm ném ngoại lệ ở `frm001` trên máy (không commit): thấy trang lỗi, không lộ stack trace, `logs/error.log` có dòng mới; xóa khóa `Business` khỏi `appsettings.json` thì app báo lỗi ngay lúc khởi động |
 | P2-M4 `Employee` + `Administrator`, `Manager`, `Agent` | TV1 | 1/12 (tối) | P2-M3 (`AuthorizationException`) | `tv1/p2-m4-nhan-vien` | `Employee`, `EmployeeRole` chuyển sang `Domain/Staff`; 13 hàm `Can…`/`EnsureCan…`; `IsActive`; `Administrator` mới; `EnsureLoginValid` tiếng Việt + tài khoản khóa | build, test (sửa 1 test có sẵn, đã duyệt 29/11, 7.1); `grep -rn "^using HotelCRM" src/HotelCRM.Domain` không còn vòng `Common` ↔ `Staff` |
 | P2-M5 Nền SQLite, schema/seed 7 bảng TV1, tài khoản, repository mẫu | TV1 | 2/12 (sáng) | P2-M3, P2-M4 | `tv1/p2-m5-sqlite` | gói `Microsoft.Data.Sqlite`; `UnitOfWork`; `DatabaseInitializer`; `IEmployeeRepository` + `EmployeeRepository`; khối `[TV1]` của `schema.sql` (7 bảng), `seed.sql` (phòng ban, nhân viên 4 vai trò, 5 tiêu chí khảo sát); `UnitOfWork` theo request ở `Program.cs`; README tài khoản mẫu | xóa `hotel.db`, chạy app: tạo file mới; `sqlite3 hotel.db "PRAGMA journal_mode; PRAGMA foreign_key_check; SELECT Username, Role FROM employees;"` ra `wal`, không dòng lỗi, đủ tài khoản; chạy lần hai không tạo lại |
 | P2-M6 Đăng nhập cookie (frm000), `actor`, lọc menu, frm001 | TV1 | 2/12 (chiều) | P2-M3, M4, M5; TV2 đồng ý cách sửa menu (7.4) | `tv1/p2-m6-dang-nhap` | `Pages/frm000_login`; `AuthService` v2; cookie chỉ chứa mã nhân viên; nạp `actor` mỗi request; `[Authorize]` mọi trang trừ frm000, Error; menu lọc theo `Can…()`; `frm001` lời chào | bấm thử mục 3.6; đăng nhập 3 vai trò TV1 (Admin, Quản lý, CSKH), lễ tân sau khi có `Receptionist` |
@@ -109,7 +109,7 @@ Ngày 3/12 (đệm): sửa theo review; khi PR `Receptionist` của TV2 merge th
 ### 2.4 Điểm hai người phải khớp (PLAN 6.7, chi tiết cho P2)
 | Cần gì | Ai → ai | Hạn đưa lên | Nếu chưa có |
 |---|---|---|---|
-| Tên khóa `TempData` cho toast lỗi và toast thành công | TV2 chốt (chủ toast), TV1 dùng trong `ErrorHandler` | review P2-M3 (1/12) | TV1 dùng tên đề xuất ở 7.5, đổi một hằng số nếu TV2 chọn khác |
+| `ToastKeys.Error`, `ToastKeys.Success` (khóa `TempData` của toast; chốt 29/11, 7.5) | TV2 → TV1 (`ErrorHandler` dùng) | 1/12, trước P2-M3 | P2-M3 chờ; không tự khai báo khóa |
 | `Employee` 13 hàm quyền, `EmployeeRole` 4 giá trị, namespace `Domain.Staff` | TV1 → TV2 | 1/12 (P2-M4) | TV2 làm Fake, unit test trước |
 | `Receptionist` | TV2 → TV1 | 2/12 | `EmployeeRepository` dựng 3 vai trò; lễ tân chưa đăng nhập được; mốc "4 vai trò" dời tới khi có, muộn nhất 4/12 |
 | Đăng nhập cookie, `ErrorHandler`, cách lấy `actor` trong trang và `_Layout` | TV1 → TV2 | 2/12 (P2-M3, P2-M6) | TV2 làm Domain, service + Fake, phần dùng chung trước |
@@ -207,14 +207,18 @@ public sealed class SystemClock : IClock { public DateTime Now => DateTime.Now; 
 
 public static class ErrorHandler
 {
-    public const string ErrorKey = "…";    // tên khóa TempData, chốt với TV2 (7.5)
-    public static IActionResult Run(PageModel page, Func<IActionResult> handler);  // OnPost…
-    public static void Run(PageModel page, Action handler);                        // OnGet không trả kết quả
-    public static void Log(Exception exception);                                   // ghi logs/error.log; trang Error dùng
+    // Mọi handler (OnGet…, OnPost…) trả IActionResult và gọi hàm này; không còn bản `void`.
+    public static IActionResult Run(PageModel page, Func<IActionResult> handler,
+        Func<IActionResult>? onRefused = null);   // null = page.Page()
+    public static void Log(Exception exception);  // ghi logs/error.log; trang Error dùng
 }
 ```
-- `DomainException` (3 loại con): đặt `exception.Message` vào `TempData[ErrorKey]`, trả `page.Page()` để giữ ô đã nhập. Lỗi cạnh ô do trang kiểm bằng InputModel; ở P2, `ValidationException` từ Domain hiện bằng toast (ghép vào ô cụ thể làm khi trang đầu tiên cần, P3).
-- `DataAccessException`: câu chung ở `04-quy-tac.md` mục 2.1 qua toast + `Log`.
+- Khóa toast dùng `ToastKeys.Error` của TV2 (GUI, TV2 đưa lên `v2` ngày 1/12 cùng toast, trước P2-M3; câu hỏi 7.5). `ErrorHandler` không khai báo khóa riêng.
+- **Bị từ chối** (`DomainException` và 3 loại con; `DataAccessException`): đặt câu lỗi vào `TempData[ToastKeys.Error]` rồi trả `onRefused()`. Sau `OnPost…` thì `OnGet` không chạy, nên trả thẳng `page.Page()` sẽ dựng trang thiếu dữ liệu (danh sách rỗng, view lỗi null); vì vậy trang tự nói phải làm gì:
+  - `OnPost…`: `onRefused` nạp lại dữ liệu trang cần rồi `Page()` (giữ ô đã nhập), ví dụ `() => { LoadTickets(); return Page(); }`. Trang không có dữ liệu nạp (frm000) để mặc định.
+  - `OnGet…`: **luôn truyền** `onRefused` chuyển hướng về trang cha (danh sách, hoặc `frm001_main`), ví dụ `() => RedirectToPage("/frm103_nv_ticket_search")`. Lý do: `OnGet` bị từ chối ("Không tìm thấy …", thiếu quyền) nghĩa là chính dữ liệu của trang không có. `TempData` còn sau một lần chuyển hướng nên toast vẫn hiện ở trang cha.
+- Lỗi cạnh ô do trang kiểm bằng InputModel; ở P2, `ValidationException` từ Domain hiện bằng toast (ghép vào ô cụ thể làm khi trang đầu tiên cần, P3).
+- `DataAccessException`: câu chung ở `04-quy-tac.md` mục 2.1 (không hiện thông điệp gốc) + `Log`.
 - Ngoại lệ khác: `Log` rồi chuyển `/Error`. Không `catch {}` rỗng; không đưa `exception.ToString()` lên trang.
 - `logs/error.log` nằm ở thư mục chạy (`AppContext.BaseDirectory`), ghi thời điểm, đường dẫn, loại, thông điệp, stack trace; không thêm gói log (chỉ `File.AppendAllText` trong `lock`).
 
@@ -316,6 +320,8 @@ public interface IEmployeeRepository
 - **Mỗi kết nối:** mở xong chạy `PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;`. `journal_mode = WAL` đặt một lần lúc tạo CSDL (lưu trong file).
 - **Lỗi SQLite:** `UnitOfWork` và hàm chạy lệnh bắt `SqliteException`, ném `DataAccessException` kèm ngoại lệ gốc. Không bắt rồi nuốt.
 - **Tạo CSDL:** chạy các script theo thứ tự trong **một giao dịch** có `PRAGMA defer_foreign_keys = ON` (khóa ngoại kiểm lúc commit, nên khối TV1, TV2 viết theo thứ tự nào cũng được); lỗi giữa chừng thì xóa file dở và ném `DataAccessException`.
+  - Kết nối khởi tạo mở với `Pooling=False`: `Microsoft.Data.Sqlite` mặc định giữ kết nối trong pool, nên trên Windows file `.db` còn bị khóa sau khi đóng và không xóa được file dở. Hạ tầng test của TV2 gọi `SqliteConnection.ClearAllPools()` trước khi xóa CSDL tạm (kết nối của `UnitOfWork` vẫn dùng pool).
+  - File đã có: `CreateIfMissing` không làm gì (giữ dữ liệu người dùng). `Create` xóa file cũ cùng `-wal`, `-shm` rồi tạo mới; chỉ test gọi, với đường dẫn tạm.
 - **`EmployeeRepository`** (mẫu cho TV2 làm theo ở P3): một câu `SELECT … FROM employees e JOIN departments d …` có tham số `$username`; đọc `SqliteDataReader` theo tên cột; dựng đúng lớp con bằng `switch` trên `EmployeeRole`. Tên cột `PascalCase` trùng thuộc tính (`07` mục 5.3).
 - **`Program.cs` theo request** (`07` mục 5.2): mọi `new` viết tay, container chỉ giữ đối tượng theo request:
   ```csharp
@@ -375,7 +381,8 @@ public sealed record MenuItem(string Path, string Title, string Group, string Ic
 - **Nạp `actor` mỗi request:** sự kiện `OnValidatePrincipal` của cookie đọc mã, gọi `IEmployeeRepository.FindById`; không còn hoặc `IsActive = false` thì từ chối cookie (đăng nhập lại; `04-quy-tac.md` mục 1.3); có thì để `Employee` trong `HttpContext.Items`. Không biến tĩnh kiểu `UserSession`.
 - **`[Authorize]`:** `AuthorizeFolder("/")`, `AllowAnonymousToPage("/frm000_login")`, `AllowAnonymousToPage("/Error")`. Đây là lớp chặn thứ hai; service vẫn gọi `actor.EnsureCan…()`.
 - **Handler** (`09` mục 2.1), mọi handler bọc `ErrorHandler.Run`: `OnGet` (đã đăng nhập thì sang frm001), `OnPostLogin` (`ReturnUrl` chỉ nhận đường dẫn trong ứng dụng, `Url.IsLocalUrl`), `OnPostLogout` (POST có antiforgery, xóa cookie).
-- **Lọc menu:** quyền xem theo `09` mục 3.2: `101` → `CanViewStaff()`, `106` → `CanViewReports()`, còn lại mọi vai trò; `_Layout` chỉ vẽ mục `IsVisibleTo(actor)`.
+- **Lọc menu:** quyền xem theo `09` mục 3.2: `101` → `CanViewStaff()`, `106` → `CanViewReports()`, còn lại mọi vai trò. Lọc danh sách **trước** vòng `foreach` (rồi mới nhóm), để nhóm không còn mục nào thì không vẽ tiêu đề nhóm rỗng.
+- `_Layout` phải chạy được khi `FindActor` trả `null` (trang Error, cookie hết hạn giữa chừng): không vẽ mục menu nào và không vẽ phần người dùng ở thanh trên, không ném lỗi.
 - Đổi mật khẩu (F1.1.2) **dời sang P3**: modal dùng khung modal chung của TV2 (xong 7/12) và cần lệnh ghi `employees` (câu hỏi 7.12).
 
 **Test thuộc P2:** không có ca TC1 (TC1-14 RBAC ở P4 kiểm quyền ở service, không ở trang).
@@ -422,8 +429,9 @@ public sealed record MenuItem(string Path, string Title, string Group, string Ic
 ### 4.1 Đo `git blame` ngày 4/12
 Phạm vi (PLAN 3.1): `.cs`, `.cshtml`, `.js`, `.css`; bỏ `wwwroot/lib`, `*.Designer.cs` và tài liệu. Đo trên `origin/v2` (PR chưa merge không tính, nên merge xong trước tối 4/12). Hai người dùng cùng một lệnh (TV2 xác nhận khi review):
 ```bash
-git fetch origin && rev=$(git rev-list -1 --before="2026-12-04 23:59" origin/v2) && git ls-tree -r --name-only "$rev" -- src tests | grep -E '\.(cs|cshtml|js|css)$' | grep -v '/wwwroot/lib/' | grep -v '\.Designer\.cs$' | while read -r f; do git blame -w --line-porcelain "$rev" -- "$f"; done | sed -n 's/^author //p' | sort | uniq -c
+git fetch origin && rev=$(git rev-list -1 --first-parent --before="2026-12-04 23:59" origin/v2) && git ls-tree -r --name-only "$rev" -- src tests | grep -E '\.(cs|cshtml|js|css)$' | grep -v '/wwwroot/lib/' | grep -v '\.Designer\.cs$' | while read -r f; do git blame -w --line-porcelain "$rev" -- "$f"; done | sed -n 's/^author //p' | sort | uniq -c
 ```
+- `--first-parent` để lấy đúng đầu `v2` lúc đó: thiếu nó, `rev-list` chọn commit mới nhất theo ngày kể cả commit trên nhánh lúc đó chưa merge (ví dụ `--before="2026-11-29 12:00"` ra `dc5a174` của M7, 16:02 mới vào `v2`, thay vì `c434f86`; TV2 phát hiện khi review PR #18).
 - `Kessential` = TV1, `munn8726` = TV2. Ghi kết quả (số dòng, %) vào nhật ký PROGRESS.
 - Dự kiến: P2-M1 xóa phần lớn code v1 (hầu hết do TV1 viết), nên tỷ lệ của TV1 giảm ngay sau P2-M1. Đo thử trước và sau P2-M1 (3/12) để biết. PLAN 3.1: 4/12 lệch về TV1 khoảng 60/40 là bình thường; ngưỡng hành động là 6/12 (TV2 dưới 43%).
 
@@ -453,11 +461,11 @@ Chưa có câu trả lời thì làm theo PLAN; câu nào đổi khung đã ch�
 | # | Câu hỏi | Ai duyệt | Đề xuất của TV1 |
 |---|---|---|---|
 | 7.1 | Sửa test có sẵn của TV1: (a) dòng `using` do đổi namespace (P2-M1 commit 3, P2-M4), không đổi nội dung kiểm; (b) `TicketServiceTests.Close_ByAgent_ThrowsBusinessRule` đổi kỳ vọng sang `AuthorizationException` (P2-M4) | TV1 (người dùng phiên) | **Đã duyệt 29/11 (TV1):** đồng ý cả hai; (b) đổi tên test thành `Close_ByAgent_ThrowsAuthorization` |
-| 7.2 | Thứ tự module ở mục 2.1 (rules lên đầu, tách `Employee` khỏi SQLite, trang lỗi chung vào P2-M3, `Resource/` sang P2-M7) | TV2 | như mục 2.1 |
-| 7.3 | Quy ước khối chú thích `[TV1]`/`[TV2]` trong `Program.cs`; dòng middleware do TV1 đặt | TV2 | như mục 1.2 |
-| 7.4 | Lọc menu: TV1 thêm tham số `VisibleTo` vào `MenuItem` (TV2 viết), điền quyền dòng `001`, `101`–`106`, sửa vòng `foreach` của `_Layout`; TV2 điền dòng `201`–`207` | TV2 | như mục 3.6; nếu TV2 muốn tự sửa `_Layout` thì TV1 chỉ đưa `MenuItem.IsVisibleTo` và `FindActor` |
-| 7.5 | Tên khóa `TempData` cho toast | TV2 (chủ toast) | `TempData["ToastError"]`, `TempData["ToastSuccess"]` |
-| 7.6 | "Trước 2/12" (PLAN 3.1) và 4/12 (PLAN 6.7) cho `UnitOfWork` + repository mẫu | TV1 + TV2 | **TV1 đồng ý 29/11, chờ TV2:** mở PR P2-M3 … P2-M6 trong ngày 2/12; PLAN 6.7 đã sửa trong PR này (3 dòng: `UnitOfWork` + repository mẫu, `DatabaseInitializer`, tài khoản 4 vai trò → 2/12) |
+| 7.2 | Thứ tự module ở mục 2.1 (rules lên đầu, tách `Employee` khỏi SQLite, trang lỗi chung vào P2-M3, `Resource/` sang P2-M7) | TV2 | như mục 2.1. **TV2 đồng ý 29/11** (review PR #18) |
+| 7.3 | Quy ước khối chú thích `[TV1]`/`[TV2]` trong `Program.cs`; dòng middleware do TV1 đặt | TV2 | như mục 1.2. **TV2 đồng ý 29/11** (review PR #18) |
+| 7.4 | Lọc menu: TV1 thêm tham số `VisibleTo` vào `MenuItem` (TV2 viết), điền quyền dòng `001`, `101`–`106`, sửa vòng `foreach` của `_Layout`; TV2 điền dòng `201`–`207` | TV2 | như mục 3.6; nếu TV2 muốn tự sửa `_Layout` thì TV1 chỉ đưa `MenuItem.IsVisibleTo` và `FindActor`. **TV2 đồng ý 29/11:** TV1 sửa `MenuItem` và vòng `foreach`; TV2 điền `201`–`207` |
+| 7.5 | Tên khóa `TempData` cho toast | TV2 (chủ toast) | `TempData["ToastError"]`, `TempData["ToastSuccess"]`. **TV2 đồng ý 29/11**, đặt trong hằng `ToastKeys.Error`, `ToastKeys.Success` của GUI (nhánh `tv2/frm201`), đưa lên `v2` ngày 1/12; `ErrorHandler` dùng `ToastKeys.Error` (mục 3.3) |
+| 7.6 | "Trước 2/12" (PLAN 3.1) và 4/12 (PLAN 6.7) cho `UnitOfWork` + repository mẫu | TV1 + TV2 | **TV1 + TV2 đồng ý 29/11:** mở PR P2-M3 … P2-M6 trong ngày 2/12; PLAN 6.7 đã sửa trong PR này (3 dòng: `UnitOfWork` + repository mẫu, `DatabaseInitializer`, tài khoản 4 vai trò → 2/12) |
 | 7.7 | File `.cs` của interface ranh giới theo biên bản M6 (`07` mục 6.3). File task P1 mục 3.5 ghi "viết ở P2", nhưng đổi chữ ký sẽ làm hỏng build ở lớp cài v1 của người kia (`ICustomerDirectory`, `IStayLookup`, `ITicketObserver` → `CustomerDirectory`, `StayLookup`, 2 observer của TV2; `ITicketQuery` → `TicketQuery` của TV1) và ở `SupportTicket`/`TicketService` v1 | TV1 + TV2 | dời sang **module đầu P3 (5/12)**, làm cùng lúc: mỗi bên xóa lớp cài v1 của mình trước (đằng nào cũng viết lại ở P3), rồi bên khai báo đưa file interface mới; P2 chỉ thêm interface mới không đụng ai (`IUnitOfWork`, `IClock`) |
 | 7.8 | Repository mẫu ở P2 chỉ có đọc (`FindById`, `FindByUsername`); mẫu ghi (`INSERT … RETURNING Id`, `UPDATE`, lỗi UNIQUE) có ở đầu P3 cùng frm101 | TV2 | đủ cho P2, vì repository của TV2 bắt đầu ở P3; thêm hàm ghi lúc chưa ai dùng là code chết |
 | 7.9 | Chữ ký `DatabaseInitializer.Create(databasePath, params string[] scriptPaths)` cho hạ tầng integration test (TC1-13 chỉ nạp `schema.sql` + bộ dữ liệu riêng, không nạp `seed.sql`) | TV2 | như mục 3.5 |
