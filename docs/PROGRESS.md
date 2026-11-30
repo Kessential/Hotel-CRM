@@ -93,7 +93,7 @@ Các dòng dưới chưa sửa theo quyết định chuyển sang web (phần d�
 
 **Khung web (28/11)**
 - [ ] Project `HotelCRM.GUI`, khung `Program.cs`, `_Layout` (thanh bên, thanh trên), menu `Navigation/AppMenu.cs`, `site.css`, `site.js` (28/11) — PR #10, chờ merge
-- [ ] Toast đọc `TempData` cho thông báo lưu và lỗi từ `ErrorHandler` (trước 2/12)
+- [x] Toast đọc `TempData` cho thông báo lưu và lỗi từ `ErrorHandler` (trước 2/12) — P2-T2a, nhánh `tv2/toast` (30/11): `Ui/ToastKeys` (`Success`, `Error`), khối toast trong `_Layout`, dòng hiện toast trong `site.js`, kiểu `.hc-toast` trong `site.css`
 - [ ] Thanh trên: bộ phận, vai trò người đăng nhập, nút Đăng xuất (sau khi TV1 có đăng nhập cookie, 2/12)
 
 **Domain (P2, 1–4/12, chưa cần CSDL)**
@@ -259,3 +259,4 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 29/11 | TV1 | Sửa PR #17 theo review TV2 (29/11): bỏ Use Case khỏi slide (chân tr.3, cột UC ở tr.10, slide phụ lục UC; xóa ảnh `tv1-use-case.png`, tài liệu `03` giữ nguyên); slide L2 dùng sơ đồ rút gọn `seq-l2-close-ticket-slide.puml`, bản đầy đủ ở phụ lục; ảnh ERD tr.11 không còn đè khối 3NF; slide giao diện F1–F4 chuyển xuống phụ lục; biên bản 6.3 ghi TV2 đồng ý 7/10 dòng; `11` mục 1, 2: số trang theo bộ 50 trang, commit đo lại (TV1 56, TV2 68), trạng thái PR |
 | 29/11 | TV1 | Sửa PR #17 theo review lần hai của TV2 (29/11): biên bản 6.3 trên slide ghi đã chốt (tr.15, phụ lục hợp đồng) vì #15 đã merge; tr.3 ghi 7 interface (thêm `IEmployeeDirectory`); thêm phụ lục máy trạng thái phiếu cỡ lớn (ảnh `state-ticket.png` của #16), bộ slide 51 trang; ô "Thử rollback" theo `08` mục 1.3 (chạy TC1-12 trong debugger); `11` mục 1, 2 cập nhật trạng thái PR (#11–#16 đã merge), số commit đo lại (TV1 58, TV2 71) và số trang |
 | 30/11 | TV1 | M9 (PR #17): điền điểm TV1 ở slide tự đánh giá L2 (tr.23, cột "TV1 /10": 6, 6, 7, 7, 6) và `11-tu-danh-gia-l2.md` mục 4.1 (điểm, việc còn thiếu theo 5 khía cạnh); mục 4.2 để TV2 điền |
+| 30/11 | TV2 | **P2-T2a** toast trên nhánh `tv2/toast` (từ `v2`), 1 commit: `Ui/ToastKeys` (`ToastKeys.Success` = `"ToastSuccess"`, `ToastKeys.Error` = `"ToastError"`, theo câu 7.5 file task P2); `_Layout` đọc hai khóa `TempData` và hiện toast góc trên phải (thành công tự ẩn sau 5 giây; lỗi có tiêu đề "Không thực hiện được", nút đóng, không tự ẩn); `site.js` bật toast khi tải trang; `site.css` kiểu `.hc-toast`, `.hc-toast-bad`. Tách từ nhánh `tv2/frm201` (cùng nội dung, commit `61d07af`) để TV1 dùng `ToastKeys.Error` trong `ErrorHandler.Run` mà không chờ PR giao diện. Build 0 warning; chạy thử bằng trang tạm (không commit) ghi `TempData` rồi chuyển hướng về `/`: toast thành công và toast lỗi đều hiện, tải lại trang thì không còn |
