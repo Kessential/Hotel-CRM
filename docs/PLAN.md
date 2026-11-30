@@ -246,7 +246,7 @@ Biểu mẫu thật cần thu thập ở M2: BM1 Phiếu yêu cầu/khiếu nạ
 
 - Khóa ngoại nối hai phân hệ: `tickets.CustomerId → customers`, `tickets.RoomId → rooms`, `surveys.BookingId → bookings`, `interactions.TicketId → tickets`, `point_transactions.TicketId → tickets`. Các cột `…ById` của TV2 trỏ sang `employees` của TV1.
 - Bật `PRAGMA foreign_keys=ON` mỗi kết nối; CHECK cho trạng thái, điểm, số tiền, ngày; ON DELETE khớp quan hệ UML (hợp thành ↔ CASCADE, còn lại RESTRICT); index cho cột khóa ngoại.
-- `Database/schema.sql` + `Database/seed.sql` (một file chung, mỗi người viết phần bảng của mình). App tự tạo `hotel.db` khi chưa có; Admin có lệnh tạo lại CSDL mẫu.
+- `Database/schema.sql` + `Database/seed.sql` (một file chung, mỗi người viết phần bảng của mình). App tự tạo `hotel.db` khi chưa có; muốn có lại dữ liệu mẫu thì xóa `hotel.db` rồi chạy lại (không có lệnh tạo lại riêng, file task P2 câu hỏi 7.15).
 
 ### 5.3 Quy tắc nghiệp vụ (13; liên phân hệ: Q3, Q4, Q5, Q11, Q12, Q13)
 Nguyên tắc: service tra cứu dữ liệu, lớp Domain quyết định và ném ngoại lệ. Tên lớp/hàm ở cột cuối là dự kiến, chốt ở M6.

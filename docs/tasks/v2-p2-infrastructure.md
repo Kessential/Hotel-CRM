@@ -52,7 +52,7 @@ Nguyên tắc: mỗi người chỉ thêm dòng trong khối của mình; muốn
 - **Commit đổi tên chỉ có `git mv` và sửa `.sln`/`.csproj`.** Không sửa `namespace`/`using` trong commit đó. Sau đó mỗi người tự đổi `namespace HotelCRM.Business…` → `HotelCRM.BLL…` (và `Data` → `DAL`) trong file của mình, lúc nào cũng được (`namespace` không cần trùng tên assembly nên build vẫn qua).
 - Không chạy định dạng hay refactor hàng loạt (`dotnet format`, đổi tên hàng loạt, sắp xếp `using`) lên file của người kia. `.editorconfig` mới (P2-M2) chỉ áp khi chính người viết sửa file của mình.
 - `.gitattributes` (`* text=auto eol=lf`) không làm đổi dòng nào vì mọi file đã là LF (mục 0); không chạy `git add --renormalize` lên file của người kia.
-- File v1 ai viết thì người đó xóa (PLAN 3.1 việc 2). Xóa cả project `WinForms` là việc TV1 theo PLAN 6.4; trong đó có vài dòng TV2 sửa ngày 26/11 (`MainForm`, `SurveyForm`, `Program.cs`), TV2 xác nhận khi review P2-M1 (câu hỏi 7.14).
+- File v1 ai viết thì người đó xóa (PLAN 3.1 việc 2). Xóa cả project `WinForms` là việc TV1 theo PLAN 6.4; trong đó có vài dòng TV2 sửa ngày 26/11 (`MainForm`, `SurveyForm`, `Program.cs`), **TV2 đã đồng ý 29/11** (review PR #18, câu hỏi 7.14).
 - Không sửa vặt để lấy dòng. Mỗi dòng mình commit phải giải thích được khi tắt AI.
 
 ### 1.4 Điều kiện xong một module (`CLAUDE.md`, PLAN 8)
@@ -97,14 +97,16 @@ Ngày 3/12 (đệm): sửa theo review; khi PR `Receptionist` của TV2 merge th
 
 | Mã đề xuất | Việc (PLAN 6.5) | Hạn theo PLAN | Phụ thuộc vào TV1 |
 |---|---|---|---|
-| P2-T2a | Toast đọc `TempData` cho thông báo lưu và lỗi từ `ErrorHandler` | trước 2/12 | tên khóa `TempData` (7.5) |
+| P2-T2a | Toast đọc `TempData` cho thông báo lưu và lỗi từ `ErrorHandler`; hằng `ToastKeys.Error`, `ToastKeys.Success` | 1/12 (TV2 xác nhận 29/11) | tên khóa `TempData` (7.5) |
 | P2-T2b | `Receptionist` (13 hàm quyền theo `07` mục 2.2, cột Lễ tân); sửa `using` sau khi `Employee` chuyển sang `Domain/Staff` | P2 (đề xuất 2/12) | P2-M4 |
 | P2-T2c | Đổi `namespace` file của TV2 sang `HotelCRM.BLL…`/`HotelCRM.DAL…` (`Segments`, `Observers`, `CustomerDirectory`, `StayLookup` v1) | khi tiện, sau P2-M1 | P2-M1 |
 | P2-T2d | Khối `[TV2]` của `schema.sql` (10 bảng) | P2 (PLAN 6.5) | khung `Database/` (P2-M1); `DatabaseInitializer` (P2-M5) để chạy thử |
 | P2-T2e | Thanh trên: họ tên, bộ phận, vai trò, nút Đăng xuất (gửi POST tới `/frm000_login?handler=Logout`) | sau 2/12 | P2-M6 (`actor` trong `_Layout`) |
 | P2-T2f | Quyền xem menu cho dòng `201`–`207` | sau P2-M6 | tham số quyền ở `MenuItem` (P2-M6) |
-| P2-T2g | `FakeSurveyScheduler`, `FakeCustomerCareStats`; 10 unit test xanh (mốc P2) | 4/12 | — |
+| P2-T2g | Khai báo `ISurveyScheduler`, `ICustomerCareStats` (7.7); `FakeSurveyScheduler`, `FakeCustomerCareStats`; 10 unit test xanh (mốc P2) | 4/12 | — |
 | P2-T2h | Hạ tầng integration test dùng chung: CSDL SQLite tạm từ `schema.sql` + `seed.sql`, `FixedClock` | sau `DatabaseInitializer` | P2-M5 (chữ ký `DatabaseInitializer`, 7.9) |
+
+**TV2 xác nhận 29/11** (review PR #18): đồng ý bảng; P2-T2a lên `v2` ngày 1/12; P2-T2g thêm việc khai báo hai interface. `FakeTicketQuery` không nằm trong P2: bản v1 đã có, TV2 sửa theo `ITicketQuery` mới ngày 5/12 (P3).
 
 ### 2.4 Điểm hai người phải khớp (PLAN 6.7, chi tiết cho P2)
 | Cần gì | Ai → ai | Hạn đưa lên | Nếu chưa có |
@@ -118,7 +120,8 @@ Ngày 3/12 (đệm): sửa theo review; khi PR `Receptionist` của TV2 merge th
 | Tài khoản 4 vai trò trong seed (mật khẩu ghi ở README) | TV1 → cả hai | 2/12 (P2-M5) | — |
 | Tham số quyền của `MenuItem` | TV1 → TV2 | 2/12 (P2-M6) | mục menu của TV2 hiện cho mọi vai trò (mặc định) |
 | Khối `[TV2]` của `schema.sql` | TV2 → cả hai | 4/12 | bản publish 4/12 chỉ có bảng TV1; thử lại ở P4 |
-| File `.cs` của interface ranh giới theo biên bản M6 | cả hai | đề xuất đầu P3, 5/12 (7.7) | dùng interface v1 + Fake |
+| `ISurveyScheduler`, `ICustomerCareStats` (file `.cs` theo biên bản M6, chưa lớp nào cài) | TV2 → TV1 | trước 4/12 (7.7) | TV1 chưa cần ở P2 (cài ở P3) |
+| File `.cs` của interface ranh giới đã có lớp cài v1 | cả hai | đầu P3, 5/12 (7.7) | dùng interface v1 + Fake |
 
 ### 2.5 Lịch theo ngày (TV1)
 | Ngày | Việc |
@@ -329,7 +332,7 @@ public interface IEmployeeRepository
   builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<UnitOfWork>());
   builder.Services.AddScoped<IEmployeeRepository>(sp => new EmployeeRepository(sp.GetRequiredService<UnitOfWork>()));
   ```
-- Lệnh ghi (`INSERT … RETURNING Id`, `UPDATE`) chưa có ở P2 vì chưa có chức năng nào ghi bảng TV1; mẫu ghi có ở đầu P3 cùng frm101 (câu hỏi 7.8).
+- Lệnh ghi (`INSERT … RETURNING Id`, `UPDATE`) chưa có ở P2 vì chưa có chức năng nào ghi bảng TV1; mẫu ghi có ở đầu P3 cùng frm101, đưa lên sớm trong ngày 5/12 (câu hỏi 7.8, TV2 đồng ý).
 
 **Test thuộc P2:** không có ca TC1 hoàn chỉnh; P2-M5 là nền cho TC1-11, TC1-12 (L2, rollback), TC1-13, TC1-14 (P3–P4), chạy trên hạ tầng integration của TV2 (P2-T2h). Thêm 2 test integration nhỏ cho `UnitOfWork` (lời gọi lồng nhau tham gia giao dịch ngoài; ngoại lệ thì rollback cả hai lớp), viết sau khi hạ tầng integration của TV2 merge, không tính vào 14 ca TC1 (đã duyệt 29/11, câu hỏi 7.13).
 **Bấm thử:** xem "Cách kiểm tra" ở 2.2; thêm: mở hai tab cùng lúc tải trang không lỗi "database is locked".
@@ -416,7 +419,7 @@ public sealed record MenuItem(string Path, string Title, string Group, string Ic
 - README: mục chạy bản publish (chép thư mục, chạy file thực thi, mở `http://localhost:5080`, tài khoản mẫu).
 
 **Cách kiểm tra (bản rút gọn của PLAN 8, phần P4)**
-1. Chép thư mục publish sang chỗ khác không có `src/`, trên máy không cài .NET (máy nào: câu hỏi 7.12).
+1. Chép thư mục publish sang chỗ khác không có `src/`, trên máy không cài .NET: TV1 thử `linux-x64` trong container sạch; TV2 thử `win-x64` trong Windows Sandbox, không bật được thì mượn máy (câu hỏi 7.12).
 2. Không có `hotel.db` → chạy file thực thi → file `hotel.db` được tạo cạnh file chạy, có `wwwroot`, `Database/*.sql`.
 3. Mở trình duyệt, đăng nhập đủ vai trò đang có; font và icon hiện đúng khi máy không có mạng.
 4. Chạy từ thư mục khác (`cd /tmp && /duong/dan/HotelCRM.GUI`) vẫn tìm thấy `wwwroot`, `Database/` (ContentRoot = `AppContext.BaseDirectory`, PLAN 3.1 việc 8).
@@ -453,7 +456,7 @@ git fetch origin && rev=$(git rev-list -1 --first-parent --before="2026-12-04 23
 - Domain phiếu yêu cầu, khảo sát, repository 6 bảng còn lại, service CSKH, trang frm101–frm106, seed phiếu: P3 (PLAN 6.4).
 - Bỏ `IRepository<T>`, `RepositoryExtensions`, `InMemoryRepository`, `IAssignmentStrategy`: P3, theo thứ tự ở `07` mục 2.4.
 - Đổi mật khẩu (F1.1.2): P3 (câu hỏi 7.12).
-- Lệnh "tạo lại CSDL mẫu" của Admin (PLAN 5.2): chưa xếp giai đoạn (câu hỏi 7.15).
+- Lệnh "tạo lại CSDL mẫu" của Admin (PLAN 5.2): bỏ, không làm ở giai đoạn nào (câu hỏi 7.15). Muốn có lại dữ liệu mẫu thì xóa `hotel.db` rồi chạy lại; PLAN 5.2 đã sửa trong PR này.
 
 ## 7. Câu hỏi cần duyệt
 Chưa có câu trả lời thì làm theo PLAN; câu nào đổi khung đã chốt thì ghi vào PROGRESS mục 8 sau khi duyệt.
@@ -466,12 +469,12 @@ Chưa có câu trả lời thì làm theo PLAN; câu nào đổi khung đã ch�
 | 7.4 | Lọc menu: TV1 thêm tham số `VisibleTo` vào `MenuItem` (TV2 viết), điền quyền dòng `001`, `101`–`106`, sửa vòng `foreach` của `_Layout`; TV2 điền dòng `201`–`207` | TV2 | như mục 3.6; nếu TV2 muốn tự sửa `_Layout` thì TV1 chỉ đưa `MenuItem.IsVisibleTo` và `FindActor`. **TV2 đồng ý 29/11:** TV1 sửa `MenuItem` và vòng `foreach`; TV2 điền `201`–`207` |
 | 7.5 | Tên khóa `TempData` cho toast | TV2 (chủ toast) | `TempData["ToastError"]`, `TempData["ToastSuccess"]`. **TV2 đồng ý 29/11**, đặt trong hằng `ToastKeys.Error`, `ToastKeys.Success` của GUI (nhánh `tv2/frm201`), đưa lên `v2` ngày 1/12; `ErrorHandler` dùng `ToastKeys.Error` (mục 3.3) |
 | 7.6 | "Trước 2/12" (PLAN 3.1) và 4/12 (PLAN 6.7) cho `UnitOfWork` + repository mẫu | TV1 + TV2 | **TV1 + TV2 đồng ý 29/11:** mở PR P2-M3 … P2-M6 trong ngày 2/12; PLAN 6.7 đã sửa trong PR này (3 dòng: `UnitOfWork` + repository mẫu, `DatabaseInitializer`, tài khoản 4 vai trò → 2/12) |
-| 7.7 | File `.cs` của interface ranh giới theo biên bản M6 (`07` mục 6.3). File task P1 mục 3.5 ghi "viết ở P2", nhưng đổi chữ ký sẽ làm hỏng build ở lớp cài v1 của người kia (`ICustomerDirectory`, `IStayLookup`, `ITicketObserver` → `CustomerDirectory`, `StayLookup`, 2 observer của TV2; `ITicketQuery` → `TicketQuery` của TV1) và ở `SupportTicket`/`TicketService` v1 | TV1 + TV2 | dời sang **module đầu P3 (5/12)**, làm cùng lúc: mỗi bên xóa lớp cài v1 của mình trước (đằng nào cũng viết lại ở P3), rồi bên khai báo đưa file interface mới; P2 chỉ thêm interface mới không đụng ai (`IUnitOfWork`, `IClock`) |
-| 7.8 | Repository mẫu ở P2 chỉ có đọc (`FindById`, `FindByUsername`); mẫu ghi (`INSERT … RETURNING Id`, `UPDATE`, lỗi UNIQUE) có ở đầu P3 cùng frm101 | TV2 | đủ cho P2, vì repository của TV2 bắt đầu ở P3; thêm hàm ghi lúc chưa ai dùng là code chết |
-| 7.9 | Chữ ký `DatabaseInitializer.Create(databasePath, params string[] scriptPaths)` cho hạ tầng integration test (TC1-13 chỉ nạp `schema.sql` + bộ dữ liệu riêng, không nạp `seed.sql`) | TV2 | như mục 3.5 |
-| 7.10 | `appsettings.example.json` (PLAN 5.6, `CLAUDE.md`): `appsettings.json` đã commit và không có bí mật, file mẫu sẽ trùng nội dung | TV1 + TV2 (`CLAUDE.md` cần cả hai duyệt) | **TV1 chọn (b) ngày 29/11, chờ TV2:** không làm file mẫu; `CLAUDE.md` mục Kiến trúc, PLAN 5.6, 6.4 đã sửa trong PR này. (Phương án (a) là giữ file mẫu có đủ khóa theo PLAN.) |
-| 7.11 | `Resource/` chứa gì | TV1 + TV2 | icon file chạy (`ApplicationIcon`, một dòng trong `GUI.csproj` của TV2) và logo nguồn; trang web vẫn lấy ảnh từ `wwwroot` |
-| 7.12 | (a) Máy sạch ngày 4/12: Windows của ai, hay máy ảo; Linux dùng container không có .NET? (b) Đổi mật khẩu dời sang P3 | TV1 + TV2 | (a) TV1 thử `linux-x64` trong container sạch; `win-x64` trên máy Windows không cài .NET (TV2 hoặc máy mượn); (b) đồng ý |
+| 7.7 | File `.cs` của interface ranh giới theo biên bản M6 (`07` mục 6.3). File task P1 mục 3.5 ghi "viết ở P2", nhưng đổi chữ ký sẽ làm hỏng build ở lớp cài v1 của người kia (`ICustomerDirectory`, `IStayLookup`, `ITicketObserver` → `CustomerDirectory`, `StayLookup`, 2 observer của TV2; `ITicketQuery` → `TicketQuery` của TV1) và ở `SupportTicket`/`TicketService` v1 | TV1 + TV2 | dời sang **module đầu P3 (5/12)**, làm cùng lúc: mỗi bên xóa lớp cài v1 của mình trước (đằng nào cũng viết lại ở P3), rồi bên khai báo đưa file interface mới; P2 chỉ thêm interface mới không đụng ai (`IUnitOfWork`, `IClock`). **TV2 đồng ý 29/11**, thêm: `ISurveyScheduler`, `ICustomerCareStats`, `IEmployeeDirectory`, `IReportExporter` chưa có trên `v2` và chưa lớp nào cài nên được thêm ở P2; TV2 đưa hai cái đầu trước 4/12 để viết Fake (P2-T2g) |
+| 7.8 | Repository mẫu ở P2 chỉ có đọc (`FindById`, `FindByUsername`); mẫu ghi (`INSERT … RETURNING Id`, `UPDATE`, lỗi UNIQUE) có ở đầu P3 cùng frm101 | TV2 | đủ cho P2, vì repository của TV2 bắt đầu ở P3; thêm hàm ghi lúc chưa ai dùng là code chết. **TV2 đồng ý 29/11**, với điều kiện mẫu ghi lên sớm trong ngày 5/12 |
+| 7.9 | Chữ ký `DatabaseInitializer.Create(databasePath, params string[] scriptPaths)` cho hạ tầng integration test (TC1-13 chỉ nạp `schema.sql` + bộ dữ liệu riêng, không nạp `seed.sql`) | TV2 | như mục 3.5. **TV2 đồng ý 29/11**, kèm góp ý `Pooling=False` (đã đưa vào mục 3.5) |
+| 7.10 | `appsettings.example.json` (PLAN 5.6, `CLAUDE.md`): `appsettings.json` đã commit và không có bí mật, file mẫu sẽ trùng nội dung | TV1 + TV2 (`CLAUDE.md` cần cả hai duyệt) | **TV1 chọn (b) ngày 29/11, TV2 đồng ý 29/11:** không làm file mẫu; `CLAUDE.md` mục Kiến trúc, PLAN 5.6, 6.4 đã sửa trong PR này. (Phương án (a) là giữ file mẫu có đủ khóa theo PLAN.) |
+| 7.11 | `Resource/` chứa gì | TV1 + TV2 | icon file chạy (`ApplicationIcon`, một dòng trong `GUI.csproj` của TV2) và logo nguồn; trang web vẫn lấy ảnh từ `wwwroot`. **TV2 đồng ý 29/11** |
+| 7.12 | (a) Máy sạch ngày 4/12: Windows của ai, hay máy ảo; Linux dùng container không có .NET? (b) Đổi mật khẩu dời sang P3 | TV1 + TV2 | (a) TV1 thử `linux-x64` trong container sạch; `win-x64` trên máy Windows không cài .NET (TV2 hoặc máy mượn); (b) đồng ý. **TV2 đồng ý 29/11:** (a) TV2 thử `win-x64` trong Windows Sandbox, không bật được thì mượn máy; (b) đồng ý |
 | 7.13 | Thêm test riêng cho `UnitOfWork` (lồng nhau, rollback) ngoài 14 ca TC1, hay chỉ dựa vào TC1-11, TC1-12 ở P3–P4 | TV1 | **Đã duyệt 29/11 (TV1):** thêm 2 test integration nhỏ sau khi có hạ tầng của TV2; không tính vào 14 ca |
-| 7.14 | Xóa cả project `WinForms`, trong đó có vài dòng TV2 sửa ngày 26/11 (`MainForm`, `SurveyForm`, `Program.cs`) | TV2 | PLAN 6.4 ghi `WinForms` là việc của TV1; TV2 xác nhận khi review P2-M1 |
-| 7.15 | Lệnh "tạo lại CSDL mẫu" của Admin (PLAN 5.2) làm ở giai đoạn nào, trang nào | TV1 + TV2 | P4, một nút chỉ Admin thấy; hoặc bỏ nếu không phục vụ tiêu chí nào |
+| 7.14 | Xóa cả project `WinForms`, trong đó có vài dòng TV2 sửa ngày 26/11 (`MainForm`, `SurveyForm`, `Program.cs`) | TV2 | PLAN 6.4 ghi `WinForms` là việc của TV1. **TV2 đồng ý 29/11** (review PR #18) |
+| 7.15 | Lệnh "tạo lại CSDL mẫu" của Admin (PLAN 5.2) làm ở giai đoạn nào, trang nào | TV1 + TV2 | P4, một nút chỉ Admin thấy; hoặc bỏ nếu không phục vụ tiêu chí nào. **TV2 đề xuất bỏ 29/11, TV1 đồng ý 30/11:** xóa `hotel.db` rồi chạy lại là có CSDL mẫu; sửa PLAN 5.2 và `01-khao-sat.md` mục 6 dòng 3 trong PR này |
