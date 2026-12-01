@@ -12,6 +12,10 @@ TestResults/
 
 # Runtime output
 logs/
+# SQLite database created at start-up from Database/*.sql, with its WAL files
+*.db
+*.db-wal
+*.db-shm
 
 # Lecturer's checklist and guide: each member keeps a local copy, not published
 docs/slide_checklist/
