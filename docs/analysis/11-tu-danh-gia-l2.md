@@ -132,15 +132,20 @@ Thang 10 cho 5 khía cạnh của slide tr.23, trọng số theo sheet "Nhóm 02
 
 Điểm có trọng số (tổng trọng số 10): TV2 = (4×2 + 4×2 + 7×1,5 + 7×3 + 6×1,5) / 10 = 56,5 / 10 ≈ **5,7**; TV1 (mục 4.1) = 64,5 / 10 ≈ **6,5**.
 
-**Điểm chốt chung (đề xuất của TV2, chờ TV1 đồng ý).** Khía cạnh 1, 2 dùng chung một mức vì tới 29/11 cả hai phân hệ đều chưa có trang và CSDL v2 chạy được (Cổng sản phẩm FAIL_RUN); khía cạnh 3–5 hai bên đã chấm trùng nhau.
+**Điểm chốt chung: 7,2 / 10** (TV1 và TV2 chốt ngày 01/12, ghi trên slide phụ lục "Rà soát checklist và tự đánh giá" của bộ slide gộp `docs/slides/l2/HotelCRM_L2_gop.tex`, PR #26). Điểm từng khía cạnh do TV2 đề xuất, TV1 xác nhận trong PR #20:
+- Khía cạnh 1, 2 chấm chung một mức 6: tới 01/12 cả hai phân hệ đều chưa có trang và CSDL v2 chạy được (Cổng sản phẩm FAIL_RUN), nhưng nền P2 (đổi tên project, cây ngoại lệ, phân quyền, SQLite) đã có PR.
+- Khía cạnh 3–5 chấm 8: phân tích, thiết kế và kế hoạch kiểm thử bản v2 đã đủ cho cả hai phân hệ; bảng rà soát định mức nhóm 2 người trên slide đạt 9/10 dòng (dòng test mới đạt một phần vì chưa có ca integration).
+- Điểm hai bên chấm riêng ngày 30/11 (cột TV1, TV2) và đề xuất cũ 6,1 chấm theo minh chứng tới 29/11, giữ lại để đối chiếu.
 
-| Khía cạnh | TV1 | TV2 | Chốt chung |
+| Khía cạnh | TV1 (30/11) | TV2 (30/11) | Chốt chung (01/12) |
 |---|---|---|---|
-| 1. Khối lượng, hoàn thiện chức năng (2,0) | 6 | 4 | 5 |
-| 2. Chất lượng, độ tin cậy (2,0) | 6 | 4 | 5 |
-| 3. Hiểu sâu phân tích (1,5) | 7 | 7 | 7 |
-| 4. Hiểu sâu thiết kế (3,0) | 7 | 7 | 7 |
-| 5. Kiểm thử (1,5) | 6 | 6 | 6 |
-| **Có trọng số** | 6,5 | 5,7 | **6,1** (60,5 / 10) |
+| 1. Khối lượng, hoàn thiện chức năng (2,0) | 6 | 4 | 6 |
+| 2. Chất lượng, độ tin cậy (2,0) | 6 | 4 | 6 |
+| 3. Hiểu sâu phân tích (1,5) | 7 | 7 | 8 |
+| 4. Hiểu sâu thiết kế (3,0) | 7 | 7 | 8 |
+| 5. Kiểm thử (1,5) | 6 | 6 | 8 |
+| **Có trọng số** | 6,5 | 5,7 | **7,2** (72 / 10) |
+
+Cách tính điểm chốt: (6×2 + 6×2 + 8×1,5 + 8×3 + 8×1,5) / 10 = (12 + 12 + 12 + 24 + 12) / 10 = 7,2.
 
 Việc ưu tiên trước lần đánh giá sau (chung): đưa code v2 chạy trên SQLite để qua Cổng sản phẩm (P2, 4/12); đưa `git blame` mỗi người vào khoảng 40–60%; viết đủ 8 ca integration.
