@@ -122,4 +122,30 @@ Thang 10 cho 5 khía cạnh của slide tr.23, trọng số theo sheet "Nhóm 02
 | 5. Kiểm thử (1,5) | 5.1–5.3 | 6 | TC1-02, 08, 09 và 4 ca integration; tập tiêm lỗi, debug xuyên phân hệ |
 
 ### 4.2 Điểm TV2 và điểm chốt chung [TV2]
-_[TV2] chưa điền; điểm đề xuất của TV2 ở slide tr.23._
+| Khía cạnh (trọng số) | Tiêu chí (mục 3.2) | TV2 /10 | Việc còn thiếu chính |
+|---|---|---|---|
+| 1. Khối lượng, hoàn thiện chức năng (2,0) | 1.1–1.4 | 4 | service và trang frm201–frm207 trên `v2` (hiện chỉ chạy dữ liệu mẫu trên máy TV2); seed 10 bảng TV2; xuất Excel; `git blame` TV2 mới 36,2% |
+| 2. Chất lượng, độ tin cậy (2,0) | 2.1–2.4 | 4 | thành phần giao diện dùng chung trên `v2` (hạn 7/12); SQLite, L3 một giao dịch có rollback; kiểm quyền ở service; đo thời gian lưới frm201 |
+| 3. Hiểu sâu phân tích (1,5) | 3.1–3.3 | 7 | ảnh biểu mẫu thật BM4–BM7; phỏng vấn trực tiếp; Q12 (observer) có code |
+| 4. Hiểu sâu thiết kế (3,0) | 4.1–4.6 | 7 | `schema.sql` 10 bảng; file `.cs` 5 interface TV2 khai báo; vẽ lại `class.png`; ảnh `seq-l3-checkout`, `state-booking`; tập Live OCP `FrequentGuestSegment` |
+| 5. Kiểm thử (1,5) | 5.1–5.3 | 6 | TC2-02, 06, 09, 10 đủ phần service; `FakeSurveyScheduler`, `FakeCustomerCareStats`, `FakeTicketQuery` theo interface v2; 4 ca integration TC2-11…14; tập tiêm lỗi, debug |
+
+Điểm có trọng số (tổng trọng số 10): TV2 = (4×2 + 4×2 + 7×1,5 + 7×3 + 6×1,5) / 10 = 56,5 / 10 ≈ **5,7**; TV1 (mục 4.1) = 64,5 / 10 ≈ **6,5**.
+
+**Điểm chốt chung: 7,2 / 10** (TV1 và TV2 chốt ngày 01/12, ghi trên slide phụ lục "Rà soát checklist và tự đánh giá" của bộ slide gộp `docs/slides/l2/HotelCRM_L2_gop.tex`, PR #26). Điểm từng khía cạnh do TV2 đề xuất, TV1 xác nhận trong PR #20:
+- Khía cạnh 1, 2 chấm chung một mức 6: tới 01/12 cả hai phân hệ đều chưa có trang và CSDL v2 chạy được (Cổng sản phẩm FAIL_RUN), nhưng nền P2 (đổi tên project, cây ngoại lệ, phân quyền, SQLite) đã có PR.
+- Khía cạnh 3–5 chấm 8: phân tích, thiết kế và kế hoạch kiểm thử bản v2 đã đủ cho cả hai phân hệ; bảng rà soát định mức nhóm 2 người trên slide đạt 9/10 dòng (dòng test mới đạt một phần vì chưa có ca integration).
+- Điểm hai bên chấm riêng ngày 30/11 (cột TV1, TV2) và đề xuất cũ 6,1 chấm theo minh chứng tới 29/11, giữ lại để đối chiếu.
+
+| Khía cạnh | TV1 (30/11) | TV2 (30/11) | Chốt chung (01/12) |
+|---|---|---|---|
+| 1. Khối lượng, hoàn thiện chức năng (2,0) | 6 | 4 | 6 |
+| 2. Chất lượng, độ tin cậy (2,0) | 6 | 4 | 6 |
+| 3. Hiểu sâu phân tích (1,5) | 7 | 7 | 8 |
+| 4. Hiểu sâu thiết kế (3,0) | 7 | 7 | 8 |
+| 5. Kiểm thử (1,5) | 6 | 6 | 8 |
+| **Có trọng số** | 6,5 | 5,7 | **7,2** (72 / 10) |
+
+Cách tính điểm chốt: (6×2 + 6×2 + 8×1,5 + 8×3 + 8×1,5) / 10 = (12 + 12 + 12 + 24 + 12) / 10 = 7,2.
+
+Việc ưu tiên trước lần đánh giá sau (chung): đưa code v2 chạy trên SQLite để qua Cổng sản phẩm (P2, 4/12); đưa `git blame` mỗi người vào khoảng 40–60%; viết đủ 8 ca integration.
