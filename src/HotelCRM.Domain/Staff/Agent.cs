@@ -3,12 +3,13 @@ using HotelCRM.Domain.Common;
 namespace HotelCRM.Domain.Staff;
 
 /// <summary>
-/// An employee who handles tickets. An agent may start and resolve the tickets assigned to them,
-/// but may not assign, close or reopen tickets (rule 11).
+/// A customer care agent. An agent may start and resolve only the tickets assigned to them and has
+/// none of the other permissions (Q6); an agent holds at most <see cref="BusinessSettings.MaxActiveTickets"/>
+/// active tickets (Q2).
 /// </summary>
 public sealed class Agent : Employee
 {
-    /// <summary>Creates an agent and registers them in their department.</summary>
+    /// <summary>Creates an agent.</summary>
     /// <exception cref="ValidationException">See <see cref="Employee"/>.</exception>
     public Agent(
         int id,
@@ -18,14 +19,62 @@ public sealed class Agent : Employee
         string username,
         string passwordHash,
         string salt,
-        Department department)
-        : base(id, fullName, phone, email, username, passwordHash, salt, department)
+        Department department,
+        bool isActive = true)
+        : base(id, fullName, phone, email, username, passwordHash, salt, department, isActive)
     {
-        department.AddAgent(this);
     }
 
     /// <inheritdoc />
     public override EmployeeRole Role => EmployeeRole.Agent;
+
+    /// <inheritdoc />
+    public override bool CanManageStaff()
+    {
+        return false;
+    }
+
+    /// <inheritdoc />
+    public override bool CanViewStaff()
+    {
+        return false;
+    }
+
+    /// <inheritdoc />
+    public override bool CanManageCatalogs()
+    {
+        return false;
+    }
+
+    /// <inheritdoc />
+    public override bool CanEditCustomers()
+    {
+        return false;
+    }
+
+    /// <inheritdoc />
+    public override bool CanDeleteCustomers()
+    {
+        return false;
+    }
+
+    /// <inheritdoc />
+    public override bool CanManageStays()
+    {
+        return false;
+    }
+
+    /// <inheritdoc />
+    public override bool CanRedeemRewards()
+    {
+        return false;
+    }
+
+    /// <inheritdoc />
+    public override bool CanCreateCampaigns()
+    {
+        return false;
+    }
 
     /// <inheritdoc />
     public override bool CanAssign()
@@ -45,8 +94,21 @@ public sealed class Agent : Employee
         return false;
     }
 
+    /// <summary>True only for a ticket assigned to this agent.</summary>
+    /// <param name="assignedAgentId">Id of the agent the ticket is assigned to; null when it is unassigned.</param>
+    public override bool CanWorkOn(int? assignedAgentId)
+    {
+        return assignedAgentId == Id;
+    }
+
+    /// <inheritdoc />
+    public override bool CanViewReports()
+    {
+        return false;
+    }
+
     /// <summary>
-    /// Rule 3: whether this agent can take one more ticket, i.e. <paramref name="activeCount"/> is
+    /// Q2: whether this agent can take one more ticket, i.e. <paramref name="activeCount"/> is
     /// below <paramref name="maxActive"/>. Used to build the candidate list for automatic assignment.
     /// </summary>
     /// <param name="activeCount">Tickets assigned to this agent that are Open or InProgress.</param>
@@ -56,7 +118,7 @@ public sealed class Agent : Employee
         return activeCount < maxActive;
     }
 
-    /// <summary>Rule 3: stops an assignment that would exceed the limit of active tickets.</summary>
+    /// <summary>Q2: stops an assignment that would exceed the limit of active tickets.</summary>
     /// <param name="activeCount">Tickets assigned to this agent that are Open or InProgress.</param>
     /// <param name="maxActive"><see cref="BusinessSettings.MaxActiveTickets"/>.</param>
     /// <exception cref="BusinessRuleException">
@@ -67,7 +129,7 @@ public sealed class Agent : Employee
         if (!CanTake(activeCount, maxActive))
         {
             throw new BusinessRuleException(
-                $"{FullName} already handles {activeCount} active tickets; the limit is {maxActive}.");
+                $"Nhân viên {FullName} đang giữ {activeCount} phiếu yêu cầu chưa xong; mỗi nhân viên giữ tối đa {maxActive} phiếu.");
         }
     }
 
@@ -80,8 +142,9 @@ public sealed class Agent : Employee
         string username,
         string passwordHash,
         string salt,
-        Department department)
+        Department department,
+        bool isActive)
     {
-        return new Agent(id, fullName, phone, email, username, passwordHash, salt, department);
+        return new Agent(id, fullName, phone, email, username, passwordHash, salt, department, isActive);
     }
 }
