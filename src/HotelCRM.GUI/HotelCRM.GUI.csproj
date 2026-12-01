@@ -7,4 +7,9 @@
     <Version>2.0.0</Version>
   </PropertyGroup>
 
+  <!-- [TV1] Pages call the BLL services; the Domain (BusinessSettings, IClock, exceptions) comes through it. -->
+  <ItemGroup>
+    <ProjectReference Include="..\HotelCRM.BLL\HotelCRM.BLL.csproj" />
+  </ItemGroup>
+
 </Project>

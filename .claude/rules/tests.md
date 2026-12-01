@@ -5,19 +5,18 @@ paths:
 
 # Quy ước kiểm thử
 
-- xUnit. Test chỉ phủ `Domain` và `Business`; không test Form.
-- Danh sách 22 test nằm ở mục "Kiểm thử" của `docs/PLAN.md`.
-- Thư mục `Tickets/` thuộc suất A. Thư mục `Customers/` và `Assignment/` thuộc suất B và chỉ có trên nhánh `local/b-work` cho tới khi thành viên B push.
-- Lớp giả viết tay đặt trong `Fakes/`: `FakeCustomerDirectory` (`Add(customerId, profile)`), `FakeStayLookup` (`AddActiveStay(customerId, roomId)`) thuộc suất A; `FakeTicketQuery` (`AddOpenTicketFor(customerId)`, `MarkResolvedOrClosed(ticketId)`) thuộc suất B. Không thêm thư viện mock.
-- Giá trị cố định và hàm dựng đối tượng dùng chung: `Tickets/TicketTestData` (suất A), `Customers/CustomerTestData` (suất B). Hai suất không dùng lớp trợ giúp của nhau.
-- `TicketServiceTests` dùng một strategy giả lồng trong lớp test, không dùng strategy thật của suất B.
-- Test của suất A không dùng lớp nào của `Domain/Customers` hay `Domain/Hotel`.
-- **Không sửa, xóa hay bỏ qua (`Skip`) test có sẵn để làm cho nó xanh.** Test được viết ở GĐ 1 là đặc tả. Nếu tin rằng test sai, dừng lại, ghi vào `docs/PROGRESS.md` và hỏi người dùng.
-- Ở cuối GĐ 1: 2 test định dạng của `CustomerTests` xanh, 20 test còn lại đỏ vì `NotImplementedException`. Test đỏ vì lý do khác là lỗi cần sửa. Khi lời gọi nằm trong `Assert.Throws`, xUnit báo "Exception type was not an exact match" và ghi `Actual: NotImplementedException`: vẫn là cùng lý do.
-- Lộ trình xanh: 11 test `Tickets/` ở GĐ 2; 9 test suất B ở GĐ 3; 2 test `SurveyServiceTests` ở GĐ 4.
+Nguồn: `CLAUDE.md` (Luật làm việc), `docs/PLAN.md` mục 5.8, `docs/analysis/10-kiem-thu.md`. Chỗ nào khác `CLAUDE.md` thì theo `CLAUDE.md`.
+
+- xUnit. Project test tham chiếu `Domain`, `BLL`, `DAL`; không tham chiếu GUI, không test trang.
+- Danh sách test: PLAN mục 5.8 (mỗi người 10 unit + 4 integration); ca TC1-xx, TC2-xx ở `docs/analysis/10-kiem-thu.md`.
+- Unit test chạy không cần CSDL, dùng Fake. Integration test chạy trên CSDL SQLite tạm tạo từ `Database/schema.sql` + `seed.sql` (hạ tầng của TV2), không dùng `hotel.db` của app.
+- Lớp giả viết tay đặt trong `Fakes/`: `FakeCustomerDirectory`, `FakeStayLookup` (TV1); `FakeTicketQuery`, `FakeSurveyScheduler`, `FakeCustomerCareStats` (TV2). Không thêm thư viện mock.
+- Giá trị cố định và hàm dựng đối tượng dùng chung: `Tickets/TicketTestData` (TV1), `Customers/CustomerTestData` (TV2). Hai người không dùng lớp trợ giúp của nhau. Test của TV1 không dùng lớp nào của Domain TV2, và ngược lại.
+- Thời gian cố định: `FixedClock` hoặc giá trị `now` khai báo trong test; không dùng `DateTime.Now`.
+- Giá trị kỳ vọng lấy từ bảng tính tay, không chép công thức của code.
+- **Không sửa, xóa hay bỏ qua (`Skip`) test có sẵn mà không hỏi; không bao giờ sửa test của người kia.** Tin rằng test sai thì dừng, ghi lý do vào `docs/PROGRESS.md` và hỏi.
 - Tên hàm test: `Method_Condition_Expected`. Tên lớp test: `<Chủ đề>Tests`.
 - Mỗi test theo bố cục Arrange / Act / Assert, kiểm tra một hành vi.
-- Dùng `InMemoryRepository<T>`; không đọc/ghi file thật.
-- Thời điểm `now` là giá trị cố định khai báo trong test, không dùng `DateTime.Now`.
-- Kiểm tra ngoại lệ bằng `Assert.Throws<BusinessRuleException>` hoặc `Assert.Throws<ValidationException>` đúng loại mà quy tắc quy định.
+- Kiểm tra ngoại lệ bằng `Assert.Throws<…>` đúng loại mà quy tắc quy định (`ValidationException`, `BusinessRuleException`, `AuthorizationException`).
 - Test về đa hình khai báo biến bằng kiểu cha (`SupportTicket`, `MembershipTier`, `Employee`) và gán đối tượng lớp con.
+- `InMemoryRepository<T>` là code v1, chỉ còn cho `TicketServiceTests` tới khi viết lại `TicketService` ở P3.
