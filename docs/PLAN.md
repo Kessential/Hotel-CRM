@@ -246,7 +246,7 @@ Biểu mẫu thật cần thu thập ở M2: BM1 Phiếu yêu cầu/khiếu nạ
 
 - Khóa ngoại nối hai phân hệ: `tickets.CustomerId → customers`, `tickets.RoomId → rooms`, `surveys.BookingId → bookings`, `interactions.TicketId → tickets`, `point_transactions.TicketId → tickets`. Các cột `…ById` của TV2 trỏ sang `employees` của TV1.
 - Bật `PRAGMA foreign_keys=ON` mỗi kết nối; CHECK cho trạng thái, điểm, số tiền, ngày; ON DELETE khớp quan hệ UML (hợp thành ↔ CASCADE, còn lại RESTRICT); index cho cột khóa ngoại.
-- `Database/schema.sql` + `Database/seed.sql` (một file chung, mỗi người viết phần bảng của mình). App tự tạo `hotel.db` khi chưa có; Admin có lệnh tạo lại CSDL mẫu.
+- `Database/schema.sql` + `Database/seed.sql` (một file chung, mỗi người viết phần bảng của mình). App tự tạo `hotel.db` khi chưa có; muốn có lại dữ liệu mẫu thì xóa `hotel.db` rồi chạy lại (không có lệnh tạo lại riêng, file task P2 câu hỏi 7.15).
 
 ### 5.3 Quy tắc nghiệp vụ (13; liên phân hệ: Q3, Q4, Q5, Q11, Q12, Q13)
 Nguyên tắc: service tra cứu dữ liệu, lớp Domain quyết định và ném ngoại lệ. Tên lớp/hàm ở cột cuối là dự kiến, chốt ở M6.
@@ -304,7 +304,7 @@ tests/HotelCRM.Tests Unit/, Integration/, Fakes/
 - `IUnitOfWork.Execute(...)`: một connection + một transaction dùng chung; lời gọi lồng nhau tham gia transaction ngoài. L2 và L3 chạy trọn trong một transaction.
 - Cây ngoại lệ: `DomainException` → `ValidationException`, `BusinessRuleException`, `AuthorizationException`; DAL bọc lỗi SQLite thành `DataAccessException`. Không `catch {}` rỗng. `ErrorHandler` hiện thông báo tiếng Việt (toast và trang lỗi chung), ghi `logs/error.log`, không lộ stack trace.
 - Web: đăng nhập cookie, mỗi request một `UnitOfWork`, SQLite WAL + `busy_timeout`, HTTP tại `http://localhost:5080` chỉ nghe localhost, antiforgery mặc định, InputModel ở GUI (chi tiết mục 3.1).
-- Cấu hình: một `appsettings.json` (+ `appsettings.example.json`): cổng chạy (`Urls`), đường dẫn CSDL, `MaxActiveTickets`, `ReopenDays`, số ngày "lâu chưa quay lại". Bỏ Singleton `AppConfig`: đọc một lần ở `Program.cs` rồi truyền qua constructor. Thời gian qua `IClock`.
+- Cấu hình: một `appsettings.json` (không có file mẫu, bỏ 29/11: file không chứa bí mật và đã nằm trong repo): cổng chạy (`Urls`), đường dẫn CSDL, `MaxActiveTickets`, `ReopenDays`, số ngày "lâu chưa quay lại". Bỏ Singleton `AppConfig`: đọc một lần ở `Program.cs` rồi truyền qua constructor. Thời gian qua `IClock`.
 
 ### 5.7 Báo cáo (5; đều xuất Excel có tiêu đề, ngày xuất, dòng tổng; không tính booking đã hủy)
 | Mã | Báo cáo | TV | Biểu đồ | Liên PH |
@@ -416,7 +416,7 @@ Trong ngoặc là hạn. Trạng thái (đánh dấu `[x]`) theo dõi ở `docs/
 - Đổi tên project thành `HotelCRM.BLL`, `HotelCRM.DAL` bằng commit chỉ có `git mv`; xoá code v1 không còn dùng của TV1 (WinForms, JSON, 3 strategy phân công cũ, `UserSession`, `UiNotificationObserver`); thêm `Database/`, `Resource/` (1/12)
 - Trên khung web của TV2: đăng nhập cookie (frm000), lọc menu theo vai trò, nội dung trang chủ (frm001), trang lỗi chung; đưa lên trước 2/12
 - SQLite: kết nối, `UnitOfWork` theo từng request, WAL + `busy_timeout`, tạo CSDL từ `schema.sql` + nạp `seed.sql`; một repository mẫu để TV2 làm theo
-- Cây ngoại lệ, `ErrorHandler` tiếng Việt, `appsettings.json` + file mẫu (có `Urls`), bỏ Singleton, `IClock`
+- Cây ngoại lệ, `ErrorHandler` tiếng Việt, `appsettings.json` (có `Urls`), bỏ Singleton, `IClock`
 - `Employee` + `Administrator`, `Manager`, `Agent`
 - `schema.sql` 7 bảng TV1; seed tài khoản 4 vai trò; `.editorconfig` (khối `Pages/`), `.gitattributes`; sửa `.claude/rules/*` theo v2 (`winforms.md` → `web.md`)
 - Publish self-contained và chạy thử trên máy sạch (4/12)
@@ -517,9 +517,9 @@ Trong ngoặc là hạn. Trạng thái (đánh dấu `[x]`) theo dõi ở `docs/
 | Chữ ký interface (mục 4.5) | cả hai | cả hai | 27/11 | — |
 | Khung web (project `HotelCRM.GUI`, `_Layout`, menu, khung `Program.cs`) | TV2 | TV1 | 28/11 (PR #10) | TV1 làm tài liệu P1 trước |
 | Đăng nhập cookie, `ErrorHandler` | TV1 | TV2 | 2/12 | TV2 làm Domain, service + Fake, phần dùng chung trước |
-| `UnitOfWork` + repository mẫu + `schema.sql` chạy được | TV1 | TV2 | 4/12 | TV2 làm Domain + unit test trước |
-| `DatabaseInitializer` (tạo CSDL từ `schema.sql` + nạp `seed.sql`) | TV1 | TV2 (hạ tầng integration test) | 4/12 | TV2 viết unit test dùng Fake trước |
-| Tài khoản 4 vai trò trong seed | TV1 | cả hai | 4/12 | — |
+| `UnitOfWork` + repository mẫu + `schema.sql` chạy được | TV1 | TV2 | 2/12 (PR lên trong ngày; mục 3.1) | TV2 làm Domain + unit test trước |
+| `DatabaseInitializer` (tạo CSDL từ `schema.sql` + nạp `seed.sql`) | TV1 | TV2 (hạ tầng integration test) | 2/12 | TV2 viết unit test dùng Fake trước |
+| Tài khoản 4 vai trò trong seed | TV1 | cả hai | 2/12 (lễ tân đăng nhập được khi có `Receptionist` của TV2) | — |
 | Thành phần giao diện dùng chung + `IReportExporter` + hàm định dạng/biểu đồ | TV2 | TV1 (frm101–frm106) | 7/12 | TV1 làm trang bằng class Bootstrap có sẵn trước, thay bằng thành phần chung sau |
 | `CustomerDirectory`, `StayLookup` thật | TV2 | TV1 | 8/12 | TV1 dùng Fake |
 | `TicketQuery`, `SurveyScheduler`, `CustomerCareStats` thật | TV1 | TV2 | 8/12 | TV2 dùng Fake |
