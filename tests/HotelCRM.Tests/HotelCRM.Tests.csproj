@@ -18,8 +18,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\HotelCRM.Domain\HotelCRM.Domain.csproj" />
-    <ProjectReference Include="..\..\src\HotelCRM.Business\HotelCRM.Business.csproj" />
-    <ProjectReference Include="..\..\src\HotelCRM.Data\HotelCRM.Data.csproj" />
+    <ProjectReference Include="..\..\src\HotelCRM.BLL\HotelCRM.BLL.csproj" />
+    <ProjectReference Include="..\..\src\HotelCRM.DAL\HotelCRM.DAL.csproj" />
   </ItemGroup>
 
 </Project>
