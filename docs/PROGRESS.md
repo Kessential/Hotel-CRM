@@ -4,7 +4,7 @@ Kế hoạch: `docs/PLAN.md` (v2). Việc chi tiết từng giai đoạn: P1 `do
 
 Cách cập nhật: mỗi người sửa dòng/ô của mình trong PR của mình, sau mỗi module (đánh dấu `[x]`, đổi cột trạng thái, thêm một dòng nhật ký). Không sửa dòng của người kia.
 
-Cập nhật lần cuối: 30/11/2026 (nhánh `tv1/p2-task`, TV1).
+Cập nhật lần cuối: 01/12/2026 (nhánh `tv1/slides-review`, TV1).
 
 ## 1. Trạng thái giai đoạn
 | Giai đoạn | Thời gian (plan) | Trạng thái | Mốc kiểm cuối giai đoạn |
@@ -280,4 +280,5 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 30/11 | TV2 | M9: điền `11-tu-danh-gia-l2.md` mục 4.2: điểm TV2 theo 5 khía cạnh (4, 4, 7, 7, 6, như slide tr.23) kèm việc còn thiếu, điểm có trọng số hai bên (TV2 ≈ 5,7; TV1 ≈ 6,5), đề xuất điểm chốt chung (khía cạnh 1, 2 cùng mức 5; có trọng số 6,1), chờ TV1 đồng ý trong PR |
 | 01/12 | TV1 | Sửa P2-M3 (PR #21): request POST lỗi không ghi `logs/error.log`, vì `UseExceptionHandler("/Error")` chạy lại request bằng method gốc (POST `/Error`) mà `ErrorModel` chỉ có `OnGet`, nên trang vẽ ra không qua handler nào. Thêm `OnPost` gọi `OnGet` ở `ErrorModel`. Phát hiện khi bấm thử đăng nhập P2-M6 (`OnPostLogin` của frm000 với tài khoản `letan`); bấm thử lại ở P2-M6 sau khi merge lên. Build 0 warning, 106 test xanh |
 | 01/12 | TV2 | Sửa PR #20 theo review TV1: `11-tu-danh-gia-l2.md` mục 4.2 điểm chốt chung đổi từ 6,1 sang **7,2** cho khớp slide gộp (PR #26); điểm từng khía cạnh 6, 6, 8, 8, 8 do TV2 đề xuất, TV1 xác nhận trong PR; giữ cột điểm riêng 30/11 để đối chiếu. Merge `v2` vào nhánh, gỡ xung đột `PROGRESS.md` |
+| 01/12 | TV1 + TV2 | Slide trình bày L2: dùng bộ slide gộp `docs/slides/l2/HotelCRM_L2_gop.tex` (mỗi chủ đề một slide chung cho hai phân hệ, không nhãn [TV1]/[TV2]; 19 slide chính + phụ lục, 30 trang); hai người đã chốt, giữ tự chấm 7,2/10 ở phụ lục. Bộ `v2/*.tex` (bản nộp 30/11) giữ để tham khảo, không dùng trình bày; `README.txt` ghi lại; `.gitignore` bỏ qua `.pdf` trong thư mục con của `docs/slides/` |
 | 01/12 | TV2 | **P2-T2c** trên nhánh `tv2/p2-namespace` (từ `v2`), 1 commit: đổi dòng `namespace HotelCRM.Business.{Segments,Observers,Queries}` sang `HotelCRM.BLL.…` ở 9 file TV2 trong `src/HotelCRM.BLL` và dòng `using` ở `tests/.../SegmentStrategyTests.cs`; mỗi file đúng một dòng, không đổi gì khác (giữ `git blame`). Không còn `HotelCRM.Business` trong `src/`, `tests/`. Build 0 warning, 106 test xanh. Câu "`namespace HotelCRM.Business…` trong file TV2" ở `CLAUDE.md` mục "Giai đoạn chuyển tiếp" đã hết đúng; để lần sửa `CLAUDE.md` chung tiếp theo (cần hai người duyệt) |

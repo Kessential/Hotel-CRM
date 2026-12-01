@@ -1,0 +1,692 @@
+%! TEX program = xelatex
+% Draft (30/11): merged L2 deck, one slide per topic for the whole system. Preview only, not committed.
+% Build: xelatex HotelCRM_L2_gop.tex (twice)
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme{Madrid}
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setmainlanguage{vietnamese}
+\setbeamertemplate{navigation symbols}{}
+\setbeamerfont{block title}{size=\normalsize}
+\usepackage{graphicx}
+\graphicspath{{../img/v2/}{../../analysis/diagrams/}}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds}
+
+\definecolor{navy}{HTML}{1F3A5F}
+\definecolor{brass}{HTML}{9C7A3C}
+\definecolor{soft}{HTML}{F4F6F9}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{palette primary}{bg=navy,fg=white}
+\setbeamercolor{palette secondary}{bg=navy!85!black,fg=white}
+\setbeamercolor{palette tertiary}{bg=navy!70!black,fg=white}
+\setbeamercolor{frametitle}{bg=navy,fg=white}
+\setbeamercolor{title}{bg=navy,fg=white}
+\setbeamercolor{block title}{bg=navy!12,fg=navy}
+\setbeamercolor{block body}{bg=soft}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\renewcommand{\arraystretch}{1.25}
+
+\tikzset{
+  box/.style={draw=navy!70, fill=white, rounded corners=2pt, align=center, inner sep=3pt},
+  area/.style={draw=#1!60, fill=#1!8, rounded corners=4pt},
+  cls/.style={draw=navy!70, fill=white, font=\footnotesize, inner sep=3pt, align=center, minimum height=0.55cm},
+  role/.style={font=\scriptsize\itshape, text=brass!90!black},
+  inh/.style={-{Triangle[open,length=2.2mm,width=2.2mm]}, draw=black!70},
+  impl/.style={dashed,-{Triangle[open,length=2.2mm,width=2.2mm]}, draw=black!70},
+  nav/.style={-{Stealth[length=2mm]}, draw=black!70},
+  dep/.style={dashed,-{Stealth[length=2mm]}, draw=black!70},
+  comp/.style={{Diamond[length=2.6mm,width=1.8mm]}-, draw=black!70},
+  flow/.style={-{Stealth[length=2mm]}, thick, draw=navy},
+}
+% \pat{name}{role}: class box with the GoF role written under the name
+\newcommand{\pat}[2]{\textbf{#1}\\[-0.5mm]{\scriptsize\itshape\color{brass!90!black}«#2»}}
+
+\title{Hotel CRM: CRM áp dụng cho khách sạn}
+\subtitle{Phân tích và thiết kế hệ thống}
+\author[Nhóm 3 - 174374]{\textbf{Nhóm 3 -- 174374}\\[1.5mm]
+  {\footnotesize Phạm Minh Khánh -- 202418924\\ Vũ Thị Thanh Hằng -- 202418892}\\[4mm]
+   GVHD: TS. Trần Ngọc Thăng}
+\institute[]{Khoa Toán -- Tin, Đại học Bách khoa Hà Nội}
+\date[HTTTQL (MI4090)]{Hà Nội, 01/12/2026}
+
+\begin{document}
+
+% ---------------------------------------------------------------- 1
+\begin{frame}
+\titlepage
+\end{frame}
+
+% ---------------------------------------------------------------- 2
+\section{Giới thiệu}
+\begin{frame}{Đề tài và phạm vi}
+\begin{columns}[c]
+\column{0.3\textwidth}
+\small
+Khách sạn cần theo dõi \textbf{mọi phản ánh} của khách tới khi xử lý xong, và \textbf{giữ chân khách} bằng điểm, hạng và chương trình chăm sóc.\\[3mm]
+Không làm hóa đơn, thanh toán, doanh thu.
+\column{0.68\textwidth}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[lb/.style={font=\scriptsize, fill=white, inner sep=1pt, align=center}]
+\node[box, text width=2.9cm, minimum height=3.8cm, font=\small] (a) at (0,0)
+  {\textbf{Chăm sóc \& hỗ trợ khách hàng}\\[2mm]Phiếu yêu cầu\\Khảo sát hài lòng\\Báo cáo CSKH};
+\node[box, text width=2.9cm, minimum height=3.8cm, font=\small] (b) at (7.4,0)
+  {\textbf{Quan hệ khách hàng \& thân thiết}\\[2mm]Hồ sơ khách 360\\Lưu trú\\Điểm, hạng, đổi quà\\Chương trình chăm sóc};
+\draw[flow] ([yshift=13mm]a.east) -- node[lb] {lập phiếu: hỏi hạng khách} ([yshift=13mm]b.west);
+\draw[flow] ([yshift=4.5mm]a.east) -- node[lb] {đóng phiếu $\to$ cộng điểm} ([yshift=4.5mm]b.west);
+\draw[flow] ([yshift=-4.5mm]b.west) -- node[lb] {trả phòng $\to$ tạo khảo sát} ([yshift=-4.5mm]a.east);
+\draw[flow] ([yshift=-13mm]b.west) -- node[lb] {hỏi khiếu nại, thống kê} ([yshift=-13mm]a.east);
+\end{tikzpicture}}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 3
+\section{Khảo sát}
+% 4W+1H first (describe the business), then the current state and its defects.
+\begin{frame}{4W+1H}
+\footnotesize
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\textwidth}{@{}L{1.25cm}Y@{}}
+\toprule
+\textbf{What} & Hệ thống quản lý phiếu yêu cầu của khách (khiếu nại, yêu cầu dịch vụ, sửa chữa) từ lúc tiếp nhận tới lúc đóng, và phiếu khảo sát hài lòng sau mỗi lần ở. Hệ thống cũng giữ hồ sơ khách, các lần lưu trú, điểm, hạng thành viên, lượt đổi quà và chương trình chăm sóc; quản lý xem kết quả qua 5 báo cáo. \\
+\textbf{Who} & Quản trị lo tài khoản và danh mục. Quản lý phân công, đóng phiếu, lập chương trình chăm sóc và xem báo cáo. Lễ tân lập hồ sơ khách, đặt và trả phòng, đổi quà, lập phiếu yêu cầu. Nhân viên CSKH xử lý phiếu được giao và gọi khách theo chương trình. Khách phản ánh, chấm khảo sát và nhận ưu đãi, nhưng không đăng nhập. \\
+\textbf{Where} & Lễ tân làm việc ở quầy: tiếp nhận phản ánh, nhận và trả phòng, đổi quà. Bộ phận CSKH, buồng phòng và kỹ thuật xử lý phiếu được giao; văn phòng quản lý phân công và xem báo cáo. Hệ thống là ứng dụng web chạy trên một máy của khách sạn. \\
+\textbf{When} & Khi khách phản ánh, lễ tân lập phiếu và hệ thống tính hạn xử lý để quản lý phân công. Khi khách hài lòng, quản lý đóng phiếu và khách được cộng điểm thiện chí. Khi khách trả phòng, hệ thống cộng điểm, xét hạng và tạo phiếu khảo sát. Đầu mỗi đợt ưu đãi, quản lý lập chương trình chăm sóc; cuối tháng lập báo cáo. \\
+\textbf{How} & Hiện nay phản ánh được ghi vào sổ giao ca, việc được chuyển bằng điện thoại nội bộ; phiếu yêu cầu, phiếu theo dõi và phiếu khảo sát đều bằng giấy. Hồ sơ khách, điểm và hạng nằm trong sổ và một file Excel chung; phiếu đặt phòng, phiếu đổi quà và danh sách ưu đãi được in ra. Báo cáo do nhân viên tự đếm cuối tháng. \\
+\bottomrule
+\end{tabularx}
+\end{frame}
+
+% ----------------------------------------------------------------
+\begin{frame}{Hiện trạng và nhược điểm}
+\small
+\begin{tabularx}{\textwidth}{@{}YY@{}}
+\toprule
+\textbf{Hiện nay} & \textbf{Hệ thống mới} \\
+\midrule
+Phản ánh ghi rải rác ở sổ giao ca, điện thoại; dễ quên khi giao ca & mỗi phản ánh là một phiếu, có người phụ trách và hạn xử lý \\
+Khách VIP chờ như mọi khách & hạn xử lý tính theo mức ưu tiên và hạng khách \\
+Phiếu khảo sát giấy, không gắn với lần ở & trả phòng tự tạo phiếu khảo sát \\
+Hồ sơ khách trong sổ và Excel, một khách nhiều dòng & một hồ sơ, xem đủ lịch sử của khách \\
+Điểm, hạng cộng tay; đổi quà trừ thẳng cột điểm & trả phòng tự cộng điểm, xét hạng; kiểm tra trước khi đổi quà \\
+Ưu đãi gửi theo danh sách Excel, cả khách đang khiếu nại & chọn khách theo phân khúc, bỏ khách đang khiếu nại \\
+Báo cáo tự đếm cuối tháng & 5 báo cáo, có biểu đồ, xuất Excel \\
+\bottomrule
+\end{tabularx}
+\end{frame}
+
+% ----------------------------------------------------------------
+% Survey outputs as a flow: form -> data store -> report; processes L1-L6 underneath.
+\begin{frame}{Kết quả khảo sát}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  hd/.style={font=\small\bfseries, text=navy},
+  bm/.style={draw=navy!70, fill=white, font=\footnotesize, text width=3.4cm, inner sep=2pt, rounded corners=1pt, minimum height=0.4cm},
+  dd/.style={draw=navy!70, fill=navy!8, font=\footnotesize, text width=3.4cm, inner sep=2pt, rounded corners=1pt, minimum height=0.4cm},
+  dg/.style={dd, draw=black!35, fill=black!4, text=black!60},
+  rr/.style={draw=brass!80!black, fill=brass!12, font=\footnotesize, text width=4.1cm, inner sep=2.5pt, rounded corners=1pt, align=left},
+  pp/.style={draw=navy!60, fill=white, font=\scriptsize, text width=2.05cm, align=center, inner sep=2pt, rounded corners=1pt, minimum height=0.75cm},
+  ar/.style={-{Stealth[length=1.6mm]}, draw=black!55}]
+\def\dy{0.5}
+% data stores (middle column), one row each
+\foreach \k/\t/\s in {1/{D1 Nhân viên, phòng ban}/dg, 2/D2 Phiếu yêu cầu/dd, 3/D3 Nhật ký xử lý/dd, 4/D4 Khảo sát/dd,
+  5/D5 Khách hàng/dd, 6/D6 Tương tác/dg, 7/{D7 Loại phòng, phòng}/dg, 8/D8 Lưu trú/dd, 9/D9 Sổ điểm/dd,
+  10/{D10 Quà tặng, lượt đổi}/dd, 11/D11 Chương trình chăm sóc/dd}{
+  \node[\s, anchor=west] (d\k) at (5.0,-\k*\dy) {\t};
+}
+% forms (left column), placed on the row of the store they fill
+\foreach \k/\r/\t in {1/2/BM1 Phiếu yêu cầu, 2/3/BM2 Phiếu theo dõi xử lý, 3/4/BM3 Phiếu khảo sát, 4/5/BM4 Hồ sơ khách,
+  5/8/BM5 Phiếu đặt phòng, 6/10/BM6 Phiếu đổi quà, 7/11/BM7 Danh sách chăm sóc}{
+  \node[bm, anchor=west] (b\k) at (0,-\r*\dy) {\t};
+}
+\draw[ar] (b1) -- (d2); \draw[ar] (b2) -- (d3); \draw[ar] (b2.east) -- (d2.west);
+\draw[ar] (b3) -- (d4); \draw[ar] (b4) -- (d5);
+\draw[ar] (b5) -- (d8); \draw[ar] (b5.east) -- (d9.west);
+\draw[ar] (b6) -- (d10); \draw[ar] (b6.east) -- (d9.west);
+\draw[ar] (b7) -- (d11);
+% reports (right column), with the stores they read
+\foreach \k/\y/\t/\src in {1/1.5/R1 Hiệu suất nhân viên CSKH/{D1, D2}, 2/3.5/R2 Phiếu yêu cầu và hạn xử lý/{D2, D5},
+  3/6.0/R3 Khách theo hạng/{D5, D8, D9}, 4/8.0/R4 Hiệu quả chương trình/D11, 5/10.0/R5 Hồ sơ 360 của khách/{D2, D4, D5, D8}}{
+  \node[rr, anchor=west] (r\k) at (10.6,-\y*\dy) {\t\\[-0.5mm]{\scriptsize\color{black!60} đọc từ \src}};
+}
+\draw[ar, line width=1.2pt, draw=brass!80!black] (8.9,-3.0) -- (10.4,-3.0);
+\node[hd, anchor=south west] at (0,-0.5*\dy) {Biểu mẫu (7)};
+\node[hd, anchor=south west] at (5.0,-0.5*\dy) {Dữ liệu (11 kho)};
+\node[hd, anchor=south west] at (10.6,-0.5*\dy) {Báo cáo (5)};
+% processes
+\node[hd, anchor=west] at (0,-12.9*\dy) {Quy trình};
+\foreach \k/\t in {1/L1 Lập phiếu yêu cầu, 2/L2 Đóng phiếu yêu cầu, 3/L3 Trả phòng, 4/L4 Lập chương trình chăm sóc, 5/L5 Xóa hồ sơ khách, 6/L6 Xem hồ sơ 360}{
+  \node[pp] (p\k) at (1.15+\k*2.29,-12.9*\dy) {\t};
+}
+\end{tikzpicture}}
+\end{frame}
+
+% ---------------------------------------------------------------- 6
+\section{Phân tích}
+\begin{frame}{Sơ đồ phân rã chức năng}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  l1/.style={draw=navy, fill=navy, text=white, font=\small\bfseries, rounded corners=2pt, inner sep=4pt},
+  l2/.style={draw=navy!70, fill=navy!12, font=\scriptsize\bfseries, text width=1.32cm, align=center, minimum height=1.05cm, rounded corners=1.5pt, inner sep=1.5pt},
+  l2c/.style={l2, fill=brass!20, draw=brass!80!black},
+  l3/.style={draw=black!40, fill=white, font=\scriptsize, text width=1.32cm, align=center, inner sep=1.5pt, rounded corners=1pt},
+  ed/.style={draw=black!50}]
+\node[l1] (root) at (7.2,1.5) {Hệ thống CRM khách sạn};
+\foreach \i/\style/\name in {
+  0/l2c/{Quản trị\\hệ thống}, 1/l2c/{Quản lý\\danh mục}, 2/l2/{Tiếp nhận\\yêu cầu},
+  3/l2/{Điều phối, xử lý phiếu}, 4/l2/{Đánh giá\\hài lòng}, 5/l2/{Quản lý\\hồ sơ khách},
+  6/l2/{Quản lý\\lưu trú}, 7/l2/{Quản lý KH thân thiết}, 8/l2/{Chăm sóc theo chương trình},
+  9/l2c/{Báo cáo\\thống kê}}{
+  \node[\style] (b\i) at (\i*1.6,0) {\name};
+  \draw[ed] (root.south) -- ++(0,-0.25) -| (b\i.north);
+}
+% level 3 (drawn explicitly so each column can have 1 or 2 boxes)
+\def\yA{-1.05} \def\yB{-1.95}
+\foreach \i/\t in {0/{Đăng nhập, đổi mật khẩu}, 1/{Cập nhật loại phòng, phòng}, 2/{Lập phiếu yêu cầu},
+  3/{Tra cứu, phân công}, 4/{Ghi phiếu khảo sát}, 5/{Cập nhật hồ sơ khách}, 6/{Đặt, nhận, trả phòng},
+  7/{Theo dõi điểm, đổi quà}, 8/{Lập, theo dõi chương trình}, 9/{Lập báo cáo CSKH}}{
+  \node[l3, anchor=north] (c\i) at (\i*1.6,\yA) {\t};
+  \draw[ed] (b\i.south) -- (c\i.north);
+}
+\foreach \i/\t in {0/{Cập nhật nhân viên, tài khoản}, 1/{Cập nhật quà tặng}, 3/{Xử lý, ghi nhật ký},
+  5/{Tra cứu hồ sơ 360}, 7/{Cộng điểm thiện chí}, 9/{Lập báo cáo khách hàng}}{
+  \node[l3, anchor=north] (d\i) at (\i*1.6,\yB) {\t};
+  \draw[ed] (c\i.south) -- (d\i.north);
+}
+\end{tikzpicture}}
+\end{frame}
+
+% ---------------------------------------------------------------- 7
+\begin{frame}{Sơ đồ thực thể liên kết}
+\centering
+\includegraphics[width=\textwidth, height=0.82\textheight, keepaspectratio]{erd.png}\\[1mm]
+\small 17 bảng ở dạng chuẩn 3; 4 bảng nối n--n có thuộc tính riêng
+\end{frame}
+
+% ---------------------------------------------------------------- 8
+\begin{frame}{Biểu đồ lớp}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=4mm]
+% staff
+\node[cls] (emp) at (0,0) {\textit{Employee}};
+\node[cls, below=6mm of emp, font=\scriptsize] (roles) {Administrator · Manager\\Receptionist · Agent};
+\draw[inh] (roles) -- (emp);
+% tickets
+\node[cls] (st) at (3.6,0) {\textit{SupportTicket}};
+\node[cls, below=6mm of st, font=\scriptsize] (types) {ComplaintTicket\\ServiceRequestTicket\\MaintenanceTicket};
+\draw[inh] (types) -- (st);
+\node[cls] (ts) at (6.6,0) {\textit{TicketState}};
+\node[cls, below=6mm of ts, font=\scriptsize] (states) {Open · InProgress\\Resolved · Closed};
+\draw[inh] (states) -- (ts);
+\draw[nav] (st) -- (ts);
+\node[cls] (tl) at (3.6,-3.1) {TicketLog};
+\draw[comp] (types.south) -- (tl);
+% surveys
+\node[cls] (sv) at (6.6,-3.1) {SatisfactionSurvey};
+\node[cls] (sa) at (6.6,-4.3) {SurveyAnswer};
+\draw[comp] (sv) -- (sa);
+% customers
+\node[cls] (cu) at (10.0,0) {Customer};
+\node[cls] (mt) at (13.2,0) {\textit{MembershipTier}};
+\node[cls, below=6mm of mt, font=\scriptsize] (tiers) {Standard · Silver\\Gold · Vip};
+\draw[inh] (tiers) -- (mt);
+\draw[nav] (cu) -- (mt);
+\node[cls] (bk) at (10.0,-1.55) {Booking};
+\node[cls] (rm) at (10.0,-2.75) {Room};
+\draw[nav] (bk) -- (rm);
+\node[cls] (rw) at (13.2,-2.75) {Reward};
+\node[cls] (rr) at (13.2,-3.95) {RewardRedemption};
+\node[cls] (pt) at (10.0,-3.95) {PointTransaction};
+\draw[dep] (rw) -- (rr);
+\node[cls] (cp) at (10.0,-5.15) {Campaign};
+\node[cls] (ct) at (13.2,-5.15) {CampaignTarget};
+\draw[comp] (cp) -- (ct);
+% cross references by Id
+\draw[dep, brass!90!black] (st.north) -- ++(0,0.45) -| node[pos=0.25, above, font=\scriptsize, text=brass!90!black] {CustomerId, RoomId} (cu.north);
+\draw[dep, brass!90!black] (sv.east) -- node[above, font=\scriptsize, text=brass!90!black] {BookingId} ++(1.5,0) |- (bk.west);
+\draw[dep] (st.west) -- node[above, font=\scriptsize] {người xử lý} (emp.east);
+\end{tikzpicture}}
+
+\vspace{2mm}
+\small Lớp Domain giữ quy tắc nghiệp vụ; các nhóm lớp tham chiếu nhau bằng Id (nét đứt màu đồng).
+\end{frame}
+
+% ---------------------------------------------------------------- 9
+\section{Thiết kế}
+\begin{frame}{Kiến trúc hệ thống}
+\centering
+\begin{tikzpicture}[ly/.style={box, minimum width=1.95cm, minimum height=1.2cm, font=\small}, ar/.style={-{Stealth[length=2mm]}, thick, draw=black!70}]
+\node[ly] (br) at (0,0) {Trình duyệt};
+\node[ly] (gui) at (2.55,0) {\textbf{GUI}\\Razor Pages};
+\node[ly] (bll) at (5.1,0) {\textbf{BLL}\\Services};
+\node[ly, fill=navy!10] (dom) at (7.65,0) {\textbf{Domain}\\quy tắc};
+\node[ly] (dal) at (10.2,0) {\textbf{DAL}\\ADO.NET};
+\node[ly] (db) at (12.75,0) {SQLite};
+\draw[ar] (br) -- (gui); \draw[ar] (gui) -- (bll); \draw[ar] (bll) -- (dom); \draw[ar] (dal) -- (dom); \draw[ar] (dal) -- (db);
+\end{tikzpicture}
+
+\vspace{6mm}
+\begin{columns}[T]
+\column{0.47\textwidth}
+\begin{block}{Phụ thuộc một chiều}
+\small Domain không phụ thuộc tầng nào; DAL cài đặt interface do Domain khai báo, nên đổi cơ sở dữ liệu không đụng tới quy tắc.
+\end{block}
+\column{0.47\textwidth}
+\begin{block}{Hai phân hệ ghép qua interface}
+\small Phiếu yêu cầu và khách hàng gọi nhau qua 7 interface, chỉ truyền Id và số liệu; mỗi yêu cầu web chạy trong một giao dịch.
+\end{block}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 10
+\begin{frame}{Thiết kế giao diện}
+\footnotesize
+\renewcommand{\arraystretch}{1.3}
+\begin{columns}[T]
+\column{0.49\textwidth}
+\begin{tabularx}{\linewidth}{@{}lYc@{}}
+\toprule
+\textbf{Trang} & \textbf{Chức năng} & \textbf{M-D} \\
+\midrule
+frm000\_login & Đăng nhập & \\
+frm001\_main & Trang chủ & \\
+frm101\_dm\_staff & Phòng ban, nhân viên & \checkmark \\
+frm102\_nv\_ticket\_create & Lập phiếu yêu cầu & \\
+frm103\_nv\_ticket\_search & Tra cứu, phân công & \\
+frm104\_nv\_ticket\_process & Xử lý phiếu yêu cầu & \checkmark \\
+frm105\_nv\_survey & Phiếu khảo sát & \checkmark \\
+frm106\_bc\_customer\_care & Báo cáo CSKH & \\
+\end{tabularx}
+\column{0.49\textwidth}
+\begin{tabularx}{\linewidth}{@{}lYc@{}}
+\toprule
+\textbf{Trang} & \textbf{Chức năng} & \textbf{M-D} \\
+\midrule
+frm201\_dm\_customer & Hồ sơ khách 360 & \checkmark \\
+frm202\_dm\_room & Loại phòng, phòng & \checkmark \\
+frm203\_nv\_stay & Đặt phòng, lưu trú & \\
+frm204\_dm\_reward & Danh mục quà & \\
+frm205\_nv\_loyalty & Sổ điểm, đổi quà & \checkmark \\
+frm206\_nv\_campaign & Chương trình chăm sóc & \checkmark \\
+frm207\_bc\_customer\_360 & Báo cáo khách hàng & \\
+\end{tabularx}
+\end{columns}
+
+\vspace{4mm}
+\centering\small \texttt{dm}: danh mục \quad \texttt{nv}: nghiệp vụ \quad \texttt{bc}: báo cáo \quad M-D: trang Master-Detail
+\end{frame}
+
+% ----------------------------------------------------------------
+\begin{frame}{Giao diện nghiệp vụ}
+\centering
+\fbox{\includegraphics[width=0.96\textwidth, height=0.78\textheight, keepaspectratio, trim=0 0 0 46, clip]{tv1-frm104.png}}\\[1mm]
+{\small Xử lý phiếu yêu cầu (\texttt{frm104\_nv\_ticket\_process})}
+\end{frame}
+
+\begin{frame}{Giao diện nghiệp vụ}
+\centering
+\fbox{\includegraphics[width=0.96\textwidth, height=0.78\textheight, keepaspectratio, trim=0 0 0 0, clip]{frm201.png}}\\[1mm]
+{\small Hồ sơ khách 360 (\texttt{frm201\_dm\_customer})}
+\end{frame}
+
+\begin{frame}{Giao diện báo cáo}
+\centering
+\fbox{\includegraphics[width=0.96\textwidth, height=0.78\textheight, keepaspectratio, trim=0 0 0 46, clip]{tv1-frm106.png}}\\[1mm]
+{\small Báo cáo CSKH (\texttt{frm106\_bc\_customer\_care})}
+\end{frame}
+
+\begin{frame}{Giao diện báo cáo}
+\centering
+\fbox{\includegraphics[width=0.96\textwidth, height=0.78\textheight, keepaspectratio, trim=0 0 0 0, clip]{frm207.png}}\\[1mm]
+{\small Báo cáo khách hàng (\texttt{frm207\_bc\_customer\_360})}
+\end{frame}
+
+% ---------------------------------------------------------------- 12
+\section{Cài đặt}
+\begin{frame}{Mẫu thiết kế cho phiếu yêu cầu}
+\begin{columns}[T]
+\column{0.49\textwidth}
+\centering\textbf{State}\\[2mm]
+\begin{tikzpicture}
+\node[cls] (ctx) at (0,0) {\pat{SupportTicket}{Context}};
+\node[cls] (st) at (3.4,0) {\pat{TicketState}{State}};
+\node[cls, font=\scriptsize] (cs) at (3.4,-2.0) {OpenState · InProgressState\\ResolvedState · ClosedState\\[-0.5mm]{\itshape\color{brass!90!black}«ConcreteState»}};
+\draw[nav] (ctx) -- node[above, font=\scriptsize] {State} (st);
+\draw[inh] (cs) -- (st);
+\end{tikzpicture}\\[3mm]
+\raggedright\small Mỗi trạng thái tự quyết thao tác nào hợp lệ; phiếu Đã đóng từ chối mọi thao tác.
+\column{0.49\textwidth}
+\centering\textbf{Factory Method}\\[2mm]
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}
+\node[cls] (cr) at (0,0) {\pat{TicketFactory}{Creator}};
+\node[cls] (pr) at (4.0,0) {\pat{SupportTicket}{Product}};
+\node[cls, font=\scriptsize] (cc) at (0,-2.2) {ComplaintTicketFactory\\ServiceRequestTicketFactory\\MaintenanceTicketFactory\\[-0.5mm]{\itshape\color{brass!90!black}«ConcreteCreator»}};
+\node[cls, font=\scriptsize] (cp) at (4.0,-2.2) {ComplaintTicket\\ServiceRequestTicket\\MaintenanceTicket\\[-0.5mm]{\itshape\color{brass!90!black}«ConcreteProduct»}};
+\draw[inh] (cc) -- (cr); \draw[inh] (cp) -- (pr);
+\draw[dep] (cc) -- node[above, font=\scriptsize] {tạo} (cp);
+\end{tikzpicture}}\\[3mm]
+\raggedright\small Thêm loại phiếu mới: thêm một lớp phiếu, một factory và một dòng đăng ký.
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 13
+\begin{frame}{Mẫu thiết kế cho khách hàng}
+\begin{columns}[T]
+\column{0.49\textwidth}
+\centering\textbf{Strategy}\\[2mm]
+\begin{tikzpicture}
+\node[cls] (ctx) at (0,0) {\pat{CampaignService}{Context}};
+\node[cls] (st) at (3.6,0) {\pat{ISegmentStrategy}{Strategy}};
+\node[cls, font=\scriptsize] (cs) at (3.6,-2.0) {VipSegment\\LapsedGuestSegment\\BirthdayMonthSegment\\[-0.5mm]{\itshape\color{brass!90!black}«ConcreteStrategy»}};
+\draw[nav] (ctx) -- (st);
+\draw[impl] (cs) -- (st);
+\end{tikzpicture}\\[3mm]
+\raggedright\small Mỗi phân khúc khách là một lớp; Quản lý chọn phân khúc khi lập chương trình chăm sóc.
+\column{0.49\textwidth}
+\centering\textbf{Observer}\\[2mm]
+\begin{tikzpicture}
+\node[cls] (sub) at (0,0) {\pat{SupportTicket}{Subject}};
+\node[cls] (ob) at (3.6,0) {\pat{ITicketObserver}{Observer}};
+\node[cls, font=\scriptsize] (co) at (3.6,-2.0) {GoodwillPointsObserver\\InteractionLogger\\[-0.5mm]{\itshape\color{brass!90!black}«ConcreteObserver»}};
+\draw[nav] (sub) -- node[above, font=\scriptsize] {0..*} (ob);
+\draw[impl] (co) -- (ob);
+\end{tikzpicture}\\[3mm]
+\raggedright\small Đóng phiếu thì khách được cộng điểm thiện chí và ghi tương tác; phiếu không cần biết lớp nào nghe.
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 14
+\section{Kiểm thử}
+\begin{frame}{Checklist kiểm thử}
+\small
+\begin{tabularx}{\textwidth}{@{}L{1.25cm}L{3.3cm}YL{3.4cm}@{}}
+\toprule
+\textbf{Mã} & \textbf{Quy tắc} & \textbf{Dữ liệu thử (biên)} & \textbf{Mong đợi} \\
+\midrule
+TC1-04 & mở lại phiếu trong 7 ngày & giải quyết 10/11 10:00; mở lại 17/11 lúc 10:00 / 10:01 & được / từ chối \\
+TC1-05 & tối đa 5 phiếu đang mở & nhân viên đang giữ 4 / 5 phiếu & nhận thêm / từ chối \\
+TC1-06 & hạn xử lý & hạn 17:00; giải quyết 17:00 / 17:01 & đúng hạn / trễ \\
+TC1-09 & điểm khảo sát 1--5 & 0 / 1 / 5 / 6 & lỗi / được / được / lỗi \\
+TC2-01 & số CCCD 12 chữ số & 11 / 12 / 13 chữ số & lỗi / được / lỗi \\
+TC2-03 & phòng không trùng lịch & đã đặt 10--12; đặt 11--13 / 12--14 & từ chối / được \\
+TC2-05 & lên hạng theo điểm & 999 / 1.000 điểm & giữ hạng / lên Bạc \\
+TC2-08 & khách lâu chưa quay lại & 179 / 180 ngày & không chọn / chọn \\
+\bottomrule
+\end{tabularx}
+\end{frame}
+
+% ---------------------------------------------------------------- 15
+\begin{frame}{Kiểm thử liên phân hệ}
+\centering
+\begin{tikzpicture}[st/.style={box, font=\small, minimum height=0.9cm, text width=2.3cm}, ar/.style={-{Stealth[length=2mm]}, draw=black!70}]
+\node[font=\small\bfseries, anchor=east] at (-0.3,0) {Đóng phiếu};
+\node[st] (a1) at (1.3,0) {phiếu chuyển Đã đóng};
+\node[st] (a2) at (4.2,0) {ghi nhật ký xử lý};
+\node[st] (a3) at (7.1,0) {cộng điểm thiện chí};
+\node[st] (a4) at (10.0,0) {ghi tương tác};
+\draw[ar] (a1) -- (a2); \draw[ar] (a2) -- (a3); \draw[ar] (a3) -- (a4);
+\node[font=\small\bfseries, anchor=east] at (-0.3,-1.8) {Trả phòng};
+\node[st] (b1) at (1.3,-1.8) {lưu trú chuyển Đã trả};
+\node[st] (b2) at (4.2,-1.8) {cộng điểm, xét hạng};
+\node[st] (b3) at (7.1,-1.8) {ghi tương tác};
+\node[st] (b4) at (10.0,-1.8) {tạo phiếu khảo sát};
+\draw[ar] (b1) -- (b2); \draw[ar] (b2) -- (b3); \draw[ar] (b3) -- (b4);
+\begin{scope}[on background layer]
+\node[area=navy, fit=(a1)(a4)(b1)(b4), inner sep=3mm, label={[font=\small]below:một giao dịch cho mỗi luồng}] {};
+\end{scope}
+\end{tikzpicture}
+
+\vspace{6mm}
+\begin{block}{Ca kiểm thử}
+\small Cho bước cuối báo lỗi, rồi đọc lại cơ sở dữ liệu bằng kết nối mới: cả bốn bảng phải giữ nguyên như trước khi bấm.
+\end{block}
+\end{frame}
+
+% ---------------------------------------------------------------- 16
+\begin{frame}
+\centering\vfill
+{\Large\color{navy}\textbf{Cảm ơn thầy đã lắng nghe}}\\[4mm]
+\small\texttt{github.com/Kessential/Hotel-CRM}
+\vfill
+\end{frame}
+
+% ================================================================ Appendix (not presented; for questions)
+\appendix
+\section{Phụ lục}
+\begin{frame}
+\centering\vfill
+{\Large\color{navy}\textbf{Phụ lục}}
+\vfill
+\end{frame}
+
+% ---------------------------------------------------------------- A0
+% Checklist review: group-of-2 quotas, first self-assessment (19/11) vs the v2 design now.
+\begin{frame}{Rà soát checklist và tự đánh giá}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}YL{2.6cm}L{3.3cm}L{1.5cm}@{}}
+\toprule
+\textbf{Định mức nhóm 2 người} & \textbf{Lần 1 (19/11)} & \textbf{Hiện nay (thiết kế v2)} & \textbf{Đánh giá} \\
+\midrule
+Nhánh chức năng $\geq$ 6 & 7 & 10 & Đạt \\
+Trang nghiệp vụ $\geq$ 9 & 9 (6 chạy được) & 15 & Đạt \\
+Trang Master-Detail $\geq$ 4 & 0 & 7 & Đạt \\
+Báo cáo $\geq$ 5, có biểu đồ & 2 & 5, có 2 biểu đồ & Đạt \\
+Bảng 3NF $\geq$ 11, $\geq$ 3 bảng n--n & 8 tệp JSON & 17 bảng, 4 bảng n--n & Đạt \\
+Quy tắc nghiệp vụ $\geq$ 8 & 11 & 13 & Đạt \\
+Vai trò $\geq$ 3 & 2 & 4 & Đạt \\
+Mẫu GoF $\geq$ 3, có cầu nối & 4, Observer chưa xong & 4, Observer nối hai phân hệ & Đạt \\
+Sơ đồ tuần tự, trạng thái $\geq$ 4 & 2 & 4 & Đạt \\
+Test unit $\geq$ 18, integration $\geq$ 8 & 22 / 0 & 20 / 8 & Một phần \\
+\bottomrule
+\end{tabularx}
+
+\vspace{2mm}
+\small Tự chấm 5 khía cạnh: \textbf{7,2 / 10}. Còn thiếu: sản phẩm chạy trên SQLite, dữ liệu mẫu, đóng gói (làm từ 01/12 đến 12/12).
+\end{frame}
+
+% ---------------------------------------------------------------- A1
+\begin{frame}{Ma trận quyền}
+\centering\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{0.9\textwidth}{@{}YC{1.3cm}C{1.3cm}C{1.3cm}C{1.6cm}@{}}
+\toprule
+\textbf{Việc} & \textbf{Quản trị} & \textbf{Quản lý} & \textbf{Lễ tân} & \textbf{CSKH} \\
+\midrule
+Tài khoản, phòng ban, nhân viên & \checkmark & xem & -- & -- \\
+Danh mục phòng, quà tặng & \checkmark & xem & xem & xem \\
+Thêm, sửa hồ sơ khách & \checkmark & \checkmark & \checkmark & xem \\
+Xóa khách; tạo chương trình chăm sóc & \checkmark & \checkmark & -- & -- \\
+Đặt, nhận, trả phòng; đổi quà & \checkmark & \checkmark & \checkmark & -- \\
+Lập phiếu yêu cầu; ghi khảo sát & \checkmark & \checkmark & \checkmark & \checkmark \\
+Phân công, đóng, mở lại phiếu & \checkmark & \checkmark & -- & -- \\
+Bắt đầu, giải quyết phiếu & \checkmark & -- & -- & phiếu của mình \\
+Báo cáo, xuất Excel & \checkmark & \checkmark & -- & -- \\
+\bottomrule
+\end{tabularx}
+\end{frame}
+
+% ---------------------------------------------------------------- A2
+\begin{frame}{Sơ đồ luồng dữ liệu mức ngữ cảnh và mức 0}
+\begin{columns}[c]
+\column{0.5\textwidth}
+\centering
+\includegraphics[width=\linewidth]{dfd-context.png}\\[1mm]
+{\small Mức ngữ cảnh}
+\column{0.46\textwidth}
+\centering
+\includegraphics[height=0.8\textheight]{dfd-level0.png}\\[1mm]
+{\small Mức 0}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A3
+\begin{frame}{Sơ đồ luồng dữ liệu mức 1}
+\centering
+\includegraphics[width=0.92\textwidth, height=0.42\textheight, keepaspectratio]{dfd-level1-f3.png}\\[0.5mm]
+{\small Điều phối và xử lý phiếu yêu cầu}\\[2mm]
+\includegraphics[width=0.92\textwidth, height=0.3\textheight, keepaspectratio]{dfd-level1-f7.png}\\[0.5mm]
+{\small Quản lý khách hàng thân thiết}
+\end{frame}
+
+% ---------------------------------------------------------------- A4
+\begin{frame}{Quy tắc nghiệp vụ}
+\footnotesize
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{@{}L{0.7cm}YL{4.6cm}@{}}
+\toprule
+\textbf{Mã} & \textbf{Quy tắc} & \textbf{Lớp quyết định} \\
+\midrule
+Q1 & vòng đời 4 trạng thái; giải quyết phải có ghi chú; mở lại trong 7 ngày; phiếu Đã đóng không đổi được & TicketState và 4 lớp con \\
+Q2 & nhân viên CSKH giữ tối đa 5 phiếu đang mở & Agent \\
+Q3 & hạn xử lý = giờ chuẩn $\times$ hệ số ưu tiên $\times$ hệ số hạng, chốt lúc lập & SupportTicket \\
+Q4 & phiếu sửa chữa phải đúng phòng khách đang ở & MaintenanceTicket \\
+Q5 & khảo sát: phiếu đang Chờ, chấm đủ tiêu chí, điểm 1--5 & SatisfactionSurvey \\
+Q6 & quyền theo vai trò, kiểm ở tầng Service & Employee và 4 lớp con \\
+Q7 & SĐT 10 số; CCCD 12 số hoặc hộ chiếu 6--9 ký tự; không trùng & Person, Customer \\
+Q8 & ngày trả sau ngày nhận; phòng không trùng lịch; giá chốt lúc đặt & Booking, Room \\
+Q9 & điểm tính theo hạng trước khi trả phòng; hạng theo điểm đã tích, không hạ & MembershipTier, Customer \\
+Q10 & đổi quà: còn áp dụng, còn hàng, đủ hạng, đủ điểm; điểm chốt & Reward \\
+Q11 & chương trình: đúng phân khúc, khách đồng ý, không đang khiếu nại & Campaign \\
+Q12 & phiếu yêu cầu đóng $\to$ +50 điểm (khiếu nại) hoặc +10, cùng giao dịch & GoodwillPointsObserver \\
+Q13 & không xóa khách đã có lưu trú, phiếu yêu cầu hoặc nằm trong chương trình & Customer \\
+\bottomrule
+\end{tabularx}
+\end{frame}
+
+% ---------------------------------------------------------------- A5
+\begin{frame}{Biểu đồ tuần tự đóng phiếu yêu cầu}
+\centering
+\includegraphics[width=\textwidth, height=0.84\textheight, keepaspectratio]{seq-l2-close-ticket.png}
+\end{frame}
+
+% ---------------------------------------------------------------- A6
+\begin{frame}{Biểu đồ tuần tự trả phòng}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  msg/.style={-{Stealth[length=1.8mm]}, draw=black!80},
+  ret/.style={dashed, -{Stealth[length=1.8mm]}, draw=black!60},
+  ml/.style={font=\scriptsize, above, inner sep=1pt}]
+\foreach \x/\n/\t in {0/lt/Lễ tân, 2.6/fm/frm203\_nv\_stay, 5.2/sv/StayService, 7.8/uw/IUnitOfWork, 10.4/bk/Booking, 13.0/mt/MembershipTier, 15.6/cu/Customer, 18.2/ss/ISurveyScheduler}{
+  \node[box, font=\scriptsize, minimum width=2.2cm, minimum height=0.55cm] (\n) at (\x,0) {\t};
+  \draw[black!35, dashed] (\n.south) -- (\x,-8.6);}
+\draw[msg] (0,-0.9) -- node[ml] {bấm Trả phòng} (2.6,-0.9);
+\draw[msg] (2.6,-1.4) -- node[ml] {CheckOut(actor, id)} (5.2,-1.4);
+\node[font=\scriptsize, right] at (5.25,-1.9) {kiểm quyền (Q6)};
+\draw[msg] (5.2,-2.4) -- node[ml] {mở giao dịch} (7.8,-2.4);
+\draw[draw=navy, rounded corners=1pt] (4.6,-2.7) rectangle (19.4,-6.6);
+\node[font=\scriptsize\bfseries, anchor=north west, fill=navy!15] at (4.6,-2.7) {trong giao dịch};
+\draw[msg] (5.2,-3.2) -- node[ml] {CheckOut(now) (Q8)} (10.4,-3.2);
+\draw[msg] (5.2,-3.8) -- node[ml] {PointsFor(tổng tiền), theo hạng trước khi trả (Q9)} (13.0,-3.8);
+\draw[ret] (13.0,-4.15) -- node[ml] {số điểm} (5.2,-4.15);
+\draw[msg] (5.2,-4.7) -- node[ml] {ghi sổ điểm; EarnPoints $\to$ xét hạng} (15.6,-4.7);
+\draw[msg] (5.2,-5.3) -- node[ml] {ghi tương tác} (7.8,-5.3);
+\draw[msg] (5.2,-5.9) -- node[ml] {ScheduleFor(bookingId): tạo phiếu khảo sát Chờ} (18.2,-5.9);
+\draw[draw=red!70!black, rounded corners=1pt] (1.9,-6.8) rectangle (19.4,-8.4);
+\node[font=\scriptsize\bfseries, anchor=north west, fill=red!10] at (1.9,-6.8) {alt};
+\draw[ret] (7.8,-7.25) -- node[ml] {[thành công] lưu, báo số điểm và hạng mới} (2.6,-7.25);
+\draw[black!40] (1.9,-7.55) -- (19.4,-7.55);
+\draw[ret, draw=red!70!black] (7.8,-8.05) -- node[ml, text=red!70!black] {[lỗi ở bất kỳ bước nào] hoàn tác cả giao dịch, báo lỗi} (2.6,-8.05);
+\end{tikzpicture}}
+\end{frame}
+
+% ---------------------------------------------------------------- A7
+\begin{frame}{Biểu đồ trạng thái}
+\begin{columns}[c]
+\column{0.55\textwidth}
+\centering
+\includegraphics[width=\linewidth, height=0.78\textheight, keepaspectratio]{state-ticket.png}\\[1mm]
+{\small Phiếu yêu cầu}
+\column{0.43\textwidth}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  st/.style={draw=navy!70, fill=navy!10, rounded corners=6pt, minimum width=2.6cm, minimum height=0.9cm, align=center, font=\small},
+  tr/.style={-{Stealth[length=2mm]}, draw=black!75},
+  tl/.style={font=\scriptsize, align=center, fill=white, inner sep=1pt}]
+\node[circle, fill=black, inner sep=2.5pt] (s) at (0,0) {};
+\node[st] (r) at (2.8,0) {Đã đặt};
+\node[st] (i) at (7.2,0) {Đang ở};
+\node[st] (o) at (7.2,-2.6) {Đã trả phòng};
+\node[st] (c) at (2.8,-2.6) {Đã hủy};
+\node[circle, draw=black, inner sep=3pt] (e) at (5,-4.0) {}; \node[circle, fill=black, inner sep=1.6pt] at (e) {};
+\draw[tr] (s) -- (r);
+\draw[tr] (r) -- node[tl, above] {nhận phòng\\{[đúng ngày]}} (i);
+\draw[tr] (i) -- node[tl, right] {trả phòng\\/ điểm, hạng,\\khảo sát} (o);
+\draw[tr] (r) -- node[tl, left] {hủy} (c);
+\draw[tr] (o) -- (e);
+\draw[tr] (c) -- (e);
+\end{tikzpicture}}\\[2mm]
+{\small Đặt phòng}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A8
+\begin{frame}{Bảng tính tay báo cáo phiếu yêu cầu và hạn xử lý}
+\begin{columns}[T]
+\column{0.62\textwidth}
+\footnotesize
+\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\linewidth}{@{}L{0.3cm}L{1.3cm}L{0.95cm}YL{1.45cm}@{}}
+\toprule
+\textbf{Id} & \textbf{Loại} & \textbf{Hạng} & \textbf{Hạn / giải quyết} & \textbf{Kết quả} \\
+\midrule
+1 & Khiếu nại & Thường & 06/10 09:00 / 09:00 & đúng hạn \\
+2 & Dịch vụ & Bạc & 12/10 21:12 / 21:13 & \textbf{trễ} \\
+3 & Sửa chữa & Vàng & 21/10 00:15 / 20/10 23:50 & đúng hạn \\
+4 & Khiếu nại & VIP & 01/11 02:00 / 03:00 & \textbf{trễ} \\
+5 & Khiếu nại & Bạc & 04/11 05:36 / 05:00 & đúng hạn \\
+6 & Dịch vụ & Thường & 11/11 00:00 / mở lại & \textbf{quá hạn} \\
+7 & Sửa chữa & Bạc & 18/11 09:42 / đang xử lý & \textbf{quá hạn} \\
+8 & Khiếu nại & Vàng & 25/11 17:00 / Mới & còn hạn \\
+9 & Dịch vụ & VIP & 22/11 11:00 / 10:40 & đúng hạn \\
+10 & Khiếu nại & Bạc & lập 30/09 & không tính \\
+\bottomrule
+\end{tabularx}
+\column{0.35\textwidth}
+\small
+\begin{tabularx}{\linewidth}{@{}YC{0.8cm}C{0.6cm}C{1cm}@{}}
+\toprule
+\textbf{Loại} & \textbf{Phiếu} & \textbf{Trễ} & \textbf{Tỷ lệ} \\
+\midrule
+Khiếu nại & 4 & 1 & 25,0\% \\
+Dịch vụ & 3 & 2 & 66,7\% \\
+Sửa chữa & 2 & 1 & 50,0\% \\
+\textbf{Tổng} & \textbf{9} & \textbf{4} & \textbf{44,4\%} \\
+\bottomrule
+\end{tabularx}\\[3mm]
+Thời điểm xem: 25/11/2026 12:00, lọc phiếu lập từ 01/10 đến 30/11. Phiếu 6 đã mở lại nên tính theo trạng thái hiện tại.
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A9
+\begin{frame}{Bảng tính tay báo cáo hồ sơ 360}
+\small
+Dữ liệu: loại phòng Deluxe đổi giá từ 1.200.000 lên 1.500.000 giữa hai lần ở của KH1; một đặt phòng đã hủy, một đang ở và một phiếu khảo sát còn Chờ không được tính.\\[3mm]
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}L{1.2cm}L{1.1cm}YL{1.1cm}L{1.4cm}L{3.4cm}@{}}
+\toprule
+\textbf{Khách} & \textbf{Lần ở} & \textbf{Chi tiêu (đ)} & \textbf{Phiếu} & \textbf{Khiếu nại} & \textbf{Hài lòng TB} \\
+\midrule
+KH1 & 2 & 3 × 1.200.000 + 2 × 1.500.000 = \textbf{6.600.000} & 3 & 1 & (4,60 + 4,00) / 2 = \textbf{4,30} \\
+KH2 & 2 & 800.000 + 800.000 = \textbf{1.600.000} & 2 & 2 & \textbf{3,00} \\
+KH3 & 0 & \textbf{0} & 0 & 0 & (trống) \\
+\textbf{Tổng} & \textbf{4} & \textbf{8.200.000} & \textbf{5} & \textbf{3} & mọi phiếu: \textbf{3,87} \\
+\bottomrule
+\end{tabularx}
+\end{frame}
+
+\end{document}
