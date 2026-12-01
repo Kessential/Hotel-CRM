@@ -16,7 +16,10 @@ public static class AppMenu
         new("/frm101_dm_staff", "Phòng ban & nhân viên", SystemGroup, "building", actor => actor.CanViewStaff()),
         new("/frm102_nv_ticket_create", "Lập phiếu yêu cầu", CareGroup, "plus-square"),
         new("/frm103_nv_ticket_search", "Tra cứu & phân công", CareGroup, "search"),
-        new("/frm104_nv_ticket_process", "Xử lý phiếu yêu cầu", CareGroup, "check2-square"),
+        // [TV1] An agent works on the tickets given to them, a manager closes them; the front desk only opens
+        // a ticket from frm103 to read it (09-giao-dien.md 3.2), so the entry is hidden from them.
+        new("/frm104_nv_ticket_process", "Xử lý phiếu yêu cầu", CareGroup, "check2-square",
+            actor => actor.CanWorkOn(actor.Id) || actor.CanClose()),
         new("/frm105_nv_survey", "Phiếu khảo sát", CareGroup, "clipboard-check"),
         new("/frm106_bc_customer_care", "Báo cáo CSKH", CareGroup, "bar-chart", actor => actor.CanViewReports()),
         new("/frm201_dm_customer", "Hồ sơ khách 360", RelationsGroup, "person-vcard"),

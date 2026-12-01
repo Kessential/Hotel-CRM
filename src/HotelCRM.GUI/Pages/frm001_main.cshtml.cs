@@ -27,8 +27,8 @@ public sealed class frm001_mainModel : PageModel
     public string DateAndRole { get; private set; } = "";
 
     /// <summary>
-    /// Builds the greeting for the logged-in employee. Not wrapped in ErrorHandler.Run, which is not written
-    /// yet (P2-M3 waits for TV2's ToastKeys); nothing here calls a service, so nothing can be refused.
+    /// Builds the greeting for the logged-in employee. Not wrapped in ErrorHandler.Run yet: Run comes with
+    /// PR #29, not on v2 yet; the PR after both are merged wraps it. Nothing here calls a service.
     /// </summary>
     public IActionResult OnGet()
     {

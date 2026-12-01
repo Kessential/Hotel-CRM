@@ -5,6 +5,7 @@ using System.Text.Unicode;
 using Microsoft.Extensions.WebEncoders;
 // --- [TV1] usings ---
 using System.Globalization;
+using System.Runtime.ExceptionServices;
 using System.Security.Claims;
 using HotelCRM.BLL.Services;
 using HotelCRM.DAL.Repositories;
@@ -75,6 +76,8 @@ builder.Services.AddScoped(sp => new AuthService(sp.GetRequiredService<IEmployee
 // --- [TV1] end ---
 
 // --- [TV1] Login cookie and [Authorize] (09-giao-dien.md 2.1; 04-quy-tac.md 1.3) ---
+// HttpContext.Items key of a database error met while reloading the employee (see OnValidatePrincipal).
+object actorLoadFailureKey = new();
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -93,9 +96,24 @@ builder.Services
         options.Events.OnValidatePrincipal = async context =>
         {
             string? idText = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
-            Employee? actor = int.TryParse(idText, NumberStyles.None, CultureInfo.InvariantCulture, out int id)
-                ? context.HttpContext.RequestServices.GetRequiredService<IEmployeeRepository>().FindById(id)
-                : null;
+            Employee? actor;
+            try
+            {
+                actor = int.TryParse(idText, NumberStyles.None, CultureInfo.InvariantCulture, out int id)
+                    ? context.HttpContext.RequestServices.GetRequiredService<IEmployeeRepository>().FindById(id)
+                    : null;
+            }
+            catch (DataAccessException exception)
+            {
+                // Not thrown from here: the cookie handler keeps this result for the whole request, and
+                // UseExceptionHandler's replay on /Error would get the same exception again and give up
+                // (an empty 500 page, nothing in logs/error.log). The request goes on anonymous, the cookie
+                // is kept (the user did nothing wrong), and the middleware after UseAuthentication throws it.
+                context.RejectPrincipal();
+                context.HttpContext.Items[actorLoadFailureKey] = exception;
+                return;
+            }
+
             if (actor is null || !actor.IsActive)
             {
                 context.RejectPrincipal();
@@ -124,6 +142,18 @@ app.UseExceptionHandler("/Error");
 app.UseRouting();
 // --- [TV1] After routing (authorization reads the page's endpoint), before the endpoints run ---
 app.UseAuthentication();
+// A database error while reloading the employee is thrown here, in the normal pipeline, so
+// UseExceptionHandler shows the error page and the page logs it. The key is removed first: the replay on
+// /Error goes through here again and must not throw a second time.
+app.Use(async (context, next) =>
+{
+    if (context.Items.Remove(actorLoadFailureKey, out object? failure))
+    {
+        ExceptionDispatchInfo.Throw((Exception)failure!);
+    }
+
+    await next(context);
+});
 app.UseAuthorization();
 // --- [TV1] end ---
 app.MapStaticAssets();
