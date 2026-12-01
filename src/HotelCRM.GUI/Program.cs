@@ -4,9 +4,13 @@ using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using Microsoft.Extensions.WebEncoders;
 // --- [TV1] usings ---
+using HotelCRM.DAL.Repositories;
+using HotelCRM.DAL.Sqlite;
 using HotelCRM.Domain.Common;
 using HotelCRM.Domain.Interfaces;
+using HotelCRM.Domain.Staff;
 using HotelCRM.GUI;
+using Microsoft.Data.Sqlite;
 // --- [TV1] end ---
 
 // The content root is the program's own folder, not the current directory, so appsettings.json and
@@ -36,6 +40,29 @@ var businessSettings = new BusinessSettings(
     builder.Configuration.GetValue<int>("Business:ReopenDays"));
 // The only real clock; pages and services see IClock, tests use FixedClock.
 builder.Services.AddSingleton<IClock>(new SystemClock());
+// --- [TV1] end ---
+
+// --- [TV1] Database and per-request objects (07-thiet-ke-lop.md 5.2, steps 1-2) ---
+// The file sits next to the program, like appsettings.json; the scripts are copied there by HotelCRM.GUI.csproj.
+string databasePath = Path.Combine(
+    AppContext.BaseDirectory,
+    builder.Configuration["Database:Path"] ?? throw new InvalidOperationException("Thiếu khóa Database:Path trong appsettings.json."));
+DatabaseInitializer.CreateIfMissing(
+    databasePath,
+    Path.Combine(AppContext.BaseDirectory, "Database", "schema.sql"),
+    Path.Combine(AppContext.BaseDirectory, "Database", "seed.sql"));
+// ReadWrite, not ReadWriteCreate: if the file disappears while the app runs, requests fail instead of
+// silently creating an empty database without tables.
+string connectionString = new SqliteConnectionStringBuilder
+{
+    DataSource = databasePath,
+    Mode = SqliteOpenMode.ReadWrite,
+}.ToString();
+// One UnitOfWork per request: it holds the open transaction, so two requests must never share it.
+// The container only hands out the objects built here and disposes the UnitOfWork when the request ends.
+builder.Services.AddScoped(_ => new UnitOfWork(connectionString));
+builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<UnitOfWork>());
+builder.Services.AddScoped<IEmployeeRepository>(sp => new EmployeeRepository(sp.GetRequiredService<UnitOfWork>()));
 // --- [TV1] end ---
 
 var app = builder.Build();

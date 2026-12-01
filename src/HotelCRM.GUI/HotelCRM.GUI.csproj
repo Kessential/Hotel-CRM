@@ -12,4 +12,10 @@
     <ProjectReference Include="..\HotelCRM.BLL\HotelCRM.BLL.csproj" />
   </ItemGroup>
 
+  <!-- [TV1] Program.cs builds the DAL objects and creates the database from Database/*.sql, copied next to the program. -->
+  <ItemGroup>
+    <ProjectReference Include="..\HotelCRM.DAL\HotelCRM.DAL.csproj" />
+    <Content Include="..\..\Database\*.sql" Link="Database\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
