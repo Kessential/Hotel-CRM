@@ -1,6 +1,12 @@
 Hotel CRM - Slide bao cao (Beamer)
 
-Ban hien hanh: L2 (phan tich thiet ke P1, thiet ke v2), nop 30/11/2026
+Ban trinh bay L2 (01/12/2026, 20 phut): bo slide gop, TV1 va TV2 da chot
+  l2/HotelCRM_L2_gop.tex        Mot slide cho moi chu de (mot BFD, mot ERD, mot so do lop...), khong nhan [TV1]/[TV2];
+                                19 slide chinh + phu luc, 30 trang. Tu danh gia o phu luc: 7,2/10.
+  Anh lay tu img/v2/ va ../analysis/diagrams/ (\graphicspath trong file).
+  Bien dich: cd l2 && xelatex HotelCRM_L2_gop.tex (2 lan).
+
+Ban nop L2 (30/11/2026, phan tich thiet ke P1, thiet ke v2) - giu de tham khao, khong dung de trinh bay
   HotelCRM_Slides.tex      File chinh (theme Madrid theo mau lop, xelatex + polyglossia, font Latin Modern / Consolas)
   v2/s0-tongquan-tv1.tex   Tong quan            [TV1]
   v2/s1-khaosat-tv1.tex    Khao sat phan TV1    [TV1]

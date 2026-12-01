@@ -4,7 +4,7 @@ Kế hoạch: `docs/PLAN.md` (v2). Việc chi tiết từng giai đoạn: P1 `do
 
 Cách cập nhật: mỗi người sửa dòng/ô của mình trong PR của mình, sau mỗi module (đánh dấu `[x]`, đổi cột trạng thái, thêm một dòng nhật ký). Không sửa dòng của người kia.
 
-Cập nhật lần cuối: 30/11/2026 (nhánh `tv1/p2-task`, TV1).
+Cập nhật lần cuối: 01/12/2026 (nhánh `tv1/slides-review`, TV1).
 
 ## 1. Trạng thái giai đoạn
 | Giai đoạn | Thời gian (plan) | Trạng thái | Mốc kiểm cuối giai đoạn |
@@ -269,3 +269,4 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 30/11 | TV1 | M9 (PR #17): điền điểm TV1 ở slide tự đánh giá L2 (tr.23, cột "TV1 /10": 6, 6, 7, 7, 6) và `11-tu-danh-gia-l2.md` mục 4.1 (điểm, việc còn thiếu theo 5 khía cạnh); mục 4.2 để TV2 điền |
 | 30/11 | TV1 | Sửa PR #18 theo review TV2 (29/11), file task P2: lệnh đo `git blame` (mục 4.1) thêm `--first-parent`; `ErrorHandler` (mục 3.3) còn một hàm `Run(page, handler, onRefused)`, `OnPost…` nạp lại dữ liệu rồi `Page()`, `OnGet…` chuyển hướng về trang cha; dùng `ToastKeys.Error` của TV2 thay `ErrorKey`; P2-M5 mở kết nối khởi tạo với `Pooling=False`, ghi rõ `Create`/`CreateIfMissing` khi file đã có; P2-M6 lọc menu trước `foreach`, `_Layout` chạy được khi chưa có `actor`; ghi câu trả lời 7.2–7.6 của TV2 |
 | 30/11 | TV1 | File task P2: ghi câu trả lời 7.7–7.15 của TV2 (review PR #18, 29/11) vào mục 7 và chỗ liên quan (2.3 xác nhận việc TV2, P2-T2g thêm khai báo `ISurveyScheduler`, `ICustomerCareStats`; 2.4 tách dòng interface; 3.5 mẫu ghi 5/12; 3.7 máy sạch; mục 6); TV1 đồng ý bỏ lệnh tạo lại CSDL mẫu (7.15), sửa PLAN 5.2, `01-khao-sat.md` mục 6; thêm 2 dòng mục 8 |
+| 01/12 | TV1 + TV2 | Slide trình bày L2: dùng bộ slide gộp `docs/slides/l2/HotelCRM_L2_gop.tex` (mỗi chủ đề một slide chung cho hai phân hệ, không nhãn [TV1]/[TV2]; 19 slide chính + phụ lục, 30 trang); hai người đã chốt, giữ tự chấm 7,2/10 ở phụ lục. Bộ `v2/*.tex` (bản nộp 30/11) giữ để tham khảo, không dùng trình bày; `README.txt` ghi lại; `.gitignore` bỏ qua `.pdf` trong thư mục con của `docs/slides/` |
