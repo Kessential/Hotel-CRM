@@ -85,6 +85,24 @@
         </div>
     </div>
 
+    @* Result of the last action (B14), written by the page into TempData before it redirects or returns Page(). *@
+    <div class="toast-container position-fixed top-0 end-0 p-3">
+        @if (TempData[ToastKeys.Success] is string done)
+        {
+            <div class="toast hc-toast" role="status" data-bs-delay="5000">
+                <div class="toast-body">@done</div>
+            </div>
+        }
+        @if (TempData[ToastKeys.Error] is string failed)
+        {
+            <div class="toast hc-toast hc-toast-bad" role="alert" data-bs-autohide="false">
+                <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+                <div class="toast-body"><b>Không thực hiện được</b><br />@failed</div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Đóng thông báo"></button>
+            </div>
+        }
+    </div>
+
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
