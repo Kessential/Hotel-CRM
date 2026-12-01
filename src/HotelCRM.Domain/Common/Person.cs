@@ -81,7 +81,7 @@ public abstract class Person : IEntity
     {
         if (string.IsNullOrWhiteSpace(fullName))
         {
-            throw new ValidationException("Full name is required.");
+            throw new ValidationException("Cần nhập họ tên.");
         }
 
         return fullName.Trim();
@@ -92,7 +92,7 @@ public abstract class Person : IEntity
         string trimmed = (phone ?? string.Empty).Trim();
         if (!IsValidPhone(trimmed))
         {
-            throw new ValidationException("Phone number must be exactly 10 digits and start with 0.");
+            throw new ValidationException($"Số điện thoại phải gồm {PhoneLength} chữ số và bắt đầu bằng 0.");
         }
 
         return trimmed;
@@ -103,7 +103,7 @@ public abstract class Person : IEntity
         string trimmed = (email ?? string.Empty).Trim();
         if (!IsValidEmail(trimmed))
         {
-            throw new ValidationException("Email address is not valid.");
+            throw new ValidationException("Email không đúng định dạng.");
         }
 
         return trimmed;

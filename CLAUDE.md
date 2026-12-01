@@ -10,8 +10,8 @@ Bài tập lớn môn HTTTQL (MI4090), nhóm 2 người: CRM (quản lý dịch 
 Tài liệu v1 (`docs/PLAN.md`, `docs/PROGRESS.md`, `docs/tasks/stage-*.md` bản cũ) đã xóa khỏi cây thư mục, chỉ còn trong lịch sử git ở commit `fd7b7e4` (ví dụ `git show fd7b7e4:docs/PLAN.md`). Chỉ để tra cứu, không làm theo.
 
 Giai đoạn chuyển tiếp:
-- `.claude/rules/*.md` còn viết cho v1 tới khi TV1 sửa ở P2 (`winforms.md` thay bằng `web.md`). Các tham chiếu `docs/PLAN.md` trong rules tạm hiểu là PLAN v1 (`git show fd7b7e4:docs/PLAN.md`). Chỗ nào rules mâu thuẫn với file này thì theo file này. Rules chỉ tự nạp khi đã có file khớp đường dẫn; khi tạo file đầu tiên trong một thư mục thì tự đọc file rules tương ứng trước.
-- Code hiện tại vẫn là bản v1 (WinForms, lưu JSON, giao diện tiếng Anh, project `WinForms`/`Business`/`Data`). Chuyển sang web và SQLite, đổi tên project và giao diện tiếng Việt làm ở P2–P3 theo `docs/PLAN.md`.
+- `.claude/rules/*.md` viết theo v2 (`web.md`, `bll.md`, `dal.md`, `domain.md`, `tests.md`; sửa ở P2-M2). Chỗ nào rules mâu thuẫn với file này thì theo file này. Rules chỉ tự nạp khi đã có file khớp đường dẫn; khi tạo file đầu tiên trong một thư mục thì tự đọc file rules tương ứng trước.
+- Code: P2-M1 đã đổi tên project thành `HotelCRM.BLL`, `HotelCRM.DAL` và bỏ WinForms, lưu JSON. Phần v1 còn lại (`IRepository<T>`, `InMemoryRepository`, câu lỗi tiếng Anh, `namespace HotelCRM.Business…` trong file TV2) chuyển sang SQLite và tiếng Việt ở P2–P3 theo `docs/PLAN.md`.
 
 ## Người đang dùng phiên
 - Xem `git config user.name`: `Kessential` là TV1, `munn8726` là TV2. Trống hoặc tên khác thì hỏi.
@@ -22,13 +22,13 @@ Giai đoạn chuyển tiếp:
 ```
 dotnet build HotelCRM.sln
 dotnet test HotelCRM.sln
-dotnet run --project src/HotelCRM.WinForms
-dotnet publish src/HotelCRM.WinForms -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
+dotnet run --project src/HotelCRM.GUI
+dotnet publish src/HotelCRM.GUI -c Release -r win-x64 --self-contained
 dotnet run tools/HashPassword.cs -- <mật khẩu>
 java -jar tools/plantuml.jar -tpng docs/analysis/diagrams/*.puml
 ```
-- Giao diện web là project mới `HotelCRM.GUI` (ASP.NET Core Razor Pages, `net10.0`; TV2 tạo 28/11, PR #10); project `HotelCRM.WinForms` bị xoá ở P2 (1/12). Cũng ở P2 đổi `HotelCRM.Business` → `HotelCRM.BLL`, `HotelCRM.Data` → `HotelCRM.DAL`, bằng một commit chỉ có `git mv` và sửa `.sln`/`.csproj`. Lệnh chạy bản web là `dotnet run --project src/HotelCRM.GUI` rồi mở `http://localhost:5080` (cổng trong `appsettings.json`, chỉ nghe localhost, HTTP); đóng gói `dotnet publish src/HotelCRM.GUI -c Release -r win-x64 --self-contained` (thêm `-r linux-x64` khi cần).
-- `HashPassword` sinh `PasswordHash` và `Salt` (PBKDF2): hiện cho `employees.json`, từ P2 cho `Database/seed.sql`. Tài khoản mẫu ghi trong `README.md`.
+- Giao diện web là project `HotelCRM.GUI` (ASP.NET Core Razor Pages, `net10.0`; TV2 tạo 28/11, PR #10). Chạy xong mở `http://localhost:5080` (cổng trong `appsettings.json`, chỉ nghe localhost, HTTP). Đóng gói cho Linux thì đổi `-r win-x64` thành `-r linux-x64`.
+- `HashPassword` sinh `PasswordHash` và `Salt` (PBKDF2) cho `Database/seed.sql`. Tài khoản mẫu ghi trong `README.md`.
 - `tools/plantuml.jar` chưa có trong repo; tải khi người dùng đồng ý (xem "Việc chờ người" trong `docs/PROGRESS.md`).
 
 ## Kiến trúc (đích của v2)

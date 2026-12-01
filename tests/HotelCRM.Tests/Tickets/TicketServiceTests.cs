@@ -72,7 +72,7 @@ public class TicketServiceTests
     }
 
     [Fact]
-    public void Close_ByAgent_ThrowsBusinessRule()
+    public void Close_ByAgent_ThrowsAuthorization()
     {
         // Arrange: a resolved ticket; closing is reserved for managers.
         SupportTicket ticket = _service.CreateTicket(
@@ -89,7 +89,7 @@ public class TicketServiceTests
 
         // Act + Assert
         Employee actor = _agent;
-        Assert.Throws<BusinessRuleException>(() => _service.Close(actor, ticket.Id, _now));
+        Assert.Throws<AuthorizationException>(() => _service.Close(actor, ticket.Id, _now));
     }
 
     /// <summary>
