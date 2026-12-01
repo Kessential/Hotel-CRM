@@ -14,3 +14,6 @@ if (toggle) {
         }
     });
 }
+
+// Toasts written by the server (TempData) appear on load. Success toasts hide after 5 s; error toasts stay until closed.
+document.querySelectorAll(".toast").forEach(el => bootstrap.Toast.getOrCreateInstance(el).show());
