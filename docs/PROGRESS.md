@@ -1,16 +1,16 @@
 # PROGRESS — Hotel CRM v2
 
-Kế hoạch: `docs/PLAN.md` (v2). Việc chi tiết giai đoạn đang làm: `docs/tasks/v2-p1-analysis.md`. Tiến độ v1 (15–21/11) chỉ còn trong lịch sử git: `git show fd7b7e4:docs/PROGRESS.md`.
+Kế hoạch: `docs/PLAN.md` (v2). Việc chi tiết từng giai đoạn: P1 `docs/tasks/v2-p1-analysis.md`, P2 `docs/tasks/v2-p2-infrastructure.md`. Tiến độ v1 (15–21/11) chỉ còn trong lịch sử git: `git show fd7b7e4:docs/PROGRESS.md`.
 
 Cách cập nhật: mỗi người sửa dòng/ô của mình trong PR của mình, sau mỗi module (đánh dấu `[x]`, đổi cột trạng thái, thêm một dòng nhật ký). Không sửa dòng của người kia.
 
-Cập nhật lần cuối: 29/11/2026 (nhánh `tv2/m9-slides`, TV2).
+Cập nhật lần cuối: 30/11/2026 (nhánh `tv1/p2-task`, TV1).
 
 ## 1. Trạng thái giai đoạn
 | Giai đoạn | Thời gian (plan) | Trạng thái | Mốc kiểm cuối giai đoạn |
 |---|---|---|---|
 | P1 Phân tích thiết kế | 22–29/11, nộp slide 30/11 | **Đang làm**: phần TV2 xong (PR #3); phần TV1 làm dồn 27–29/11 (chốt 27/11) | mọi `.puml` xuất ảnh; bảng 5.10 đạt; slide biên dịch được |
-| P2 Hạ tầng | 1–4/12 | Chưa làm (TV2 đã làm Domain sớm: PR #2 đã merge, đợt 2 trên `tv2/domain-2`) | đăng nhập 4 vai trò trên SQLite qua trình duyệt; bản publish chạy trên máy sạch (4/12); TV2 có 10 unit test xanh |
+| P2 Hạ tầng | 1–4/12 | **Đang làm**: P2-M1 của TV1 xong trên nhánh `tv1/p2-m1-doi-ten` (29/11), PR #19 (TV2 đã làm Domain sớm: PR #2 đã merge, đợt 2 trên `tv2/domain-2`). TV1: file task `docs/tasks/v2-p2-infrastructure.md` viết 29/11 (nhánh `tv1/p2-task`), chia P2-M1…P2-M7; TV2 đồng ý thứ tự, việc P2 của TV2 (mục 2.3) và câu 7.2–7.15 (review PR #18, 29/11) | đăng nhập 4 vai trò trên SQLite qua trình duyệt; bản publish chạy trên máy sạch (4/12); TV2 có 10 unit test xanh |
 | P3 Phân hệ | 5–10/12 | Chưa làm | đủ 13 trang, R1–R4, seed ≥150 dòng |
 | P4 Ghép & đóng gói | 11–12/12 | Chưa làm | 28 test xanh; chạy máy sạch ≤3 phút |
 | P5 Vấn đáp | 13/12 → 30/12 | Chưa làm | buổi vấn đáp; nộp cuối 30/12 |
@@ -43,14 +43,14 @@ Lịch: giữ hạn slide 30/11, TV1 làm dồn phần mình của M2–M8 trong
 - [x] Slide phần chung + TV1 + 1 slide kiến trúc web (29/11) — nhánh `tv1/m9-slides` (29/11): 10 slide chính + 11 slide phụ lục; `11-tu-danh-gia-l2.md` mục 1, 2; PR #17 (vào nhánh của PR #9)
 - [x] Đưa quyết định chuyển sang web vào `CLAUDE.md`, `docs/PLAN.md`, `docs/PROGRESS.md`, file task P1 (27/11) — PR `tv1/web-plan`, chờ TV2 review
 
-**Nền chung (P2, 1–4/12)**
-- [ ] Đổi tên project thành `HotelCRM.BLL`, `HotelCRM.DAL` bằng commit chỉ có `git mv`; xoá code v1 không còn dùng của TV1 (WinForms, JSON, 3 strategy phân công cũ, `UserSession`, `UiNotificationObserver`); thêm `Database/`, `Resource/` (1/12)
-- [ ] Trên khung web của TV2: đăng nhập cookie (frm000), lọc menu theo vai trò, nội dung trang chủ (frm001), trang lỗi chung; đưa lên trước 2/12
-- [ ] SQLite: kết nối, `UnitOfWork` theo từng request, WAL + `busy_timeout`, tạo CSDL từ `schema.sql` + nạp `seed.sql`; một repository mẫu để TV2 làm theo
-- [ ] Cây ngoại lệ, `ErrorHandler` tiếng Việt, `appsettings.json` + file mẫu (có `Urls`), bỏ Singleton, `IClock`
-- [ ] `Employee` + `Administrator`, `Manager`, `Agent`
-- [ ] `schema.sql` 7 bảng TV1; seed tài khoản 4 vai trò; `.editorconfig` (khối `Pages/`), `.gitattributes`; sửa `.claude/rules/*` theo v2 (`winforms.md` → `web.md`)
-- [ ] Publish self-contained và chạy thử trên máy sạch (4/12)
+**Nền chung (P2, 1–4/12)** — chia module ở `docs/tasks/v2-p2-infrastructure.md` (thứ tự đổi so với danh sách dưới, lý do ở mục 2.1 của file)
+- [x] Đổi tên project thành `HotelCRM.BLL`, `HotelCRM.DAL` bằng commit chỉ có `git mv`; xoá code v1 không còn dùng của TV1 (WinForms, JSON, 3 strategy phân công cũ, `UserSession`, `UiNotificationObserver`); thêm `Database/`, `Resource/` (1/12) — P2-M1, nhánh `tv1/p2-m1-doi-ten` (29/11, 3 commit), PR #19; `Resource/` dời sang P2-M7
+- [ ] Trên khung web của TV2: đăng nhập cookie (frm000), lọc menu theo vai trò, nội dung trang chủ (frm001), trang lỗi chung; đưa lên trước 2/12 — P2-M6 (2/12); trang lỗi chung ở P2-M3
+- [ ] SQLite: kết nối, `UnitOfWork` theo từng request, WAL + `busy_timeout`, tạo CSDL từ `schema.sql` + nạp `seed.sql`; một repository mẫu để TV2 làm theo — P2-M5 (2/12)
+- [ ] Cây ngoại lệ, `ErrorHandler` tiếng Việt, `appsettings.json` (có `Urls`; bỏ file mẫu, mục 8), bỏ Singleton, `IClock` — P2-M3 (1/12)
+- [ ] `Employee` + `Administrator`, `Manager`, `Agent` — P2-M4 (1/12)
+- [ ] `schema.sql` 7 bảng TV1; seed tài khoản 4 vai trò; `.editorconfig` (khối `Pages/`), `.gitattributes`; sửa `.claude/rules/*` theo v2 (`winforms.md` → `web.md`) — schema, seed, tài khoản ở P2-M5; `.editorconfig`, `.gitattributes`, rules ở P2-M2 (1/12)
+- [ ] Publish self-contained và chạy thử trên máy sạch (4/12) — P2-M7
 
 **Phân hệ CSKH (P3, 5–10/12)**
 - [ ] Domain: `SupportTicket` + 3 loại ticket, 4 state (bảng đăng ký thay `switch`), `TicketLog`, `SatisfactionSurvey`, `SurveyAnswer`, `SurveyCriterion`
@@ -204,6 +204,10 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 29/11 | TV1 | PLAN 4.5 (cột "Dùng cho"): `ICustomerDirectory` thêm `GetSummaries` (tên, hạng theo lô; dùng cho lưới frm103 ngoài R2); `IStayLookup` thêm `GetStays` (khách, phòng, ngày của nhiều booking; dùng cho frm105 ngoài Q4); `ITicketQuery` thêm `GetCustomerTickets` cho hồ sơ 360 (đề xuất của TV2, PR #9) | `surveys` chỉ có `BookingId`, `tickets` chỉ có `CustomerId`, và mỗi bên không đọc bảng của bên kia: hai trang cần một hàm theo lô để không N+1 (`07` mục 6.1) | TV1; chờ TV2 (PR M6) |
 | 29/11 | TV1 | File task mục 2, 3.5 ("họp chốt hợp đồng interface 27/11"): chốt bằng biên bản nháp trong PR M6, TV2 xác nhận khi review, thay cho buổi họp 27/11 | phần TV1 của M6 làm dồn 29/11 | TV1; chờ TV2 (PR M6) |
 | 29/11 | TV1 + TV2 | Hợp đồng M6 sửa theo review PR #15: thêm `ICustomerDirectory.FindIds`, `IStayLookup.GetRoomNumbers`, interface mới `IEmployeeDirectory` (TV2 khai báo, TV1 cài); `IReportExporter.Export(IReadOnlyList<ReportTable>, Stream)`; "không tìm thấy" là lỗi service tự ném (`CLAUDE.md`, mục Kiến trúc) | `Search` giới hạn 20 làm frm103 thiếu phiếu; cột "Phòng" frm103 và cột tên nhân viên frm201, frm206 cần hàm theo lô; R2 cần 3 trang tính | TV2 đề xuất (review PR #14, #15); TV1 đồng ý, chờ TV2 approve PR #15 |
+| 29/11 | TV1 | PLAN 5.6, `CLAUDE.md` (mục Kiến trúc), PLAN 6.4: bỏ `appsettings.example.json`, chỉ có `appsettings.json` | file không chứa bí mật và đã nằm trong repo, file mẫu chỉ trùng nội dung (file task P2 câu hỏi 7.10) | TV1 + TV2 (review PR #18, 29/11) |
+| 30/11 | TV1 + TV2 | PLAN 5.2: bỏ lệnh "tạo lại CSDL mẫu" của Admin; muốn có lại dữ liệu mẫu thì xóa `hotel.db` rồi chạy lại (sửa cả `01-khao-sat.md` mục 6 dòng 3) | không phục vụ tiêu chí nào của checklist; app đã tự tạo CSDL khi chưa có file (file task P2 câu hỏi 7.15) | TV2 đề xuất (review PR #18, 29/11), TV1 đồng ý 30/11 |
+| 30/11 | TV1 + TV2 | File task P1 mục 3.5 (file `.cs` interface ranh giới "viết ở P2"): interface đã có lớp cài v1 dời sang đầu P3 (5/12); 4 interface chưa ai cài (`ISurveyScheduler`, `ICustomerCareStats`, `IEmployeeDirectory`, `IReportExporter`) được thêm ở P2 | đổi chữ ký ở P2 làm hỏng build ở lớp cài v1 của người kia (file task P2 câu hỏi 7.7) | TV1 đề xuất, TV2 đồng ý (review PR #18, 29/11) |
+| 29/11 | TV1 | PLAN 6.7: `UnitOfWork` + repository mẫu + `schema.sql`, `DatabaseInitializer`, tài khoản 4 vai trò đưa lên 2/12 thay cho 4/12 | khớp PLAN 3.1 ("trước 2/12"); TV2 có nền CSDL sớm hơn 2 ngày (file task P2 câu hỏi 7.6) | TV1 + TV2 (review PR #18, 29/11) |
 
 ## 9. Nhật ký
 | Ngày | Ai | Việc |
@@ -258,5 +262,11 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 29/11 | TV1 | M9: điền slide phần chung + TV1 trên khung của TV2 (`v2/s0`–`s4-*-tv1.tex`, thêm `v2/a-phuluc-tv1.tex` và một dòng `\input` sau `\appendix`), 17 ảnh `img/v2/tv1-*.png` lấy từ nhánh M3–M8 (ERD, sơ đồ lớp, sơ đồ trạng thái cắt phần cần dùng); `11-tu-danh-gia-l2.md` mục 1 (số đo `git blame` trên `origin/v2` `c434f86`, đo 29/11: TV1 63,8%, TV2 36,2%) và mục 2. Biên dịch thử bằng xelatex trên máy TV1: 51 trang, không lỗi. Biên bản 6.3 ghi đúng trạng thái: TV2 yêu cầu sửa 4 điểm ở PR #15, chưa chốt |
 | 29/11 | TV1 | Sửa PR #17 theo review TV2 (29/11): bỏ Use Case khỏi slide (chân tr.3, cột UC ở tr.10, slide phụ lục UC; xóa ảnh `tv1-use-case.png`, tài liệu `03` giữ nguyên); slide L2 dùng sơ đồ rút gọn `seq-l2-close-ticket-slide.puml`, bản đầy đủ ở phụ lục; ảnh ERD tr.11 không còn đè khối 3NF; slide giao diện F1–F4 chuyển xuống phụ lục; biên bản 6.3 ghi TV2 đồng ý 7/10 dòng; `11` mục 1, 2: số trang theo bộ 50 trang, commit đo lại (TV1 56, TV2 68), trạng thái PR |
 | 29/11 | TV1 | Sửa PR #17 theo review lần hai của TV2 (29/11): biên bản 6.3 trên slide ghi đã chốt (tr.15, phụ lục hợp đồng) vì #15 đã merge; tr.3 ghi 7 interface (thêm `IEmployeeDirectory`); thêm phụ lục máy trạng thái phiếu cỡ lớn (ảnh `state-ticket.png` của #16), bộ slide 51 trang; ô "Thử rollback" theo `08` mục 1.3 (chạy TC1-12 trong debugger); `11` mục 1, 2 cập nhật trạng thái PR (#11–#16 đã merge), số commit đo lại (TV1 58, TV2 71) và số trang |
+| 29/11 | TV1 | File task P2 `docs/tasks/v2-p2-infrastructure.md` trên nhánh `tv1/p2-task` (từ `v2`): điểm xuất phát của code (WinForms không build trên Linux nên xóa trước commit đổi tên), quy ước nhánh/PR và file dùng chung, luật giữ `git blame`, bảng việc P2-M1…P2-M7 (thứ tự đổi: rules lên ngay sau đổi tên, `Employee` tách khỏi SQLite, trang lỗi chung vào P2-M3, `Resource/` sang P2-M7), khung việc P2 của TV2 để TV2 xác nhận, điểm hai người phải khớp, chi tiết từng module TV1, lệnh đo `git blame` 4/12, câu hỏi gửi thầy về `.cshtml`, 15 câu hỏi cần duyệt. Chỉ tài liệu, chưa viết code |
+| 29/11 | TV1 | Duyệt câu hỏi 7.1 và 7.13 của file task P2: được sửa test có sẵn của TV1 (dòng `using` khi đổi namespace; `Close_ByAgent_ThrowsBusinessRule` → `Close_ByAgent_ThrowsAuthorization`); thêm 2 test integration cho `UnitOfWork` ngoài 14 ca TC1, viết sau khi có hạ tầng integration của TV2 |
+| 29/11 | TV1 | Trả lời câu 7.6 (đồng ý: PR P2-M3…M6 lên trong 2/12; sửa 3 dòng PLAN 6.7 sang 2/12) và 7.10 (bỏ `appsettings.example.json`; sửa `CLAUDE.md`, PLAN 5.6, 6.4) của file task P2; thêm 2 dòng mục 8, chờ TV2 duyệt ở PR #18 |
+| 29/11 | TV1 | **P2-M1** trên nhánh `tv1/p2-m1-doi-ten` (từ `v2`), 3 commit: (1) xóa project `HotelCRM.WinForms` (cả `ErrorHandler`, `UiNotificationObserver`, `Data/*.json`), `JsonRepository`, `IMapper`, `Mappers/`, `Records/`, `AppConfig`, 3 strategy phân công, `UserSession`; `AuthService` bỏ `UserSession` và `Logout`; (2) `git mv` `HotelCRM.Business` → `HotelCRM.BLL`, `HotelCRM.Data` → `HotelCRM.DAL`, chỉ sửa `.sln`/`.csproj` (`InternalsVisibleTo HotelCRM.DAL`); (3) đổi `namespace`/`using` file TV1 và dòng `using` trong test TV1 (câu hỏi 7.1), `tools/HashPassword.cs`, khung `Database/schema.sql`, `seed.sql` (hai khối `[TV1]`, `[TV2]`, ghi quy ước `06-erd.md` mục 3.1). File TV2 (`Segments/`, `Observers/`, `CustomerDirectory`, `StayLookup`) giữ `namespace HotelCRM.Business.*` để TV2 tự đổi. Mỗi commit build 0 warning, 106 test xanh |
 | 30/11 | TV1 | M9 (PR #17): điền điểm TV1 ở slide tự đánh giá L2 (tr.23, cột "TV1 /10": 6, 6, 7, 7, 6) và `11-tu-danh-gia-l2.md` mục 4.1 (điểm, việc còn thiếu theo 5 khía cạnh); mục 4.2 để TV2 điền |
 | 30/11 | TV2 | **P2-T2a** toast trên nhánh `tv2/toast` (từ `v2`), 1 commit: `Ui/ToastKeys` (`ToastKeys.Success` = `"ToastSuccess"`, `ToastKeys.Error` = `"ToastError"`, theo câu 7.5 file task P2); `_Layout` đọc hai khóa `TempData` và hiện toast góc trên phải (thành công tự ẩn sau 5 giây; lỗi có tiêu đề "Không thực hiện được", nút đóng, không tự ẩn); `site.js` bật toast khi tải trang; `site.css` kiểu `.hc-toast`, `.hc-toast-bad`. Tách từ nhánh `tv2/frm201` (cùng nội dung, commit `61d07af`) để TV1 dùng `ToastKeys.Error` trong `ErrorHandler.Run` mà không chờ PR giao diện. Build 0 warning; chạy thử bằng trang tạm (không commit) ghi `TempData` rồi chuyển hướng về `/`: toast thành công và toast lỗi đều hiện, tải lại trang thì không còn |
+| 30/11 | TV1 | Sửa PR #18 theo review TV2 (29/11), file task P2: lệnh đo `git blame` (mục 4.1) thêm `--first-parent`; `ErrorHandler` (mục 3.3) còn một hàm `Run(page, handler, onRefused)`, `OnPost…` nạp lại dữ liệu rồi `Page()`, `OnGet…` chuyển hướng về trang cha; dùng `ToastKeys.Error` của TV2 thay `ErrorKey`; P2-M5 mở kết nối khởi tạo với `Pooling=False`, ghi rõ `Create`/`CreateIfMissing` khi file đã có; P2-M6 lọc menu trước `foreach`, `_Layout` chạy được khi chưa có `actor`; ghi câu trả lời 7.2–7.6 của TV2 |
+| 30/11 | TV1 | File task P2: ghi câu trả lời 7.7–7.15 của TV2 (review PR #18, 29/11) vào mục 7 và chỗ liên quan (2.3 xác nhận việc TV2, P2-T2g thêm khai báo `ISurveyScheduler`, `ICustomerCareStats`; 2.4 tách dòng interface; 3.5 mẫu ghi 5/12; 3.7 máy sạch; mục 6); TV1 đồng ý bỏ lệnh tạo lại CSDL mẫu (7.15), sửa PLAN 5.2, `01-khao-sat.md` mục 6; thêm 2 dòng mục 8 |
