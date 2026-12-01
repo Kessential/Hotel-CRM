@@ -399,6 +399,33 @@ body {
     gap: 8px;
 }
 
+/* Toast: night blue with a brass edge; errors get a red edge, an icon and a close button. */
+.hc-toast {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 14px;
+    border: 0;
+    border-left: 4px solid var(--hc-accent);
+    border-radius: 10px;
+    background: var(--hc-side);
+    color: #fff;
+    font-size: 13px;
+}
+
+.hc-toast .toast-body {
+    flex: 1;
+    padding: 0;
+}
+
+.hc-toast-bad {
+    border-left-color: #ef6b5b;
+}
+
+.hc-toast-bad > .bi {
+    color: #ef6b5b;
+}
+
 /* ---------- 4. Light motion only (B17), off when the OS asks for reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
     *,

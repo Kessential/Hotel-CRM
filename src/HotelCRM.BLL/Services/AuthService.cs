@@ -1,6 +1,7 @@
 using HotelCRM.BLL.Security;
 using HotelCRM.Domain.Common;
 using HotelCRM.Domain.Interfaces;
+using HotelCRM.Domain.Staff;
 
 namespace HotelCRM.BLL.Services;
 
