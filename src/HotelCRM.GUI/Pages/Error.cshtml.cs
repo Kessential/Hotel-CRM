@@ -29,4 +29,13 @@ public sealed class ErrorModel : PageModel
 
         return Page();
     }
+
+    /// <summary>
+    /// Same as <see cref="OnGet"/> for a failed POST: UseExceptionHandler replays the request with its own
+    /// method, and without this handler the page would render without logging the exception.
+    /// </summary>
+    public IActionResult OnPost()
+    {
+        return OnGet();
+    }
 }
