@@ -53,8 +53,6 @@ These accounts exist only in the sample data (`Database/seed.sql`). Usernames ig
 | `an` | `An@12345` | Agent (Nhân viên CSKH) | Nguyễn Văn An | Quan hệ khách hàng |
 | `binh` | `Binh@123` | Agent (Nhân viên CSKH) | Trần Văn Bình | Buồng phòng |
 
-The `letan` account cannot be loaded yet: the `Receptionist` class is still to come.
-
 Passwords are stored as salted PBKDF2-SHA256 hashes. To create the hash for a new account, run from the repository root:
 
 ```
