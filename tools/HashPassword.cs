@@ -1,13 +1,13 @@
-#:project ../src/HotelCRM.Business/HotelCRM.Business.csproj
+#:project ../src/HotelCRM.BLL/HotelCRM.BLL.csproj
 
 // Prints a PasswordHash and Salt pair for every password given on the command line, ready to paste
-// into employees.json. It calls the application's own PasswordHasher, so the values always match
+// into Database/seed.sql. It calls the application's own PasswordHasher, so the values always match
 // what the login screen verifies. This file is a .NET file-based app: it is not part of the solution.
 //
 // Usage (from the repository root):
 //   dotnet run tools/HashPassword.cs -- <password> [<password> ...]
 
-using HotelCRM.Business.Security;
+using HotelCRM.BLL.Security;
 
 if (args.Length == 0)
 {

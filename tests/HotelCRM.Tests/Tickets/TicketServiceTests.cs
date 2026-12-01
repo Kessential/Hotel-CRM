@@ -1,7 +1,7 @@
-using HotelCRM.Business.Assignment;
-using HotelCRM.Business.Factories;
-using HotelCRM.Business.Services;
-using HotelCRM.Data;
+using HotelCRM.BLL.Assignment;
+using HotelCRM.BLL.Factories;
+using HotelCRM.BLL.Services;
+using HotelCRM.DAL;
 using HotelCRM.Domain.Common;
 using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Staff;
