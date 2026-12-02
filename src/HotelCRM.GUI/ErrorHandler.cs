@@ -55,13 +55,14 @@ public static class ErrorHandler
         {
             return handler();
         }
+        catch (AuthorizationException exception)
+        {
+            // Its own catch, before DomainException (its base), so the warning needs no type test.
+            Write($"Cảnh báo: từ chối quyền. {Describe(page)}{Environment.NewLine}{exception.Message}");
+            return Refuse(page, exception.Message, onRefused);
+        }
         catch (DomainException exception)
         {
-            if (exception is AuthorizationException)
-            {
-                Write($"Cảnh báo: từ chối quyền. {Describe(page)}{Environment.NewLine}{exception.Message}");
-            }
-
             return Refuse(page, exception.Message, onRefused);
         }
         catch (DataAccessException exception)
