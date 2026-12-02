@@ -4,14 +4,14 @@ Kế hoạch: `docs/PLAN.md` (v2). Việc chi tiết từng giai đoạn: P1 `do
 
 Cách cập nhật: mỗi người sửa dòng/ô của mình trong PR của mình, sau mỗi module (đánh dấu `[x]`, đổi cột trạng thái, thêm một dòng nhật ký). Không sửa dòng của người kia.
 
-Cập nhật lần cuối: 01/12/2026 (nhánh `tv1/slides-review`, TV1).
+Cập nhật lần cuối: 02/12/2026 (nhánh `tv1/p3-task`, TV1).
 
 ## 1. Trạng thái giai đoạn
 | Giai đoạn | Thời gian (plan) | Trạng thái | Mốc kiểm cuối giai đoạn |
 |---|---|---|---|
 | P1 Phân tích thiết kế | 22–29/11, nộp slide 30/11 | **Đang làm**: phần TV2 xong (PR #3); phần TV1 làm dồn 27–29/11 (chốt 27/11) | mọi `.puml` xuất ảnh; bảng 5.10 đạt; slide biên dịch được |
 | P2 Hạ tầng | 1–4/12 | **Đang làm**: P2-M1 của TV1 xong trên nhánh `tv1/p2-m1-doi-ten` (29/11), PR #19 đã merge; P2-M2 và P2-M3 (trừ `ErrorHandler.Run`, chờ `ToastKeys` của TV2) trên nhánh `tv1/p2-m3-ngoai-le` (30/11), PR #21; P2-M4 trên nhánh `tv1/p2-m4-nhan-vien` (30/11, xếp chồng trên P2-M3), PR #22; P2-M5 trên nhánh `tv1/p2-m5-sqlite` (30/11, xếp chồng trên P2-M4), PR #23; lễ tân chưa đăng nhập được tới khi có `Receptionist` (TV2 đã làm Domain sớm: PR #2 đã merge, đợt 2 trên `tv2/domain-2`). TV1: file task `docs/tasks/v2-p2-infrastructure.md` viết 29/11 (nhánh `tv1/p2-task`), chia P2-M1…P2-M7; TV2 đồng ý thứ tự, việc P2 của TV2 (mục 2.3) và câu 7.2–7.15 (review PR #18, 29/11) | đăng nhập 4 vai trò trên SQLite qua trình duyệt; bản publish chạy trên máy sạch (4/12); TV2 có 10 unit test xanh |
-| P3 Phân hệ | 5–10/12 | Chưa làm | đủ 13 trang, R1–R4, seed ≥150 dòng |
+| P3 Phân hệ | 5–10/12 | **Đang làm** (TV1 bắt đầu sớm 02/12): file task `docs/tasks/v2-p3-cskh.md` (nhánh `tv1/p3-task`), chia P3-M1…P3-M10; P3-M1 (Domain CSKH) xong trên máy, chờ PR | đủ 13 trang, R1–R4, seed ≥150 dòng |
 | P4 Ghép & đóng gói | 11–12/12 | Chưa làm | 28 test xanh; chạy máy sạch ≤3 phút |
 | P5 Vấn đáp | 13/12 → 30/12 | Chưa làm | buổi vấn đáp; nộp cuối 30/12 |
 
@@ -53,8 +53,8 @@ Lịch: giữ hạn slide 30/11, TV1 làm dồn phần mình của M2–M8 trong
 - [x] `.editorconfig` (khối `Pages/`), `.gitattributes`; sửa `.claude/rules/*` theo v2 (`winforms.md` → `web.md`) — P2-M2, nhánh `tv1/p2-m2-quy-uoc` (30/11), gộp vào PR #21; TV2 đồng ý khối `.cshtml`, `.js`, `.css` trong review PR #21 (30/11)
 - [ ] Publish self-contained và chạy thử trên máy sạch (4/12) — P2-M7
 
-**Phân hệ CSKH (P3, 5–10/12)**
-- [ ] Domain: `SupportTicket` + 3 loại ticket, 4 state (bảng đăng ký thay `switch`), `TicketLog`, `SatisfactionSurvey`, `SurveyAnswer`, `SurveyCriterion`
+**Phân hệ CSKH (P3, 5–10/12)** — chia module ở `docs/tasks/v2-p3-cskh.md` (viết 02/12; thứ tự đổi ở mục 2.1 của file)
+- [x] Domain: `SupportTicket` + 3 loại ticket, 4 state (bảng đăng ký thay `switch`), `TicketLog`, `SatisfactionSurvey`, `SurveyAnswer`, `SurveyCriterion` — P3-M1 (02/12), kèm 3 factory; TC1-01…06, 09, 10
 - [ ] Repository + truy vấn báo cáo cho 7 bảng TV1
 - [ ] `TicketService` (tạo, phân công, xử lý, nhật ký, phát sự kiện), 3 factory, `SurveyService`
 - [ ] Cài cho TV2 dùng: `TicketQuery`, `SurveyScheduler`, `CustomerCareStats` (8/12)
@@ -209,6 +209,8 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 30/11 | TV1 + TV2 | PLAN 5.2: bỏ lệnh "tạo lại CSDL mẫu" của Admin; muốn có lại dữ liệu mẫu thì xóa `hotel.db` rồi chạy lại (sửa cả `01-khao-sat.md` mục 6 dòng 3) | không phục vụ tiêu chí nào của checklist; app đã tự tạo CSDL khi chưa có file (file task P2 câu hỏi 7.15) | TV2 đề xuất (review PR #18, 29/11), TV1 đồng ý 30/11 |
 | 30/11 | TV1 + TV2 | File task P1 mục 3.5 (file `.cs` interface ranh giới "viết ở P2"): interface đã có lớp cài v1 dời sang đầu P3 (5/12); 4 interface chưa ai cài (`ISurveyScheduler`, `ICustomerCareStats`, `IEmployeeDirectory`, `IReportExporter`) được thêm ở P2 | đổi chữ ký ở P2 làm hỏng build ở lớp cài v1 của người kia (file task P2 câu hỏi 7.7) | TV1 đề xuất, TV2 đồng ý (review PR #18, 29/11) |
 | 29/11 | TV1 | PLAN 6.7: `UnitOfWork` + repository mẫu + `schema.sql`, `DatabaseInitializer`, tài khoản 4 vai trò đưa lên 2/12 thay cho 4/12 | khớp PLAN 3.1 ("trước 2/12"); TV2 có nền CSDL sớm hơn 2 ngày (file task P2 câu hỏi 7.6) | TV1 + TV2 (review PR #18, 29/11) |
+| 02/12 | TV1 | PLAN 5.4 ("đổi `switch` ở `TicketState.FromName` … thành bảng đăng ký dựng ở Composition Root"): bảng 4 trạng thái nằm trong Domain (`TicketState`), chỉ bảng loại phiếu dựng ở `Program.cs` | trạng thái không phải điểm mở rộng (CHECK `tickets.State`, `06` mục 2.1; `07` mục 7.1 nhược điểm 1) | TV1 (file task P3 câu 7.5); chờ TV2 |
+| 02/12 | TV1 | `.claude/rules/domain.md` (`Restore` chỉ `internal`): `Restore(TicketSnapshot)` của 3 lớp phiếu là `public`; `Domain.csproj` thêm `InternalsVisibleTo HotelCRM.Tests`; sửa `tests.md`, `dal.md`, `bll.md` bỏ dòng `InMemoryRepository`, `IAssignmentStrategy` (đã xóa) | factory ở BLL phải dựng lại phiếu (`07` mục 7.1, Live OCP); thêm `InternalsVisibleTo HotelCRM.BLL` thì BLL gọi được cả `MoveTo`. Test cần dựng phiếu khảo sát có số cho câu lỗi TC1-09 | TV1 (file task P3 câu 7.6); chờ TV2 duyệt trong PR P3-M1 |
 
 ## 9. Nhật ký
 | Ngày | Ai | Việc |
@@ -280,3 +282,5 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 01/12 | TV1 | Sửa P2-M3 (PR #21): request POST lỗi không ghi `logs/error.log`, vì `UseExceptionHandler("/Error")` chạy lại request bằng method gốc (POST `/Error`) mà `ErrorModel` chỉ có `OnGet`, nên trang vẽ ra không qua handler nào. Thêm `OnPost` gọi `OnGet` ở `ErrorModel`. Phát hiện khi bấm thử đăng nhập P2-M6 (`OnPostLogin` của frm000 với tài khoản `letan`); bấm thử lại ở P2-M6 sau khi merge lên. Build 0 warning, 106 test xanh |
 | 01/12 | TV2 | Sửa PR #20 theo review TV1: `11-tu-danh-gia-l2.md` mục 4.2 điểm chốt chung đổi từ 6,1 sang **7,2** cho khớp slide gộp (PR #26); điểm từng khía cạnh 6, 6, 8, 8, 8 do TV2 đề xuất, TV1 xác nhận trong PR; giữ cột điểm riêng 30/11 để đối chiếu. Merge `v2` vào nhánh, gỡ xung đột `PROGRESS.md` |
 | 01/12 | TV1 + TV2 | Slide trình bày L2: dùng bộ slide gộp `docs/slides/l2/HotelCRM_L2_gop.tex` (mỗi chủ đề một slide chung cho hai phân hệ, không nhãn [TV1]/[TV2]; 19 slide chính + phụ lục, 30 trang); hai người đã chốt, giữ tự chấm 7,2/10 ở phụ lục. Bộ `v2/*.tex` (bản nộp 30/11) giữ để tham khảo, không dùng trình bày; `README.txt` ghi lại; `.gitignore` bỏ qua `.pdf` trong thư mục con của `docs/slides/` |
+| 02/12 | TV1 | File task P3 `docs/tasks/v2-p3-cskh.md` trên nhánh `tv1/p3-task` (từ `origin/v2` `938c1c1`): code v1 giữ/viết lại, chia P3-M1…P3-M10 (Domain làm sớm 2–3/12; interface ranh giới v2 tách thành P3-M2 ngày 5/12 cùng TV2; factory vào P3-M1; seed trước trang), lịch 2–10/12, điểm khớp với TV2, câu hỏi 7.1–7.10. TV1 duyệt 02/12, gồm câu 7.1 (sửa 4 file test phiếu, xóa `TicketServiceTests`) và 7.2 |
+| 02/12 | TV1 | **P3-M1** (Domain CSKH): viết lại `SupportTicket` (`AssignedAgentId`, `CreatedById`, `RoomId` lên lớp cha, bỏ `UpdatedAt`, `Reopen` nhận người được giao và kiểm Q2, `IsOverdue` theo trạng thái hiện tại), 3 lớp phiếu, `TicketSnapshot` `public`; 4 state có `DisplayName`, câu từ chối chung theo mẫu Q1, `FromName` tra bảng; `TicketLog`, `TicketAction`; `Domain/Surveys` (`SatisfactionSurvey` theo lưu trú, chấm theo tiêu chí, `SurveyAnswer`, `SurveyCriterion`, `SurveyStatus`); 3 factory (`TypeKey`, `DisplayName`, `Create`, `Restore`, `Find`). Xóa v1: `Customers/SatisfactionSurvey`, `TicketService`, `SurveyService`, `ReportService` + 2 `…Row`, `IAssignmentStrategy`, `AgentWorkload`, `InMemoryRepository`, `TicketServiceTests`. `ITicketObserver` chưa đổi (P3-M2). Test: TC1-01…06, 09, 10 (45 test, câu lỗi đúng `04`); build 0 warning, 140 test xanh; tiêm 8 lỗi theo `10` mục 6 (TC1-01, 02, 04, 05, 06 ×2, 09, 10) đều đỏ. Không cần `FixedClock` (#32 chưa merge): hàm Domain nhận `now` qua tham số |
