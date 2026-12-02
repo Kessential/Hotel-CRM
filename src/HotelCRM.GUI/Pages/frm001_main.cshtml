@@ -1,10 +1,14 @@
 @page
+@model frm001_mainModel
 @{
+    // [TV1] The title stays "Trang chủ" (browser tab, page header) and the line under it keeps F1, the BFD
+    // node of this page. The greeting heads the card: _Layout already draws the page's <h1>.
     ViewData["Title"] = "Trang chủ";
-    ViewData["Trace"] = "F1";
+    ViewData["Trace"] = "F1 · " + Model.DateAndRole;
 }
 <div class="card">
     <div class="card-body">
+        <h2 class="h4 mb-2">@Model.Greeting</h2>
         <p class="mb-1">Chào mừng đến với Hotel CRM.</p>
         <p class="text-secondary mb-0">Chọn một chức năng ở thanh bên trái để bắt đầu.</p>
     </div>

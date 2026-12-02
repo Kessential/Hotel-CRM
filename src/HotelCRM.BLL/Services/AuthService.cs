@@ -1,33 +1,38 @@
 using HotelCRM.BLL.Security;
 using HotelCRM.Domain.Common;
-using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Staff;
 
 namespace HotelCRM.BLL.Services;
 
-/// <summary>UC1: log in. Logging out is done by the web page, which deletes the login cookie.</summary>
+/// <summary>
+/// UC01, F1.1.1: log in. The web page keeps who is logged in (a cookie holding only the employee Id)
+/// and logs out by deleting that cookie, so this service has no state of its own.
+/// </summary>
 public sealed class AuthService
 {
-    private readonly IRepository<Employee> _employees;
+    private readonly IEmployeeRepository _employees;
 
-    /// <summary>Creates the service.</summary>
-    /// <param name="employees">Repository of agents and managers.</param>
-    public AuthService(IRepository<Employee> employees)
+    /// <summary>Creates the service on the request's employee repository.</summary>
+    /// <param name="employees">Reads employee accounts from the <c>employees</c> table.</param>
+    public AuthService(IEmployeeRepository employees)
     {
         _employees = employees;
     }
 
     /// <summary>
-    /// Logs an employee in. Looks the account up by username (case-insensitive), verifies the password
-    /// with <see cref="PasswordHasher"/> and lets <see cref="Employee.EnsureLoginValid"/> decide.
+    /// Logs an employee in (09-giao-dien.md 2.1):
+    /// 1. looks the account up by username, ignoring case and surrounding spaces;
+    /// 2. hashes the entered password with the account's salt (PBKDF2) and compares it with the stored hash;
+    /// 3. lets <see cref="Employee.EnsureLoginValid"/> decide: the employee, or the error to show.
     /// </summary>
-    /// <returns>The employee who logged in; the caller keeps who is logged in (the login cookie).</returns>
-    /// <exception cref="BusinessRuleException">The username does not exist or the password is wrong.</exception>
+    /// <returns>The employee who logged in.</returns>
+    /// <exception cref="BusinessRuleException">
+    /// The username does not exist or the password is wrong (one message for both), or the account is locked.
+    /// </exception>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
     public Employee Login(string username, string password)
     {
-        string name = (username ?? string.Empty).Trim();
-        Employee? account = _employees.GetAll()
-            .FirstOrDefault(e => string.Equals(e.Username, name, StringComparison.OrdinalIgnoreCase));
+        Employee? account = _employees.FindByUsername((username ?? string.Empty).Trim());
         bool passwordMatches = account is not null
             && PasswordHasher.Verify(password ?? string.Empty, account.PasswordHash, account.Salt);
 
