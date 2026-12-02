@@ -1,6 +1,6 @@
 using HotelCRM.Domain.Customers;
 
-namespace HotelCRM.Business.Segments;
+namespace HotelCRM.BLL.Segments;
 
 /// <summary>
 /// What a segment strategy may look at for one customer. Filled by the campaign service from the

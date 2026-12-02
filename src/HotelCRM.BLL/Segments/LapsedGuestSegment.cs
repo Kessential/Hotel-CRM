@@ -1,4 +1,4 @@
-namespace HotelCRM.Business.Segments;
+namespace HotelCRM.BLL.Segments;
 
 /// <summary>
 /// Customers who stayed before but have not come back for a while. The number of days comes from
