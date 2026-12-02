@@ -3,7 +3,7 @@ using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Tickets;
 using HotelCRM.Domain.Tickets.States;
 
-namespace HotelCRM.Business.Observers;
+namespace HotelCRM.BLL.Observers;
 
 /// <summary>
 /// Observer that will record one <see cref="Interaction"/> every time a ticket of a customer changes state:
