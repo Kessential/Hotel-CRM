@@ -1,6 +1,6 @@
 using HotelCRM.Domain.Customers;
 
-namespace HotelCRM.Business.Segments;
+namespace HotelCRM.BLL.Segments;
 
 /// <summary>Customers in the highest membership tier.</summary>
 public sealed class VipSegment : ISegmentStrategy
