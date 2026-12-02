@@ -18,4 +18,9 @@
     <Content Include="..\..\Database\*.sql" Link="Database\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- [TV1] Icon of HotelCRM.GUI.exe in Explorer and the taskbar (question 7.11); the .NET SDK embeds it from Linux too. Only Windows uses it. -->
+  <PropertyGroup>
+    <ApplicationIcon>..\..\Resource\app.ico</ApplicationIcon>
+  </PropertyGroup>
+
 </Project>

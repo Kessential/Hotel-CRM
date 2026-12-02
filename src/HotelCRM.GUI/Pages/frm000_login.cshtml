@@ -1,0 +1,90 @@
+@page
+@model frm000_loginModel
+@using Microsoft.AspNetCore.Mvc.ModelBinding
+@{
+    // The login page has no sidebar or top bar: nobody is logged in yet (09-giao-dien.md 2.1).
+    Layout = null;
+    var version = typeof(frm000_loginModel).Assembly.GetName().Version;
+    bool usernameInvalid = ModelState.GetFieldValidationState("Input.Username") == ModelValidationState.Invalid;
+    bool passwordInvalid = ModelState.GetFieldValidationState("Input.Password") == ModelValidationState.Invalid;
+    // Errors from AuthService (wrong username or password, locked account) are not tied to one field.
+    var formErrors = ModelState.TryGetValue(string.Empty, out var entry) ? entry.Errors : null;
+    // The cursor goes to the first field with an error; after a refused login, to the password to retype it.
+    bool focusPassword = !usernameInvalid && (passwordInvalid || formErrors is { Count: > 0 });
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Đăng nhập · Hotel CRM</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/fonts/be-vietnam-pro/400.css" />
+    <link rel="stylesheet" href="~/lib/fonts/be-vietnam-pro/500.css" />
+    <link rel="stylesheet" href="~/lib/fonts/be-vietnam-pro/600.css" />
+    <link rel="stylesheet" href="~/lib/fonts/cormorant-garamond/600.css" />
+    @* site.css (TV2) for the theme colours and form styles; the layout of this page is in frm000_login.cshtml.css. *@
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/HotelCRM.GUI.styles.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="login-shell">
+        <section class="login-brand" aria-label="Giới thiệu hệ thống">
+            <div class="login-brand-body">
+                <span class="login-mark" aria-hidden="true">H</span>
+                <h1 class="login-name">Hotel CRM</h1>
+                <p class="login-tagline">Chăm sóc khách hàng và khách hàng thân thiết cho khách sạn.</p>
+                <ul class="login-points">
+                    <li>Phiếu yêu cầu, xử lý theo hạn SLA</li>
+                    <li>Hồ sơ khách 360, sổ điểm, đổi quà</li>
+                    <li>Chương trình chăm sóc theo phân khúc</li>
+                </ul>
+            </div>
+            <p class="login-version">Phiên bản @(version?.ToString(2))</p>
+        </section>
+
+        <main class="login-side">
+            <div class="card login-card">
+                <div class="card-body">
+                    <h2 class="login-title">Đăng nhập</h2>
+                    <div class="login-map">frm000_login · F1.1 · UC01</div>
+
+                    @if (formErrors is { Count: > 0 })
+                    {
+                        <div class="alert alert-danger py-2 small" role="alert">
+                            @foreach (var error in formErrors)
+                            {
+                                <div>@error.ErrorMessage</div>
+                            }
+                        </div>
+                    }
+
+                    @* asp-page-handler sends the form to OnPostLogin; the tag helper adds __RequestVerificationToken. *@
+                    <form method="post" asp-page-handler="Login" novalidate>
+                        <input type="hidden" asp-for="ReturnUrl" />
+                        <div class="mb-3">
+                            <label asp-for="Input.Username" class="form-label">Tên đăng nhập</label>
+                            <input asp-for="Input.Username" class="form-control @(usernameInvalid ? "is-invalid" : null)"
+                                   autocomplete="username" placeholder="ví dụ: mai.bn" autofocus="@(!focusPassword)"
+                                   aria-invalid="@(usernameInvalid ? "true" : null)"
+                                   aria-describedby="@(usernameInvalid ? "username-error" : null)" />
+                            <span asp-validation-for="Input.Username" id="username-error" class="invalid-feedback"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Input.Password" class="form-label">Mật khẩu</label>
+                            <input asp-for="Input.Password" class="form-control @(passwordInvalid ? "is-invalid" : null)"
+                                   autocomplete="current-password" autofocus="@focusPassword"
+                                   aria-invalid="@(passwordInvalid ? "true" : null)"
+                                   aria-describedby="@(passwordInvalid ? "password-error" : null)" />
+                            <span asp-validation-for="Input.Password" id="password-error" class="invalid-feedback"></span>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Đăng nhập</button>
+                    </form>
+
+                    <p class="login-note">Mật khẩu lưu dạng băm PBKDF2; tài khoản mẫu ghi trong README.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

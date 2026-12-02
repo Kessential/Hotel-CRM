@@ -3,7 +3,7 @@ using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Tickets;
 using HotelCRM.Domain.Tickets.States;
 
-namespace HotelCRM.Business.Observers;
+namespace HotelCRM.BLL.Observers;
 
 /// <summary>
 /// Observer that rewards the customer when one of their tickets is closed (rule 8): when the new
