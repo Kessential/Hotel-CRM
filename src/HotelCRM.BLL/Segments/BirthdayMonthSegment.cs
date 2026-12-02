@@ -1,4 +1,4 @@
-namespace HotelCRM.Business.Segments;
+namespace HotelCRM.BLL.Segments;
 
 /// <summary>Customers whose birthday falls in the month the campaign starts.</summary>
 public sealed class BirthdayMonthSegment : ISegmentStrategy
