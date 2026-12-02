@@ -101,9 +101,14 @@ html.hc-collapsed {
     background-color: var(--hc-card); /* Bootstrap uses the page background, which looks disabled on a card */
 }
 
+.form-check-input {
+    border-color: var(--hc-field-line); /* Bootstrap's light border is under 3:1 */
+}
+
 .form-control:focus,
 .form-select:focus {
     border-color: var(--hc-brand);
+    background-color: var(--hc-card);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--hc-brand) 16%, transparent);
 }
 
@@ -705,6 +710,38 @@ th[aria-sort="descending"] .hc-arr {
 .hc-stat-n {
     margin-top: 2px;
     color: var(--tone);
+    font-size: 12px;
+}
+
+/* Add/edit/delete modal (Ui/ModalFormTagHelper.cs): serif title like the page title, theme borders. */
+.modal {
+    --bs-modal-bg: var(--hc-card);
+    --bs-modal-border-radius: 12px;
+    --bs-modal-header-border-color: var(--hc-line);
+    --bs-modal-footer-border-color: var(--hc-line);
+    --bs-modal-footer-gap: 8px;
+}
+
+.modal-title {
+    font-family: var(--hc-serif);
+    font-size: 22px;
+    font-weight: 600;
+}
+
+/* Field error (Ui/FieldErrorTagHelper.cs): the theme's red for the border, the focus ring and the message. */
+.form-control.is-invalid,
+.form-select.is-invalid {
+    border-color: var(--hc-bad);
+}
+
+.form-control.is-invalid:focus,
+.form-select.is-invalid:focus {
+    border-color: var(--hc-bad);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--hc-bad) 18%, transparent);
+}
+
+.invalid-feedback {
+    color: var(--hc-bad);
     font-size: 12px;
 }
 
