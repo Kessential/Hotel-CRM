@@ -426,7 +426,190 @@ body {
     color: #ef6b5b;
 }
 
-/* ---------- 4. Light motion only (B17), off when the OS asks for reduced motion ---------- */
+/* ---------- 4. Shared components (used by the pages of both subsystems) ---------- */
+.hc-mono {
+    font-family: var(--hc-mono);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.hc-nw {
+    white-space: nowrap;
+}
+
+/* Table toolbar: row count on the left, column chooser on the right. */
+.hc-tb {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+}
+
+.hc-colwrap {
+    position: relative;
+}
+
+.hc-colwrap > summary {
+    list-style: none;
+}
+
+.hc-colwrap > summary::-webkit-details-marker {
+    display: none;
+}
+
+.hc-colmenu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 6;
+    display: grid;
+    gap: 4px;
+    min-width: 210px;
+    padding: 8px 10px;
+    border: 1px solid var(--hc-line);
+    border-radius: 10px;
+    background: var(--hc-card);
+    box-shadow: 0 14px 30px -12px rgba(16, 24, 40, 0.3);
+}
+
+.hc-colmenu label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+/* Table whose header stays put while the rows scroll inside the box (position: sticky). */
+.hc-tw {
+    max-height: 470px;
+    overflow: auto;
+    border-top: 1px solid var(--hc-line);
+}
+
+table.hc-t {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+}
+
+table.hc-t th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 38px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--hc-line);
+    background: var(--hc-sunk);
+    color: var(--hc-mut);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+}
+
+table.hc-t td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--hc-line);
+    vertical-align: middle;
+}
+
+table.hc-t tr:last-child td {
+    border-bottom: 0;
+}
+
+table.hc-t tbody tr:hover td {
+    background: var(--hc-hover);
+}
+
+/* Numbers and money: right-aligned, digits of equal width so the columns line up. */
+table.hc-t .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.hc-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: inherit;
+    text-decoration: none;
+}
+
+th.num .hc-sort {
+    flex-direction: row-reverse;
+}
+
+.hc-arr {
+    font-size: 9px;
+    opacity: 0.55;
+}
+
+th[aria-sort="ascending"] .hc-arr,
+th[aria-sort="descending"] .hc-arr {
+    opacity: 1;
+    color: var(--hc-brand);
+}
+
+/* First column of a list with a detail page: a link to ?id=. */
+.hc-rowlink {
+    color: inherit;
+    text-decoration: none;
+}
+
+.hc-rowlink:hover {
+    text-decoration: underline;
+}
+
+/* Empty list: one cell across the table that says what to do ("Bấm Xóa lọc ..."). */
+.hc-empty {
+    padding: 22px !important;
+    color: var(--hc-mut);
+    text-align: center;
+}
+
+.hc-pg {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--hc-line);
+    font-size: 12.5px;
+    color: var(--hc-mut);
+}
+
+.hc-pg span {
+    margin-right: auto;
+}
+
+.hc-pgb {
+    display: grid;
+    place-items: center;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 6px;
+    border: 1px solid var(--hc-line);
+    border-radius: 7px;
+    background: var(--hc-card);
+    color: var(--hc-ink);
+    text-decoration: none;
+}
+
+.hc-pgb:hover {
+    border-color: var(--hc-brand);
+}
+
+.hc-pgb[aria-current="page"] {
+    border-color: var(--hc-brand);
+    background: var(--hc-brand);
+    color: #fff;
+}
+
+/* ---------- 5. Light motion only (B17), off when the OS asks for reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
