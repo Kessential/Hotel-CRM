@@ -27,6 +27,7 @@ internal sealed class FakeCustomerCareStats : ICustomerCareStats
     public IReadOnlyDictionary<int, TicketCounts> GetTicketCounts(IReadOnlyCollection<int> customerIds)
     {
         return customerIds
+            .Distinct()
             .Where(_ticketCounts.ContainsKey)
             .ToDictionary(id => id, id => _ticketCounts[id]);
     }
@@ -34,6 +35,7 @@ internal sealed class FakeCustomerCareStats : ICustomerCareStats
     public IReadOnlyDictionary<int, decimal> GetSurveyAverages(IReadOnlyCollection<int> bookingIds)
     {
         return bookingIds
+            .Distinct()
             .Where(_surveyAverages.ContainsKey)
             .ToDictionary(id => id, id => _surveyAverages[id]);
     }
