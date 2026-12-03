@@ -1,0 +1,16 @@
+@model SortHeader
+@{
+    // A click on the active column flips the direction; a click on another column sorts it ascending.
+    // The page number is dropped so the new order starts from page 1.
+    bool nextDescending = Model.Active && !Model.Current.Descending;
+    string href = QueryLinks.With(Context.Request,
+        (TableQuery.SortKey, Model.Key),
+        (TableQuery.DescendingKey, nextDescending ? "true" : null),
+        (TableQuery.PageKey, null));
+}
+<th data-col="@Model.Key" data-label="@Model.Label" aria-sort="@Model.AriaSort" class="@(Model.Numeric ? "num" : null)">
+    <a class="hc-sort" href="@href">
+        @Model.Label
+        <span class="hc-arr" aria-hidden="true">@(!Model.Active ? "▲▼" : Model.Current.Descending ? "▼" : "▲")</span>
+    </a>
+</th>
