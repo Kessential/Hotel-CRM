@@ -8,7 +8,11 @@ namespace HotelCRM.GUI.Ui;
 /// </summary>
 public static class QueryLinks
 {
-    /// <summary>Current path and query with <paramref name="changes"/> applied; a null value removes the key.</summary>
+    /// <summary>
+    /// Current path and query with <paramref name="changes"/> applied; a null value removes the key.
+    /// A key repeated in the URL (<c>?tag=a&amp;tag=b</c>) comes back once as <c>tag=a,b</c>; no page uses a
+    /// repeated key yet, so this is kept simple until one does.
+    /// </summary>
     public static string With(HttpRequest request, params (string Key, string? Value)[] changes)
     {
         Dictionary<string, string?> query = request.Query
