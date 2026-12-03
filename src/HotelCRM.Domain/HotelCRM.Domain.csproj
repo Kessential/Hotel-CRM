@@ -9,4 +9,10 @@
     <InternalsVisibleTo Include="HotelCRM.DAL" />
   </ItemGroup>
 
+  <!-- Lets tests rebuild an entity with a given Id and state through Restore(...), as the DAL does,
+       so expected messages such as "Phiếu khảo sát 7 ..." can be checked. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="HotelCRM.Tests" />
+  </ItemGroup>
+
 </Project>

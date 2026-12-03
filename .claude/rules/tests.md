@@ -19,4 +19,4 @@ Nguồn: `CLAUDE.md` (Luật làm việc), `docs/PLAN.md` mục 5.8, `docs/analy
 - Mỗi test theo bố cục Arrange / Act / Assert, kiểm tra một hành vi.
 - Kiểm tra ngoại lệ bằng `Assert.Throws<…>` đúng loại mà quy tắc quy định (`ValidationException`, `BusinessRuleException`, `AuthorizationException`).
 - Test về đa hình khai báo biến bằng kiểu cha (`SupportTicket`, `MembershipTier`, `Employee`) và gán đối tượng lớp con.
-- `InMemoryRepository<T>` là code v1, chỉ còn cho `TicketServiceTests` tới khi viết lại `TicketService` ở P3.
+- Test được gọi hàm `internal static Restore(...)` của Domain (`InternalsVisibleTo HotelCRM.Tests`) để dựng thực thể có Id và trạng thái cho trước, như DAL; không gọi hàm `internal` nào khác.

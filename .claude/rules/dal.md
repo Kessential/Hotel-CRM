@@ -20,4 +20,3 @@ Nguồn: `CLAUDE.md` (Kiến trúc), `docs/analysis/06-erd.md`, `docs/analysis/0
 - Tạo CSDL (`Sqlite/DatabaseInitializer`): chạy `Database/schema.sql` rồi `seed.sql` trong một giao dịch có `PRAGMA defer_foreign_keys = ON`, kết nối `Pooling=False`; lỗi giữa chừng thì xóa file dở và ném `DataAccessException`. `CreateIfMissing` không đụng CSDL đã có; `Create` chỉ test gọi, với đường dẫn tạm.
 - Đường dẫn CSDL lấy từ cấu hình, tính từ thư mục chạy (`AppContext.BaseDirectory`); không gán cứng đường dẫn tuyệt đối.
 - `schema.sql`, `seed.sql`: mỗi người chỉ sửa khối `[TV1]`/`[TV2]` của mình. Mật khẩu mẫu sinh bằng `dotnet run tools/HashPassword.cs -- <mật khẩu>`, không gõ tay.
-- `InMemoryRepository<T>` là code v1, chỉ giữ cho test của `TicketService` tới khi viết lại ở P3; code mới không dùng.

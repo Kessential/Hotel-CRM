@@ -11,7 +11,7 @@ Nguồn: `CLAUDE.md` (Kiến trúc), `docs/analysis/04-quy-tac.md`, `docs/analys
 - Mỗi file một lớp/interface/enum; namespace khớp thư mục (`HotelCRM.Domain.Tickets`, ...).
 - Trạng thái của thực thể chỉ đổi qua phương thức của chính nó: thuộc tính dùng `private set` hoặc field `private`; tập hợp lộ ra ngoài dưới dạng `IReadOnlyList<T>`.
 - Constructor public và phương thức public kiểm tra dữ liệu. Không để thực thể tồn tại ở trạng thái sai.
-- Dựng lại từ CSDL dùng hàm `static Restore(...)`: gán trạng thái đã lưu, không chạy lại quy tắc nghiệp vụ. Hàm `internal` chỉ DAL gọi được (`InternalsVisibleTo HotelCRM.DAL`). Riêng định dạng tên/SĐT/email trong `Person` luôn được kiểm tra, kể cả khi `Restore`.
+- Dựng lại từ CSDL dùng hàm `static Restore(...)`: gán trạng thái đã lưu, không chạy lại quy tắc nghiệp vụ. Hàm `internal` chỉ DAL (và test) gọi được (`InternalsVisibleTo HotelCRM.DAL`, `HotelCRM.Tests`). Ngoại lệ: `Restore(TicketSnapshot)` của các lớp phiếu yêu cầu là `public`, vì factory ở BLL cũng dựng lại phiếu (Factory Method, `07` mục 7.1); không thêm `InternalsVisibleTo HotelCRM.BLL`. Riêng định dạng tên/SĐT/email trong `Person` luôn được kiểm tra, kể cả khi `Restore`.
 - Giữa các aggregate tham chiếu bằng Id (`CustomerId`, `RoomId`, `AssignedAgentId`), không giữ cả đối tượng hay danh sách con nạp sẵn.
 - Quy tắc cần dữ liệu của nhiều đối tượng viết thành phương thức nhận kết quả tra cứu làm tham số, ví dụ `Agent.EnsureCanTake(activeCount, maxActive)`, `Customer.EnsureCanBeDeleted(hasStays, hasTickets, inCampaigns)`. Lớp Domain quyết định và ném ngoại lệ; service chỉ tra cứu.
 - Hàm tên `EnsureXxx` ném ngoại lệ khi điều kiện sai; hàm `CanXxx`/`IsXxx` chỉ trả `bool`.

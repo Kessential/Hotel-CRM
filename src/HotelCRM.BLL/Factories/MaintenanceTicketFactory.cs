@@ -3,23 +3,32 @@ using HotelCRM.Domain.Tickets;
 
 namespace HotelCRM.BLL.Factories;
 
-/// <summary>
-/// Creates <see cref="MaintenanceTicket"/> objects, passing the room Id on to the ticket.
-/// Registered under <see cref="MaintenanceTicket.TypeKey"/>.
-/// </summary>
+/// <summary>Creates and rebuilds <see cref="MaintenanceTicket"/> objects.</summary>
 public sealed class MaintenanceTicketFactory : TicketFactory
 {
     /// <inheritdoc />
+    public override string TypeKey => MaintenanceTicket.TypeKey;
+
+    /// <inheritdoc />
+    public override string DisplayName => "Sửa chữa";
+
+    /// <inheritdoc />
     public override SupportTicket Create(
-        int id,
         int customerId,
         string title,
         string description,
         TicketPriority priority,
         CustomerSlaProfile slaProfile,
-        DateTime createdAt,
+        int createdById,
+        DateTime now,
         int? roomId)
     {
-        return new MaintenanceTicket(id, customerId, title, description, priority, slaProfile, createdAt, roomId);
+        return new MaintenanceTicket(customerId, roomId, title, description, priority, slaProfile, createdById, now);
+    }
+
+    /// <inheritdoc />
+    public override SupportTicket Restore(TicketSnapshot snapshot)
+    {
+        return MaintenanceTicket.Restore(snapshot);
     }
 }

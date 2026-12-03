@@ -4,25 +4,26 @@ using HotelCRM.Domain.Interfaces;
 namespace HotelCRM.Domain.Tickets;
 
 /// <summary>
-/// A request for a service such as extra towels or a late check-out. Handled by Housekeeping within
-/// a base time of 8 hours. Uses the default goodwill points and the default validation.
+/// A request for a service such as extra towels or a late check-out ("Yêu cầu dịch vụ"). Handled by
+/// Housekeeping within a base time of 8 hours. Uses the default goodwill points and the default validation.
 /// </summary>
 public sealed class ServiceRequestTicket : SupportTicket
 {
-    /// <summary>Value of <see cref="TypeName"/> for this class.</summary>
+    /// <summary>Value of <c>tickets.Type</c> for this class.</summary>
     public const string TypeKey = "ServiceRequest";
 
-    /// <summary>Creates a new service request; see the base constructor for the creation rules.</summary>
+    /// <summary>Creates a new service request; see the base constructor for the creation rules (Q3).</summary>
     /// <exception cref="ValidationException">The title is empty.</exception>
     public ServiceRequestTicket(
-        int id,
         int customerId,
+        int? roomId,
         string title,
         string description,
         TicketPriority requestedPriority,
         CustomerSlaProfile slaProfile,
+        int createdById,
         DateTime createdAt)
-        : base(id, customerId, title, description, requestedPriority, slaProfile, createdAt)
+        : base(customerId, roomId, title, description, requestedPriority, slaProfile, createdById, createdAt)
     {
     }
 
@@ -40,8 +41,11 @@ public sealed class ServiceRequestTicket : SupportTicket
     /// <summary><c>HOUSE</c> (Housekeeping).</summary>
     public override string HandlingDepartmentCode => "HOUSE";
 
-    /// <summary>Rebuilds a service request from stored data.</summary>
-    internal static ServiceRequestTicket Restore(TicketSnapshot snapshot)
+    /// <summary>
+    /// Rebuilds a service request from stored data without running the creation rules. Public because both
+    /// the factory (BLL) and the ticket repository (DAL) rebuild tickets.
+    /// </summary>
+    public static ServiceRequestTicket Restore(TicketSnapshot snapshot)
     {
         return new ServiceRequestTicket(snapshot);
     }

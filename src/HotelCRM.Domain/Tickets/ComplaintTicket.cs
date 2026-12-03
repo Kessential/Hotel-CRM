@@ -4,25 +4,26 @@ using HotelCRM.Domain.Interfaces;
 namespace HotelCRM.Domain.Tickets;
 
 /// <summary>
-/// A complaint about the stay. Handled by Guest Relations within a base time of 24 hours;
-/// closing it gives the customer 50 goodwill points instead of 10.
+/// A complaint about the stay ("Khiếu nại"). Handled by Guest Relations within a base time of 24 hours;
+/// must describe what happened; closing it gives the customer 50 goodwill points instead of 10.
 /// </summary>
 public sealed class ComplaintTicket : SupportTicket
 {
-    /// <summary>Value of <see cref="TypeName"/> for this class.</summary>
+    /// <summary>Value of <c>tickets.Type</c> for this class.</summary>
     public const string TypeKey = "Complaint";
 
-    /// <summary>Creates a new complaint; see the base constructor for the creation rules.</summary>
+    /// <summary>Creates a new complaint; see the base constructor for the creation rules (Q3).</summary>
     /// <exception cref="ValidationException">The title is empty.</exception>
     public ComplaintTicket(
-        int id,
         int customerId,
+        int? roomId,
         string title,
         string description,
         TicketPriority requestedPriority,
         CustomerSlaProfile slaProfile,
+        int createdById,
         DateTime createdAt)
-        : base(id, customerId, title, description, requestedPriority, slaProfile, createdAt)
+        : base(customerId, roomId, title, description, requestedPriority, slaProfile, createdById, createdAt)
     {
     }
 
@@ -43,19 +44,22 @@ public sealed class ComplaintTicket : SupportTicket
     /// <summary>50 points.</summary>
     public override int GoodwillPoints => 50;
 
-    /// <summary>A complaint must describe what happened: the description is required.</summary>
+    /// <summary>Q3: a complaint must describe what happened. The room is optional and not checked.</summary>
     /// <param name="roomInActiveStay">Not used by this kind of ticket.</param>
     /// <exception cref="ValidationException">The description is empty.</exception>
     public override void Validate(bool roomInActiveStay)
     {
-        if (string.IsNullOrWhiteSpace(Description))
+        if (Description.Length == 0)
         {
-            throw new ValidationException("A complaint must have a description of what happened.");
+            throw new ValidationException("Phiếu khiếu nại phải mô tả sự việc.");
         }
     }
 
-    /// <summary>Rebuilds a complaint from stored data.</summary>
-    internal static ComplaintTicket Restore(TicketSnapshot snapshot)
+    /// <summary>
+    /// Rebuilds a complaint from stored data without running the creation rules. Public because both the
+    /// factory (BLL) and the ticket repository (DAL) rebuild tickets.
+    /// </summary>
+    public static ComplaintTicket Restore(TicketSnapshot snapshot)
     {
         return new ComplaintTicket(snapshot);
     }
