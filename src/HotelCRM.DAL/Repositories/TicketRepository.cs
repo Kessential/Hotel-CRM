@@ -52,6 +52,38 @@ public sealed class TicketRepository : ITicketRepository
         GROUP BY e.Id;
         """;
 
+    private const string SelectLog = """
+        SELECT l.At, e.FullName AS EmployeeName, l.Action, l.FromState, l.ToState, l.Note
+        FROM ticket_logs l
+        JOIN employees e ON e.Id = l.EmployeeId
+        WHERE l.TicketId = $ticketId
+        ORDER BY l.At DESC, l.Id DESC;
+        """;
+
+    // The same load as CountActiveByAgent, for every department at once and with the names the page shows.
+    private const string SelectAgentLoads = """
+        SELECT e.Id AS AgentId, e.FullName, d.Name AS DepartmentName, COUNT(t.Id) AS ActiveCount
+        FROM employees e
+        JOIN departments d ON d.Id = e.DepartmentId
+        LEFT JOIN tickets t ON t.AssignedAgentId = e.Id AND t.State IN ($open, $inProgress)
+        WHERE e.Role = $agentRole AND e.IsActive = 1
+        GROUP BY e.Id
+        ORDER BY d.Name, e.FullName;
+        """;
+
+    // Two result sets in one command. A comparison is 1 or 0 in SQLite, so SUM counts the rows that match;
+    // COALESCE turns the NULL of an empty table into 0. Overdue is the "still being handled" half of Q3
+    // (SupportTicket.IsOverdue); dates are stored as yyyy-MM-dd HH:mm:ss, so text order is time order.
+    private const string SelectHomeStats = """
+        SELECT COALESCE(SUM(State <> $closed), 0) AS NotClosedCount,
+               COALESCE(SUM(State IN ($open, $inProgress) AND DueAt < $now), 0) AS OverdueCount,
+               COALESCE(SUM(State IN ($resolved, $closed) AND ResolvedAt >= $since), 0) AS ResolvedCount,
+               COALESCE(SUM(State IN ($resolved, $closed) AND ResolvedAt >= $since AND ResolvedAt <= DueAt), 0)
+                   AS ResolvedOnTimeCount
+        FROM tickets;
+        SELECT Type, COUNT(*) AS TicketCount FROM tickets GROUP BY Type;
+        """;
+
     private readonly UnitOfWork _unitOfWork;
     private readonly Func<string, TicketSnapshot, SupportTicket> _restore;
 
@@ -159,6 +191,98 @@ public sealed class TicketRepository : ITicketRepository
         catch (SqliteException exception)
         {
             throw new DataAccessException("Không đọc được số phiếu đang giữ của nhân viên.", exception);
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<TicketLogRow> GetLog(int ticketId)
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand(SelectLog);
+        command.AddParameter("$ticketId", ticketId);
+        try
+        {
+            var rows = new List<TicketLogRow>();
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                string? fromState = reader.GetNullableString("FromState");
+                rows.Add(new TicketLogRow(
+                    At: reader.GetDateTime("At"),
+                    EmployeeName: reader.GetString("EmployeeName"),
+                    Action: Enum.Parse<TicketAction>(reader.GetString("Action")),
+                    FromState: fromState is null ? null : TicketState.FromName(fromState),
+                    ToState: TicketState.FromName(reader.GetString("ToState")),
+                    Note: reader.GetString("Note")));
+            }
+
+            return rows;
+        }
+        catch (SqliteException exception)
+        {
+            throw new DataAccessException($"Không đọc được nhật ký phiếu yêu cầu {ticketId}.", exception);
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<AgentLoadRow> GetAgentLoads()
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand(SelectAgentLoads);
+        command.AddParameter("$open", OpenState.StateName);
+        command.AddParameter("$inProgress", InProgressState.StateName);
+        command.AddParameter("$agentRole", nameof(EmployeeRole.Agent));
+        try
+        {
+            var rows = new List<AgentLoadRow>();
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                rows.Add(new AgentLoadRow(
+                    reader.GetInt32("AgentId"),
+                    reader.GetString("FullName"),
+                    reader.GetString("DepartmentName"),
+                    reader.GetInt32("ActiveCount")));
+            }
+
+            return rows;
+        }
+        catch (SqliteException exception)
+        {
+            throw new DataAccessException("Không đọc được số phiếu đang giữ của nhân viên.", exception);
+        }
+    }
+
+    /// <inheritdoc />
+    public TicketHomeStats GetHomeStats(DateTime now, DateTime resolvedSince)
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand(SelectHomeStats);
+        command.AddParameter("$open", OpenState.StateName);
+        command.AddParameter("$inProgress", InProgressState.StateName);
+        command.AddParameter("$resolved", ResolvedState.StateName);
+        command.AddParameter("$closed", ClosedState.StateName);
+        command.AddParameter("$now", now);
+        command.AddParameter("$since", resolvedSince);
+        try
+        {
+            using SqliteDataReader reader = command.ExecuteReader();
+            // An aggregate without GROUP BY always returns one row, even for an empty table.
+            reader.Read();
+            int notClosed = reader.GetInt32("NotClosedCount");
+            int overdue = reader.GetInt32("OverdueCount");
+            int resolved = reader.GetInt32("ResolvedCount");
+            int onTime = reader.GetInt32("ResolvedOnTimeCount");
+
+            reader.NextResult();
+            var countByType = new Dictionary<string, int>();
+            while (reader.Read())
+            {
+                countByType.Add(reader.GetString("Type"), reader.GetInt32("TicketCount"));
+            }
+
+            return new TicketHomeStats(notClosed, overdue, resolved, onTime, countByType);
+        }
+        catch (SqliteException exception)
+        {
+            throw new DataAccessException("Không đọc được số liệu phiếu yêu cầu.", exception);
         }
     }
 
