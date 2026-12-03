@@ -85,10 +85,8 @@ public sealed class EmployeeRepository : IEmployeeRepository
                 id, fullName, phone, email, username, passwordHash, salt, department, isActive),
             EmployeeRole.Agent => Agent.Restore(
                 id, fullName, phone, email, username, passwordHash, salt, department, isActive),
-            // Receptionist is TV2's class and is not on v2 yet (P2 task, 2.4): until it is, a front desk
-            // account cannot be loaded. This arm becomes Receptionist.Restore(...) when the class arrives.
-            EmployeeRole.Receptionist => throw new NotSupportedException(
-                "Chưa dựng được tài khoản vai trò Receptionist: lớp Receptionist (TV2) chưa có."),
+            EmployeeRole.Receptionist => Receptionist.Restore(
+                id, fullName, phone, email, username, passwordHash, salt, department, isActive),
             // Required by the compiler for values outside the enum; the CHECK on Role never lets one through.
             _ => throw new NotSupportedException($"Vai trò {role} không có lớp nhân viên tương ứng."),
         };
