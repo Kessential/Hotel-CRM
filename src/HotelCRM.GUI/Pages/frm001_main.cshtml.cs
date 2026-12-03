@@ -27,10 +27,16 @@ public sealed class frm001_mainModel : PageModel
     public string DateAndRole { get; private set; } = "";
 
     /// <summary>
-    /// Builds the greeting for the logged-in employee. Not wrapped in ErrorHandler.Run yet: Run comes with
-    /// PR #29, not on v2 yet; the PR after both are merged wraps it. Nothing here calls a service.
+    /// Builds the greeting for the logged-in employee. Nothing here calls a service yet (the customer care
+    /// figures come in P3); the handler still runs through ErrorHandler.Run like every page handler. The home
+    /// page has no parent page, so a refusal shows the page itself with the toast.
     /// </summary>
     public IActionResult OnGet()
+    {
+        return ErrorHandler.Run(this, BuildGreeting);
+    }
+
+    private IActionResult BuildGreeting()
     {
         Employee actor = HttpContext.GetActor();
         DateTime now = _clock.Now;

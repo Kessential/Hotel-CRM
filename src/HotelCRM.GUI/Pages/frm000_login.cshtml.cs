@@ -2,8 +2,8 @@ using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Security.Claims;
 using HotelCRM.BLL.Services;
-using HotelCRM.Domain.Common;
 using HotelCRM.Domain.Staff;
+using HotelCRM.GUI.Ui;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
@@ -39,12 +39,8 @@ public sealed class frm000_loginModel : PageModel
     /// <summary>Shows the form, or goes to the home page when someone is already logged in.</summary>
     public IActionResult OnGet()
     {
-        if (HttpContext.FindActor() is not null)
-        {
-            return RedirectToPage("/frm001_main");
-        }
-
-        return Page();
+        return ErrorHandler.Run(this, () =>
+            HttpContext.FindActor() is not null ? RedirectToPage("/frm001_main") : Page());
     }
 
     /// <summary>
@@ -53,25 +49,31 @@ public sealed class frm000_loginModel : PageModel
     /// </summary>
     public IActionResult OnPostLogin()
     {
+        return ErrorHandler.Run(this, Login, ShowErrorOnCard);
+    }
+
+    /// <summary>
+    /// Logs out: deletes the cookie and comes back to this page. POST only, with the antiforgery token Razor
+    /// Pages checks by default, so another site cannot log the user out with a link or an image.
+    /// </summary>
+    public IActionResult OnPostLogout()
+    {
+        // As with SignIn: this request is on the cookie's LogoutPath, so the handler redirects to RedirectUri.
+        return ErrorHandler.Run(this, () => SignOut(
+            new AuthenticationProperties { RedirectUri = Url.Page("/frm000_login") },
+            CookieAuthenticationDefaults.AuthenticationScheme));
+    }
+
+    private IActionResult Login()
+    {
         if (!ModelState.IsValid)
         {
             return Page();
         }
 
-        Employee actor;
-        // TEMPORARY until ErrorHandler.Run exists (P2-M3 waits for TV2's ToastKeys, P2 task 7.5); then this
-        // handler becomes ErrorHandler.Run(this, () => ...) and the catch goes. Only refusals are caught:
-        // wrong username or password, locked account. Any other error goes on to the error page and the log.
-        try
-        {
-            actor = _auth.Login(Input.Username, Input.Password);
-        }
-        catch (DomainException exception)
-        {
-            // Shown on the error line of the login card (09-giao-dien.md 2.1), not tied to one field.
-            ModelState.AddModelError(string.Empty, exception.Message);
-            return Page();
-        }
+        // Wrong username or password, or a locked account: BusinessRuleException, turned into the card's
+        // error line by ShowErrorOnCard.
+        Employee actor = _auth.Login(Input.Username, Input.Password);
 
         var identity = new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, actor.Id.ToString(CultureInfo.InvariantCulture))],
@@ -86,16 +88,17 @@ public sealed class frm000_loginModel : PageModel
             CookieAuthenticationDefaults.AuthenticationScheme);
     }
 
-    /// <summary>
-    /// Logs out: deletes the cookie and comes back to this page. POST only, with the antiforgery token Razor
-    /// Pages checks by default, so another site cannot log the user out with a link or an image.
-    /// </summary>
-    public IActionResult OnPostLogout()
+    // A refused login is shown on the error line of the login card (09-giao-dien.md 2.1), not as a toast:
+    // the message ErrorHandler.Run put in TempData moves to the model state, not tied to one field.
+    private IActionResult ShowErrorOnCard()
     {
-        // As with SignIn: this request is on the cookie's LogoutPath, so the handler redirects to RedirectUri.
-        return SignOut(
-            new AuthenticationProperties { RedirectUri = Url.Page("/frm000_login") },
-            CookieAuthenticationDefaults.AuthenticationScheme);
+        if (TempData[ToastKeys.Error] is string message)
+        {
+            TempData.Remove(ToastKeys.Error);
+            ModelState.AddModelError(string.Empty, message);
+        }
+
+        return Page();
     }
 
     /// <summary>Login form fields (InputModel of the GUI, not the Employee entity).</summary>
