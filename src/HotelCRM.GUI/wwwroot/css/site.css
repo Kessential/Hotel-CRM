@@ -98,11 +98,17 @@ html.hc-collapsed {
 .form-select {
     font-size: 0.8125rem;
     border-color: var(--hc-field-line);
+    background-color: var(--hc-card); /* Bootstrap uses the page background, which looks disabled on a card */
+}
+
+.form-check-input {
+    border-color: var(--hc-field-line); /* Bootstrap's light border is under 3:1 */
 }
 
 .form-control:focus,
 .form-select:focus {
     border-color: var(--hc-brand);
+    background-color: var(--hc-card);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--hc-brand) 16%, transparent);
 }
 
@@ -361,6 +367,53 @@ body {
     white-space: nowrap;
 }
 
+/* Logged-in employee: name on top, department and role below; a brass rule separates it from the tools. */
+.hc-user {
+    display: flex;
+    flex-direction: column;
+    max-width: 240px;
+    padding-left: 12px;
+    border-left: 2px solid var(--hc-accent);
+    line-height: 1.25;
+    white-space: nowrap;
+}
+
+.hc-user b,
+.hc-user small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.hc-user b {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--hc-ink);
+}
+
+.hc-user small {
+    font-size: 11.5px;
+    color: var(--hc-mut);
+}
+
+.hc-logout {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--hc-field-line);
+    border-radius: 8px;
+    background: var(--hc-card);
+    color: var(--hc-ink);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.hc-logout:hover {
+    border-color: var(--hc-brand);
+    color: var(--hc-brand);
+}
+
 .hc-page {
     min-width: 0;
     padding: 20px 22px 28px;
@@ -426,7 +479,320 @@ body {
     color: #ef6b5b;
 }
 
-/* ---------- 4. Light motion only (B17), off when the OS asks for reduced motion ---------- */
+/* ---------- 4. Shared components (used by the pages of both subsystems) ---------- */
+.hc-mono {
+    font-family: var(--hc-mono);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.hc-nw {
+    white-space: nowrap;
+}
+
+/* Table toolbar: row count on the left, column chooser on the right. */
+.hc-tb {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+}
+
+.hc-colwrap {
+    position: relative;
+}
+
+.hc-colwrap > summary {
+    list-style: none;
+}
+
+.hc-colwrap > summary::-webkit-details-marker {
+    display: none;
+}
+
+.hc-colmenu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 6;
+    display: grid;
+    gap: 4px;
+    min-width: 210px;
+    padding: 8px 10px;
+    border: 1px solid var(--hc-line);
+    border-radius: 10px;
+    background: var(--hc-card);
+    box-shadow: 0 14px 30px -12px rgba(16, 24, 40, 0.3);
+}
+
+.hc-colmenu label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+/* Table whose header stays put while the rows scroll inside the box (position: sticky). */
+.hc-tw {
+    max-height: 470px;
+    overflow: auto;
+    border-top: 1px solid var(--hc-line);
+}
+
+table.hc-t {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+}
+
+table.hc-t th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 38px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--hc-line);
+    background: var(--hc-sunk);
+    color: var(--hc-mut);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+}
+
+table.hc-t td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--hc-line);
+    vertical-align: middle;
+}
+
+table.hc-t tr:last-child td {
+    border-bottom: 0;
+}
+
+table.hc-t tbody tr:hover td {
+    background: var(--hc-hover);
+}
+
+/* Numbers and money: right-aligned, digits of equal width so the columns line up. */
+table.hc-t .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.hc-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: inherit;
+    text-decoration: none;
+}
+
+th.num .hc-sort {
+    flex-direction: row-reverse;
+}
+
+.hc-arr {
+    font-size: 9px;
+    opacity: 0.55;
+}
+
+th[aria-sort="ascending"] .hc-arr,
+th[aria-sort="descending"] .hc-arr {
+    opacity: 1;
+    color: var(--hc-brand);
+}
+
+/* First column of a list with a detail page: a link to ?id=. */
+.hc-rowlink {
+    color: inherit;
+    text-decoration: none;
+}
+
+.hc-rowlink:hover {
+    text-decoration: underline;
+}
+
+/* Empty list: one cell across the table that says what to do ("Bấm Xóa lọc ..."). */
+.hc-empty {
+    padding: 22px !important;
+    color: var(--hc-mut);
+    text-align: center;
+}
+
+.hc-pg {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--hc-line);
+    font-size: 12.5px;
+    color: var(--hc-mut);
+}
+
+.hc-pg span {
+    margin-right: auto;
+}
+
+.hc-pgb {
+    display: grid;
+    place-items: center;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 6px;
+    border: 1px solid var(--hc-line);
+    border-radius: 7px;
+    background: var(--hc-card);
+    color: var(--hc-ink);
+    text-decoration: none;
+}
+
+.hc-pgb:hover {
+    border-color: var(--hc-brand);
+}
+
+.hc-pgb[aria-current="page"] {
+    border-color: var(--hc-brand);
+    background: var(--hc-brand);
+    color: #fff;
+}
+
+/* Tones of badges and tile notes (Ui/Tone.cs). Each sets --tone; the component decides how to use it.
+   Every tone colour keeps text >= 4.5:1 on white and on its own 10% tint (WCAG 1.4.3). */
+.hc-tone-neutral { --tone: var(--hc-mut); }
+.hc-tone-info { --tone: var(--hc-info); }
+.hc-tone-success { --tone: var(--hc-ok); }
+.hc-tone-warning { --tone: var(--hc-warn); }
+.hc-tone-danger { --tone: var(--hc-bad); }
+.hc-tone-accent { --tone: color-mix(in srgb, var(--hc-accent) 70%, #000); } /* plain brass is too light for text */
+
+/* Status badge: tinted pill with a dot; the text always says the state, the colour only repeats it. */
+.hc-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border: 1px solid color-mix(in srgb, var(--tone) 28%, #fff);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--tone) 10%, #fff);
+    color: var(--tone);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+.hc-badge::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+/* Filter bar: a row of labelled fields, then "Lọc" and "Xóa lọc" on the right. */
+.hc-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px 12px;
+    margin-bottom: 14px;
+    padding: 12px 16px;
+    border: 1px solid var(--hc-line);
+    border-radius: 12px;
+    background: var(--hc-card);
+}
+
+.hc-filter .form-label {
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--hc-mut);
+}
+
+.hc-filter-act {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+}
+
+/* Strip of figures: equal tiles in one row, as many as the page gives. */
+.hc-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.hc-stat {
+    padding: 14px 16px;
+    border: 1px solid var(--hc-line);
+    border-top: 3px solid var(--hc-accent);
+    border-radius: 12px;
+    background: var(--hc-card);
+}
+
+.hc-stat-l {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--hc-mut);
+}
+
+.hc-stat-v {
+    margin-top: 4px;
+    color: var(--hc-brand);
+    font-size: 26px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+
+.hc-stat-n {
+    margin-top: 2px;
+    color: var(--tone);
+    font-size: 12px;
+}
+
+/* Add/edit/delete modal (Ui/ModalFormTagHelper.cs): serif title like the page title, theme borders. */
+.modal {
+    --bs-modal-bg: var(--hc-card);
+    --bs-modal-border-radius: 12px;
+    --bs-modal-header-border-color: var(--hc-line);
+    --bs-modal-footer-border-color: var(--hc-line);
+    --bs-modal-footer-gap: 8px;
+}
+
+.modal-title {
+    font-family: var(--hc-serif);
+    font-size: 22px;
+    font-weight: 600;
+}
+
+/* Field error (Ui/FieldErrorTagHelper.cs): the theme's red for the border, the focus ring and the message. */
+.form-control.is-invalid,
+.form-select.is-invalid {
+    border-color: var(--hc-bad);
+}
+
+.form-control.is-invalid:focus,
+.form-select.is-invalid:focus {
+    border-color: var(--hc-bad);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--hc-bad) 18%, transparent);
+}
+
+.invalid-feedback {
+    color: var(--hc-bad);
+    font-size: 12px;
+}
+
+/* ---------- 5. Light motion only (B17), off when the OS asks for reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
