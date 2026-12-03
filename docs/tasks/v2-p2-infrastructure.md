@@ -222,7 +222,7 @@ public static class ErrorHandler
   - `OnGet…`: **luôn truyền** `onRefused` chuyển hướng về trang cha (danh sách, hoặc `frm001_main`), ví dụ `() => RedirectToPage("/frm103_nv_ticket_search")`. Lý do: `OnGet` bị từ chối ("Không tìm thấy …", thiếu quyền) nghĩa là chính dữ liệu của trang không có. `TempData` còn sau một lần chuyển hướng nên toast vẫn hiện ở trang cha.
 - Lỗi cạnh ô do trang kiểm bằng InputModel; ở P2, `ValidationException` từ Domain hiện bằng toast (ghép vào ô cụ thể làm khi trang đầu tiên cần, P3).
 - `DataAccessException`: câu chung ở `04-quy-tac.md` mục 2.1 (không hiện thông điệp gốc) + `Log`.
-- Ngoại lệ khác: `Log` rồi chuyển `/Error`. Không `catch {}` rỗng; không đưa `exception.ToString()` lên trang.
+- Ngoại lệ khác (lỗi lập trình): `Run` không bắt; `UseExceptionHandler("/Error")` đưa sang trang lỗi chung, trang này gọi `Log` và trả mã 500 (không chuyển hướng 302), nên log chỉ ghi một lần. Không `catch {}` rỗng; không đưa `exception.ToString()` lên trang.
 - `logs/error.log` nằm ở thư mục chạy (`AppContext.BaseDirectory`), ghi thời điểm, đường dẫn, loại, thông điệp, stack trace; không thêm gói log (chỉ `File.AppendAllText` trong `lock`).
 
 **Test thuộc P2:** không có ca TC1 (`ErrorHandler` ở GUI, project test không tham chiếu GUI). Test có sẵn phải xanh.
