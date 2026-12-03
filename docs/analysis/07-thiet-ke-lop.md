@@ -445,7 +445,10 @@ public interface ISurveyScheduler
 /// <summary>Customer care figures for the 360 dashboard. Implemented by TV1 (CustomerCareStats).</summary>
 public interface ICustomerCareStats
 {
-    /// <summary>L6: number of tickets and of complaint tickets per customer, for the given customers only.</summary>
+    /// <summary>
+    /// L6: number of tickets and of complaint tickets per customer, for the given customers only.
+    /// Customers without any ticket are left out; the caller reads them as 0.
+    /// </summary>
     IReadOnlyDictionary<int, TicketCounts> GetTicketCounts(IReadOnlyCollection<int> customerIds);
 
     /// <summary>

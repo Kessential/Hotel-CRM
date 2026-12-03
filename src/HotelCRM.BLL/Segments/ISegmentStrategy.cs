@@ -1,4 +1,4 @@
-namespace HotelCRM.Business.Segments;
+namespace HotelCRM.BLL.Segments;
 
 /// <summary>
 /// One way of choosing the customers of a care campaign (Strategy pattern). The campaign service is the

@@ -121,3 +121,163 @@ CREATE INDEX ix_survey_answers_CriterionId ON survey_answers (CriterionId);
 
 -- ===== [TV2] customers, interactions, room_types, rooms, bookings, point_transactions, rewards,
 --             reward_redemptions, campaigns, campaign_targets =====
+-- Columns, types, CHECKs and ON DELETE follow docs/analysis/06-erd.md, section 3.2. Every CHECK on a state,
+-- tier or reason lists the names used in code (enums ContactChannel, BookingStatus, PointReason,
+-- RedemptionStatus, CampaignResponse; MembershipTier.TierName). Rules that span several rows (Q8 no
+-- overlapping stays, Q10 enough points) are checked by the Domain inside the writing transaction; the CHECKs
+-- here are the second barrier for one row.
+-- interactions.TicketId, point_transactions.TicketId and the *ById columns point to TV1 tables (06-erd.md, section 4).
+
+-- Catalog. PricePerNight is the current price; bookings copy it into RatePerNight (06-erd.md, section 6).
+CREATE TABLE room_types (
+    Id            INTEGER PRIMARY KEY,
+    Name          TEXT    NOT NULL UNIQUE,
+    PricePerNight INTEGER NOT NULL CHECK (PricePerNight > 0),
+    Capacity      INTEGER NOT NULL CHECK (Capacity > 0)
+);
+
+-- A room keeps its row while it has stays (RESTRICT from bookings and tickets).
+CREATE TABLE rooms (
+    Id         INTEGER PRIMARY KEY,
+    Number     TEXT    NOT NULL UNIQUE,
+    Floor      INTEGER NOT NULL CHECK (Floor > 0),
+    RoomTypeId INTEGER NOT NULL REFERENCES room_types (Id) ON DELETE RESTRICT
+);
+CREATE INDEX ix_rooms_RoomTypeId ON rooms (RoomTypeId);
+
+-- Tier is stored on purpose although points could give it: a tier is never lowered (Q9), and TV1 reads it
+-- in batches for SLA (ICustomerDirectory). Only Customer.EarnPoints changes it. The point balance is not
+-- stored: it is the sum of point_transactions.
+CREATE TABLE customers (
+    Id               INTEGER PRIMARY KEY,
+    FullName         TEXT    NOT NULL,
+    Phone            TEXT    NOT NULL UNIQUE CHECK (length(Phone) = 10),
+    Email            TEXT    NOT NULL UNIQUE,
+    IdentityNumber   TEXT    NOT NULL UNIQUE,
+    Nationality      TEXT    NOT NULL,
+    DateOfBirth      TEXT,
+    MarketingConsent INTEGER NOT NULL DEFAULT 0 CHECK (MarketingConsent IN (0, 1)),
+    Tier             TEXT    NOT NULL DEFAULT 'Standard' CHECK (Tier IN ('Standard', 'Silver', 'Gold', 'VIP')),
+    Notes            TEXT    NOT NULL DEFAULT '',
+    CreatedAt        TEXT    NOT NULL
+);
+
+-- A stay is never deleted, only cancelled. RatePerNight is a historical copy of the room type price.
+-- Dates as 'yyyy-MM-dd' compare in time order, so CheckOutDate > CheckInDate works on TEXT.
+CREATE TABLE bookings (
+    Id           INTEGER PRIMARY KEY,
+    CustomerId   INTEGER NOT NULL REFERENCES customers (Id) ON DELETE RESTRICT,
+    RoomId       INTEGER NOT NULL REFERENCES rooms (Id) ON DELETE RESTRICT,
+    CheckInDate  TEXT    NOT NULL,
+    CheckOutDate TEXT    NOT NULL,
+    RatePerNight INTEGER NOT NULL CHECK (RatePerNight > 0),
+    Status       TEXT    NOT NULL CHECK (Status IN ('Reserved', 'CheckedIn', 'CheckedOut', 'Cancelled')),
+    CreatedById  INTEGER NOT NULL REFERENCES employees (Id) ON DELETE RESTRICT,
+    CreatedAt    TEXT    NOT NULL,
+    CheckedInAt  TEXT,
+    CheckedOutAt TEXT,
+    CHECK (CheckOutDate > CheckInDate),
+    CHECK ((Status IN ('CheckedIn', 'CheckedOut')) = (CheckedInAt IS NOT NULL)),
+    CHECK ((Status = 'CheckedOut') = (CheckedOutAt IS NOT NULL))
+);
+CREATE INDEX ix_bookings_CustomerId ON bookings (CustomerId);
+CREATE INDEX ix_bookings_RoomId ON bookings (RoomId);
+CREATE INDEX ix_bookings_CreatedById ON bookings (CreatedById);
+
+-- Contact history. EmployeeId is NULL only for rows the system writes itself (observer, channel 'System').
+-- TicketId is set when closing a ticket wrote the row (Q12, L2).
+CREATE TABLE interactions (
+    Id         INTEGER PRIMARY KEY,
+    CustomerId INTEGER NOT NULL REFERENCES customers (Id) ON DELETE RESTRICT,
+    OccurredAt TEXT    NOT NULL,
+    Channel    TEXT    NOT NULL CHECK (Channel IN ('FrontDesk', 'Phone', 'Email', 'System')),
+    Summary    TEXT    NOT NULL,
+    EmployeeId INTEGER REFERENCES employees (Id) ON DELETE RESTRICT,
+    TicketId   INTEGER REFERENCES tickets (Id) ON DELETE RESTRICT,
+    CHECK ((Channel = 'System') = (EmployeeId IS NULL))
+);
+CREATE INDEX ix_interactions_CustomerId ON interactions (CustomerId);
+CREATE INDEX ix_interactions_EmployeeId ON interactions (EmployeeId);
+CREATE INDEX ix_interactions_TicketId ON interactions (TicketId);
+
+-- Catalog. Quantity >= 0 stops two receptionists from both taking the last item (Q10).
+CREATE TABLE rewards (
+    Id         INTEGER PRIMARY KEY,
+    Name       TEXT    NOT NULL UNIQUE,
+    PointsCost INTEGER NOT NULL CHECK (PointsCost > 0),
+    MinTier    TEXT    NOT NULL CHECK (MinTier IN ('Standard', 'Silver', 'Gold', 'VIP')),
+    Quantity   INTEGER NOT NULL CHECK (Quantity >= 0),
+    IsActive   INTEGER NOT NULL CHECK (IsActive IN (0, 1))
+);
+
+-- n-n customer-reward with attributes. Own Id, not a composite key: a customer may redeem the same reward
+-- more than once. PointsSpent is a historical copy of rewards.PointsCost.
+CREATE TABLE reward_redemptions (
+    Id            INTEGER PRIMARY KEY,
+    CustomerId    INTEGER NOT NULL REFERENCES customers (Id) ON DELETE RESTRICT,
+    RewardId      INTEGER NOT NULL REFERENCES rewards (Id) ON DELETE RESTRICT,
+    PointsSpent   INTEGER NOT NULL CHECK (PointsSpent > 0),
+    RedeemedAt    TEXT    NOT NULL,
+    Status        TEXT    NOT NULL CHECK (Status IN ('Completed', 'Cancelled')),
+    ProcessedById INTEGER NOT NULL REFERENCES employees (Id) ON DELETE RESTRICT
+);
+CREATE INDEX ix_reward_redemptions_CustomerId ON reward_redemptions (CustomerId);
+CREATE INDEX ix_reward_redemptions_RewardId ON reward_redemptions (RewardId);
+CREATE INDEX ix_reward_redemptions_ProcessedById ON reward_redemptions (ProcessedById);
+
+-- Point ledger: one row per change, never updated. Each reason has exactly its own source column, as the
+-- PointTransaction.For... methods build it. A cancelled redemption adds a positive 'Redemption' row with the
+-- same RedemptionId, so the two rows cancel out in R3.
+CREATE TABLE point_transactions (
+    Id           INTEGER PRIMARY KEY,
+    CustomerId   INTEGER NOT NULL REFERENCES customers (Id) ON DELETE RESTRICT,
+    Points       INTEGER NOT NULL CHECK (Points <> 0),
+    Reason       TEXT    NOT NULL CHECK (Reason IN ('Stay', 'Goodwill', 'Redemption')),
+    BookingId    INTEGER REFERENCES bookings (Id) ON DELETE RESTRICT,
+    TicketId     INTEGER REFERENCES tickets (Id) ON DELETE RESTRICT,
+    RedemptionId INTEGER REFERENCES reward_redemptions (Id) ON DELETE RESTRICT,
+    CreatedAt    TEXT    NOT NULL,
+    CHECK (
+           (Reason = 'Stay'       AND Points > 0 AND BookingId IS NOT NULL    AND TicketId IS NULL  AND RedemptionId IS NULL)
+        OR (Reason = 'Goodwill'   AND Points > 0 AND TicketId IS NOT NULL     AND BookingId IS NULL AND RedemptionId IS NULL)
+        OR (Reason = 'Redemption'                AND RedemptionId IS NOT NULL AND BookingId IS NULL AND TicketId IS NULL)
+    )
+);
+CREATE INDEX ix_point_transactions_CustomerId ON point_transactions (CustomerId);
+CREATE INDEX ix_point_transactions_BookingId ON point_transactions (BookingId);
+CREATE INDEX ix_point_transactions_TicketId ON point_transactions (TicketId);
+CREATE INDEX ix_point_transactions_RedemptionId ON point_transactions (RedemptionId);
+-- Points for a stay are earned once per booking (Q9), goodwill points once per ticket (Q12).
+CREATE UNIQUE INDEX ux_points_stay ON point_transactions (BookingId) WHERE Reason = 'Stay';
+CREATE UNIQUE INDEX ux_points_goodwill ON point_transactions (TicketId) WHERE Reason = 'Goodwill';
+
+-- SegmentCode has no foreign key: a segment is an ISegmentStrategy class in code, not a row.
+CREATE TABLE campaigns (
+    Id          INTEGER PRIMARY KEY,
+    Name        TEXT    NOT NULL,
+    SegmentCode TEXT    NOT NULL,
+    Offer       TEXT    NOT NULL,
+    StartDate   TEXT    NOT NULL,
+    EndDate     TEXT    NOT NULL,
+    CreatedById INTEGER NOT NULL REFERENCES employees (Id) ON DELETE RESTRICT,
+    CreatedAt   TEXT    NOT NULL,
+    CHECK (EndDate >= StartDate)
+);
+CREATE INDEX ix_campaigns_CreatedById ON campaigns (CreatedById);
+
+-- n-n campaign-customer with attributes; part of the campaign (composition), hence CASCADE. The composite key
+-- is rule Q11 (a customer once per campaign). CampaignId leads the key, so it needs no index of its own.
+CREATE TABLE campaign_targets (
+    CampaignId   INTEGER NOT NULL REFERENCES campaigns (Id) ON DELETE CASCADE,
+    CustomerId   INTEGER NOT NULL REFERENCES customers (Id) ON DELETE RESTRICT,
+    Channel      TEXT    NOT NULL CHECK (Channel IN ('FrontDesk', 'Phone', 'Email', 'System')),
+    SentAt       TEXT    NOT NULL,
+    Response     TEXT    CHECK (Response IN ('Interested', 'Booked', 'Declined')),
+    RespondedAt  TEXT,
+    RecordedById INTEGER REFERENCES employees (Id) ON DELETE RESTRICT,
+    PRIMARY KEY (CampaignId, CustomerId),
+    CHECK ((Response IS NULL) = (RespondedAt IS NULL)),
+    CHECK ((Response IS NULL) = (RecordedById IS NULL))
+);
+CREATE INDEX ix_campaign_targets_CustomerId ON campaign_targets (CustomerId);
+CREATE INDEX ix_campaign_targets_RecordedById ON campaign_targets (RecordedById);

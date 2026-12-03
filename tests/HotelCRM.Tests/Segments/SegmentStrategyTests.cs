@@ -1,4 +1,4 @@
-using HotelCRM.Business.Segments;
+using HotelCRM.BLL.Segments;
 using HotelCRM.Domain.Customers;
 
 namespace HotelCRM.Tests.Segments;
