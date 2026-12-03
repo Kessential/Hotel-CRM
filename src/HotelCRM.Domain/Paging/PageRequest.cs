@@ -15,8 +15,15 @@ public sealed record PageRequest
     private const int MaxSize = 100;
 
     /// <summary>
-    /// Creates a request from values that come from the URL: a page below 1 becomes 1 and the size is kept
-    /// between 1 and 100, so a wrong value shows a valid page instead of an error.
+    /// Highest page number kept. <see cref="Skip"/> is at most (MaxPage - 1) * MaxSize, which stays inside
+    /// <see cref="int"/>, so a huge page in the URL cannot overflow it into a negative OFFSET.
+    /// </summary>
+    public const int MaxPage = int.MaxValue / MaxSize;
+
+    /// <summary>
+    /// Creates a request from values that come from the URL: the page is kept between 1 and
+    /// <see cref="MaxPage"/> and the size between 1 and 100, so a wrong value shows a valid page instead of an
+    /// error. A page past the last one simply has no rows.
     /// </summary>
     /// <param name="page">1-based page number.</param>
     /// <param name="size">Rows per page.</param>
@@ -24,7 +31,7 @@ public sealed record PageRequest
     /// <param name="descending">Whether to sort from high to low.</param>
     public PageRequest(int page, int size = DefaultSize, string? sort = null, bool descending = false)
     {
-        Page = Math.Max(1, page);
+        Page = Math.Clamp(page, 1, MaxPage);
         Size = Math.Clamp(size, 1, MaxSize);
         Sort = string.IsNullOrWhiteSpace(sort) ? null : sort.Trim();
         Descending = descending;
