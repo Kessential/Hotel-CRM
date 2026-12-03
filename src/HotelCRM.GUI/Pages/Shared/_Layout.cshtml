@@ -4,6 +4,10 @@
     var current = AppMenu.Find(pagePath);
     var version = typeof(AppMenu).Assembly.GetName().Version;
     string? group = null;
+    // [TV1] Only the entries the logged-in employee may open, filtered before the loop so a group with no
+    // entry left gets no heading. Nobody logged in (Error page, cookie expired mid-way): no entry at all.
+    var actor = Context.FindActor();
+    IReadOnlyList<MenuItem> menu = actor is null ? [] : AppMenu.Items.Where(item => item.IsVisibleTo(actor)).ToList();
 }
 <!DOCTYPE html>
 <html lang="vi">
@@ -29,7 +33,7 @@
                 <span class="hc-mark" aria-hidden="true">H</span>
                 <div><b>Hotel CRM</b><small>Chăm sóc khách hàng</small></div>
             </div>
-            @foreach (var item in AppMenu.Items)
+            @foreach (var item in menu)
             {
                 if (item.Group != group)
                 {
@@ -66,6 +70,23 @@
                     <input type="search" name="q" placeholder="Tìm khách theo tên, SĐT, email" aria-label="Tìm khách" />
                 </form>
                 <span class="hc-ver" title="Phiên bản phần mềm">v@(version?.ToString(2))</span>
+                @* Who is logged in (09-giao-dien.md 1): name, then department and role. The Error page also uses this
+                   layout and may run with nobody logged in, so the block is left out then. *@
+                @if (actor is not null)
+                {
+                    <div class="hc-user">
+                        <b>@actor.FullName</b>
+                        <small>@actor.Department.Name · @RoleNames.Of(actor.Role)</small>
+                    </div>
+                    @* F1.1.3: a POST form through the tag helper, so it carries the antiforgery token and another site
+                       cannot log the user out with a plain link. *@
+                    <form method="post" asp-page="/frm000_login" asp-page-handler="Logout">
+                        <button type="submit" class="hc-logout">
+                            <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                            <span>Đăng xuất</span>
+                        </button>
+                    </form>
+                }
             </header>
 
             <main class="hc-page">
