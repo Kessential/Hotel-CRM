@@ -1,0 +1,32 @@
+namespace HotelCRM.Domain.Surveys;
+
+/// <summary>
+/// Stores satisfaction surveys (<c>surveys</c>) with their scores (<c>survey_answers</c>, part of the survey,
+/// ON DELETE CASCADE): one aggregate, one interface. Implemented by the DAL (SurveyRepository). Every method
+/// runs in the transaction of the caller's <see cref="Interfaces.IUnitOfWork.Execute(System.Action)"/> when one is open.
+/// </summary>
+public interface ISurveyRepository
+{
+    /// <summary>
+    /// Saves a new Pending survey (L3) and returns the number given by SQLite. <paramref name="survey"/> keeps Id 0.
+    /// The caller checks <see cref="ExistsForBooking"/> first; the UNIQUE index on <c>BookingId</c> is the last barrier.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database refused the row (the booking already has a survey) or could not be written.</exception>
+    int Add(SatisfactionSurvey survey);
+
+    /// <summary>Whether the booking already has a survey (Q5: one survey per stay).</summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    bool ExistsForBooking(int bookingId);
+
+    /// <summary>Returns the survey with its scores, or null when there is none.</summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    SatisfactionSurvey? FindById(int id);
+
+    /// <summary>
+    /// Saves a survey that <see cref="SatisfactionSurvey.Complete"/> has just completed: its status, time,
+    /// recorder and comment, and one row per score, all or nothing. Called once per survey: a completed
+    /// survey never changes again (Q5), so the scores are only ever inserted.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database refused the rows or could not be written.</exception>
+    void SaveCompletion(SatisfactionSurvey survey);
+}
