@@ -361,6 +361,53 @@ body {
     white-space: nowrap;
 }
 
+/* Logged-in employee: name on top, department and role below; a brass rule separates it from the tools. */
+.hc-user {
+    display: flex;
+    flex-direction: column;
+    max-width: 240px;
+    padding-left: 12px;
+    border-left: 2px solid var(--hc-accent);
+    line-height: 1.25;
+    white-space: nowrap;
+}
+
+.hc-user b,
+.hc-user small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.hc-user b {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--hc-ink);
+}
+
+.hc-user small {
+    font-size: 11.5px;
+    color: var(--hc-mut);
+}
+
+.hc-logout {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--hc-field-line);
+    border-radius: 8px;
+    background: var(--hc-card);
+    color: var(--hc-ink);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.hc-logout:hover {
+    border-color: var(--hc-brand);
+    color: var(--hc-brand);
+}
+
 .hc-page {
     min-width: 0;
     padding: 20px 22px 28px;
