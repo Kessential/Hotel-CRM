@@ -98,6 +98,7 @@ html.hc-collapsed {
 .form-select {
     font-size: 0.8125rem;
     border-color: var(--hc-field-line);
+    background-color: var(--hc-card); /* Bootstrap uses the page background, which looks disabled on a card */
 }
 
 .form-control:focus,
@@ -654,6 +655,104 @@ th[aria-sort="descending"] .hc-arr {
     border-color: var(--hc-brand);
     background: var(--hc-brand);
     color: #fff;
+}
+
+/* Tones of badges and tile notes (Ui/Tone.cs). Each sets --tone; the component decides how to use it.
+   Every tone colour keeps text >= 4.5:1 on white and on its own 10% tint (WCAG 1.4.3). */
+.hc-tone-neutral { --tone: var(--hc-mut); }
+.hc-tone-info { --tone: var(--hc-info); }
+.hc-tone-success { --tone: var(--hc-ok); }
+.hc-tone-warning { --tone: var(--hc-warn); }
+.hc-tone-danger { --tone: var(--hc-bad); }
+.hc-tone-accent { --tone: color-mix(in srgb, var(--hc-accent) 70%, #000); } /* plain brass is too light for text */
+
+/* Status badge: tinted pill with a dot; the text always says the state, the colour only repeats it. */
+.hc-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border: 1px solid color-mix(in srgb, var(--tone) 28%, #fff);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--tone) 10%, #fff);
+    color: var(--tone);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+.hc-badge::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+/* Filter bar: a row of labelled fields, then "Lọc" and "Xóa lọc" on the right. */
+.hc-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px 12px;
+    margin-bottom: 14px;
+    padding: 12px 16px;
+    border: 1px solid var(--hc-line);
+    border-radius: 12px;
+    background: var(--hc-card);
+}
+
+.hc-filter .form-label {
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--hc-mut);
+}
+
+.hc-filter-act {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+}
+
+/* Strip of figures: equal tiles in one row, as many as the page gives. */
+.hc-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.hc-stat {
+    padding: 14px 16px;
+    border: 1px solid var(--hc-line);
+    border-top: 3px solid var(--hc-accent);
+    border-radius: 12px;
+    background: var(--hc-card);
+}
+
+.hc-stat-l {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--hc-mut);
+}
+
+.hc-stat-v {
+    margin-top: 4px;
+    color: var(--hc-brand);
+    font-size: 26px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+
+.hc-stat-n {
+    margin-top: 2px;
+    color: var(--tone);
+    font-size: 12px;
 }
 
 /* ---------- 5. Light motion only (B17), off when the OS asks for reduced motion ---------- */

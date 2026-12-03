@@ -1,0 +1,20 @@
+@{
+    // Buttons at the end of a filter bar: <form method="get" class="hc-filter"> ...fields... <partial name="_FilterActions" /></form>.
+    // The filters travel in the URL (GET), so going back or sharing a link keeps the result.
+    // "Lọc" keeps the current sort of the table but not the page number: the new result starts from page 1.
+    string? sort = Context.Request.Query[TableQuery.SortKey];
+    string? descending = Context.Request.Query[TableQuery.DescendingKey];
+}
+<div class="hc-filter-act">
+    @if (!string.IsNullOrEmpty(sort))
+    {
+        <input type="hidden" name="@TableQuery.SortKey" value="@sort" />
+    }
+    @if (!string.IsNullOrEmpty(descending))
+    {
+        <input type="hidden" name="@TableQuery.DescendingKey" value="@descending" />
+    }
+    <button type="submit" class="btn btn-primary"><i class="bi bi-funnel" aria-hidden="true"></i> Lọc</button>
+    @* The page with no query: every filter back to the page's default, page 1, default order. *@
+    <a class="btn btn-outline-secondary" href="@Context.Request.Path">Xóa lọc</a>
+</div>

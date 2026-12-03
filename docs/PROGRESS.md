@@ -109,7 +109,7 @@ Các dòng dưới chưa sửa theo quyết định chuyển sang web (phần d�
 - [ ] Repository + truy vấn báo cáo cho 10 bảng TV2 (theo repository mẫu của TV1)
 - [ ] `CustomerService`, `StayService`, `LoyaltyService`, `CampaignService`, có kiểm quyền trong từng service
 - [ ] Cài cho TV1 dùng: `CustomerDirectory`, `StayLookup` (8/12); `GoodwillPointsObserver`, `InteractionLogger` (9/12)
-- [ ] Phần dùng chung giao diện (7/12, để TV1 dùng; `09-giao-dien.md` mục 1), nhánh `tv2/p3-shared-ui`: (1) hàm định dạng `Ui/Fmt` — xong 02/12; (2) bảng: phân trang, sắp xếp, chọn cột, tiêu đề cố định — xong 02/12; (3) thanh lọc "Lọc"/"Xóa lọc", nhãn trạng thái, ô số liệu; (4) khung modal, báo lỗi cạnh ô; (5) Chart.js + hàm vẽ biểu đồ. `ExcelReportExporter` làm cùng R3–R5 (P3)
+- [ ] Phần dùng chung giao diện (7/12, để TV1 dùng; `09-giao-dien.md` mục 1), nhánh `tv2/p3-shared-ui`: (1) hàm định dạng `Ui/Fmt` — xong 02/12; (2) bảng: phân trang, sắp xếp, chọn cột, tiêu đề cố định — xong 02/12; (3) thanh lọc "Lọc"/"Xóa lọc", nhãn trạng thái, ô số liệu — xong 02/12 (nhánh `tv2/p3-filter-badges`, xếp chồng trên PR #36): `Ui/Tone` (6 màu), `_StatusBadge`, `_StatTile`, `_FilterActions`; ánh xạ trạng thái → nhãn mỗi phân hệ tự viết cạnh trang của mình; (4) khung modal, báo lỗi cạnh ô; (5) Chart.js + hàm vẽ biểu đồ. `ExcelReportExporter` làm cùng R3–R5 (P3)
 - [ ] Form frm201–frm207 (Master-Detail: frm201, frm202, frm205, frm206)
 - [ ] R3 (có biểu đồ), R4, xuất Excel
 - [ ] Seed 10 bảng: khách đủ 4 hạng, booking đủ trạng thái, giao dịch điểm, lượt đổi (có lượt hủy), chiến dịch đã kết thúc
