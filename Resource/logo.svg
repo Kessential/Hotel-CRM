@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- [TV1] Hotel CRM logo: the brass "H" seal of the sidebar (.hc-mark in site.css) on the sidebar navy.
+       The "H" is drawn with shapes, not text, so it looks the same without the Cormorant Garamond font.
+       app.ico (icon of HotelCRM.GUI.exe) is exported from this file at 16, 24, 32, 48, 64 and 256 px:
+       rsvg-convert -w N -h N logo.svg -o N.png, then icotool -c -o app.ico 16.png ... 64.png -r 256.png -->
+
+  <circle cx="128" cy="128" r="126" fill="#16213a"/>
+  <circle cx="128" cy="128" r="112" fill="none" stroke="#b08d57" stroke-width="9"/>
+  <circle cx="128" cy="128" r="99" fill="none" stroke="#b08d57" stroke-opacity="0.45" stroke-width="3"/>
+  <g fill="#b08d57">
+    <!-- stems -->
+    <rect x="80" y="74" width="20" height="108"/>
+    <rect x="156" y="74" width="20" height="108"/>
+    <!-- crossbar -->
+    <rect x="100" y="121" width="56" height="12"/>
+    <!-- serifs -->
+    <rect x="68" y="70" width="44" height="8"/>
+    <rect x="68" y="178" width="44" height="8"/>
+    <rect x="144" y="70" width="44" height="8"/>
+    <rect x="144" y="178" width="44" height="8"/>
+  </g>
+</svg>

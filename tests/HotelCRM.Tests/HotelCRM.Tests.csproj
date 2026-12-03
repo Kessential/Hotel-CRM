@@ -16,6 +16,11 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <!-- [TV2] Integration tests build their temporary database from the same scripts as the app (Integration/TestDatabase). -->
+  <ItemGroup>
+    <None Include="..\..\Database\*.sql" Link="Database\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\HotelCRM.Domain\HotelCRM.Domain.csproj" />
     <ProjectReference Include="..\..\src\HotelCRM.BLL\HotelCRM.BLL.csproj" />
