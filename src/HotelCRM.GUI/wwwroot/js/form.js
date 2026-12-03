@@ -5,25 +5,81 @@
 //   <button data-bs-toggle="modal" data-bs-target="#m-edit"
 //           data-hc-title="Sửa khách KH001" data-hc-values='{"Input.Id":"1","Input.FullName":"Trần Minh Đức"}'>
 // Names are the form field names (asp-for), so the same JSON works for any page.
+//
+// Opened by a button, the modal always starts from an empty form: the "Thêm" button after a "Sửa" must
+// not keep the row's values, above all its hidden Input.Id (review of PR #38). form.reset() is not enough:
+// a hidden field set by script has no separate default to go back to, and after a failed POST the server
+// renders the posted values as the defaults. A field that must not start empty on "Thêm" (a default date,
+// a default choice) is given by the "Thêm" button in its own data-hc-values. Input.Id is best an int?, so
+// an empty Id means a new row.
+const modalTitles = new Map(); // title written in the page, kept before any button changes it
+document.querySelectorAll(".modal .modal-title").forEach(t => modalTitles.set(t, t.textContent));
+
 document.addEventListener("show.bs.modal", e => {
-    const button = e.relatedTarget; // null when form.js reopens the modal after a failed POST
+    const button = e.relatedTarget; // null when form.js reopens the modal after a failed POST: keep it as is
     if (!button) {
         return;
     }
     const modal = e.target;
-    if (button.dataset.hcTitle) {
-        modal.querySelector(".modal-title").textContent = button.dataset.hcTitle;
+    const title = modal.querySelector(".modal-title");
+    if (title) {
+        title.textContent = button.dataset.hcTitle ?? modalTitles.get(title);
     }
+    const form = modal.querySelector("form");
+    if (!form) {
+        return;
+    }
+    clearErrors(form);
+    clearFields(form);
     if (button.dataset.hcValues) {
-        const form = modal.querySelector("form");
-        // Errors from an earlier failed POST belong to another row: clear them before filling this one.
-        form.querySelectorAll(".is-invalid").forEach(f => f.classList.remove("is-invalid"));
         const values = JSON.parse(button.dataset.hcValues);
         for (const [name, value] of Object.entries(values)) {
             setField(form, name, String(value));
         }
     }
 });
+
+// Errors from an earlier failed POST belong to another row: drop the marks the server put on the fields
+// (FieldErrorTagHelper) and the messages under them (<hc-error>), keeping any hint the page linked itself.
+function clearErrors(form) {
+    for (const message of form.querySelectorAll(".invalid-feedback[id]")) {
+        for (const field of form.querySelectorAll(`[aria-describedby~="${CSS.escape(message.id)}"]`)) {
+            const rest = field.getAttribute("aria-describedby").split(/\s+/).filter(id => id !== message.id);
+            if (rest.length > 0) {
+                field.setAttribute("aria-describedby", rest.join(" "));
+            } else {
+                field.removeAttribute("aria-describedby");
+            }
+        }
+        message.remove();
+    }
+    for (const field of form.querySelectorAll(".is-invalid")) {
+        field.classList.remove("is-invalid");
+        field.removeAttribute("aria-invalid");
+    }
+}
+
+// Empties every field the user can fill, and every hidden field that carries data (Input.Id). Kept as is:
+// hidden fields of the framework, whose names start with "_" (the antiforgery token, the "_modal" mark of
+// ModalFormTagHelper), and the hidden "false" that asp-for writes next to a checkbox of the same name.
+const NOT_DATA = ["submit", "button", "reset", "image"]; // inputs whose value is their caption
+
+function clearFields(form) {
+    for (const f of form.elements) {
+        if (f.type === "hidden") {
+            const pairedWithCheckbox = [...form.elements].some(o => o !== f && o.name === f.name);
+            if (!f.name.startsWith("_") && !pairedWithCheckbox) {
+                f.value = "";
+            }
+        } else if (f.type === "checkbox" || f.type === "radio") {
+            f.checked = false;
+        } else if (f.tagName === "SELECT") {
+            f.selectedIndex = 0;
+        } else if (f.tagName === "TEXTAREA" || (f.tagName === "INPUT" && !NOT_DATA.includes(f.type))) {
+            f.value = "";
+        }
+    }
+}
 
 // Checkbox (asp-for renders it with a hidden "false" of the same name), radio group, or a single field.
 function setField(form, name, value) {
