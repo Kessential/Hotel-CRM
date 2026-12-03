@@ -22,13 +22,19 @@ public static class AppMenu
             actor => actor.CanWorkOn(actor.Id) || actor.CanClose()),
         new("/frm105_nv_survey", "Phiếu khảo sát", CareGroup, "clipboard-check"),
         new("/frm106_bc_customer_care", "Báo cáo CSKH", CareGroup, "bar-chart", actor => actor.CanViewReports()),
+        // [TV2] Pages a role may not open at all (09-giao-dien.md 4.2, "không mở"): stays and point redemption for
+        // the customer care agent, the 360 reports for the front desk and the agent. The other pages open for
+        // every role; what a role may not do there is a locked button, not a hidden entry.
         new("/frm201_dm_customer", "Hồ sơ khách 360", RelationsGroup, "person-vcard"),
         new("/frm202_dm_room", "Loại phòng & phòng", RelationsGroup, "door-closed"),
-        new("/frm203_nv_stay", "Đặt phòng & lưu trú", RelationsGroup, "calendar-check"),
+        new("/frm203_nv_stay", "Đặt phòng & lưu trú", RelationsGroup, "calendar-check",
+            actor => actor.CanManageStays()),
         new("/frm204_dm_reward", "Danh mục quà", RelationsGroup, "gift"),
-        new("/frm205_nv_loyalty", "Sổ điểm & đổi quà", RelationsGroup, "star"),
+        new("/frm205_nv_loyalty", "Sổ điểm & đổi quà", RelationsGroup, "star",
+            actor => actor.CanRedeemRewards()),
         new("/frm206_nv_campaign", "Chương trình chăm sóc", RelationsGroup, "megaphone"),
-        new("/frm207_bc_customer_360", "Báo cáo & dashboard 360", RelationsGroup, "graph-up"),
+        new("/frm207_bc_customer_360", "Báo cáo & dashboard 360", RelationsGroup, "graph-up",
+            actor => actor.CanViewReports()),
     ];
 
     /// <summary>The entry of the page being shown, or null for a page that is not in the menu.</summary>
