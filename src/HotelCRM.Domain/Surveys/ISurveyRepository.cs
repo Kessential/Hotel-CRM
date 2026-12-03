@@ -29,4 +29,11 @@ public interface ISurveyRepository
     /// </summary>
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database refused the rows or could not be written.</exception>
     void SaveCompletion(SatisfactionSurvey survey);
+
+    /// <summary>
+    /// frm001: the satisfaction figures, in one query. The average and its count cover the surveys completed
+    /// at or after <paramref name="completedSince"/>; the pending count covers every pending survey.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    SurveyHomeStats GetHomeStats(DateTime completedSince);
 }
