@@ -31,6 +31,23 @@ public sealed class SurveyRepository : ISurveyRepository
         WHERE Id = $id;
         """;
 
+    // The score of one survey is the mean of its answers (Q5); the home figure is the mean of those means,
+    // so every survey weighs the same even when the number of criteria in use has changed. An aggregate
+    // without GROUP BY always returns one row: NULL average and count 0 when no survey is in the period.
+    private const string SelectHomeStats = """
+        WITH scored AS (
+            SELECT AVG(a.Score) AS Average
+            FROM surveys s
+            JOIN survey_answers a ON a.SurveyId = s.Id
+            WHERE s.Status = $completed AND s.CompletedAt >= $completedSince
+            GROUP BY s.Id
+        )
+        SELECT AVG(Average) AS AverageScore,
+               COUNT(*) AS SurveyCount,
+               (SELECT COUNT(*) FROM surveys WHERE Status = $pending) AS PendingCount
+        FROM scored;
+        """;
+
     private readonly UnitOfWork _unitOfWork;
 
     /// <summary>Creates the repository on the request's unit of work.</summary>
@@ -158,5 +175,28 @@ public sealed class SurveyRepository : ISurveyRepository
                 throw new DataAccessException($"Không lưu được kết quả phiếu khảo sát {survey.Id}.", exception);
             }
         });
+    }
+
+    /// <inheritdoc />
+    public SurveyHomeStats GetHomeStats(DateTime completedSince)
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand(SelectHomeStats);
+        command.AddParameter("$completed", nameof(SurveyStatus.Completed));
+        command.AddParameter("$pending", nameof(SurveyStatus.Pending));
+        command.AddParameter("$completedSince", completedSince);
+        try
+        {
+            using SqliteDataReader reader = command.ExecuteReader();
+            reader.Read();
+            int average = reader.GetOrdinal("AverageScore");
+            return new SurveyHomeStats(
+                reader.IsDBNull(average) ? null : (decimal)reader.GetDouble(average),
+                reader.GetInt32("SurveyCount"),
+                reader.GetInt32("PendingCount"));
+        }
+        catch (SqliteException exception)
+        {
+            throw new DataAccessException("Không đọc được số liệu khảo sát.", exception);
+        }
     }
 }

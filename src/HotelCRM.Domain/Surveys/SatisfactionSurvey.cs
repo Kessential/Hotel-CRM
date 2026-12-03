@@ -67,6 +67,18 @@ public sealed class SatisfactionSurvey : IEntity
     public decimal? AverageScore =>
         _answers.Count == 0 ? null : (decimal)_answers.Sum(answer => answer.Score) / _answers.Count;
 
+    /// <summary>Q5: a stay has at most one survey. Checked before L3 creates the pending one.</summary>
+    /// <param name="bookingId">Booking that is being checked out.</param>
+    /// <param name="hasSurvey">Whether the booking already has a survey, as looked up by the caller.</param>
+    /// <exception cref="BusinessRuleException">The booking already has a survey.</exception>
+    public static void EnsureNoSurveyYet(int bookingId, bool hasSurvey)
+    {
+        if (hasSurvey)
+        {
+            throw new BusinessRuleException($"Đặt phòng {bookingId} đã có phiếu khảo sát.");
+        }
+    }
+
     /// <summary>L3: the pending survey of a booking that has just been checked out.</summary>
     /// <param name="bookingId">Booking that was checked out.</param>
     /// <param name="createdAt">Check-out time.</param>
