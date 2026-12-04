@@ -36,4 +36,12 @@ public interface ISurveyRepository
     /// </summary>
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
     SurveyHomeStats GetHomeStats(DateTime completedSince);
+
+    /// <summary>
+    /// L6: the average score (Q5, as <see cref="SatisfactionSurvey.AverageScore"/>) of the completed survey of
+    /// each of the given bookings. A booking without a completed survey is left out. One query; none for an
+    /// empty list.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    IReadOnlyDictionary<int, decimal> GetAverageScoresByBooking(IReadOnlyCollection<int> bookingIds);
 }
