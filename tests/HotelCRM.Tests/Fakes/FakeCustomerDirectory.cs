@@ -38,7 +38,7 @@ internal sealed class FakeCustomerDirectory : ICustomerDirectory
     {
         if (!_profiles.ContainsKey(customerId))
         {
-            throw new BusinessRuleException($"Customer {customerId} does not exist.");
+            throw new BusinessRuleException($"Không tìm thấy khách hàng {customerId}.");
         }
     }
 }
