@@ -172,16 +172,16 @@ Code v1 đánh số quy tắc theo bản cũ trong comment (`rule 1`…`rule 11`
   - Phiếu đang mở của một nhân viên = phiếu đang giao cho người đó ở trạng thái Mới hoặc Đang xử lý (`TicketState.IsActive`). Phiếu Đã giải quyết, Đã đóng không tính.
   - Mỗi nhân viên CSKH giữ tối đa `MaxActiveTickets` = 5 phiếu đang mở. Phân công thêm cho người đang giữ 5 phiếu bị từ chối.
   - Chỉ phân công, phân công lại phiếu Mới hoặc Đang xử lý; người nhận phải là nhân viên CSKH (`Agent`) đang hoạt động.
-  - **Phân công tự động:** ứng viên là nhân viên CSKH đang hoạt động của bộ phận xử lý loại phiếu đó (Khiếu nại → Quan hệ khách hàng `GUEST`; Yêu cầu dịch vụ → Buồng phòng `HOUSE`; Sửa chữa → Kỹ thuật `ENG`) và đang giữ ít hơn 5 phiếu. Chọn người giữ ít phiếu đang mở nhất; bằng nhau thì chọn người có mã nhỏ hơn, để cùng dữ liệu luôn ra cùng một người (test được).
+  - **Phân công tự động:** ứng viên là nhân viên CSKH đang hoạt động của bộ phận xử lý loại phiếu đó (Khiếu nại → Quan hệ khách hàng `GUEST`; Yêu cầu dịch vụ → Buồng phòng `HOUSE`; Sửa chữa → Kỹ thuật `ENG`) và đang giữ ít hơn 5 phiếu. Người đang giữ phiếu không phải ứng viên, nên phân công tự động luôn chuyển phiếu sang người khác. Chọn người giữ ít phiếu đang mở nhất; bằng nhau thì chọn người có mã nhỏ hơn, để cùng dữ liệu luôn ra cùng một người (test được).
   - **Phân công tay:** Quản lý chọn một nhân viên CSKH bất kỳ, kể cả ở bộ phận khác (điều người khi bộ phận quá tải); ngưỡng 5 phiếu vẫn áp dụng.
   - **Mở lại phiếu** (Q1) cũng là một lần giao việc: phiếu Đã giải quyết quay về Đang xử lý nên được tính lại vào tải. Người sẽ được giao (người cũ hoặc người Quản lý chọn) phải còn dưới 5 phiếu. Nhờ vậy không lúc nào có nhân viên giữ quá 5 phiếu đang mở.
 - **Tiền điều kiện:** người thao tác là Quản lý hoặc Admin (Q6); phiếu ở trạng thái Mới hoặc Đang xử lý (phân công), hoặc Đã giải quyết (mở lại, Q1).
 - **Hậu điều kiện:** `tickets.AssignedAgentId` = người được chọn; trạng thái không đổi; một dòng nhật ký "Phân công" (trạng thái trước = trạng thái sau).
 - **Vi phạm:**
   - Người nhận đã giữ đủ 5 phiếu → `BusinessRuleException` "Nhân viên Trần Văn Bình đang giữ 5 phiếu yêu cầu chưa xong; mỗi nhân viên giữ tối đa 5 phiếu."
-  - Phân công tự động không có ứng viên → `BusinessRuleException` "Bộ phận Kỹ thuật không còn nhân viên nào nhận thêm được phiếu yêu cầu."
+  - Phân công tự động không có ứng viên → `BusinessRuleException` "Bộ phận Kỹ thuật không còn nhân viên nào nhận thêm được phiếu yêu cầu."; nếu phiếu đang có người giữ thì câu là "… không còn nhân viên nào khác nhận thêm được phiếu yêu cầu."
   - Phiếu Đã giải quyết hoặc Đã đóng → `BusinessRuleException` theo mẫu ở Q1, ví dụ "Phiếu yêu cầu 12 đang ở trạng thái Đã đóng, không thể phân công."
-  - Phân công lại cho chính người đang giữ phiếu → `BusinessRuleException` "Phiếu yêu cầu 12 đã giao cho nhân viên này." Kiểm trước ngưỡng 5 phiếu, vì số phiếu đang mở của người đó đã tính cả phiếu này (sửa theo review PR #48, 04/12).
+  - Phân công lại cho chính người đang giữ phiếu → `BusinessRuleException` "Phiếu yêu cầu 12 đã giao cho Trần Văn Bình." Kiểm trước ngưỡng 5 phiếu, vì số phiếu đang mở của người đó đã tính cả phiếu này (sửa theo review PR #48, câu lỗi ghi tên theo review PR #51, 04/12).
 - **Lớp/hàm:** `Agent.CanTake(activeCount, maxActive)` (lọc ứng viên), `Agent.EnsureCanTake(activeCount, maxActive)` (chặn), `SupportTicket.AssignTo(agent, activeCount, maxActive)` (kiểm trạng thái, kiểm người đang giữ rồi gọi `EnsureCanTake`), `SupportTicket.HandlingDepartmentCode` (override ở 3 lớp con). `TicketService.AutoAssign(actor, ticketId)` lấy danh sách ứng viên kèm số phiếu đang mở bằng **một** truy vấn `GROUP BY` (không N+1), chọn người theo quy tắc trên rồi gọi `AssignTo`; `TicketService.AssignManually(actor, ticketId, agentId)`.
 - **Liên phân hệ:** không.
 - **Ca test:** TC1-05 (ngưỡng 4 / 5 phiếu, khi phân công và khi mở lại); TC1-14 (Lễ tân phân công bị chặn, thuộc Q6).

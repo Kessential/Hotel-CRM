@@ -177,7 +177,7 @@ public class TicketServiceTests
             () => Service().AssignManually(Manager(), TicketTestData.TicketId, TicketTestData.BinhId));
 
         // Assert
-        Assert.Equal("Phiếu yêu cầu 12 đã giao cho nhân viên này.", exception.Message);
+        Assert.Equal("Phiếu yêu cầu 12 đã giao cho Trần Văn Bình.", exception.Message);
         Assert.Empty(_tickets.Updated);
         Assert.Empty(_tickets.Logs);
     }

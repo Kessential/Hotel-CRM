@@ -197,7 +197,7 @@ public abstract class SupportTicket : IEntity
         // otherwise be told they hold too many, although nothing would change.
         if (AssignedAgentId == agent.Id)
         {
-            throw new BusinessRuleException($"Phiếu yêu cầu {Id} đã giao cho nhân viên này.");
+            throw new BusinessRuleException($"Phiếu yêu cầu {Id} đã giao cho {agent.FullName}.");
         }
 
         agent.EnsureCanTake(activeCount, maxActive);

@@ -154,8 +154,8 @@ public sealed class TicketService
     /// </summary>
     /// <exception cref="AuthorizationException">The actor may not assign tickets.</exception>
     /// <exception cref="BusinessRuleException">
-    /// There is no such ticket, nobody in the department can take it, the ticket is Resolved or Closed, or the
-    /// picked agent already holds it.
+    /// There is no such ticket, nobody in the department other than the current holder can take it, or the
+    /// ticket is Resolved or Closed.
     /// </exception>
     /// <exception cref="DataAccessException">The database could not be read or written.</exception>
     public void AutoAssign(Employee actor, int ticketId)
@@ -169,7 +169,8 @@ public sealed class TicketService
                 ?? throw new BusinessRuleException($"Không tìm thấy bộ phận xử lý phiếu yêu cầu {ticketId}.");
             IReadOnlyDictionary<int, int> activeCounts = _tickets.CountActiveTicketsByAgent(code);
             Agent agent = department.PickAssignee(
-                _employees.FindActiveAgents(code), activeCounts, _settings.MaxActiveTickets);
+                _employees.FindActiveAgents(code), activeCounts, _settings.MaxActiveTickets,
+                ticket.AssignedAgentId);
 
             Assign(actor, ticket, agent, activeCounts[agent.Id]);
         });
