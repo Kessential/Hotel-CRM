@@ -1,6 +1,8 @@
 using HotelCRM.Domain.Common;
+using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Tickets;
 using HotelCRM.Domain.Tickets.States;
+using HotelCRM.Tests.Fakes;
 
 namespace HotelCRM.Tests.Tickets;
 
@@ -171,5 +173,23 @@ public class TicketStateTests
             "Phiếu yêu cầu 12 chỉ mở lại được trong 7 ngày sau khi giải quyết (đến 17/11/2026 10:00).",
             error.Message);
         Assert.Equal(ResolvedState.StateName, ticket.State.Name);
+    }
+
+    [Fact]
+    public void Close_ResolvedComplaint_NotifiesObserverWithOneClosingChange()
+    {
+        // Arrange
+        SupportTicket ticket = TicketTestData.ResolvedTicket(new DateTime(2026, 11, 20, 10, 0, 0));
+        var observer = new RecordingTicketObserver();
+        ticket.Attach(observer);
+        DateTime closedAt = new(2026, 11, 20, 11, 0, 0);
+
+        // Act
+        ticket.Close(closedAt);
+
+        // Assert: complaint 12 of customer 5, 50 goodwill points (Q12)
+        TicketStateChange change = Assert.Single(observer.Received);
+        Assert.Equal(new TicketStateChange(12, 5, "Phòng ồn", "Resolved", "Closed", closedAt, 50), change);
+        Assert.True(change.IsClosing);
     }
 }

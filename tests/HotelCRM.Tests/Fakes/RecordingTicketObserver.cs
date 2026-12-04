@@ -1,19 +1,20 @@
 using HotelCRM.Domain.Interfaces;
-using HotelCRM.Domain.Tickets;
-using HotelCRM.Domain.Tickets.States;
 
 namespace HotelCRM.Tests.Fakes;
 
 /// <summary>Observer that only remembers the state changes it was told about.</summary>
 internal sealed class RecordingTicketObserver : ITicketObserver
 {
-    private readonly List<string> _changes = new();
+    private readonly List<TicketStateChange> _received = new();
+
+    /// <summary>Every change received, in order.</summary>
+    public IReadOnlyList<TicketStateChange> Received => _received;
 
     /// <summary>One entry per call, "From>To".</summary>
-    public IReadOnlyList<string> Changes => _changes;
+    public IReadOnlyList<string> Changes => _received.Select(change => $"{change.FromState}>{change.ToState}").ToList();
 
-    public void OnStateChanged(SupportTicket ticket, TicketState from, TicketState to)
+    public void OnStateChanged(TicketStateChange change)
     {
-        _changes.Add($"{from.Name}>{to.Name}");
+        _received.Add(change);
     }
 }
