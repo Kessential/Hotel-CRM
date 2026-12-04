@@ -114,7 +114,8 @@ public sealed class TicketService
     /// <summary>
     /// UC03: one page of the ticket grid of frm103. Every role may look, so no permission is asked.
     /// 1. asks the customer subsystem for the customers matching the keyword;
-    /// 2. reads the page of tickets and the two counts;
+    /// 2. reads the page of tickets and the two counts in one transaction, so no write of another request can
+    ///    fall between them;
     /// 3. asks once for the customers of the whole page and once for the numbers of its rooms.
     /// </summary>
     /// <param name="actor">The logged-in employee; not used, as every role may search.</param>
@@ -124,7 +125,8 @@ public sealed class TicketService
     public TicketSearchResult<TicketRow> Search(Employee actor, TicketFilter filter, PageRequest page)
     {
         IReadOnlyCollection<int> keywordCustomers = _customers.FindIds(filter.Keyword ?? string.Empty);
-        TicketSearchResult<TicketMatch> found = _tickets.Search(filter, keywordCustomers, _clock.Now, page);
+        TicketSearchResult<TicketMatch> found =
+            _unitOfWork.Execute(() => _tickets.Search(filter, keywordCustomers, _clock.Now, page));
 
         IReadOnlyList<TicketMatch> matches = found.Rows.Items;
         IReadOnlyDictionary<int, CustomerSummary> customers =

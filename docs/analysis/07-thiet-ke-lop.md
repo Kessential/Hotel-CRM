@@ -232,7 +232,7 @@ Slide 24–25 của HuongdanXDHTTTQL cho phép tên tiếng Anh hoặc tiếng V
 | Lớp, interface | – | `PascalCase`, danh từ; interface có tiền tố `I` (`ITicketObserver`); lớp trừu tượng không thêm hậu tố (`SupportTicket`, `TicketState`) | chuẩn .NET |
 | Bảng | VIẾT HOA `PHÂNHỆ_MỤCĐÍCH_TÊN`, ví dụ `BVDT_CM_DEP_CONTRACT` | `snake_case` số nhiều: `tickets`, `ticket_logs`, `survey_answers` | SQLite không phân biệt hoa thường; bảng thuộc phân hệ nào ghi ở PLAN 5.2 và `06-erd.md` |
 | Cột | – | `PascalCase` trùng tên thuộc tính: `CustomerId`, `DueAt` | đọc ADO.NET gán thẳng vào thuộc tính, ít chỗ sai |
-| DataSet, USObject | `DS_TABLE_NAME`, `US_TABLE_NAME` | không dùng DataSet; lớp Domain và record đọc lưới (`…Row`, ví dụ `PendingSurveyRow`) | ADO.NET đọc bằng `SqliteDataReader`, không cần DataSet |
+| DataSet, USObject | `DS_TABLE_NAME`, `US_TABLE_NAME` | không dùng DataSet; lớp Domain và record đọc lưới (`…Row`, ví dụ `SurveyRow`) | ADO.NET đọc bằng `SqliteDataReader`, không cần DataSet |
 | Ngoại lệ | – | hậu tố `Exception` | chuẩn .NET |
 
 ## 6. Hợp đồng interface giữa hai phân hệ
@@ -403,7 +403,8 @@ Mọi hàm đọc CSDL còn có thể ném `DataAccessException` (DAL bọc lỗ
 
 - `TicketService.Search` (frm103) lấy phiếu bằng một truy vấn trên `tickets`, rồi gọi `GetSummaries` **một lần** với các `CustomerId` của trang và `GetRoomNumbers` **một lần** với các `RoomId` của trang: ba truy vấn cho cả lưới, không N+1, và không JOIN sang bảng của TV2.
 - Lọc theo khách trên frm103: gọi `FindIds(từ khóa)` một lần rồi lọc `tickets.CustomerId` theo các mã đó. Không dùng `Search`, vì `Search` chỉ trả 20 khách cho ô chọn khách của frm102: từ khóa khớp hơn 20 khách thì phiếu của các khách còn lại bị bỏ mà không báo.
-- `SurveyService.GetPending` cũng vậy với `GetStays`. Lọc theo tên khách trên `frm105` làm trong bộ nhớ sau khi có tên, vì số phiếu Chờ nhỏ (mỗi lưu trú một phiếu, phiếu rời danh sách khi đã ghi).
+- `SurveyService.GetPending` cũng vậy với `GetStays`. Lọc theo tên khách trên `frm105` làm trong bộ nhớ sau khi có tên: số phiếu Chờ nhỏ (mỗi lưu trú một phiếu, phiếu rời danh sách khi đã ghi). Giới hạn: chọn "Đã khảo sát" hoặc "Tất cả" mà không chọn ngày thì `GetPending` đọc mọi phiếu, số này tăng dần theo thời gian, nên `frm105` đặt khoảng ngày trả phòng mặc định cho hai lựa chọn đó.
+- Giới hạn tìm theo từ khóa trên `frm103`: tiêu đề phiếu và tên khách so bằng `LIKE` của SQLite, không bỏ phân biệt hoa/thường với chữ có dấu ("CHÂU" không khớp "châu"). Lọc tên trên `frm105` làm bằng C# (`OrdinalIgnoreCase`) nên không phân biệt; hai trang cư xử khác nhau.
 - Hạng trong R2 là hạng **hiện tại** của khách (không lưu lịch sử hạng); ghi chú này đưa vào bảng tính tay R2 ở M8.
 - So với code v1: `ICustomerDirectory` thêm `FindIds`, `GetSummaries`; `IStayLookup` thêm `GetRoomNumbers`, `GetStays`; `ITicketObserver` đổi chữ ký; 3 record `CustomerSummary`, `CustomerSlaProfile` giữ nguyên, thêm `StaySummary`, `TicketStateChange`; `IUnitOfWork`, `IClock` mới.
 
