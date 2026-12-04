@@ -23,6 +23,32 @@ public class AssigneePickTests
     }
 
     [Fact]
+    public void PickAssignee_HolderHasFewestTickets_PicksAnotherAgent()
+    {
+        // Arrange: Bình (8) holds the ticket and has the fewest tickets (review of PR #51).
+        Agent[] agents = { Technician(7, "An"), Technician(8, "Bình") };
+        var counts = new Dictionary<int, int> { [7] = 2, [8] = 1 };
+
+        // Act
+        Agent chosen = Engineering.PickAssignee(agents, counts, TicketTestData.MaxActive, holderId: 8);
+
+        // Assert
+        Assert.Equal(7, chosen.Id);
+    }
+
+    [Fact]
+    public void PickAssignee_OnlyTheHolderCanTake_ThrowsBusinessRule()
+    {
+        // Act: An (7) is full, Bình (8) already holds the ticket.
+        var exception = Assert.Throws<BusinessRuleException>(() => Engineering.PickAssignee(
+            new[] { Technician(7, "An"), Technician(8, "Bình") },
+            new Dictionary<int, int> { [7] = 5, [8] = 1 }, TicketTestData.MaxActive, holderId: 8));
+
+        // Assert
+        Assert.Equal("Bộ phận Kỹ thuật không còn nhân viên nào khác nhận thêm được phiếu yêu cầu.", exception.Message);
+    }
+
+    [Fact]
     public void PickAssignee_EveryAgentFull_ThrowsBusinessRule()
     {
         // Act

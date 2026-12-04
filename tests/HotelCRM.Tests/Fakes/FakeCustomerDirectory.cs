@@ -19,7 +19,11 @@ internal sealed class FakeCustomerDirectory : ICustomerDirectory
 
     public IReadOnlyList<CustomerSummary> Search(string keyword)
     {
-        return _profiles.Keys.Select(GetSummary).ToList();
+        return FindIds(keyword)
+            .Select(GetSummary)
+            .OrderBy(customer => customer.FullName, StringComparer.Ordinal)
+            .Take(20)
+            .ToList();
     }
 
     public IReadOnlyCollection<int> FindIds(string keyword)
