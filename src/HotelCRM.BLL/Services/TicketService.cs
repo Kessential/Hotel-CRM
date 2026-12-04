@@ -114,7 +114,7 @@ public sealed class TicketService
     /// UC04: one ticket with its customer, room, handling log and the agents it could go to. Every role may
     /// look, so no permission is asked.
     /// </summary>
-    /// <param name="actor">The logged-in employee.</param>
+    /// <param name="actor">The logged-in employee; not used, kept to match the signature fixed in 07 section 3.2.</param>
     /// <param name="ticketId">Ticket number.</param>
     /// <exception cref="BusinessRuleException">There is no such ticket.</exception>
     /// <exception cref="DataAccessException">The database could not be read.</exception>
@@ -137,7 +137,7 @@ public sealed class TicketService
     /// frm001: tickets not closed and how many of them are overdue, the SLA result of the tickets resolved in
     /// the last 30 days, and the number of tickets of each kind. Every role sees these figures.
     /// </summary>
-    /// <param name="actor">The logged-in employee.</param>
+    /// <param name="actor">The logged-in employee; not used, kept to match the signature fixed in 07 section 3.2.</param>
     /// <exception cref="DataAccessException">The database could not be read.</exception>
     public TicketHomeStats GetHomeStats(Employee actor)
     {
@@ -154,7 +154,8 @@ public sealed class TicketService
     /// </summary>
     /// <exception cref="AuthorizationException">The actor may not assign tickets.</exception>
     /// <exception cref="BusinessRuleException">
-    /// There is no such ticket, nobody in the department can take it, or the ticket is Resolved or Closed.
+    /// There is no such ticket, nobody in the department can take it, the ticket is Resolved or Closed, or the
+    /// picked agent already holds it.
     /// </exception>
     /// <exception cref="DataAccessException">The database could not be read or written.</exception>
     public void AutoAssign(Employee actor, int ticketId)
@@ -183,7 +184,8 @@ public sealed class TicketService
     /// </summary>
     /// <exception cref="AuthorizationException">The actor may not assign tickets.</exception>
     /// <exception cref="BusinessRuleException">
-    /// There is no such ticket or active agent, the ticket is Resolved or Closed, or the agent is full.
+    /// There is no such ticket or active agent, the ticket is Resolved or Closed, it is already assigned to the
+    /// agent, or the agent is full.
     /// </exception>
     /// <exception cref="DataAccessException">The database could not be read or written.</exception>
     public void AssignManually(Employee actor, int ticketId, int agentId)
@@ -302,7 +304,8 @@ public sealed class TicketService
 
             ticket.Reopen(now, _settings.ReopenDays, agent, CountActiveTickets(agent), _settings.MaxActiveTickets);
 
-            string note = changesHands ? $"Giao cho {agent.FullName}. {reason}" : reason;
+            // Trim: an empty reason would leave a trailing space after the agent's name.
+            string note = changesHands ? $"Giao cho {agent.FullName}. {reason}".Trim() : reason;
             Save(ticket, actor, TicketAction.Reopen, before, note, now);
         });
     }
@@ -327,7 +330,11 @@ public sealed class TicketService
             ?? throw new BusinessRuleException($"Không tìm thấy nhân viên CSKH {agentId}.");
     }
 
-    /// <summary>Q2: Open or InProgress tickets an active agent holds, counted per department.</summary>
+    /// <summary>
+    /// Q2: Open or InProgress tickets an active agent holds. The department code only selects which agents
+    /// are counted; each count is by <c>AssignedAgentId</c>, so it includes tickets of other departments
+    /// assigned to the agent by hand.
+    /// </summary>
     private int CountActiveTickets(Agent agent)
     {
         return _tickets.CountActiveTicketsByAgent(agent.Department.Code)[agent.Id];

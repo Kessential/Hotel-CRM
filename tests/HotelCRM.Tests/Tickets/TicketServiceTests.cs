@@ -164,6 +164,25 @@ public class TicketServiceTests
     }
 
     [Fact]
+    public void AssignManually_ToAgentAlreadyHoldingIt_ThrowsAndWritesNothing()
+    {
+        // Arrange: Bình holds 5 tickets, ticket 12 among them (review of PR #48): without the early check
+        // Bình would be refused for holding the maximum, although the reassignment changes nothing.
+        _tickets.Put(TicketTestData.Ticket(new InProgressState(), TicketTestData.BinhId));
+        _employees.Put(TicketTestData.Binh());
+        _tickets.ActiveCounts[TicketTestData.BinhId] = 5;
+
+        // Act
+        var exception = Assert.Throws<BusinessRuleException>(
+            () => Service().AssignManually(Manager(), TicketTestData.TicketId, TicketTestData.BinhId));
+
+        // Assert
+        Assert.Equal("Phiếu yêu cầu 12 đã giao cho nhân viên này.", exception.Message);
+        Assert.Empty(_tickets.Updated);
+        Assert.Empty(_tickets.Logs);
+    }
+
+    [Fact]
     public void Close_UnknownTicket_ThrowsNotFound()
     {
         // Act

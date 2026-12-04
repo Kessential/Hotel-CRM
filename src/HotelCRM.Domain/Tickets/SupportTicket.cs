@@ -182,12 +182,22 @@ public abstract class SupportTicket : IEntity
     /// <param name="agent">Agent who will hold the ticket.</param>
     /// <param name="activeCount">Open or InProgress tickets the agent already holds, counted by the service.</param>
     /// <param name="maxActive"><see cref="BusinessSettings.MaxActiveTickets"/>.</param>
-    /// <exception cref="BusinessRuleException">The ticket is Resolved or Closed, or the agent already holds <paramref name="maxActive"/> tickets.</exception>
+    /// <exception cref="BusinessRuleException">
+    /// The ticket is Resolved or Closed, it is already assigned to <paramref name="agent"/>, or the agent
+    /// already holds <paramref name="maxActive"/> tickets.
+    /// </exception>
     public void AssignTo(Agent agent, int activeCount, int maxActive)
     {
         if (!State.IsActive)
         {
             throw State.Refusal(this, "phân công");
+        }
+
+        // Checked before EnsureCanTake: the agent's count already includes this ticket, so a full agent would
+        // otherwise be told they hold too many, although nothing would change.
+        if (AssignedAgentId == agent.Id)
+        {
+            throw new BusinessRuleException($"Phiếu yêu cầu {Id} đã giao cho nhân viên này.");
         }
 
         agent.EnsureCanTake(activeCount, maxActive);
