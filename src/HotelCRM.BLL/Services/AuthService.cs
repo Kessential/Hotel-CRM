@@ -5,7 +5,7 @@ using HotelCRM.Domain.Staff;
 namespace HotelCRM.BLL.Services;
 
 /// <summary>
-/// UC01, F1.1.1: log in. The web page keeps who is logged in (a cookie holding only the employee Id)
+/// UC01, F1.1.1: log in; F1.1.2: change one's own password. The web page keeps who is logged in (a cookie holding only the employee Id)
 /// and logs out by deleting that cookie, so this service has no state of its own.
 /// </summary>
 public sealed class AuthService
@@ -37,5 +37,27 @@ public sealed class AuthService
             && PasswordHasher.Verify(password ?? string.Empty, account.PasswordHash, account.Salt);
 
         return Employee.EnsureLoginValid(account, passwordMatches);
+    }
+
+    /// <summary>
+    /// F1.1.2: the logged-in employee changes their own password (09-giao-dien.md 2.1). Every role may, so there
+    /// is no permission to check:
+    /// 1. verifies the current password against the stored hash;
+    /// 2. hashes the new password with a new salt;
+    /// 3. lets <see cref="Employee.ChangePassword"/> decide (current password right, new one long enough);
+    /// 4. saves the account. One UPDATE, which SQLite commits on its own.
+    /// </summary>
+    /// <param name="actor">The logged-in employee, reloaded from the database for this request.</param>
+    /// <exception cref="BusinessRuleException">The current password is wrong.</exception>
+    /// <exception cref="ValidationException">The new password is shorter than <see cref="Employee.MinPasswordLength"/>.</exception>
+    /// <exception cref="DataAccessException">The database could not be written.</exception>
+    public void ChangePassword(Employee actor, string currentPassword, string newPassword)
+    {
+        bool currentMatches = PasswordHasher.Verify(currentPassword ?? string.Empty, actor.PasswordHash, actor.Salt);
+        string salt = PasswordHasher.GenerateSalt();
+        string hash = PasswordHasher.Hash(newPassword ?? string.Empty, salt);
+
+        actor.ChangePassword(currentMatches, newPassword ?? string.Empty, hash, salt);
+        _employees.Update(actor);
     }
 }

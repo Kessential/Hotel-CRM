@@ -52,6 +52,16 @@ public sealed class TicketRepository : ITicketRepository
         GROUP BY e.Id;
         """;
 
+    // frm101, tab "Phiếu đang giữ": active tickets whose agent works in the department, any role or lock.
+    private const string SelectActiveByDepartment = """
+        SELECT t.Id, t.Type, t.CustomerId, t.RoomId, t.Title, t.Description, t.Priority, t.State, t.AssignedAgentId,
+               t.CreatedById, t.CreatedAt, t.DueAt, t.ResolvedAt, t.ResolutionNote, t.ClosedAt
+        FROM tickets t
+        JOIN employees e ON e.Id = t.AssignedAgentId
+        WHERE e.DepartmentId = $departmentId AND t.State IN ($open, $inProgress)
+        ORDER BY t.DueAt, t.Id;
+        """;
+
     private readonly UnitOfWork _unitOfWork;
     private readonly Func<string, TicketSnapshot, SupportTicket> _restore;
 
@@ -160,6 +170,31 @@ public sealed class TicketRepository : ITicketRepository
         {
             throw new DataAccessException("Không đọc được số phiếu đang giữ của nhân viên.", exception);
         }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<SupportTicket> GetActiveByDepartment(int departmentId)
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand(SelectActiveByDepartment);
+        command.AddParameter("$departmentId", departmentId);
+        command.AddParameter("$open", OpenState.StateName);
+        command.AddParameter("$inProgress", InProgressState.StateName);
+        var rows = new List<(string Type, TicketSnapshot Snapshot)>();
+        try
+        {
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                rows.Add((reader.GetString("Type"), MapSnapshot(reader)));
+            }
+        }
+        catch (SqliteException exception)
+        {
+            throw new DataAccessException("Không đọc được dữ liệu phiếu yêu cầu.", exception);
+        }
+
+        // Rebuilt after the reader is closed, as in FindById: an unknown type throws the factory's own message.
+        return rows.Select(row => _restore(row.Type, row.Snapshot)).ToList();
     }
 
     private int Insert(SupportTicket ticket)

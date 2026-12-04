@@ -19,6 +19,12 @@ public abstract class TicketFactory
     /// <summary>Name of the kind shown to users: Khiếu nại, Yêu cầu dịch vụ, Sửa chữa.</summary>
     public abstract string DisplayName { get; }
 
+    /// <summary>
+    /// Code of the department that handles this kind, the same as the ticket's
+    /// <see cref="SupportTicket.HandlingDepartmentCode"/>; frm101 lists the kinds each department handles from it.
+    /// </summary>
+    public abstract string HandlingDepartmentCode { get; }
+
     /// <summary>Creates a new ticket of this kind: Open, unassigned, with boosted priority and due time (Q3).</summary>
     /// <param name="customerId">Customer the ticket belongs to.</param>
     /// <param name="title">Short title; required.</param>
