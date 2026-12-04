@@ -12,6 +12,9 @@ public sealed class ServiceRequestTicket : SupportTicket
     /// <summary>Value of <c>tickets.Type</c> for this class.</summary>
     public const string TypeKey = "ServiceRequest";
 
+    /// <summary>Code of the department that handles service requests (Q2): <c>HOUSE</c> (Housekeeping).</summary>
+    public const string DepartmentCode = "HOUSE";
+
     /// <summary>Creates a new service request; see the base constructor for the creation rules (Q3).</summary>
     /// <exception cref="ValidationException">The title is empty.</exception>
     public ServiceRequestTicket(
@@ -39,7 +42,7 @@ public sealed class ServiceRequestTicket : SupportTicket
     public override int BaseSlaHours => 8;
 
     /// <summary><c>HOUSE</c> (Housekeeping).</summary>
-    public override string HandlingDepartmentCode => "HOUSE";
+    public override string HandlingDepartmentCode => DepartmentCode;
 
     /// <summary>
     /// Rebuilds a service request from stored data without running the creation rules. Public because both

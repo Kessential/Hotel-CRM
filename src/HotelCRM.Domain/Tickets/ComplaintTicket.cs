@@ -12,6 +12,9 @@ public sealed class ComplaintTicket : SupportTicket
     /// <summary>Value of <c>tickets.Type</c> for this class.</summary>
     public const string TypeKey = "Complaint";
 
+    /// <summary>Code of the department that handles complaints (Q2): <c>GUEST</c> (Guest Relations).</summary>
+    public const string DepartmentCode = "GUEST";
+
     /// <summary>Creates a new complaint; see the base constructor for the creation rules (Q3).</summary>
     /// <exception cref="ValidationException">The title is empty.</exception>
     public ComplaintTicket(
@@ -39,7 +42,7 @@ public sealed class ComplaintTicket : SupportTicket
     public override int BaseSlaHours => 24;
 
     /// <summary><c>GUEST</c> (Guest Relations).</summary>
-    public override string HandlingDepartmentCode => "GUEST";
+    public override string HandlingDepartmentCode => DepartmentCode;
 
     /// <summary>50 points.</summary>
     public override int GoodwillPoints => 50;
