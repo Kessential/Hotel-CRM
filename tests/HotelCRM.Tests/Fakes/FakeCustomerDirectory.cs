@@ -22,6 +22,26 @@ internal sealed class FakeCustomerDirectory : ICustomerDirectory
         return _profiles.Keys.Select(GetSummary).ToList();
     }
 
+    public IReadOnlyCollection<int> FindIds(string keyword)
+    {
+        if (string.IsNullOrWhiteSpace(keyword))
+        {
+            return Array.Empty<int>();
+        }
+
+        return _profiles.Keys
+            .Select(GetSummary)
+            .Where(customer => customer.FullName.Contains(keyword, StringComparison.OrdinalIgnoreCase)
+                || customer.Phone.Contains(keyword))
+            .Select(customer => customer.Id)
+            .ToList();
+    }
+
+    public IReadOnlyDictionary<int, CustomerSummary> GetSummaries(IReadOnlyCollection<int> customerIds)
+    {
+        return customerIds.Where(_profiles.ContainsKey).Distinct().ToDictionary(id => id, GetSummary);
+    }
+
     public CustomerSummary GetSummary(int customerId)
     {
         EnsureKnown(customerId);
