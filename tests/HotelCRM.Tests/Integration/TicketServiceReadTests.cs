@@ -40,6 +40,7 @@ public class TicketServiceReadTests
     {
         // Arrange
         using var database = new TestDatabase();
+        CustomerCareTestRows.RemoveCustomerCareSeed(database);
         CustomerCareTestRows.InsertCustomerStays(database);
         CustomerCareTestRows.Run(database, """
             INSERT INTO tickets (Id, Type, CustomerId, RoomId, Title, Priority, State, CreatedById, CreatedAt, DueAt)
@@ -83,6 +84,7 @@ public class TicketServiceReadTests
     {
         // Arrange
         using var database = new TestDatabase();
+        CustomerCareTestRows.RemoveCustomerCareSeed(database);
         CustomerCareTestRows.InsertCustomerStays(database);
         CustomerCareTestRows.Run(database, """
             INSERT INTO tickets (Id, Type, CustomerId, Title, Priority, State, AssignedAgentId, CreatedById, CreatedAt, DueAt)
@@ -122,6 +124,7 @@ public class TicketServiceReadTests
         // resolved, on time. 9005 Closed, resolved one hour late → resolved. 9006 Closed, resolved one minute
         // before the period → in none. 9007 reopened (InProgress), past due → not closed, overdue, not resolved.
         using var database = new TestDatabase();
+        CustomerCareTestRows.RemoveCustomerCareSeed(database);
         CustomerCareTestRows.InsertCustomerStays(database);
         CustomerCareTestRows.Run(database, """
             INSERT INTO tickets (Id, Type, CustomerId, RoomId, Title, Priority, State, AssignedAgentId, CreatedById,
@@ -154,6 +157,7 @@ public class TicketServiceReadTests
     {
         // Arrange
         using var database = new TestDatabase();
+        CustomerCareTestRows.RemoveCustomerCareSeed(database);
         using UnitOfWork unitOfWork = database.CreateUnitOfWork();
 
         // Act

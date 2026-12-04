@@ -52,6 +52,10 @@ These accounts exist only in the sample data (`Database/seed.sql`). Usernames ig
 | `letan` | `LeTan@123` | Receptionist (Lễ tân) | Hoàng Thu Hà | Quan hệ khách hàng |
 | `an` | `An@12345` | Agent (Nhân viên CSKH) | Nguyễn Văn An | Quan hệ khách hàng |
 | `binh` | `Binh@123` | Agent (Nhân viên CSKH) | Trần Văn Bình | Buồng phòng |
+| `cuong` | `Cuong@123` | Agent (Nhân viên CSKH) | Lê Văn Cường | Kỹ thuật |
+| `dung` | `Dung@123` | Agent (Nhân viên CSKH) | Phạm Thị Dung | Quan hệ khách hàng |
+| `hanh` | `Hanh@123` | Agent (Nhân viên CSKH) | Đỗ Thị Hạnh | Buồng phòng |
+| `khoa` | `Khoa@123` | Agent (Nhân viên CSKH), locked: cannot sign in | Vũ Đăng Khoa | Kỹ thuật |
 
 Passwords are stored as salted PBKDF2-SHA256 hashes. To create the hash for a new account, run from the repository root:
 

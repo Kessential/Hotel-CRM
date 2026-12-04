@@ -258,14 +258,19 @@ public abstract class SupportTicket : IEntity
         }
     }
 
-    /// <summary>For the state classes: replaces the current state, then notifies every observer (L2).</summary>
+    /// <summary>
+    /// For the state classes: replaces the current state, then notifies every observer (L2) with one
+    /// <see cref="TicketStateChange"/>. The record carries state names (<see cref="TicketState.Name"/>), not this
+    /// ticket, so observers of the other subsystem never see a class of <c>Domain/Tickets</c>.
+    /// </summary>
     internal void MoveTo(TicketState next, DateTime now)
     {
         TicketState previous = State;
         State = next;
+        var change = new TicketStateChange(Id, CustomerId, Title, previous.Name, next.Name, now, GoodwillPoints);
         foreach (ITicketObserver observer in _observers.ToArray())
         {
-            observer.OnStateChanged(this, previous, next);
+            observer.OnStateChanged(change);
         }
     }
 
