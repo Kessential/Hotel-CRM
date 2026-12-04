@@ -1,347 +1,350 @@
-using HotelCRM.BLL.Assignment;
 using HotelCRM.BLL.Factories;
 using HotelCRM.Domain.Common;
 using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Staff;
 using HotelCRM.Domain.Tickets;
+using HotelCRM.Domain.Tickets.States;
 
 namespace HotelCRM.BLL.Services;
 
 /// <summary>
-/// UC2 to UC5: create, assign, process and search tickets. The service only looks data up and passes
-/// the results to domain methods; every business error is thrown by a domain class. It reaches the
-/// customer subsystem only through <see cref="ICustomerDirectory"/>, <see cref="IStayLookup"/>,
-/// <see cref="IAssignmentStrategy"/> and the attached <see cref="ITicketObserver"/> objects.
+/// UC02 file a ticket, UC03 assign it, UC04 handle it. Each operation that changes a ticket runs in the same
+/// order: permission → lookups → the Domain decides → write, and writes exactly one line of the handling log in
+/// the same transaction (Q1). The service never names a ticket subclass, a state it moves to, or an observer
+/// class: factories, states and the list given to the constructor do that.
 /// </summary>
 public sealed class TicketService
 {
-    private readonly IRepository<SupportTicket> _tickets;
-    private readonly IRepository<Employee> _employees;
-    private readonly ICustomerDirectory _customers;
-    private readonly IStayLookup _stays;
-    private readonly IAssignmentStrategy _strategy;
+    // "The last 30 days" of the SLA tile on frm001 (09-giao-dien.md 2.2).
+    private const int HomeStatsDays = 30;
+
+    private readonly ITicketRepository _tickets;
+    private readonly IEmployeeRepository _employees;
+    private readonly IDepartmentRepository _departments;
     private readonly IReadOnlyDictionary<string, TicketFactory> _factories;
     private readonly IReadOnlyList<ITicketObserver> _observers;
+    private readonly ICustomerDirectory _customers;
+    private readonly IStayLookup _stays;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly IClock _clock;
     private readonly BusinessSettings _settings;
 
-    /// <summary>Creates the service and attaches every observer to every ticket already in the repository.</summary>
-    /// <param name="tickets">Ticket repository.</param>
-    /// <param name="employees">Employee repository; agents are the employees of type <see cref="Agent"/>.</param>
-    /// <param name="customers">Customer lookups of the other subsystem.</param>
-    /// <param name="stays">Stay lookups of the other subsystem.</param>
-    /// <param name="strategy">Assignment algorithm used by <see cref="AutoAssign"/>.</param>
-    /// <param name="factories">Lookup table: ticket type name (<see cref="SupportTicket.TypeName"/>) to factory.</param>
-    /// <param name="observers">Observers attached to every loaded and every new ticket.</param>
-    /// <param name="settings">Limits: <see cref="BusinessSettings.MaxActiveTickets"/> and <see cref="BusinessSettings.ReopenDays"/>.</param>
+    /// <summary>Creates the service on the request's repositories and unit of work.</summary>
+    /// <param name="tickets">Tickets and their handling log.</param>
+    /// <param name="employees">Agents who can receive tickets.</param>
+    /// <param name="departments">Handling departments (Q2).</param>
+    /// <param name="factories">The table <c>TypeKey</c> → factory built in <c>Program.cs</c>.</param>
+    /// <param name="observers">Receivers of every state change, in the order they run (L2).</param>
+    /// <param name="customers">Customer subsystem (L1, Q3).</param>
+    /// <param name="stays">Stay subsystem (L1, Q4).</param>
+    /// <param name="unitOfWork">The request's unit of work, shared with the repositories and observers.</param>
+    /// <param name="clock">The current time.</param>
+    /// <param name="settings"><c>MaxActiveTickets</c> and <c>ReopenDays</c>.</param>
     public TicketService(
-        IRepository<SupportTicket> tickets,
-        IRepository<Employee> employees,
+        ITicketRepository tickets,
+        IEmployeeRepository employees,
+        IDepartmentRepository departments,
+        IReadOnlyDictionary<string, TicketFactory> factories,
+        IEnumerable<ITicketObserver> observers,
         ICustomerDirectory customers,
         IStayLookup stays,
-        IAssignmentStrategy strategy,
-        IReadOnlyDictionary<string, TicketFactory> factories,
-        IReadOnlyList<ITicketObserver> observers,
+        IUnitOfWork unitOfWork,
+        IClock clock,
         BusinessSettings settings)
     {
         _tickets = tickets;
         _employees = employees;
+        _departments = departments;
+        _factories = factories;
+        _observers = observers.ToList();
         _customers = customers;
         _stays = stays;
-        _strategy = strategy;
-        _factories = factories;
-        _observers = observers;
+        _unitOfWork = unitOfWork;
+        _clock = clock;
         _settings = settings;
+    }
 
-        foreach (SupportTicket ticket in _tickets.GetAll())
+    /// <summary>
+    /// UC02, L1, Q3, Q4: files a ticket. Every role may do it, so no permission is asked. In one transaction:
+    /// 1. finds the factory of the chosen kind;
+    /// 2. asks the customer subsystem for the SLA figures of the customer's tier;
+    /// 3. lets the factory create the ticket (boosted priority and due time, Q3);
+    /// 4. asks the stay subsystem whether the chosen room is one the customer is staying in;
+    /// 5. lets the ticket check the rules of its kind (<see cref="SupportTicket.Validate"/>);
+    /// 6. saves the ticket; the repository writes its Create log line with it.
+    /// </summary>
+    /// <param name="actor">The logged-in employee, stored as the creator.</param>
+    /// <param name="request">What was entered on frm102.</param>
+    /// <returns>Number of the new ticket.</returns>
+    /// <exception cref="BusinessRuleException">Unknown kind or customer, or the room is not one the customer is staying in.</exception>
+    /// <exception cref="ValidationException">Data of the ticket is missing.</exception>
+    /// <exception cref="DataAccessException">The database could not be read or written.</exception>
+    public int CreateTicket(Employee actor, NewTicketRequest request)
+    {
+        return _unitOfWork.Execute(() =>
         {
-            AttachObservers(ticket);
-        }
+            TicketFactory factory = TicketFactory.Find(_factories, request.TypeKey);
+            CustomerSlaProfile slaProfile = _customers.GetSlaProfile(request.CustomerId);
+            SupportTicket ticket = factory.Create(
+                request.CustomerId,
+                request.Title,
+                request.Description,
+                request.Priority,
+                slaProfile,
+                actor.Id,
+                _clock.Now,
+                request.RoomId);
+
+            bool roomInActiveStay = request.RoomId.HasValue
+                && _stays.IsRoomInActiveStay(request.CustomerId, request.RoomId.Value);
+            ticket.Validate(roomInActiveStay);
+
+            return _tickets.Add(ticket);
+        });
     }
 
-    /// <summary>
-    /// UC2: creates a ticket. Both roles may do this (rule 11), so there is no actor.
-    /// Steps: get the SLA profile from <see cref="ICustomerDirectory.GetSlaProfile"/> (rule 4); take the
-    /// factory for <paramref name="typeName"/> from the table; take the next Id; let the factory create
-    /// the ticket; ask <see cref="IStayLookup.IsRoomInActiveStay"/> (false when <paramref name="roomId"/>
-    /// is null) and call <see cref="SupportTicket.Validate"/> with the answer (rule 5); attach the
-    /// observers; save.
-    /// </summary>
-    /// <param name="typeName">One of the keys returned by <see cref="GetTicketTypes"/>.</param>
-    /// <param name="customerId">Id of the customer.</param>
-    /// <param name="title">Short title; required.</param>
-    /// <param name="description">Details; required for complaints.</param>
-    /// <param name="priority">Priority before the tier boost.</param>
-    /// <param name="roomId">Room the ticket is about; required for maintenance tickets, otherwise null.</param>
-    /// <param name="now">Current time, supplied by the form.</param>
-    /// <returns>The saved ticket.</returns>
-    /// <exception cref="ValidationException">Empty title, empty complaint description or missing maintenance room.</exception>
-    /// <exception cref="BusinessRuleException">The customer does not exist, or the room is not part of an active stay of the customer (rule 5).</exception>
-    /// <exception cref="KeyNotFoundException">No factory is registered for <paramref name="typeName"/> (a programming error).</exception>
-    public SupportTicket CreateTicket(
-        string typeName,
-        int customerId,
-        string title,
-        string description,
-        TicketPriority priority,
-        int? roomId,
-        DateTime now)
-    {
-        CustomerSlaProfile slaProfile = _customers.GetSlaProfile(customerId);
-        TicketFactory factory = _factories[typeName];
-        int id = _tickets.NextId();
-        SupportTicket ticket = factory.Create(id, customerId, title, description, priority, slaProfile, now, roomId);
-
-        bool roomInActiveStay = roomId is not null && _stays.IsRoomInActiveStay(customerId, roomId.Value);
-        ticket.Validate(roomInActiveStay);
-
-        AttachObservers(ticket);
-        _tickets.Save(ticket);
-        return ticket;
-    }
-
-    /// <summary>
-    /// UC3: lets the configured strategy choose an agent and assigns the ticket to them.
-    /// Steps: <see cref="Employee.EnsureCanAssign"/> on the actor (rule 11); count the active tickets of
-    /// every agent; keep the agents for whom <see cref="Agent.CanTake"/> is true (rule 3) as candidates;
-    /// call <see cref="IAssignmentStrategy.Pick"/> with <see cref="SupportTicket.HandlingDepartmentCode"/>;
-    /// call <see cref="SupportTicket.AssignTo"/> with the result (null when nobody is available); save.
-    /// </summary>
-    /// <returns>The agent the ticket is now assigned to.</returns>
-    /// <exception cref="BusinessRuleException">
-    /// The actor is not a manager, the ticket does not exist, the ticket is Resolved or Closed, or no agent is available.
-    /// </exception>
-    public Agent AutoAssign(Employee actor, int ticketId)
-    {
-        actor.EnsureCanAssign();
-        SupportTicket ticket = _tickets.GetRequired(ticketId);
-
-        List<AgentWorkload> candidates = new();
-        foreach (Agent agent in GetAgents())
-        {
-            int activeCount = CountActiveTickets(agent.Id, ticket.Id);
-            if (agent.CanTake(activeCount, _settings.MaxActiveTickets))
-            {
-                candidates.Add(new AgentWorkload(agent, activeCount));
-            }
-        }
-
-        Agent? chosen = _strategy.Pick(ticket.HandlingDepartmentCode, candidates);
-        int chosenCount = chosen is null ? 0 : CountActiveTickets(chosen.Id, ticket.Id);
-        ticket.AssignTo(chosen, chosenCount, _settings.MaxActiveTickets);
-        _tickets.Save(ticket);
-
-        // AssignTo succeeded, so the ticket now has an agent.
-        return ticket.AssignedAgent!;
-    }
-
-    /// <summary>
-    /// UC3: assigns or reassigns the ticket to the agent chosen by the manager.
-    /// Steps: <see cref="Employee.EnsureCanAssign"/> (rule 11); find the agent; count their active tickets;
-    /// <see cref="SupportTicket.AssignTo"/> (rules 1 and 3); save.
-    /// </summary>
-    /// <exception cref="BusinessRuleException">
-    /// The actor is not a manager, the ticket or agent does not exist, the ticket is Resolved or Closed,
-    /// or the agent already holds <see cref="BusinessSettings.MaxActiveTickets"/> active tickets.
-    /// </exception>
-    public void AssignManually(Employee actor, int ticketId, int agentId)
-    {
-        actor.EnsureCanAssign();
-        SupportTicket ticket = _tickets.GetRequired(ticketId);
-        Agent? agent = _employees.GetRequired(agentId) as Agent;
-        int activeCount = agent is null ? 0 : CountActiveTickets(agent.Id, ticket.Id);
-
-        ticket.AssignTo(agent, activeCount, _settings.MaxActiveTickets);
-        _tickets.Save(ticket);
-    }
-
-    /// <summary>
-    /// UC4: Open to InProgress. Steps: <see cref="SupportTicket.EnsureAssignedTo"/> (rule 11);
-    /// <see cref="SupportTicket.Start"/> (rule 1); save, even when an observer failed (see <see cref="ChangeStateAndSave"/>).
-    /// </summary>
-    /// <exception cref="BusinessRuleException">The actor is not the assigned agent, or the ticket is not Open.</exception>
-    public void Start(Employee actor, int ticketId, DateTime now)
-    {
-        SupportTicket ticket = _tickets.GetRequired(ticketId);
-        ticket.EnsureAssignedTo(actor);
-        ChangeStateAndSave(ticket, () => ticket.Start(now));
-    }
-
-    /// <summary>
-    /// UC4: InProgress to Resolved. Steps: <see cref="SupportTicket.EnsureAssignedTo"/> (rule 11);
-    /// <see cref="SupportTicket.Resolve"/> (rule 1); save, even when an observer failed (see <see cref="ChangeStateAndSave"/>).
-    /// </summary>
-    /// <exception cref="ValidationException">The note is empty.</exception>
-    /// <exception cref="BusinessRuleException">The actor is not the assigned agent, or the ticket is not InProgress.</exception>
-    public void Resolve(Employee actor, int ticketId, string note, DateTime now)
-    {
-        SupportTicket ticket = _tickets.GetRequired(ticketId);
-        ticket.EnsureAssignedTo(actor);
-        ChangeStateAndSave(ticket, () => ticket.Resolve(note, now));
-    }
-
-    /// <summary>
-    /// UC4: Resolved to Closed. Steps: <see cref="Employee.EnsureCanClose"/> (rule 11);
-    /// <see cref="SupportTicket.Close"/> (rule 1); save, even when an observer failed (see <see cref="ChangeStateAndSave"/>).
-    /// </summary>
-    /// <exception cref="BusinessRuleException">The actor is not a manager, or the ticket is not Resolved.</exception>
-    public void Close(Employee actor, int ticketId, DateTime now)
-    {
-        actor.EnsureCanClose();
-        SupportTicket ticket = _tickets.GetRequired(ticketId);
-        ChangeStateAndSave(ticket, () => ticket.Close(now));
-    }
-
-    /// <summary>
-    /// UC4: Resolved back to InProgress. Steps: <see cref="Employee.EnsureCanReopen"/> (rule 11);
-    /// count the active tickets of the assigned agent and call <see cref="Agent.EnsureCanTake"/>, because
-    /// the reopened ticket becomes active again for the same agent (rule 3);
-    /// <see cref="SupportTicket.Reopen"/> with <see cref="BusinessSettings.ReopenDays"/> (rules 1 and 2);
-    /// save, even when an observer failed (see <see cref="ChangeStateAndSave"/>).
-    /// </summary>
-    /// <exception cref="BusinessRuleException">
-    /// The actor is not a manager, the assigned agent already holds <see cref="BusinessSettings.MaxActiveTickets"/>
-    /// active tickets, the ticket is not Resolved, or the reopen window has passed.
-    /// </exception>
-    public void Reopen(Employee actor, int ticketId, DateTime now)
-    {
-        actor.EnsureCanReopen();
-        SupportTicket ticket = _tickets.GetRequired(ticketId);
-        ticket.AssignedAgent?.EnsureCanTake(
-            CountActiveTickets(ticket.AssignedAgent.Id, ticket.Id),
-            _settings.MaxActiveTickets);
-        ChangeStateAndSave(ticket, () => ticket.Reopen(now, _settings.ReopenDays));
-    }
-
-    /// <summary>
-    /// UC5: returns the tickets that match every given criterion, newest first.
-    /// A null or empty criterion is not applied.
-    /// </summary>
-    /// <param name="stateName">State name such as <c>Open</c>.</param>
-    /// <param name="priority">Stored (boosted) priority.</param>
-    /// <param name="typeName">Ticket type name such as <c>Complaint</c>.</param>
-    /// <param name="agentId">Id of the assigned agent.</param>
-    /// <param name="keyword">Text contained in the title (case-insensitive).</param>
-    public IReadOnlyList<SupportTicket> Search(
-        string? stateName,
-        TicketPriority? priority,
-        string? typeName,
-        int? agentId,
-        string? keyword)
-    {
-        IEnumerable<SupportTicket> result = _tickets.GetAll();
-
-        if (!string.IsNullOrEmpty(stateName))
-        {
-            result = result.Where(t => t.State.Name == stateName);
-        }
-
-        if (priority is not null)
-        {
-            result = result.Where(t => t.Priority == priority.Value);
-        }
-
-        if (!string.IsNullOrEmpty(typeName))
-        {
-            result = result.Where(t => t.TypeName == typeName);
-        }
-
-        if (agentId is not null)
-        {
-            result = result.Where(t => t.AssignedAgent?.Id == agentId.Value);
-        }
-
-        if (!string.IsNullOrWhiteSpace(keyword))
-        {
-            string text = keyword.Trim();
-            result = result.Where(t => t.Title.Contains(text, StringComparison.OrdinalIgnoreCase));
-        }
-
-        return result.OrderByDescending(t => t.CreatedAt).ToList();
-    }
-
-    /// <summary>Returns one ticket for the detail form.</summary>
-    /// <exception cref="BusinessRuleException">The ticket does not exist.</exception>
-    public SupportTicket GetById(int ticketId)
-    {
-        return _tickets.GetRequired(ticketId);
-    }
-
-    /// <summary>Returns the ticket type names that have a factory, for the type list of the forms.</summary>
-    public IReadOnlyList<string> GetTicketTypes()
-    {
-        return _factories.Keys.ToList();
-    }
-
-    /// <summary>Returns every agent, for the manual assignment list and the search filter.</summary>
-    public IReadOnlyList<Agent> GetAgents()
-    {
-        return _employees.GetAll().OfType<Agent>().ToList();
-    }
-
-    /// <summary>Finds customers for the ticket form; forwards to <see cref="ICustomerDirectory.Search"/>.</summary>
+    /// <summary>frm102: customers matching the keyword, from the customer subsystem.</summary>
+    /// <param name="keyword">Part of a name, phone number or email.</param>
     public IReadOnlyList<CustomerSummary> FindCustomers(string keyword)
     {
         return _customers.Search(keyword);
     }
 
-    /// <summary>Returns the summary of a ticket's customer; forwards to <see cref="ICustomerDirectory.GetSummary"/>.</summary>
-    /// <exception cref="BusinessRuleException">The customer does not exist.</exception>
-    public CustomerSummary GetCustomer(int customerId)
+    /// <summary>
+    /// UC04: one ticket with its customer, room, handling log and the agents it could go to. Every role may
+    /// look, so no permission is asked.
+    /// </summary>
+    /// <param name="actor">The logged-in employee.</param>
+    /// <param name="ticketId">Ticket number.</param>
+    /// <exception cref="BusinessRuleException">There is no such ticket.</exception>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
+    public TicketDetail GetDetail(Employee actor, int ticketId)
     {
-        return _customers.GetSummary(customerId);
+        SupportTicket ticket = Load(ticketId);
+        return new TicketDetail(
+            ticket,
+            TicketFactory.Find(_factories, ticket.TypeName).DisplayName,
+            _customers.GetSummary(ticket.CustomerId),
+            _customers.GetSlaProfile(ticket.CustomerId),
+            ticket.RoomId.HasValue ? _stays.GetRoomNumber(ticket.RoomId.Value) : null,
+            _stays.GetActiveRooms(ticket.CustomerId),
+            ticket.AssignedAgentId.HasValue ? _employees.FindById(ticket.AssignedAgentId.Value)?.FullName : null,
+            _tickets.GetLog(ticketId),
+            _tickets.GetAgentLoads());
     }
 
     /// <summary>
-    /// Returns the rooms the customer is staying in (room Id to room number), for the room list of a
-    /// maintenance ticket; forwards to <see cref="IStayLookup.GetActiveRooms"/>.
+    /// frm001: tickets not closed and how many of them are overdue, the SLA result of the tickets resolved in
+    /// the last 30 days, and the number of tickets of each kind. Every role sees these figures.
     /// </summary>
-    public IReadOnlyDictionary<int, string> GetActiveRooms(int customerId)
+    /// <param name="actor">The logged-in employee.</param>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
+    public TicketHomeStats GetHomeStats(Employee actor)
     {
-        return _stays.GetActiveRooms(customerId);
-    }
-
-    /// <summary>Returns the number of a room; forwards to <see cref="IStayLookup.GetRoomNumber"/>.</summary>
-    public string GetRoomNumber(int roomId)
-    {
-        return _stays.GetRoomNumber(roomId);
+        DateTime now = _clock.Now;
+        return _tickets.GetHomeStats(now, now.AddDays(-HomeStatsDays));
     }
 
     /// <summary>
-    /// Rule 3: number of Open or InProgress tickets assigned to the agent, not counting the ticket
-    /// being assigned (so reassigning a ticket to its current agent does not count it twice).
+    /// UC03, Q2: assigns the ticket to the least loaded agent of the department that handles its kind.
+    /// 1. asks the actor's permission; then in one transaction:
+    /// 2. loads the ticket, its handling department, that department's agents and their loads;
+    /// 3. lets the department pick the agent and the ticket accept the assignment;
+    /// 4. saves the ticket and one Assign log line.
     /// </summary>
-    private int CountActiveTickets(int agentId, int excludedTicketId)
+    /// <exception cref="AuthorizationException">The actor may not assign tickets.</exception>
+    /// <exception cref="BusinessRuleException">
+    /// There is no such ticket, nobody in the department can take it, or the ticket is Resolved or Closed.
+    /// </exception>
+    /// <exception cref="DataAccessException">The database could not be read or written.</exception>
+    public void AutoAssign(Employee actor, int ticketId)
     {
-        return _tickets.GetAll().Count(t =>
-            t.Id != excludedTicketId
-            && t.AssignedAgent?.Id == agentId
-            && t.State.IsActive);
-    }
-
-    /// <summary>
-    /// Runs a state change and saves the ticket even if it throws. The state classes reject an illegal
-    /// change before touching the ticket, so a rejected change saves unchanged data. An observer, however,
-    /// runs after the state has changed: if it throws, the new state is valid and is already in memory,
-    /// so it is saved here to keep the stored ticket equal to the one in memory, and the observer's
-    /// exception still reaches the caller.
-    /// </summary>
-    private void ChangeStateAndSave(SupportTicket ticket, Action change)
-    {
-        try
+        actor.EnsureCanAssign();
+        _unitOfWork.Execute(() =>
         {
-            change();
-        }
-        finally
-        {
-            _tickets.Save(ticket);
-        }
+            SupportTicket ticket = Load(ticketId);
+            string code = ticket.HandlingDepartmentCode;
+            Department department = _departments.FindByCode(code)
+                ?? throw new BusinessRuleException($"Không tìm thấy bộ phận xử lý phiếu yêu cầu {ticketId}.");
+            IReadOnlyDictionary<int, int> activeCounts = _tickets.CountActiveTicketsByAgent(code);
+            Agent agent = department.PickAssignee(
+                _employees.FindActiveAgents(code), activeCounts, _settings.MaxActiveTickets);
+
+            Assign(actor, ticket, agent, activeCounts[agent.Id]);
+        });
     }
 
-    private void AttachObservers(SupportTicket ticket)
+    /// <summary>
+    /// UC03, Q2: assigns the ticket to the chosen agent, of any department.
+    /// 1. asks the actor's permission; then in one transaction:
+    /// 2. loads the ticket, the agent and the number of tickets the agent holds;
+    /// 3. lets the ticket accept the assignment;
+    /// 4. saves the ticket and one Assign log line.
+    /// </summary>
+    /// <exception cref="AuthorizationException">The actor may not assign tickets.</exception>
+    /// <exception cref="BusinessRuleException">
+    /// There is no such ticket or active agent, the ticket is Resolved or Closed, or the agent is full.
+    /// </exception>
+    /// <exception cref="DataAccessException">The database could not be read or written.</exception>
+    public void AssignManually(Employee actor, int ticketId, int agentId)
     {
+        actor.EnsureCanAssign();
+        _unitOfWork.Execute(() =>
+        {
+            SupportTicket ticket = Load(ticketId);
+            Agent agent = LoadAgent(agentId);
+
+            Assign(actor, ticket, agent, CountActiveTickets(agent));
+        });
+    }
+
+    /// <summary>
+    /// UC04 A, Q1: Open → InProgress. Whether the actor may do it depends on who the ticket is assigned to,
+    /// so the ticket is loaded first, inside the transaction:
+    /// 1. loads the ticket; 2. asks the actor's permission on it; 3. lets the ticket start;
+    /// 4. saves the ticket and one Start log line.
+    /// </summary>
+    /// <exception cref="AuthorizationException">The actor is neither the assigned agent nor an administrator.</exception>
+    /// <exception cref="BusinessRuleException">There is no such ticket, it is not Open, or nobody is assigned.</exception>
+    /// <exception cref="DataAccessException">The database could not be read or written.</exception>
+    public void Start(Employee actor, int ticketId)
+    {
+        _unitOfWork.Execute(() =>
+        {
+            SupportTicket ticket = Load(ticketId);
+            actor.EnsureCanWorkOn(ticket.AssignedAgentId);
+            TicketState before = ticket.State;
+            DateTime now = _clock.Now;
+
+            ticket.Start(now);
+
+            Save(ticket, actor, TicketAction.Start, before, string.Empty, now);
+        });
+    }
+
+    /// <summary>
+    /// UC04 B, Q1: InProgress → Resolved with a note. As <see cref="Start"/>, the permission depends on the
+    /// ticket: 1. loads the ticket; 2. asks the actor's permission on it; 3. lets the ticket resolve;
+    /// 4. saves the ticket and one Resolve log line carrying the note.
+    /// </summary>
+    /// <exception cref="AuthorizationException">The actor is neither the assigned agent nor an administrator.</exception>
+    /// <exception cref="ValidationException">The note is empty.</exception>
+    /// <exception cref="BusinessRuleException">There is no such ticket, or it is not InProgress.</exception>
+    /// <exception cref="DataAccessException">The database could not be read or written.</exception>
+    public void Resolve(Employee actor, int ticketId, string note)
+    {
+        _unitOfWork.Execute(() =>
+        {
+            SupportTicket ticket = Load(ticketId);
+            actor.EnsureCanWorkOn(ticket.AssignedAgentId);
+            TicketState before = ticket.State;
+            DateTime now = _clock.Now;
+
+            ticket.Resolve(note, now);
+
+            Save(ticket, actor, TicketAction.Resolve, before, note, now);
+        });
+    }
+
+    /// <summary>
+    /// UC04 C, L2, Q1: Resolved → Closed, one transaction for both subsystems.
+    /// 1. asks the actor's permission; then in one transaction:
+    /// 2. loads the ticket and attaches the observers;
+    /// 3. lets the ticket close: the observers run inside this call;
+    /// 4. saves the ticket and one Close log line.
+    /// An exception at any step, an observer's included, rolls everything back.
+    /// </summary>
+    /// <exception cref="AuthorizationException">The actor may not close tickets.</exception>
+    /// <exception cref="BusinessRuleException">There is no such ticket, or it is not Resolved.</exception>
+    /// <exception cref="DataAccessException">The database could not be read or written.</exception>
+    public void Close(Employee actor, int ticketId)
+    {
+        actor.EnsureCanClose();
+        _unitOfWork.Execute(() =>
+        {
+            SupportTicket ticket = Load(ticketId);
+            TicketState before = ticket.State;
+            DateTime now = _clock.Now;
+
+            ticket.Close(now);
+
+            Save(ticket, actor, TicketAction.Close, before, string.Empty, now);
+        });
+    }
+
+    /// <summary>
+    /// UC04 D, Q1, Q2: Resolved → InProgress within the reopen window, for the chosen agent.
+    /// 1. asks the actor's permission; then in one transaction:
+    /// 2. loads the ticket, the agent and the number of tickets the agent holds;
+    /// 3. lets the ticket reopen (window, then the agent's load);
+    /// 4. saves the ticket and one Reopen log line: the reason, preceded by the agent's name if the ticket
+    ///    changed hands.
+    /// </summary>
+    /// <param name="actor">The logged-in employee.</param>
+    /// <param name="ticketId">Ticket number.</param>
+    /// <param name="agentId">Agent who will hold the ticket: the current one or another.</param>
+    /// <param name="reason">Why it is reopened; optional.</param>
+    /// <exception cref="AuthorizationException">The actor may not reopen tickets.</exception>
+    /// <exception cref="BusinessRuleException">
+    /// There is no such ticket or active agent, the ticket is not Resolved, the window has passed, or the agent is full.
+    /// </exception>
+    /// <exception cref="DataAccessException">The database could not be read or written.</exception>
+    public void Reopen(Employee actor, int ticketId, int agentId, string reason)
+    {
+        actor.EnsureCanReopen();
+        _unitOfWork.Execute(() =>
+        {
+            SupportTicket ticket = Load(ticketId);
+            Agent agent = LoadAgent(agentId);
+            TicketState before = ticket.State;
+            bool changesHands = ticket.AssignedAgentId != agent.Id;
+            DateTime now = _clock.Now;
+
+            ticket.Reopen(now, _settings.ReopenDays, agent, CountActiveTickets(agent), _settings.MaxActiveTickets);
+
+            string note = changesHands ? $"Giao cho {agent.FullName}. {reason}" : reason;
+            Save(ticket, actor, TicketAction.Reopen, before, note, now);
+        });
+    }
+
+    /// <summary>Loads a ticket and attaches the observers: they are not stored with it.</summary>
+    private SupportTicket Load(int ticketId)
+    {
+        SupportTicket ticket = _tickets.FindById(ticketId)
+            ?? throw new BusinessRuleException($"Không tìm thấy phiếu yêu cầu {ticketId}.");
         foreach (ITicketObserver observer in _observers)
         {
             ticket.Attach(observer);
         }
+
+        return ticket;
+    }
+
+    /// <summary>Loads an agent who may receive tickets; a locked account or another role is not one.</summary>
+    private Agent LoadAgent(int agentId)
+    {
+        return _employees.FindActiveAgentById(agentId)
+            ?? throw new BusinessRuleException($"Không tìm thấy nhân viên CSKH {agentId}.");
+    }
+
+    /// <summary>Q2: Open or InProgress tickets an active agent holds, counted per department.</summary>
+    private int CountActiveTickets(Agent agent)
+    {
+        return _tickets.CountActiveTicketsByAgent(agent.Department.Code)[agent.Id];
+    }
+
+    private void Assign(Employee actor, SupportTicket ticket, Agent agent, int activeCount)
+    {
+        ticket.AssignTo(agent, activeCount, _settings.MaxActiveTickets);
+        // Assigning does not change the state, so the state before is the state after.
+        Save(ticket, actor, TicketAction.Assign, ticket.State, $"Giao cho {agent.FullName}.", _clock.Now);
+    }
+
+    /// <summary>Saves a changed ticket and the one log line of the action, in the caller's transaction (Q1).</summary>
+    private void Save(
+        SupportTicket ticket, Employee actor, TicketAction action, TicketState before, string note, DateTime at)
+    {
+        _tickets.Update(ticket);
+        _tickets.AddLog(new TicketLog(ticket.Id, actor.Id, action, before, ticket.State, note, at));
     }
 }

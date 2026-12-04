@@ -3,20 +3,32 @@ using HotelCRM.Domain.Tickets;
 
 namespace HotelCRM.BLL.Factories;
 
-/// <summary>Creates <see cref="ComplaintTicket"/> objects. Registered under <see cref="ComplaintTicket.TypeKey"/>.</summary>
+/// <summary>Creates and rebuilds <see cref="ComplaintTicket"/> objects.</summary>
 public sealed class ComplaintTicketFactory : TicketFactory
 {
     /// <inheritdoc />
+    public override string TypeKey => ComplaintTicket.TypeKey;
+
+    /// <inheritdoc />
+    public override string DisplayName => "Khiếu nại";
+
+    /// <inheritdoc />
     public override SupportTicket Create(
-        int id,
         int customerId,
         string title,
         string description,
         TicketPriority priority,
         CustomerSlaProfile slaProfile,
-        DateTime createdAt,
+        int createdById,
+        DateTime now,
         int? roomId)
     {
-        return new ComplaintTicket(id, customerId, title, description, priority, slaProfile, createdAt);
+        return new ComplaintTicket(customerId, roomId, title, description, priority, slaProfile, createdById, now);
+    }
+
+    /// <inheritdoc />
+    public override SupportTicket Restore(TicketSnapshot snapshot)
+    {
+        return ComplaintTicket.Restore(snapshot);
     }
 }

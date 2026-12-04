@@ -1,0 +1,65 @@
+namespace HotelCRM.Domain.Tickets;
+
+/// <summary>
+/// Stores tickets (<c>tickets</c>) and their handling log (<c>ticket_logs</c>). The log is part of the ticket
+/// (composition, ON DELETE CASCADE, <c>06-erd.md</c> section 2.9), so both tables are one aggregate behind one
+/// interface. Implemented by the DAL (TicketRepository). Every method runs in the transaction of the
+/// caller's <see cref="Interfaces.IUnitOfWork.Execute(System.Action)"/> when one is open.
+/// </summary>
+public interface ITicketRepository
+{
+    /// <summary>
+    /// Saves a new ticket together with its Create log line (actor <see cref="SupportTicket.CreatedById"/>, no
+    /// state before, <see cref="SupportTicket.State"/> after, at <see cref="SupportTicket.CreatedAt"/>): both rows
+    /// or neither, so every ticket has a Create line. Returns the ticket number given by SQLite.
+    /// <paramref name="ticket"/> keeps Id 0; load it with <see cref="FindById"/> when the saved ticket is needed.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database refused the rows or could not be written.</exception>
+    int Add(SupportTicket ticket);
+
+    /// <summary>
+    /// Saves what the ticket's methods can change: state, assigned agent, resolution time and note, closing
+    /// time. The other columns are fixed at creation. The caller loaded the ticket in the same transaction.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database refused the row or could not be written.</exception>
+    void Update(SupportTicket ticket);
+
+    /// <summary>
+    /// Returns the ticket with the given number as the subclass registered for its <c>tickets.Type</c>, rebuilt
+    /// without running the creation rules, or null when there is none (the service then says it was not found).
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.BusinessRuleException">No ticket kind is registered for the stored type.</exception>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    SupportTicket? FindById(int id);
+
+    /// <summary>Adds one line to the handling log of a ticket (one per action after Create, Q1).</summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database refused the row or could not be written.</exception>
+    void AddLog(TicketLog log);
+
+    /// <summary>
+    /// Q2: the active agents of a department (role Agent, not locked) with the number of Open or InProgress
+    /// tickets each one holds, 0 included. One query; the service picks the agent and the ticket decides.
+    /// </summary>
+    /// <param name="departmentCode">Code of the department, e.g. <see cref="SupportTicket.HandlingDepartmentCode"/>.</param>
+    /// <returns>Agent Id → active ticket count; empty when the department has no active agent.</returns>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    IReadOnlyDictionary<int, int> CountActiveTicketsByAgent(string departmentCode);
+
+    /// <summary>frm104: the handling log of a ticket with the employees' names, newest first. One query.</summary>
+    /// <returns>Empty when there is no ticket with this number.</returns>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    IReadOnlyList<TicketLogRow> GetLog(int ticketId);
+
+    /// <summary>
+    /// frm104 "Giao cho": every active agent (role Agent, not locked) of every department with their Open or
+    /// InProgress ticket count, 0 included, ordered by department name then agent name. One query.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    IReadOnlyList<AgentLoadRow> GetAgentLoads();
+
+    /// <summary>frm001: the ticket figures of the home page, counted in the database.</summary>
+    /// <param name="now">Time the overdue tickets are judged at.</param>
+    /// <param name="resolvedSince">Start of the period of the two "resolved" figures.</param>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    TicketHomeStats GetHomeStats(DateTime now, DateTime resolvedSince);
+}
