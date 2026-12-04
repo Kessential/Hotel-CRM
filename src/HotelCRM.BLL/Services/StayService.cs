@@ -9,9 +9,9 @@ using HotelCRM.Domain.Staff;
 namespace HotelCRM.BLL.Services;
 
 /// <summary>
-/// UC08, F6.2: bookings, check-in and check-out (frm203). Every method that writes checks the permission on its
-/// first line (Q6), then looks up and writes inside one transaction. The transaction takes the write lock when it
-/// starts, so two requests cannot both find a room free and both book it.
+/// UC08: the room catalogue (F6.1, frm202) and bookings, check-in and check-out (F6.2, frm203). Every method that
+/// writes checks the permission on its first line (Q6), then looks up and writes inside one transaction. The
+/// transaction takes the write lock when it starts, so two requests cannot both find a room free and both book it.
 /// </summary>
 public sealed class StayService
 {
@@ -44,6 +44,91 @@ public sealed class StayService
         _surveys = surveys;
         _unitOfWork = unitOfWork;
         _clock = clock;
+    }
+
+    /// <summary>frm202: every room type with its rooms; every role may read.</summary>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
+    public IReadOnlyList<RoomType> GetRoomTypes()
+    {
+        return _rooms.GetRoomTypes();
+    }
+
+    /// <summary>
+    /// F6.1, adds a room type, or edits one when <paramref name="id"/> is given:
+    /// 1. <c>actor.EnsureCanManageCatalogs()</c>;
+    /// 2. when editing, finds the room type;
+    /// 3. builds it, which checks the fields;
+    /// 4. looks up whether another type uses the name, ignoring letter case, and lets the room type refuse it;
+    /// 5. saves it. A new price applies to later bookings only, since a booking keeps its own (Q8).
+    /// </summary>
+    /// <returns>The Id of the saved room type.</returns>
+    /// <exception cref="AuthorizationException">The actor may not edit the catalogues.</exception>
+    /// <exception cref="ValidationException">The name is empty, or the price or capacity is not positive.</exception>
+    /// <exception cref="BusinessRuleException">No room type has this Id, or the name is taken.</exception>
+    /// <exception cref="DataAccessException">The database could not be read or written.</exception>
+    public int SaveRoomType(Employee actor, int? id, string name, decimal pricePerNight, int capacity)
+    {
+        actor.EnsureCanManageCatalogs();
+
+        return _unitOfWork.Execute(() =>
+        {
+            if (id is { } existingId)
+            {
+                FindRoomType(existingId);
+            }
+
+            // Id 0 for a new type: no stored one has it, so the name lookup leaves nothing out.
+            var roomType = new RoomType(id ?? 0, name, pricePerNight, capacity);
+            roomType.EnsureNameUnique(_rooms.GetRoomTypes().Any(other =>
+                other.Id != roomType.Id && string.Equals(other.Name, roomType.Name, StringComparison.OrdinalIgnoreCase)));
+
+            if (id is null)
+            {
+                return _rooms.AddRoomType(roomType);
+            }
+
+            _rooms.UpdateRoomType(roomType);
+            return roomType.Id;
+        });
+    }
+
+    /// <summary>
+    /// F6.1, adds a room, or edits one when <paramref name="id"/> is given:
+    /// 1. <c>actor.EnsureCanManageCatalogs()</c>;
+    /// 2. when editing, finds the room; finds its room type;
+    /// 3. builds the room, which checks the fields;
+    /// 4. looks up whether another room of the hotel uses the number, ignoring letter case, and lets the room
+    ///    refuse it;
+    /// 5. saves it.
+    /// </summary>
+    /// <returns>The Id of the saved room.</returns>
+    /// <exception cref="AuthorizationException">The actor may not edit the catalogues.</exception>
+    /// <exception cref="ValidationException">The number is empty or the floor is not positive.</exception>
+    /// <exception cref="BusinessRuleException">No room or room type has this Id, or the number is taken.</exception>
+    /// <exception cref="DataAccessException">The database could not be read or written.</exception>
+    public int SaveRoom(Employee actor, int? id, int roomTypeId, string number, int floor)
+    {
+        actor.EnsureCanManageCatalogs();
+
+        return _unitOfWork.Execute(() =>
+        {
+            if (id is { } existingId)
+            {
+                FindRoom(existingId);
+            }
+
+            var room = new Room(id ?? 0, number, floor, FindRoomType(roomTypeId));
+            room.EnsureNumberUnique(_rooms.GetRoomTypes().SelectMany(type => type.Rooms).Any(other =>
+                other.Id != room.Id && string.Equals(other.Number, room.Number, StringComparison.OrdinalIgnoreCase)));
+
+            if (id is null)
+            {
+                return _rooms.AddRoom(room);
+            }
+
+            _rooms.UpdateRoom(room);
+            return room.Id;
+        });
     }
 
     /// <summary>frm203, booking grid: one page of the bookings that match <paramref name="filter"/>.</summary>
@@ -95,8 +180,7 @@ public sealed class StayService
         return _unitOfWork.Execute(() =>
         {
             FindCustomer(customerId);
-            Room room = _rooms.FindById(roomId)
-                ?? throw new BusinessRuleException($"Không tìm thấy phòng {roomId}.");
+            Room room = FindRoom(roomId);
             room.EnsureAvailable(checkInDate, checkOutDate, _bookings.FindForDates(checkInDate, checkOutDate, roomId));
 
             // Id 0: the database gives the real one.
@@ -195,6 +279,18 @@ public sealed class StayService
             booking.Cancel();
             _bookings.Update(booking);
         });
+    }
+
+    private RoomType FindRoomType(int roomTypeId)
+    {
+        return _rooms.FindRoomType(roomTypeId)
+            ?? throw new BusinessRuleException($"Không tìm thấy loại phòng {roomTypeId}.");
+    }
+
+    private Room FindRoom(int roomId)
+    {
+        return _rooms.FindById(roomId)
+            ?? throw new BusinessRuleException($"Không tìm thấy phòng {roomId}.");
     }
 
     private Booking FindBooking(int bookingId)
