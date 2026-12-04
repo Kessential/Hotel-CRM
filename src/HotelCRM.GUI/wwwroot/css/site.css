@@ -23,6 +23,22 @@
     --hc-warn: #8a5100;
     --hc-bad: #bd3a2c;
     --hc-info: #2b6cb0;
+
+    /* Chart fills (Ui/Chart.cs). The text colours above are too dark and too grey to fill a bar, so charts
+       get their own brighter steps of the same hues, checked with a colour-blindness validator on white:
+       1-3 pass every pair together (navy, brass, teal; no fourth colour does, so slice 4 is the grey
+       "other"); the tone fills pass when stacked in the order success, warning, info, danger. Brass, warning
+       and grey are under 3:1 on white, so every chart also has a text legend and a table. */
+    --hc-chart-1: #3a66b5;
+    --hc-chart-2: #c4923a;
+    --hc-chart-3: #17998a;
+    --hc-chart-other: #c5cbd5;
+    --hc-chart-tone-success: #2e9e5b;
+    --hc-chart-tone-warning: #e0a020;
+    --hc-chart-tone-info: #3b7dd8;
+    --hc-chart-tone-danger: #d64a3a;
+    --hc-chart-tone-neutral: #c5cbd5;
+    --hc-chart-tone-accent: #c4923a;
     --hc-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
     --hc-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
     --hc-side-w: 256px;
@@ -790,6 +806,67 @@ th[aria-sort="descending"] .hc-arr {
 .invalid-feedback {
     color: var(--hc-bad);
     font-size: 12px;
+}
+
+/* Chart (Pages/Shared/_Chart.cshtml): a card with the title, a drawing of fixed height, the text legend and
+   the numbers folded under "Xem số liệu". */
+.hc-chart {
+    margin: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--hc-line);
+    border-radius: 12px;
+    background: var(--hc-card);
+}
+
+.hc-chart-t {
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--hc-ink);
+}
+
+.hc-chart-box {
+    position: relative; /* Chart.js sizes the canvas to this box */
+    height: 260px;
+}
+
+.hc-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12.5px;
+    color: var(--hc-ink);
+}
+
+.hc-legend li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.hc-swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    background: var(--swatch);
+}
+
+.hc-chart-data {
+    margin-top: 8px;
+    font-size: 12.5px;
+}
+
+.hc-chart-data summary {
+    color: var(--hc-brand);
+    cursor: pointer;
+}
+
+.hc-chart-data table {
+    margin: 6px 0 0;
+    font-variant-numeric: tabular-nums;
 }
 
 /* ---------- 5. Light motion only (B17), off when the OS asks for reduced motion ---------- */

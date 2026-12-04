@@ -126,6 +126,9 @@
     <script src="~/js/table.js" asp-append-version="true"></script>
     @* Modals and field errors: reopens the modal of a failed POST, focuses the first field with an error. *@
     <script src="~/js/form.js" asp-append-version="true"></script>
+    @* Charts of the partial _Chart (Chart.js 4.6.2, MIT); charts.js does nothing on a page without one. *@
+    <script src="~/lib/chart.js/dist/chart.umd.min.js"></script>
+    <script src="~/js/charts.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
