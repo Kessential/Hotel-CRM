@@ -11,6 +11,13 @@ public interface ICampaignRepository
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
     IReadOnlyList<CampaignRow> GetAll();
 
+    /// <summary>
+    /// R4: every campaign whose start date is between <paramref name="from"/> and <paramref name="to"/> (days, both
+    /// included; null means no bound), latest start first, with its counts by answer, in one grouped query.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    IReadOnlyList<CampaignReportRow> GetReport(DateTime? from, DateTime? to);
+
     /// <summary>The campaign with the given Id and its whole target list as stored, or null when there is none.</summary>
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
     Campaign? FindById(int id);

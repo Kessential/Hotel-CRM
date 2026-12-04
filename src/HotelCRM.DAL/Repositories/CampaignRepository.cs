@@ -23,6 +23,20 @@ public sealed class CampaignRepository : ICampaignRepository
         ORDER BY k.StartDate DESC, k.Id DESC;
         """;
 
+    // R4. Comparisons give 1 or 0 in SQLite, so SUM(t.Response = $interested) counts the Interested answers; a NULL
+    // answer gives NULL, which SUM skips. TOTAL instead of SUM returns 0, not NULL, for a campaign with no target.
+    private const string SelectReport = """
+        SELECT k.Id, k.Name, k.SegmentCode, k.StartDate, k.EndDate,
+               COUNT(t.CustomerId) AS TargetCount, COUNT(t.Response) AS ResponseCount,
+               CAST(TOTAL(t.Response = $interested) AS INTEGER) AS InterestedCount,
+               CAST(TOTAL(t.Response = $booked) AS INTEGER) AS BookedCount
+        FROM campaigns k
+        LEFT JOIN campaign_targets t ON t.CampaignId = k.Id
+        WHERE ($from IS NULL OR k.StartDate >= $from) AND ($to IS NULL OR k.StartDate <= $to)
+        GROUP BY k.Id
+        ORDER BY k.StartDate DESC, k.Id DESC;
+        """;
+
     private const string SelectCampaign = """
         SELECT Id, Name, SegmentCode, Offer, StartDate, EndDate, CreatedById, CreatedAt
         FROM campaigns
@@ -95,6 +109,40 @@ public sealed class CampaignRepository : ICampaignRepository
         catch (SqliteException exception)
         {
             throw new DataAccessException("Không đọc được danh sách chương trình chăm sóc.", exception);
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<CampaignReportRow> GetReport(DateTime? from, DateTime? to)
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand(SelectReport);
+        command.AddParameter("$interested", nameof(CampaignResponse.Interested));
+        command.AddParameter("$booked", nameof(CampaignResponse.Booked));
+        command.AddDateParameter("$from", from);
+        command.AddDateParameter("$to", to);
+        try
+        {
+            var rows = new List<CampaignReportRow>();
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                rows.Add(new CampaignReportRow(
+                    reader.GetInt32("Id"),
+                    reader.GetString("Name"),
+                    reader.GetString("SegmentCode"),
+                    reader.GetDate("StartDate"),
+                    reader.GetDate("EndDate"),
+                    reader.GetInt32("TargetCount"),
+                    reader.GetInt32("ResponseCount"),
+                    reader.GetInt32("InterestedCount"),
+                    reader.GetInt32("BookedCount")));
+            }
+
+            return rows;
+        }
+        catch (SqliteException exception)
+        {
+            throw new DataAccessException("Không lập được báo cáo hiệu quả chương trình chăm sóc.", exception);
         }
     }
 
