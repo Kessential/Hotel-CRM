@@ -41,6 +41,54 @@ internal static class CustomerCareTestRows
     }
 
     /// <summary>
+    /// Adds customers 9002-9005 and six tickets (agent An, Id 4) to the rows of <see cref="InsertCustomerStays"/>,
+    /// for the tests of the classes the customer subsystem asks about tickets:
+    /// 9001 has a Resolved complaint (01/11) and a Closed repair (05/11); 9002 a Closed complaint and an Open
+    /// service request; 9003 an Open complaint; 9004 nothing; 9005 only a Closed service request.
+    /// </summary>
+    public static void InsertCustomerTickets(TestDatabase database)
+    {
+        Run(database, """
+            INSERT INTO customers (Id, FullName, Phone, Email, IdentityNumber, Nationality, CreatedAt)
+                VALUES (9002, 'Khách Thứ Hai', '0999000002', 'hai@test.example', '999999999902', 'Việt Nam',
+                        '2026-11-01 08:00:00'),
+                       (9003, 'Khách Thứ Ba', '0999000003', 'ba@test.example', '999999999903', 'Việt Nam',
+                        '2026-11-01 08:00:00'),
+                       (9004, 'Khách Thứ Tư', '0999000004', 'tu@test.example', '999999999904', 'Việt Nam',
+                        '2026-11-01 08:00:00'),
+                       (9005, 'Khách Thứ Năm', '0999000005', 'nam@test.example', '999999999905', 'Việt Nam',
+                        '2026-11-01 08:00:00');
+            INSERT INTO tickets (Id, Type, CustomerId, RoomId, Title, Description, Priority, State, AssignedAgentId,
+                                 CreatedById, CreatedAt, DueAt, ResolvedAt, ResolutionNote, ClosedAt)
+                VALUES (9001, 'Complaint', 9001, NULL, 'Phòng ồn', 'Nhạc to.', 'High', 'Resolved', 4,
+                        1, '2026-11-01 09:00:00', '2026-11-01 18:00:00', '2026-11-01 11:00:00', 'Đã đổi phòng', NULL),
+                       (9002, 'Maintenance', 9001, 9001, 'Hỏng vòi sen', '', 'Medium', 'Closed', 4,
+                        1, '2026-11-05 09:00:00', '2026-11-05 21:00:00', '2026-11-05 10:00:00', 'Đã thay vòi',
+                        '2026-11-05 15:00:00'),
+                       (9003, 'Complaint', 9002, NULL, 'Chờ lâu', 'Chờ nhận phòng một giờ.', 'Medium', 'Closed', 4,
+                        1, '2026-11-02 09:00:00', '2026-11-03 09:00:00', '2026-11-02 10:00:00', 'Đã xin lỗi khách',
+                        '2026-11-02 12:00:00'),
+                       (9004, 'ServiceRequest', 9002, NULL, 'Thêm khăn', '', 'Low', 'Open', NULL,
+                        1, '2026-11-06 09:00:00', '2026-11-06 17:00:00', NULL, NULL, NULL),
+                       (9005, 'Complaint', 9003, NULL, 'Phòng bẩn', 'Sàn chưa lau.', 'Medium', 'Open', NULL,
+                        1, '2026-11-07 09:00:00', '2026-11-08 09:00:00', NULL, NULL, NULL),
+                       (9006, 'ServiceRequest', 9005, NULL, 'Gọi taxi', '', 'Low', 'Closed', 4,
+                        1, '2026-11-08 09:00:00', '2026-11-08 17:00:00', '2026-11-08 09:30:00', 'Đã gọi xe',
+                        '2026-11-08 10:00:00');
+            """);
+    }
+
+    /// <summary>
+    /// A unit of work on a database file that does not exist: any query fails to open it, so a call that returns
+    /// on it ran no query.
+    /// </summary>
+    public static UnitOfWork NewUnitOfWorkWithoutDatabase()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"hotelcrm-missing-{Guid.NewGuid():N}.db");
+        return new UnitOfWork($"Data Source={path};Mode=ReadWrite;Pooling=False");
+    }
+
+    /// <summary>
     /// Takes the customer care rows of the seed (P3-M7) out of the way, for a test whose hand count covers a whole
     /// table (every ticket, every log line, every agent of a department). Deletes in foreign key order: the rows
     /// TV2 writes for a closed ticket (goodwill points, system interactions) first, then surveys, logs and

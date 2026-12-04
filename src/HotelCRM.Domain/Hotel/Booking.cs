@@ -48,6 +48,56 @@ public sealed class Booking : IEntity
         CreatedAt = now;
     }
 
+    // Used only by Restore: assigns the stored values as they are.
+    private Booking(
+        int id,
+        int customerId,
+        int roomId,
+        DateTime checkInDate,
+        DateTime checkOutDate,
+        decimal ratePerNight,
+        BookingStatus status,
+        int createdById,
+        DateTime createdAt,
+        DateTime? checkedInAt,
+        DateTime? checkedOutAt)
+    {
+        Id = id;
+        CustomerId = customerId;
+        RoomId = roomId;
+        CheckInDate = checkInDate;
+        CheckOutDate = checkOutDate;
+        RatePerNight = ratePerNight;
+        Status = status;
+        CreatedById = createdById;
+        CreatedAt = createdAt;
+        CheckedInAt = checkedInAt;
+        CheckedOutAt = checkedOutAt;
+    }
+
+    /// <summary>
+    /// Rebuilds a saved booking for the DAL, without running Q8 again: the stored status, the price per night
+    /// fixed at booking time and the check-in/check-out times are kept as they are. The constructor cannot do
+    /// this, since it always starts at Reserved and copies the room type's current price.
+    /// </summary>
+    internal static Booking Restore(
+        int id,
+        int customerId,
+        int roomId,
+        DateTime checkInDate,
+        DateTime checkOutDate,
+        decimal ratePerNight,
+        BookingStatus status,
+        int createdById,
+        DateTime createdAt,
+        DateTime? checkedInAt,
+        DateTime? checkedOutAt)
+    {
+        return new Booking(
+            id, customerId, roomId, checkInDate, checkOutDate, ratePerNight, status, createdById, createdAt,
+            checkedInAt, checkedOutAt);
+    }
+
     /// <summary>Identifier assigned by the repository.</summary>
     public int Id { get; }
 
