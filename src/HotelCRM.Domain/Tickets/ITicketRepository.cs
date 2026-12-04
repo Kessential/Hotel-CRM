@@ -1,3 +1,5 @@
+using HotelCRM.Domain.Interfaces;
+
 namespace HotelCRM.Domain.Tickets;
 
 /// <summary>
@@ -70,4 +72,29 @@ public interface ITicketRepository
     /// <param name="resolvedSince">Start of the period of the two "resolved" figures.</param>
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
     TicketHomeStats GetHomeStats(DateTime now, DateTime resolvedSince);
+
+    /// <summary>L5, Q13: whether the customer has at least one ticket, in any state. One query.</summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    bool ExistsForCustomer(int customerId);
+
+    /// <summary>
+    /// L4, Q11: the customers among <paramref name="customerIds"/> who have a complaint ticket that is not Closed
+    /// (a Resolved one still counts). One query; none for an empty list.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    IReadOnlySet<int> FindCustomersWithOpenComplaints(IReadOnlyCollection<int> customerIds);
+
+    /// <summary>
+    /// frm201: every ticket of a customer, newest first, each rebuilt as its registered subclass. One query.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.BusinessRuleException">No ticket kind is registered for a stored type.</exception>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    IReadOnlyList<SupportTicket> GetByCustomer(int customerId);
+
+    /// <summary>
+    /// L6: the number of tickets and of complaint tickets of each of the given customers. A customer without
+    /// tickets is left out. One query; none for an empty list.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    IReadOnlyDictionary<int, TicketCounts> CountByCustomer(IReadOnlyCollection<int> customerIds);
 }

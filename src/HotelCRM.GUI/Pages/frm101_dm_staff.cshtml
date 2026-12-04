@@ -21,24 +21,36 @@
             <i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm phòng ban
         </button>
     }
-    else
-    {
-        <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#m-dept"
-                data-hc-title="Sửa phòng ban" data-hc-values="@frm101_dm_staffModel.DepartmentValues(detail.Summary.Department)"
-                disabled="@(!Model.CanManage)" aria-describedby="@lockedBy">
-            <i class="bi bi-pencil" aria-hidden="true"></i> Sửa phòng ban
-        </button>
-        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-emp"
-                data-hc-title="Thêm nhân viên" data-hc-values="@Model.NewEmployeeValues()"
-                disabled="@(!Model.CanManage)" aria-describedby="@lockedBy">
-            <i class="bi bi-person-plus" aria-hidden="true"></i> Thêm nhân viên
-        </button>
-    }
+}
+
+@if (detail is not null)
+{
+    @* Detail header (09-giao-dien.md 1, "Master-Detail"): back link with the actions on the right, then the
+       card with the code and the name. *@
+    <div class="hc-dtop">
+        <a class="hc-back" asp-page="/frm101_dm_staff">‹ Phòng ban &amp; nhân viên</a>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#m-dept"
+                    data-hc-title="Sửa phòng ban" data-hc-values="@frm101_dm_staffModel.DepartmentValues(detail.Summary.Department)"
+                    disabled="@(!Model.CanManage)" aria-describedby="@lockedBy">
+                <i class="bi bi-pencil" aria-hidden="true"></i> Sửa phòng ban
+            </button>
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-emp"
+                    data-hc-title="Thêm nhân viên" data-hc-values="@Model.NewEmployeeValues()"
+                    disabled="@(!Model.CanManage)" aria-describedby="@lockedBy">
+                <i class="bi bi-person-plus" aria-hidden="true"></i> Thêm nhân viên
+            </button>
+        </div>
+    </div>
+    <div class="hc-dcard">
+        <span class="hc-dcode">@detail.Summary.Department.Code</span>
+        <h2 class="hc-dname">@detail.Summary.Department.Name</h2>
+    </div>
 }
 
 @if (!Model.CanManage)
 {
-    <p class="text-secondary small mb-3" id="staff-locked">
+    <p class="hc-locked" id="staff-locked">
         <i class="bi bi-lock" aria-hidden="true"></i> @frm101_dm_staffModel.LockedReason
     </p>
 }
@@ -81,15 +93,6 @@
 else
 {
     var summary = detail.Summary;
-    @* Detail header (09-giao-dien.md 1, "Master-Detail"): back link, card with the code and the name. *@
-    <a class="d-inline-block mb-2 text-decoration-none" asp-page="/frm101_dm_staff">‹ Phòng ban &amp; nhân viên</a>
-    <div class="card mb-3">
-        <div class="card-body d-flex align-items-center gap-3">
-            <span class="hc-mono fw-semibold">@summary.Department.Code</span>
-            <h2 class="h5 mb-0">@summary.Department.Name</h2>
-        </div>
-    </div>
-
     var tiles = new[]
     {
         new StatTile("Nhân viên", Fmt.Number(summary.EmployeeCount), "people"),
@@ -121,7 +124,8 @@ else
         </ul>
         <div class="tab-content">
             <div class="tab-pane fade show active" id="pane-staff" role="tabpanel" aria-labelledby="tab-staff">
-                <div class="hc-tb">
+                @* The column menu opens leftwards from its button, so the button sits at the right end of the bar. *@
+                <div class="hc-tb justify-content-end">
                     <partial name="_ColumnChooser" model="StaffTable" />
                 </div>
                 <div class="hc-tw">
@@ -132,8 +136,8 @@ else
                                 <th data-col="name" data-label="Họ tên">Họ tên</th>
                                 <th data-col="username" data-label="Tên đăng nhập">Tên đăng nhập</th>
                                 <th data-col="role" data-label="Vai trò">Vai trò</th>
-                                <th data-col="phone" data-label="SĐT">SĐT</th>
-                                <th data-col="email" data-label="Email">Email</th>
+                                <th data-col="phone" data-label="SĐT" data-hc-default-hidden>SĐT</th>
+                                <th data-col="email" data-label="Email" data-hc-default-hidden>Email</th>
                                 <th data-col="status" data-label="Trạng thái">Trạng thái</th>
                                 <th data-col="held" data-label="Phiếu đang giữ" class="num">Phiếu đang giữ</th>
                                 <th><span class="visually-hidden">Thao tác</span></th>

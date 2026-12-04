@@ -58,4 +58,9 @@ internal sealed class FakeSurveyRepository : ISurveyRepository
         RequestedSince = completedSince;
         return HomeStats;
     }
+
+    public IReadOnlyDictionary<int, decimal> GetAverageScoresByBooking(IReadOnlyCollection<int> bookingIds)
+    {
+        throw new NotSupportedException();
+    }
 }

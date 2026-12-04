@@ -1,3 +1,4 @@
+using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Tickets;
 
 namespace HotelCRM.Tests.Fakes;
@@ -81,6 +82,26 @@ internal sealed class FakeTicketRepository : ITicketRepository
     }
 
     public TicketHomeStats GetHomeStats(DateTime now, DateTime resolvedSince)
+    {
+        throw new NotSupportedException();
+    }
+
+    public bool ExistsForCustomer(int customerId)
+    {
+        throw new NotSupportedException();
+    }
+
+    public IReadOnlySet<int> FindCustomersWithOpenComplaints(IReadOnlyCollection<int> customerIds)
+    {
+        throw new NotSupportedException();
+    }
+
+    public IReadOnlyList<SupportTicket> GetByCustomer(int customerId)
+    {
+        throw new NotSupportedException();
+    }
+
+    public IReadOnlyDictionary<int, TicketCounts> CountByCustomer(IReadOnlyCollection<int> customerIds)
     {
         throw new NotSupportedException();
     }

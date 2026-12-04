@@ -11,12 +11,14 @@ using System.Globalization;
 using System.Runtime.ExceptionServices;
 using System.Security.Claims;
 using HotelCRM.BLL.Factories;
+using HotelCRM.BLL.Queries;
 using HotelCRM.BLL.Services;
 using HotelCRM.DAL.Repositories;
 using HotelCRM.DAL.Sqlite;
 using HotelCRM.Domain.Common;
 using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Staff;
+using HotelCRM.Domain.Surveys;
 using HotelCRM.Domain.Tickets;
 using HotelCRM.GUI;
 using Microsoft.AspNetCore.Authentication;
@@ -98,6 +100,14 @@ builder.Services.AddScoped(sp => new EmployeeService(
     sp.GetRequiredService<IClock>(),
     businessSettings,
     ticketFactories.Values.ToList()));
+// The classes the customer subsystem asks about tickets and surveys through its own boundary interfaces
+// (07-thiet-ke-lop.md 6.2). Same UnitOfWork as the caller, so the survey of a check-out joins its transaction.
+builder.Services.AddScoped<ISurveyRepository>(sp => new SurveyRepository(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped<ISurveyScheduler>(sp => new SurveyScheduler(sp.GetRequiredService<ISurveyRepository>()));
+builder.Services.AddScoped<ITicketQuery>(sp => new TicketQuery(
+    sp.GetRequiredService<ITicketRepository>(), ticketFactories));
+builder.Services.AddScoped<ICustomerCareStats>(sp => new CustomerCareStats(
+    sp.GetRequiredService<ITicketRepository>(), sp.GetRequiredService<ISurveyRepository>()));
 // --- [TV1] end ---
 
 // --- [TV1] Login cookie and [Authorize] (09-giao-dien.md 2.1; 04-quy-tac.md 1.3) ---

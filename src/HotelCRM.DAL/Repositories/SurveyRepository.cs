@@ -48,6 +48,16 @@ public sealed class SurveyRepository : ISurveyRepository
         FROM scored;
         """;
 
+    // The sum and the number of scores, not AVG: the division is then done in decimal, so the figure is exactly
+    // SatisfactionSurvey.AverageScore.
+    private const string SelectScoresByBooking = """
+        SELECT s.BookingId, SUM(a.Score) AS TotalScore, COUNT(*) AS AnswerCount
+        FROM surveys s
+        JOIN survey_answers a ON a.SurveyId = s.Id
+        WHERE s.BookingId IN (SELECT value FROM json_each($ids)) AND s.Status = $completed
+        GROUP BY s.BookingId;
+        """;
+
     private readonly UnitOfWork _unitOfWork;
 
     /// <summary>Creates the repository on the request's unit of work.</summary>
@@ -197,6 +207,36 @@ public sealed class SurveyRepository : ISurveyRepository
         catch (SqliteException exception)
         {
             throw new DataAccessException("Không đọc được số liệu khảo sát.", exception);
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyDictionary<int, decimal> GetAverageScoresByBooking(IReadOnlyCollection<int> bookingIds)
+    {
+        var averages = new Dictionary<int, decimal>();
+        if (bookingIds.Count == 0)
+        {
+            return averages;
+        }
+
+        using SqliteCommand command = _unitOfWork.CreateCommand(SelectScoresByBooking);
+        command.AddIdList("$ids", bookingIds);
+        command.AddParameter("$completed", nameof(SurveyStatus.Completed));
+        try
+        {
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                averages.Add(
+                    reader.GetInt32("BookingId"),
+                    (decimal)reader.GetInt32("TotalScore") / reader.GetInt32("AnswerCount"));
+            }
+
+            return averages;
+        }
+        catch (SqliteException exception)
+        {
+            throw new DataAccessException("Không đọc được điểm khảo sát.", exception);
         }
     }
 }
