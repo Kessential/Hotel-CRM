@@ -11,6 +11,9 @@ internal sealed class FakeCustomerDirectory : ICustomerDirectory
 {
     private readonly Dictionary<int, CustomerSlaProfile> _profiles = new();
 
+    /// <summary>The Ids of each <see cref="GetSummaries"/> call, in order.</summary>
+    public List<IReadOnlyCollection<int>> SummaryRequests { get; } = new();
+
     /// <summary>Registers a customer with the SLA numbers of their tier.</summary>
     public void Add(int customerId, CustomerSlaProfile profile)
     {
@@ -43,6 +46,7 @@ internal sealed class FakeCustomerDirectory : ICustomerDirectory
 
     public IReadOnlyDictionary<int, CustomerSummary> GetSummaries(IReadOnlyCollection<int> customerIds)
     {
+        SummaryRequests.Add(customerIds);
         return customerIds.Where(_profiles.ContainsKey).Distinct().ToDictionary(id => id, GetSummary);
     }
 

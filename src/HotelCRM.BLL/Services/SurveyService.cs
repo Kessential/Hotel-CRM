@@ -17,6 +17,7 @@ public sealed class SurveyService
 
     private readonly ISurveyRepository _surveys;
     private readonly ISurveyCriterionRepository _criteria;
+    private readonly IStayLookup _stays;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IClock _clock;
 
@@ -24,13 +25,45 @@ public sealed class SurveyService
     public SurveyService(
         ISurveyRepository surveys,
         ISurveyCriterionRepository criteria,
+        IStayLookup stays,
         IUnitOfWork unitOfWork,
         IClock clock)
     {
         _surveys = surveys;
         _criteria = criteria;
+        _stays = stays;
         _unitOfWork = unitOfWork;
         _clock = clock;
+    }
+
+    /// <summary>
+    /// frm105: the survey list, latest check-out first, with Pending surveys only or both kinds as the filter
+    /// says.
+    /// 1. reads the surveys of the chosen status and check-out dates;
+    /// 2. asks the stay subsystem once for the customer, room and booked dates of all of them;
+    /// 3. keeps those whose customer name contains the text typed. The name is filtered here because it belongs to
+    ///    the other subsystem (07 section 6.1).
+    /// </summary>
+    /// <param name="actor">The logged-in employee; every role sees the list.</param>
+    /// <param name="filter">Values of the filter bar.</param>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
+    public IReadOnlyList<SurveyRow> GetPending(Employee actor, SurveyFilter filter)
+    {
+        IReadOnlyList<SatisfactionSurvey> surveys = _surveys.GetList(filter.Status, filter.From, filter.To);
+        // Every booking exists: surveys.BookingId is a foreign key.
+        IReadOnlyDictionary<int, StaySummary> stays =
+            _stays.GetStays(surveys.Select(survey => survey.BookingId).ToList());
+        DateTime today = _clock.Now.Date;
+        string name = filter.CustomerName?.Trim() ?? string.Empty;
+
+        return surveys
+            .Select(survey => new SurveyRow(
+                survey,
+                stays[survey.BookingId],
+                survey.Status == SurveyStatus.Pending ? (today - survey.CreatedAt.Date).Days : null))
+            // Every name contains the empty text.
+            .Where(row => row.Stay.CustomerName.Contains(name, StringComparison.OrdinalIgnoreCase))
+            .ToList();
     }
 
     /// <summary>frm105: the criteria a survey must score now, in display order (BM3).</summary>
