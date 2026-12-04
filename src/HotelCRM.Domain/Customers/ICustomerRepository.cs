@@ -1,9 +1,11 @@
+using HotelCRM.Domain.Paging;
+
 namespace HotelCRM.Domain.Customers;
 
 /// <summary>
-/// Reads customers from storage. Implemented by the DAL (<c>CustomerRepository</c>) on the <c>customers</c> table;
-/// <see cref="Customer.LifetimePoints"/> is summed from the Stay and Goodwill lines of <c>point_transactions</c>
-/// in the same query. Read only for now: the writes come with <c>CustomerService</c> (UC07).
+/// Reads and writes customers. Implemented by the DAL (<c>CustomerRepository</c>) on the <c>customers</c> table;
+/// <see cref="Customer.LifetimePoints"/> is not stored but summed from the Stay and Goodwill lines of
+/// <c>point_transactions</c> in the same query.
 /// </summary>
 public interface ICustomerRepository
 {
@@ -28,4 +30,42 @@ public interface ICustomerRepository
     /// <summary>Ids of every customer whose name, phone or email contains <paramref name="keyword"/>, with no limit.</summary>
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
     IReadOnlyList<int> FindIds(string keyword);
+
+    /// <summary>
+    /// One page of the customer grid (frm201) for <paramref name="filter"/>, with the number of customers that
+    /// match it. Sort keys are the property names of <see cref="CustomerRow"/>; an unknown key sorts by Id.
+    /// Tier sorts by rank (Standard first), not by name.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    PagedResult<CustomerRow> SearchPage(CustomerFilter filter, PageRequest page);
+
+    /// <summary>
+    /// Q7 lookup: which of the phone, email (ignoring case) and identity number of <paramref name="customer"/>
+    /// another customer already uses. The customer's own row is left out, so an update does not clash with itself.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    CustomerDuplicates FindDuplicates(Customer customer);
+
+    /// <summary>Saves a new customer and returns the Id SQLite gave it; <see cref="Customer.Id"/> is ignored.</summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">
+    /// The row could not be written, for example a unique column is already used.
+    /// </exception>
+    int Add(Customer customer);
+
+    /// <summary>
+    /// Writes the profile fields and the tier of an existing customer (<see cref="Customer.UpdateProfile"/>,
+    /// <see cref="Customer.EarnPoints"/>). Lifetime points are not a column and need no writing: they come from
+    /// the ledger lines the caller adds.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The row could not be written.</exception>
+    void Update(Customer customer);
+
+    /// <summary>
+    /// Deletes a customer. The service checks Q13 first (<see cref="Customer.EnsureCanBeDeleted"/>); the
+    /// RESTRICT foreign keys of the other tables are the second barrier.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">
+    /// The row could not be deleted, for example other rows still point to the customer.
+    /// </exception>
+    void Delete(int id);
 }
