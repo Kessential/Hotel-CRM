@@ -14,7 +14,7 @@ Nguồn: `CLAUDE.md` (Kiến trúc), `docs/analysis/06-erd.md`, `docs/analysis/0
 - Lỗi SQLite: bắt `SqliteException`, ném `DataAccessException` kèm ngoại lệ gốc. Không nuốt lỗi, không `catch {}` rỗng.
 - Repository: mỗi aggregate một interface, khai báo trong thư mục Domain của người giữ bảng (ví dụ `Domain/Staff/IEmployeeRepository`); lớp cài ở `Repositories/`. Mẫu: `EmployeeRepository`.
 - Đọc CSDL khi cần; không nạp cả bảng vào bộ nhớ, không giữ bản sao. Id do SQLite cấp. Giữa các aggregate tham chiếu bằng Id.
-- Lưới và báo cáo: một truy vấn JOIN, không N+1 (không truy vấn trong vòng lặp). Record đọc lưới (`…Row`) ở `ReadModels/`.
+- Lưới và báo cáo: một truy vấn JOIN, không N+1 (không truy vấn trong vòng lặp). Record đọc mà service trả ra (`…Row`, `…Stats`) khai báo ở Domain, cạnh interface repository (ví dụ `Domain/Tickets/TicketLogRow`), vì BLL chỉ tham chiếu Domain.
 - Đọc `SqliteDataReader` theo tên cột. Tên bảng `snake_case` số nhiều; tên cột `PascalCase` trùng tên thuộc tính.
 - Lớp Domain có hàm `Restore(...)` thì dựng lại bằng hàm đó (không chạy lại quy tắc nghiệp vụ).
 - Tạo CSDL (`Sqlite/DatabaseInitializer`): chạy `Database/schema.sql` rồi `seed.sql` trong một giao dịch có `PRAGMA defer_foreign_keys = ON`, kết nối `Pooling=False`; lỗi giữa chừng thì xóa file dở và ném `DataAccessException`. `CreateIfMissing` không đụng CSDL đã có; `Create` chỉ test gọi, với đường dẫn tạm.
