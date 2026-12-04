@@ -347,7 +347,7 @@ Khóa ghép `(CampaignId, CustomerId)` chính là quy tắc "mỗi khách một 
 2. **Quy ước kiểu dữ liệu ở mục 3.1** (tiền `INTEGER`, ngày `TEXT 'yyyy-MM-dd'`, thời điểm `TEXT 'yyyy-MM-dd HH:mm:ss'`, trạng thái `TEXT` + `CHECK`): TV1 đồng ý, áp dụng khi viết khung `schema.sql`.
 3. **`point_transactions.Reason` chỉ có 3 giá trị** (`Stay`, `Goodwill`, `Redemption`), bỏ "Điều chỉnh" của PLAN 5.2, vì không UC, trang hay quyền nào cho phép chỉnh điểm tay. Hoàn điểm khi hủy lượt đổi dùng chung `Redemption` (dòng dương, cùng `RedemptionId` với dòng âm). Vì vậy R3 tính:
    - **Điểm đã tích** = `SUM(Points)` của các dòng `Stay` và `Goodwill`.
-   - **Điểm đã đổi** = `-SUM(Points)` của các dòng `Redemption`, tức số điểm đổi quà ròng sau khi trừ phần đã hoàn. Lượt đổi đã hủy có dòng −x và +x nên góp 0.
+   - **Điểm đã đổi** = `SUM(PointsSpent)` của các lượt đổi chưa hủy trong `reward_redemptions`, lọc theo `RedeemedAt`. Không cộng ròng các dòng `Redemption` theo ngày ghi: kỳ chỉ chứa dòng hoàn điểm sẽ ra số âm (`10-kiem-thu.md` mục 5.5).
 
 ## 4. Khóa ngoại nối hai phân hệ [Chung – TV1 + TV2]
 
