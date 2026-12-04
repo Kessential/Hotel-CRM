@@ -1,35 +1,48 @@
 using HotelCRM.BLL.Factories;
+using HotelCRM.Domain.Common;
 using HotelCRM.Domain.Tickets;
 
 namespace HotelCRM.Tests.Tickets;
 
-/// <summary>Factory Method: each factory creates its own kind of ticket behind the common creator type.</summary>
+/// <summary>Factory Method: each registered factory creates its own kind of ticket behind the common creator type.</summary>
 public class TicketFactoryTests
 {
-    private const int RoomId = 305;
-
-    [Fact]
-    public void Create_EachFactory_ReturnsMatchingSubclass()
+    [Theory]
+    [Trait("TC", "TC1-10")]
+    [InlineData("Complaint", typeof(ComplaintTicket), 24, "GUEST", 50)]
+    [InlineData("ServiceRequest", typeof(ServiceRequestTicket), 8, "HOUSE", 10)]
+    [InlineData("Maintenance", typeof(MaintenanceTicket), 12, "ENG", 10)]
+    public void Create_RegisteredType_ReturnsMatchingSubclass(
+        string typeKey, Type expectedClass, int expectedHours, string expectedDepartment, int expectedPoints)
     {
-        // Arrange: every factory is used through the abstract creator.
-        TicketFactory complaintFactory = new ComplaintTicketFactory();
-        TicketFactory serviceRequestFactory = new ServiceRequestTicketFactory();
-        TicketFactory maintenanceFactory = new MaintenanceTicketFactory();
+        // Arrange: the table as Program.cs builds it, used only through the abstract creator.
+        TicketFactory factory = TicketFactory.Find(TicketTestData.Factories(), typeKey);
 
         // Act
-        SupportTicket complaint = complaintFactory.Create(
-            1, TicketTestData.CustomerId, "Noisy room", "Loud music next door.", TicketPriority.Medium,
-            TicketTestData.StandardProfile, TicketTestData.Now, roomId: null);
-        SupportTicket serviceRequest = serviceRequestFactory.Create(
-            2, TicketTestData.CustomerId, "Extra towels", "Two bath towels, please.", TicketPriority.Low,
-            TicketTestData.StandardProfile, TicketTestData.Now, roomId: null);
-        SupportTicket maintenance = maintenanceFactory.Create(
-            3, TicketTestData.CustomerId, "Air conditioner broken", "It does not cool the room.", TicketPriority.High,
-            TicketTestData.StandardProfile, TicketTestData.Now, RoomId);
+        SupportTicket ticket = factory.Create(
+            TicketTestData.CustomerId, "Phiếu thử", "Mô tả", TicketPriority.Medium, TicketTestData.Standard,
+            TicketTestData.ManagerId, TicketTestData.Now, roomId: 305);
 
         // Assert
-        Assert.IsType<ComplaintTicket>(complaint);
-        Assert.IsType<ServiceRequestTicket>(serviceRequest);
-        Assert.IsType<MaintenanceTicket>(maintenance);
+        Assert.IsType(expectedClass, ticket);
+        Assert.Equal(typeKey, ticket.TypeName);
+        Assert.Equal(expectedHours, ticket.BaseSlaHours);
+        Assert.Equal(expectedDepartment, ticket.HandlingDepartmentCode);
+        Assert.Equal(expectedPoints, ticket.GoodwillPoints);
+    }
+
+    [Fact]
+    [Trait("TC", "TC1-10")]
+    public void Find_UnregisteredType_ThrowsBusinessRule()
+    {
+        // Arrange: LostItem has no factory in the table yet.
+        IReadOnlyDictionary<string, TicketFactory> factories = TicketTestData.Factories();
+
+        // Act
+        BusinessRuleException error = Assert.Throws<BusinessRuleException>(
+            () => TicketFactory.Find(factories, "LostItem"));
+
+        // Assert
+        Assert.Equal("Không tìm thấy loại phiếu yêu cầu đã chọn.", error.Message);
     }
 }

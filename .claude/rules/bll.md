@@ -19,4 +19,4 @@ Nguồn: `CLAUDE.md` (Kiến trúc; Ranh giới hai phân hệ), `docs/analysis/
 - Factory Method: `TicketService.CreateTicket` lấy factory từ bảng tra `TypeKey → TicketFactory` nhận qua constructor; không `new ComplaintTicket(...)` trực tiếp, không `switch` theo loại.
 - Observer: chạy sau khi trạng thái đã đổi, trong cùng giao dịch; không nuốt lỗi (lỗi thì rollback cả thao tác).
 - Kiểu trả về cho trang: thực thể của chính phân hệ hoặc record nhỏ (`…Row`, `…Summary`). Trang của phân hệ này không nhận thực thể của phân hệ kia.
-- Code v1 còn lại (`IRepository<T>`, `RepositoryExtensions.GetRequired`, `IAssignmentStrategy`) chỉ giữ cho code cũ tới khi thay theo `07` mục 2.4, 3.3; code mới không dùng.
+- Code v1 còn lại (`IRepository<T>`, `RepositoryExtensions.GetRequired`) chỉ giữ cho code cũ tới khi thay theo `07` mục 2.4, 3.3; code mới không dùng.

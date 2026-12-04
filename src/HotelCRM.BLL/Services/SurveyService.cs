@@ -1,57 +1,81 @@
 using HotelCRM.Domain.Common;
-using HotelCRM.Domain.Customers;
 using HotelCRM.Domain.Interfaces;
-using HotelCRM.Domain.Tickets;
+using HotelCRM.Domain.Staff;
+using HotelCRM.Domain.Surveys;
 
 namespace HotelCRM.BLL.Services;
 
 /// <summary>
-/// UC8: record the customer's satisfaction with a ticket. Reaches the ticket subsystem only through
-/// <see cref="ITicketQuery"/>.
+/// UC05: records satisfaction surveys (frm105) and gives the survey figures of the home page (frm001).
+/// Every role may do both (<c>04-quy-tac.md</c> section 1.2), so <c>Employee</c> has no permission question
+/// for them and nothing is checked here; the pages still require a login.
 /// </summary>
 public sealed class SurveyService
 {
-    private readonly IRepository<SatisfactionSurvey> _surveys;
-    private readonly ITicketQuery _tickets;
+    // "The last 30 days" of the satisfaction tile on frm001 (09-giao-dien.md 2.2).
+    private const int HomeStatsDays = 30;
 
-    /// <summary>Creates the service.</summary>
-    /// <param name="surveys">Survey repository.</param>
-    /// <param name="tickets">Ticket lookups of the other subsystem.</param>
-    public SurveyService(IRepository<SatisfactionSurvey> surveys, ITicketQuery tickets)
+    private readonly ISurveyRepository _surveys;
+    private readonly ISurveyCriterionRepository _criteria;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly IClock _clock;
+
+    /// <summary>Creates the service on the request's repositories and unit of work.</summary>
+    public SurveyService(
+        ISurveyRepository surveys,
+        ISurveyCriterionRepository criteria,
+        IUnitOfWork unitOfWork,
+        IClock clock)
     {
         _surveys = surveys;
-        _tickets = tickets;
+        _criteria = criteria;
+        _unitOfWork = unitOfWork;
+        _clock = clock;
+    }
+
+    /// <summary>frm105: the criteria a survey must score now, in display order (BM3).</summary>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
+    public IReadOnlyList<SurveyCriterion> GetCriteria()
+    {
+        return _criteria.GetActive();
     }
 
     /// <summary>
-    /// UC8: records a survey. Steps: ask <see cref="ITicketQuery.IsResolvedOrClosed"/>; look up whether a
-    /// survey for the ticket already exists; take the next Id; <see cref="SatisfactionSurvey.Create"/>
-    /// decides (rule 9); save.
+    /// frm001: average score of the surveys completed in the last 30 days (up to this time of day), how many
+    /// they are, and how many surveys are still pending.
     /// </summary>
-    /// <param name="ticketId">Id of the surveyed ticket.</param>
-    /// <param name="score">Score from 1 to 5.</param>
-    /// <param name="comment">Optional comment; may be empty.</param>
-    /// <param name="now">Current time, supplied by the form.</param>
-    /// <returns>The saved survey.</returns>
-    /// <exception cref="ValidationException">The score is outside 1 to 5.</exception>
-    /// <exception cref="BusinessRuleException">The ticket is not Resolved or Closed, or has already been surveyed.</exception>
-    public SatisfactionSurvey Submit(int ticketId, int score, string comment, DateTime now)
+    /// <param name="actor">The logged-in employee; every role sees these figures.</param>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
+    public SurveyHomeStats GetHomeStats(Employee actor)
     {
-        throw new NotImplementedException();
+        return _surveys.GetHomeStats(_clock.Now.AddDays(-HomeStatsDays));
     }
 
     /// <summary>
-    /// Returns the customer's tickets that can be surveyed now: Resolved or Closed and without a survey.
-    /// Uses <see cref="ITicketQuery.GetByCustomer"/> and <see cref="ITicketQuery.IsResolvedOrClosed"/>.
+    /// UC05, Q5: records the answers of a pending survey. In one transaction:
+    /// 1. loads the survey again;
+    /// 2. loads the criteria in use now;
+    /// 3. lets <see cref="SatisfactionSurvey.Complete"/> check everything and complete the survey, recorded by
+    ///    <paramref name="actor"/> at the time of the clock;
+    /// 4. saves the survey and its scores.
+    /// Loading inside the transaction stops two people from recording the same survey: the second one
+    /// finds it already Completed.
     /// </summary>
-    public IReadOnlyList<SupportTicket> GetSurveyableTickets(int customerId)
+    /// <param name="actor">The logged-in employee, stored as the recorder.</param>
+    /// <param name="surveyId">Number of the survey.</param>
+    /// <param name="answers">One score per criterion, as entered.</param>
+    /// <param name="comment">Other remarks; optional.</param>
+    /// <exception cref="BusinessRuleException">The survey does not exist or is already Completed.</exception>
+    /// <exception cref="ValidationException">The answers break Q5.</exception>
+    /// <exception cref="DataAccessException">The database could not be read or written.</exception>
+    public void Complete(Employee actor, int surveyId, IReadOnlyList<SurveyAnswer> answers, string comment)
     {
-        throw new NotImplementedException();
-    }
-
-    /// <summary>Returns the survey of a ticket, or null when the ticket has not been surveyed.</summary>
-    public SatisfactionSurvey? FindByTicket(int ticketId)
-    {
-        throw new NotImplementedException();
+        _unitOfWork.Execute(() =>
+        {
+            SatisfactionSurvey survey = _surveys.FindById(surveyId)
+                ?? throw new BusinessRuleException($"Không tìm thấy phiếu khảo sát {surveyId}.");
+            survey.Complete(answers, _criteria.GetActive(), comment, actor.Id, _clock.Now);
+            _surveys.SaveCompletion(survey);
+        });
     }
 }
