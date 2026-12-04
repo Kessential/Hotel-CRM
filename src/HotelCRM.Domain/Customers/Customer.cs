@@ -53,6 +53,56 @@ public sealed class Customer : Person
         CreatedAt = now;
     }
 
+    // Used only by Restore: assigns the stored values as they are. Person still checks name, phone and email.
+    private Customer(
+        int id,
+        string fullName,
+        string phone,
+        string email,
+        string identityNumber,
+        string nationality,
+        DateTime? dateOfBirth,
+        bool marketingConsent,
+        string notes,
+        MembershipTier tier,
+        int lifetimePoints,
+        DateTime createdAt)
+        : base(id, fullName, phone, email)
+    {
+        IdentityNumber = identityNumber;
+        Nationality = nationality;
+        DateOfBirth = dateOfBirth;
+        MarketingConsent = marketingConsent;
+        Notes = notes;
+        Tier = tier;
+        LifetimePoints = lifetimePoints;
+        CreatedAt = createdAt;
+    }
+
+    /// <summary>
+    /// Rebuilds a saved customer for the DAL, without running Q7 or Q9 again: the stored tier is kept as it is,
+    /// and <paramref name="lifetimePoints"/> is the sum of the customer's Stay and Goodwill ledger lines.
+    /// </summary>
+    /// <exception cref="ValidationException">The stored name, phone or email has the wrong format (checked by <see cref="Person"/>).</exception>
+    internal static Customer Restore(
+        int id,
+        string fullName,
+        string phone,
+        string email,
+        string identityNumber,
+        string nationality,
+        DateTime? dateOfBirth,
+        bool marketingConsent,
+        string notes,
+        MembershipTier tier,
+        int lifetimePoints,
+        DateTime createdAt)
+    {
+        return new Customer(
+            id, fullName, phone, email, identityNumber, nationality, dateOfBirth, marketingConsent, notes,
+            tier, lifetimePoints, createdAt);
+    }
+
     /// <summary>Citizen ID card or passport number, depending on <see cref="Nationality"/>.</summary>
     public string IdentityNumber { get; private set; }
 
