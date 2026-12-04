@@ -1,8 +1,8 @@
 namespace HotelCRM.Domain.Tickets.States;
 
 /// <summary>
-/// A finished ticket. Closed is final: this class overrides no action, so every action falls back
-/// to the base class and is rejected (rule 1).
+/// A finished ticket ("Đã đóng"). Closed is final: this class overrides no action, so every action falls
+/// back to the base class and is refused (Q1).
 /// </summary>
 public sealed class ClosedState : TicketState
 {
@@ -11,6 +11,9 @@ public sealed class ClosedState : TicketState
 
     /// <inheritdoc />
     public override string Name => StateName;
+
+    /// <inheritdoc />
+    public override string DisplayName => "Đã đóng";
 
     /// <summary>False.</summary>
     public override bool IsActive => false;

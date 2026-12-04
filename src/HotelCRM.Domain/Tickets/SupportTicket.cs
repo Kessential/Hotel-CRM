@@ -10,137 +10,139 @@ namespace HotelCRM.Domain.Tickets;
 /// overrides <see cref="BaseSlaHours"/>, <see cref="HandlingDepartmentCode"/>, <see cref="GoodwillPoints"/>
 /// and <see cref="Validate"/>.
 /// <para>
-/// Context of the State pattern: <see cref="Start"/>, <see cref="Resolve"/>, <see cref="Close"/> and
+/// Context of the State pattern (Q1): <see cref="Start"/>, <see cref="Resolve"/>, <see cref="Close"/> and
 /// <see cref="Reopen"/> delegate to the current <see cref="TicketState"/>, which decides the next state.
-/// Subject of the Observer pattern: observers attached with <see cref="Attach"/> are notified after every
-/// state change.
+/// Subject of the Observer pattern (L2): observers attached with <see cref="Attach"/> are notified after
+/// every state change.
 /// </para>
-/// The ticket refers to its customer and room by Id only, so this subsystem does not depend on the
-/// customer and hotel classes.
+/// The ticket refers to its customer, room and employees by Id only: other aggregates are never held.
 /// </summary>
 public abstract class SupportTicket : IEntity
 {
     private readonly List<ITicketObserver> _observers = new();
 
     /// <summary>
-    /// Creates a new ticket in the Open state with no agent.
-    /// Rule 4: the requested priority is raised by <see cref="CustomerSlaProfile.PriorityBoost"/> levels
-    /// (never past Urgent) and stored; <see cref="DueAt"/> is then set to
-    /// <see cref="CalculateDueAt"/> with <see cref="CustomerSlaProfile.SlaFactor"/>.
+    /// Creates a new ticket in the Open state with no agent. Q3: the requested priority is raised by
+    /// <see cref="CustomerSlaProfile.PriorityBoost"/> levels (never past Urgent) and stored; <see cref="DueAt"/>
+    /// is then <see cref="CalculateDueAt"/> with <see cref="CustomerSlaProfile.SlaFactor"/>. Both are fixed from now on.
     /// </summary>
-    /// <param name="id">Id obtained from the ticket repository.</param>
     /// <param name="customerId">Id of the customer the ticket belongs to.</param>
+    /// <param name="roomId">Room the ticket is about; optional except for <see cref="MaintenanceTicket"/>.</param>
     /// <param name="title">Short title; required.</param>
-    /// <param name="description">Details; may be empty unless the subclass requires it.</param>
+    /// <param name="description">Details; may be empty unless the subclass requires it (<see cref="Validate"/>).</param>
     /// <param name="requestedPriority">Priority chosen by the employee, before the tier boost.</param>
-    /// <param name="slaProfile">SLA numbers of the customer's membership tier.</param>
-    /// <param name="createdAt">Creation time (the caller's "now").</param>
+    /// <param name="slaProfile">SLA figures of the customer's tier, from <see cref="ICustomerDirectory.GetSlaProfile"/>.</param>
+    /// <param name="createdById">Id of the employee who files the ticket (the actor).</param>
+    /// <param name="createdAt">Creation time (the service's <see cref="IClock.Now"/>).</param>
     /// <exception cref="ValidationException">The title is empty.</exception>
     protected SupportTicket(
-        int id,
         int customerId,
+        int? roomId,
         string title,
         string description,
         TicketPriority requestedPriority,
         CustomerSlaProfile slaProfile,
+        int createdById,
         DateTime createdAt)
     {
-        Id = id;
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            throw new ValidationException("Cần nhập tiêu đề phiếu yêu cầu.");
+        }
+
         CustomerId = customerId;
-        Title = title;
-        Description = description;
-        Priority = requestedPriority;
+        RoomId = roomId;
+        Title = title.Trim();
+        Description = description?.Trim() ?? string.Empty;
+        CreatedById = createdById;
         CreatedAt = createdAt;
-        UpdatedAt = createdAt;
         State = new OpenState();
-        ApplyCreationRules(slaProfile);
+
+        int raised = Math.Min((int)requestedPriority + Math.Max(slaProfile.PriorityBoost, 0), (int)TicketPriority.Urgent);
+        Priority = (TicketPriority)raised;
+        DueAt = CalculateDueAt(slaProfile.SlaFactor);
     }
 
-    /// <summary>Rebuilds a ticket from stored values without running the creation rules.</summary>
+    /// <summary>Rebuilds a ticket from stored values without running the creation rules again.</summary>
     private protected SupportTicket(TicketSnapshot snapshot)
     {
         Id = snapshot.Id;
         CustomerId = snapshot.CustomerId;
+        RoomId = snapshot.RoomId;
         Title = snapshot.Title;
         Description = snapshot.Description;
         Priority = snapshot.Priority;
+        State = snapshot.State;
+        AssignedAgentId = snapshot.AssignedAgentId;
+        CreatedById = snapshot.CreatedById;
         CreatedAt = snapshot.CreatedAt;
         DueAt = snapshot.DueAt;
-        UpdatedAt = snapshot.UpdatedAt;
-        State = snapshot.State;
-        AssignedAgent = snapshot.AssignedAgent;
         ResolvedAt = snapshot.ResolvedAt;
         ResolutionNote = snapshot.ResolutionNote;
         ClosedAt = snapshot.ClosedAt;
     }
 
-    /// <summary>Identifier assigned by the repository.</summary>
+    /// <summary>Ticket number given by SQLite; 0 for a ticket that has not been saved yet.</summary>
     public int Id { get; }
 
     /// <summary>Id of the customer the ticket belongs to.</summary>
     public int CustomerId { get; }
 
+    /// <summary>Id of the room the ticket is about, or null; never null for a <see cref="MaintenanceTicket"/>.</summary>
+    public int? RoomId { get; }
+
     /// <summary>Short title; never empty.</summary>
     public string Title { get; }
 
-    /// <summary>Details of the request.</summary>
+    /// <summary>Details of the request; empty when none were given.</summary>
     public string Description { get; }
 
-    /// <summary>Priority after the tier boost of rule 4; fixed at creation.</summary>
-    public TicketPriority Priority { get; private set; }
+    /// <summary>Priority after the tier boost of Q3; fixed at creation.</summary>
+    public TicketPriority Priority { get; }
+
+    /// <summary>Current state; replaced only by the state classes through <see cref="MoveTo"/>.</summary>
+    public TicketState State { get; private set; }
+
+    /// <summary>Id of the agent the ticket is assigned to; null only while the ticket is Open and unassigned.</summary>
+    public int? AssignedAgentId { get; private set; }
+
+    /// <summary>Id of the employee who filed the ticket.</summary>
+    public int CreatedById { get; }
 
     /// <summary>Creation time.</summary>
     public DateTime CreatedAt { get; }
 
-    /// <summary>Deadline computed at creation by <see cref="CalculateDueAt"/>.</summary>
-    public DateTime DueAt { get; private set; }
+    /// <summary>SLA deadline computed at creation (Q3); never recomputed.</summary>
+    public DateTime DueAt { get; }
 
-    /// <summary>Time of the last state change (the creation time until the first change).</summary>
-    public DateTime UpdatedAt { get; private set; }
-
-    /// <summary>Current state; replaced only by the state classes.</summary>
-    public TicketState State { get; private set; }
-
-    /// <summary>Agent the ticket is assigned to, or null while unassigned. Kept when the ticket is reopened.</summary>
-    public Agent? AssignedAgent { get; private set; }
-
-    /// <summary>Time of the most recent resolution; null until the ticket is resolved for the first time. Kept on reopen.</summary>
+    /// <summary>Time of the most recent resolution; kept when the ticket is reopened.</summary>
     public DateTime? ResolvedAt { get; private set; }
 
-    /// <summary>Note written by the agent at the most recent resolution.</summary>
+    /// <summary>Note of the most recent resolution; kept when the ticket is reopened.</summary>
     public string? ResolutionNote { get; private set; }
 
     /// <summary>Time the ticket was closed; null until then.</summary>
     public DateTime? ClosedAt { get; private set; }
 
     /// <summary>
-    /// Name of the ticket kind: <c>Complaint</c>, <c>ServiceRequest</c> or <c>Maintenance</c>.
-    /// Used as the key of the factory table, as the <c>Type</c> field in <c>tickets.json</c> and as a search criterion.
+    /// Value of the <c>tickets.Type</c> column: the <c>TypeKey</c> constant of the subclass
+    /// (<c>Complaint</c>, <c>ServiceRequest</c>, <c>Maintenance</c>).
     /// </summary>
     public abstract string TypeName { get; }
 
-    /// <summary>Handling time in hours before the multipliers: Complaint 24, ServiceRequest 8, Maintenance 12.</summary>
+    /// <summary>Handling time in hours before the multipliers (Q3): Complaint 24, ServiceRequest 8, Maintenance 12.</summary>
     public abstract int BaseSlaHours { get; }
 
-    /// <summary>
-    /// Code of the department that handles this kind of ticket:
-    /// Complaint <c>GUEST</c>, ServiceRequest <c>HOUSE</c>, Maintenance <c>ENG</c>.
-    /// </summary>
+    /// <summary>Code of the department whose agents handle this kind of ticket (Q2): GUEST, HOUSE or ENG.</summary>
     public abstract string HandlingDepartmentCode { get; }
 
-    /// <summary>Loyalty points the customer receives when the ticket is closed: 10 by default, 50 for a complaint.</summary>
+    /// <summary>Loyalty points the customer receives when the ticket is closed (Q12): 10, or 50 for a complaint.</summary>
     public virtual int GoodwillPoints => 10;
 
     /// <summary>
-    /// Hours between creation and the most recent resolution (<c>ResolvedAt - CreatedAt</c>);
-    /// null when the ticket has never been resolved.
-    /// </summary>
-    public double? ResolutionHours => ResolvedAt is null ? null : (ResolvedAt.Value - CreatedAt).TotalHours;
-
-    /// <summary>
-    /// Rule 4: returns <c>CreatedAt + BaseSlaHours x priority multiplier x slaFactor</c> hours, using the
-    /// stored (already boosted) priority. Priority multipliers: Low 2.0, Medium 1.0, High 0.5, Urgent 0.25.
-    /// Example: Complaint, High, factor 0.75 gives 24 x 0.5 x 0.75 = 9 hours after creation.
+    /// Q3: <c>CreatedAt + BaseSlaHours × priority multiplier × slaFactor</c> hours, using the stored (already
+    /// boosted) priority. Priority multipliers: Low 2.0, Medium 1.0, High 0.5, Urgent 0.25.
+    /// Example: Complaint, High, factor 0.75 gives 24 × 0.5 × 0.75 = 9 hours after creation.
     /// </summary>
     /// <param name="slaFactor">Factor of the customer's tier: Standard 1.0, Silver 0.9, Gold 0.75, VIP 0.5.</param>
     public DateTime CalculateDueAt(double slaFactor)
@@ -148,63 +150,51 @@ public abstract class SupportTicket : IEntity
         return CreatedAt.AddHours(BaseSlaHours * PriorityMultiplier(Priority) * slaFactor);
     }
 
-    /// <summary>Whether the ticket missed its deadline: <c>(ResolvedAt ?? now) &gt; DueAt</c>.</summary>
+    /// <summary>
+    /// Q3: whether the ticket missed its deadline, judged by its current state. An Open or InProgress ticket
+    /// (a reopened one included) is late when <paramref name="now"/> is after <see cref="DueAt"/>; a Resolved or
+    /// Closed ticket is late when <see cref="ResolvedAt"/> is after <see cref="DueAt"/>. Exactly on time is not late.
+    /// </summary>
+    /// <param name="now">Current time.</param>
     public bool IsOverdue(DateTime now)
     {
-        return (ResolvedAt ?? now) > DueAt;
+        // A Resolved or Closed ticket always has ResolvedAt (CHECK on tickets.ResolvedAt).
+        DateTime finishedOrNow = State.IsActive ? now : ResolvedAt!.Value;
+        return finishedOrNow > DueAt;
     }
 
     /// <summary>
-    /// Checks the rules of the ticket kind that need looked-up data. The service calls it right after
-    /// the factory created the ticket and before saving. The base version accepts everything;
-    /// <see cref="ComplaintTicket"/> and <see cref="MaintenanceTicket"/> override it.
+    /// Checks the rules of the ticket kind that need looked-up data. The service calls it right after the
+    /// factory created the ticket and before saving it, for every kind alike. The base version accepts
+    /// everything; a subclass throws only when the ticket breaks a rule of its own kind and changes nothing.
     /// </summary>
-    /// <param name="roomInActiveStay">
-    /// Result of <see cref="IStayLookup.IsRoomInActiveStay"/> for the ticket's customer and room;
-    /// false when no room was given.
-    /// </param>
+    /// <param name="roomInActiveStay">Result of <see cref="IStayLookup.IsRoomInActiveStay"/> for the customer and room; false when no room was given.</param>
+    /// <exception cref="ValidationException">Thrown by a subclass: data of the ticket is missing.</exception>
+    /// <exception cref="BusinessRuleException">Thrown by a subclass: the looked-up data breaks its rule.</exception>
     public virtual void Validate(bool roomInActiveStay)
     {
     }
 
     /// <summary>
-    /// Assigns or reassigns the ticket (rules 1 and 3). Allowed only while the ticket is Open or InProgress.
-    /// Calls <see cref="Agent.EnsureCanTake"/> with the two numbers. The state does not change.
+    /// Q2: assigns or reassigns the ticket while it is Open or InProgress. Checks everything before changing
+    /// anything; the state does not change.
     /// </summary>
-    /// <param name="agent">Agent to assign; null when no agent is available (automatic assignment found nobody).</param>
-    /// <param name="activeCount">Number of Open or InProgress tickets the agent already holds, counted by the service.</param>
+    /// <param name="agent">Agent who will hold the ticket.</param>
+    /// <param name="activeCount">Open or InProgress tickets the agent already holds, counted by the service.</param>
     /// <param name="maxActive"><see cref="BusinessSettings.MaxActiveTickets"/>.</param>
-    /// <exception cref="BusinessRuleException">
-    /// <paramref name="agent"/> is null, the ticket is Resolved or Closed, or the agent already holds
-    /// <paramref name="maxActive"/> active tickets.
-    /// </exception>
-    public void AssignTo(Agent? agent, int activeCount, int maxActive)
+    /// <exception cref="BusinessRuleException">The ticket is Resolved or Closed, or the agent already holds <paramref name="maxActive"/> tickets.</exception>
+    public void AssignTo(Agent agent, int activeCount, int maxActive)
     {
-        if (agent is null)
-        {
-            throw new BusinessRuleException("No agent is available to take this ticket.");
-        }
-
         if (!State.IsActive)
         {
-            throw new BusinessRuleException($"A ticket that is {State.Name} cannot be assigned.");
+            throw State.Refusal(this, "phân công");
         }
 
         agent.EnsureCanTake(activeCount, maxActive);
-        AssignedAgent = agent;
+        AssignedAgentId = agent.Id;
     }
 
-    /// <summary>Rule 11: stops the operation unless the acting employee is the agent this ticket is assigned to.</summary>
-    /// <exception cref="BusinessRuleException">The ticket is unassigned or assigned to somebody else.</exception>
-    public void EnsureAssignedTo(Employee actor)
-    {
-        if (AssignedAgent is null || AssignedAgent.Id != actor.Id)
-        {
-            throw new BusinessRuleException("Only the agent assigned to this ticket can work on it.");
-        }
-    }
-
-    /// <summary>Rule 1: Open to InProgress. Delegates to the current state.</summary>
+    /// <summary>Q1: Open to InProgress, once an agent is assigned. Delegates to the current state.</summary>
     /// <param name="now">Time of the change.</param>
     /// <exception cref="BusinessRuleException">The ticket is not Open, or no agent is assigned.</exception>
     public void Start(DateTime now)
@@ -212,17 +202,17 @@ public abstract class SupportTicket : IEntity
         State.Start(this, now);
     }
 
-    /// <summary>Rule 1: InProgress to Resolved. Stores the note and the resolution time. Delegates to the current state.</summary>
-    /// <param name="note">What was done; required.</param>
+    /// <summary>Q1: InProgress to Resolved; stores the trimmed note and the time. Delegates to the current state.</summary>
+    /// <param name="note">How the request was handled; required.</param>
     /// <param name="now">Time of the change.</param>
-    /// <exception cref="ValidationException">The note is empty.</exception>
+    /// <exception cref="ValidationException">The note is empty after trimming.</exception>
     /// <exception cref="BusinessRuleException">The ticket is not InProgress.</exception>
     public void Resolve(string note, DateTime now)
     {
         State.Resolve(this, note, now);
     }
 
-    /// <summary>Rule 1: Resolved to Closed. A closed ticket never changes again. Delegates to the current state.</summary>
+    /// <summary>Q1: Resolved to Closed (L2). A closed ticket never changes again. Delegates to the current state.</summary>
     /// <param name="now">Time of the change.</param>
     /// <exception cref="BusinessRuleException">The ticket is not Resolved.</exception>
     public void Close(DateTime now)
@@ -231,21 +221,24 @@ public abstract class SupportTicket : IEntity
     }
 
     /// <summary>
-    /// Rules 1 and 2: Resolved back to InProgress, keeping the agent, allowed only while
-    /// <c>now &lt;= ResolvedAt + reopenDays</c>. Delegates to the current state.
+    /// Q1, Q2: Resolved back to InProgress, assigned to <paramref name="agent"/> (the current agent or another
+    /// one), allowed only while <c>now ≤ ResolvedAt + reopenDays</c> and while the agent holds fewer than
+    /// <paramref name="maxActive"/> tickets. The old resolution note and time are kept. Delegates to the current state.
     /// </summary>
     /// <param name="now">Time of the change.</param>
     /// <param name="reopenDays"><see cref="BusinessSettings.ReopenDays"/>.</param>
-    /// <exception cref="BusinessRuleException">The ticket is not Resolved, or the reopen window has passed.</exception>
-    public void Reopen(DateTime now, int reopenDays)
+    /// <param name="agent">Agent who will hold the reopened ticket.</param>
+    /// <param name="activeCount">Open or InProgress tickets <paramref name="agent"/> already holds.</param>
+    /// <param name="maxActive"><see cref="BusinessSettings.MaxActiveTickets"/>.</param>
+    /// <exception cref="BusinessRuleException">The ticket is not Resolved, the reopen window has passed, or the agent is full.</exception>
+    public void Reopen(DateTime now, int reopenDays, Agent agent, int activeCount, int maxActive)
     {
-        State.Reopen(this, now, reopenDays);
+        State.Reopen(this, now, reopenDays, agent, activeCount, maxActive);
     }
 
     /// <summary>
-    /// Registers an observer that is notified after every state change. Attaching the same observer
-    /// twice has no effect. Observers are not stored in the data file: the ticket service attaches
-    /// them again whenever tickets are loaded or created.
+    /// Registers an observer notified after every state change. Attaching the same observer twice has no
+    /// effect. Observers are not stored: the ticket service attaches them to every ticket it loads.
     /// </summary>
     public void Attach(ITicketObserver observer)
     {
@@ -255,56 +248,37 @@ public abstract class SupportTicket : IEntity
         }
     }
 
-    /// <summary>
-    /// For the state classes: replaces the current state, sets <see cref="UpdatedAt"/> and then
-    /// notifies every observer with the old and the new state.
-    /// </summary>
+    /// <summary>For the state classes: replaces the current state, then notifies every observer (L2).</summary>
     internal void MoveTo(TicketState next, DateTime now)
     {
         TicketState previous = State;
         State = next;
-        UpdatedAt = now;
-        Notify(previous, next);
+        foreach (ITicketObserver observer in _observers.ToArray())
+        {
+            observer.OnStateChanged(this, previous, next);
+        }
     }
 
-    /// <summary>For the state classes: stores the resolution note and time.</summary>
+    /// <summary>For <see cref="ResolvedState"/>: the agent of a reopened ticket.</summary>
+    internal void RecordAssignment(int agentId)
+    {
+        AssignedAgentId = agentId;
+    }
+
+    /// <summary>For <see cref="InProgressState"/>: stores the resolution note and time.</summary>
     internal void RecordResolution(string note, DateTime now)
     {
         ResolutionNote = note;
         ResolvedAt = now;
     }
 
-    /// <summary>For the state classes: stores the closing time.</summary>
+    /// <summary>For <see cref="ResolvedState"/>: stores the closing time.</summary>
     internal void RecordClosure(DateTime now)
     {
         ClosedAt = now;
     }
 
-    /// <summary>
-    /// Creation rules: the title is required; rule 4 raises <see cref="Priority"/> and sets <see cref="DueAt"/>.
-    /// </summary>
-    private void ApplyCreationRules(CustomerSlaProfile slaProfile)
-    {
-        if (string.IsNullOrWhiteSpace(Title))
-        {
-            throw new ValidationException("The ticket title is required.");
-        }
-
-        int raised = Math.Min((int)Priority + Math.Max(slaProfile.PriorityBoost, 0), (int)TicketPriority.Urgent);
-        Priority = (TicketPriority)raised;
-        DueAt = CalculateDueAt(slaProfile.SlaFactor);
-    }
-
-    /// <summary>Calls <see cref="ITicketObserver.OnStateChanged"/> on every attached observer; exceptions propagate.</summary>
-    private void Notify(TicketState from, TicketState to)
-    {
-        foreach (ITicketObserver observer in _observers.ToArray())
-        {
-            observer.OnStateChanged(this, from, to);
-        }
-    }
-
-    /// <summary>SLA multiplier of a priority level (rule 4): Low 2.0, Medium 1.0, High 0.5, Urgent 0.25.</summary>
+    /// <summary>SLA multiplier of a priority level (Q3): Low 2.0, Medium 1.0, High 0.5, Urgent 0.25.</summary>
     private static double PriorityMultiplier(TicketPriority priority)
     {
         return priority switch

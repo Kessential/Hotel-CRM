@@ -1,50 +1,88 @@
+using HotelCRM.BLL.Factories;
 using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Staff;
 using HotelCRM.Domain.Tickets;
+using HotelCRM.Domain.Tickets.States;
 
 namespace HotelCRM.Tests.Tickets;
 
-/// <summary>Fixed values and small builders shared by the ticket tests.</summary>
+/// <summary>Fixed values and small builders shared by the ticket tests (TC1-01 … TC1-10).</summary>
 internal static class TicketTestData
 {
-    /// <summary>The fixed "now" of every ticket test.</summary>
-    public static readonly DateTime Now = new(2026, 11, 16, 9, 0, 0);
+    /// <summary>The fixed "now" of the ticket tests: 20/11/2026 08:00 (<c>10-kiem-thu.md</c> TC1-01, TC1-06).</summary>
+    public static readonly DateTime Now = new(2026, 11, 20, 8, 0, 0);
 
-    /// <summary>Profile of a Standard customer: no faster handling, no priority boost.</summary>
-    public static readonly CustomerSlaProfile StandardProfile = new(SlaFactor: 1.0, PriorityBoost: 0);
-
-    public const int CustomerId = 7;
+    public const int TicketId = 12;
+    public const int CustomerId = 5;
+    public const int ManagerId = 2;
+    public const int AnId = 4;
+    public const int BinhId = 5;
     public const int MaxActive = 5;
     public const int ReopenDays = 7;
 
-    public static Department NewDepartment()
+    /// <summary>Q3 tier figures (<c>04-quy-tac.md</c>): SLA factor and priority boost.</summary>
+    public static readonly CustomerSlaProfile Standard = new(SlaFactor: 1.0, PriorityBoost: 0);
+    public static readonly CustomerSlaProfile Silver = new(SlaFactor: 0.9, PriorityBoost: 0);
+    public static readonly CustomerSlaProfile Gold = new(SlaFactor: 0.75, PriorityBoost: 1);
+    public static readonly CustomerSlaProfile Vip = new(SlaFactor: 0.5, PriorityBoost: 2);
+
+    /// <summary>The factory table as <c>Program.cs</c> builds it.</summary>
+    public static IReadOnlyDictionary<string, TicketFactory> Factories()
     {
-        return new Department(1, "HOUSE", "Housekeeping");
+        return new TicketFactory[]
+        {
+            new ComplaintTicketFactory(),
+            new ServiceRequestTicketFactory(),
+            new MaintenanceTicketFactory(),
+        }.ToDictionary(factory => factory.TypeKey);
     }
 
-    public static Agent NewAgent(int id, Department department)
+    public static Agent An()
     {
-        return new Agent(id, $"Agent {id}", "0901000002", $"agent{id}@hotel.example", $"agent{id}", "hash", "salt", department);
+        return new Agent(AnId, "Nguyễn Văn An", "0901000004", "an@hotel.example", "an", "hash", "salt", Guest());
     }
 
-    public static Manager NewManager(int id, Department department)
+    public static Agent Binh()
     {
-        return new Manager(id, $"Manager {id}", "0901000001", $"manager{id}@hotel.example", $"manager{id}", "hash", "salt", department);
+        return new Agent(BinhId, "Trần Văn Bình", "0901000005", "binh@hotel.example", "binh", "hash", "salt", Guest());
     }
 
-    /// <summary>A new Open, unassigned service request with Medium priority.</summary>
-    public static SupportTicket NewTicket()
+    /// <summary>
+    /// Complaint 12, filed 20/11/2026 08:00, due 20/11/2026 17:00 (ticket 1 of the Q3 example), rebuilt in the
+    /// given state as the repository would. The resolution and closing values must match the state.
+    /// </summary>
+    public static SupportTicket Ticket(
+        TicketState state,
+        int? assignedAgentId,
+        DateTime? resolvedAt = null,
+        string? resolutionNote = null,
+        DateTime? closedAt = null)
     {
-        return new ServiceRequestTicket(1, CustomerId, "Extra towels", "Two bath towels, please.", TicketPriority.Medium, StandardProfile, Now);
+        return ComplaintTicket.Restore(new TicketSnapshot(
+            Id: TicketId,
+            CustomerId: CustomerId,
+            RoomId: null,
+            Title: "Phòng ồn",
+            Description: "Phòng bên cạnh mở nhạc to cả đêm.",
+            Priority: TicketPriority.High,
+            State: state,
+            AssignedAgentId: assignedAgentId,
+            CreatedById: ManagerId,
+            CreatedAt: Now,
+            DueAt: new DateTime(2026, 11, 20, 17, 0, 0),
+            ResolvedAt: resolvedAt,
+            ResolutionNote: resolutionNote,
+            ClosedAt: closedAt));
     }
 
-    /// <summary>A ticket that has been assigned, started and resolved at <see cref="Now"/>.</summary>
-    public static SupportTicket NewResolvedTicket()
+    /// <summary>Ticket 12 resolved by An at <paramref name="resolvedAt"/>.</summary>
+    public static SupportTicket ResolvedTicket(DateTime resolvedAt)
     {
-        SupportTicket ticket = NewTicket();
-        ticket.AssignTo(NewAgent(2, NewDepartment()), activeCount: 0, MaxActive);
-        ticket.Start(Now);
-        ticket.Resolve("Towels delivered.", Now);
-        return ticket;
+        return Ticket(new ResolvedState(), AnId, resolvedAt, "Đã đổi phòng cho khách");
+    }
+
+    private static Department Guest()
+    {
+        return new Department(1, "GUEST", "Quan hệ khách hàng");
     }
 }
