@@ -51,6 +51,10 @@ public sealed class EmployeeRepository : IEmployeeRepository
         WHERE Id = $id;
         """;
 
+    // Appended to SelectEmployee by the two agent lookups. With $agentRole bound to Agent, Map builds an
+    // Agent for every row they read.
+    private const string WhereActiveAgent = " WHERE e.Role = $agentRole AND e.IsActive = 1";
+
     private readonly UnitOfWork _unitOfWork;
 
     /// <summary>Creates the repository on the request's unit of work.</summary>
@@ -167,6 +171,41 @@ public sealed class EmployeeRepository : IEmployeeRepository
         command.AddParameter("$role", employee.Role.ToString());
         command.AddParameter("$departmentId", employee.Department.Id);
         command.AddParameter("$isActive", employee.IsActive ? 1 : 0);
+    }
+
+    /// <inheritdoc />
+    public Agent? FindActiveAgentById(int id)
+    {
+        return FindAgents(" AND e.Id = $value;", id).SingleOrDefault();
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<Agent> FindActiveAgents(string departmentCode)
+    {
+        return FindAgents(" AND d.Code = $value;", departmentCode);
+    }
+
+    private List<Agent> FindAgents(string condition, object value)
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand(SelectEmployee + WhereActiveAgent + condition);
+        command.AddParameter("$agentRole", nameof(EmployeeRole.Agent));
+        command.AddParameter("$value", value);
+        try
+        {
+            var agents = new List<Agent>();
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                // The cast cannot fail: the WHERE clause keeps only rows that Map builds as Agent.
+                agents.Add((Agent)Map(reader));
+            }
+
+            return agents;
+        }
+        catch (SqliteException exception)
+        {
+            throw new DataAccessException("Không đọc được dữ liệu nhân viên.", exception);
+        }
     }
 
     private Employee? FindOne(string sql, string parameterName, object value)

@@ -52,4 +52,22 @@ public interface ITicketRepository
     /// <exception cref="HotelCRM.Domain.Common.BusinessRuleException">No ticket kind is registered for a stored type.</exception>
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
     IReadOnlyList<SupportTicket> GetActiveByDepartment(int departmentId);
+
+    /// <summary>frm104: the handling log of a ticket with the employees' names, newest first. One query.</summary>
+    /// <returns>Empty when there is no ticket with this number.</returns>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    IReadOnlyList<TicketLogRow> GetLog(int ticketId);
+
+    /// <summary>
+    /// frm104 "Giao cho": every active agent (role Agent, not locked) of every department with their Open or
+    /// InProgress ticket count, 0 included, ordered by department name then agent name. One query.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    IReadOnlyList<AgentLoadRow> GetAgentLoads();
+
+    /// <summary>frm001: the ticket figures of the home page, counted in the database.</summary>
+    /// <param name="now">Time the overdue tickets are judged at.</param>
+    /// <param name="resolvedSince">Start of the period of the two "resolved" figures.</param>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    TicketHomeStats GetHomeStats(DateTime now, DateTime resolvedSince);
 }

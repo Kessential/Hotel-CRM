@@ -3,10 +3,10 @@ using HotelCRM.Domain.Staff;
 namespace HotelCRM.Tests.Fakes;
 
 /// <summary>
-/// Employees kept in memory for the tests of EmployeeService and AuthService. Like the real repository, the
-/// username lookup ignores case (<c>employees.Username COLLATE NOCASE</c>), and <see cref="Add"/> leaves the
-/// given object at Id 0. It counts lookups and records writes, so a test can check that a refused call read
-/// and wrote nothing.
+/// Employees kept in memory for the tests of EmployeeService, AuthService and the ticket service. Like the real
+/// repository, the username lookup ignores case (<c>employees.Username COLLATE NOCASE</c>), the agent lookups
+/// keep only active agents, and <see cref="Add"/> leaves the given object at Id 0. It counts lookups and records
+/// writes, so a test can check that a refused call read and wrote nothing.
 /// </summary>
 internal sealed class FakeEmployeeRepository : IEmployeeRepository
 {
@@ -56,6 +56,18 @@ internal sealed class FakeEmployeeRepository : IEmployeeRepository
             .ToList();
     }
 
+    public Agent? FindActiveAgentById(int id)
+    {
+        Lookups++;
+        return ActiveAgents().FirstOrDefault(agent => agent.Id == id);
+    }
+
+    public IReadOnlyList<Agent> FindActiveAgents(string departmentCode)
+    {
+        Lookups++;
+        return ActiveAgents().Where(agent => agent.Department.Code == departmentCode).ToList();
+    }
+
     public int Add(Employee employee)
     {
         Saved.Add(employee);
@@ -69,4 +81,7 @@ internal sealed class FakeEmployeeRepository : IEmployeeRepository
         Saved.Add(employee);
         _employees[employee.Id] = employee;
     }
+
+    // The WHERE clause of the real agent lookups: role Agent and not locked.
+    private IEnumerable<Agent> ActiveAgents() => _employees.Values.OfType<Agent>().Where(agent => agent.IsActive);
 }
