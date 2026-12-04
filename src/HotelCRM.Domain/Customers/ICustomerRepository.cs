@@ -46,6 +46,13 @@ public interface ICustomerRepository
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
     CustomerDuplicates FindDuplicates(Customer customer);
 
+    /// <summary>
+    /// Segment data of every customer for a care campaign (Q11, Strategy), in one query with the check-out times of
+    /// their completed stays, ordered by Id. Every customer is read: a segment may pick anyone.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    IReadOnlyList<CustomerSegmentSource> GetSegmentSources();
+
     /// <summary>Saves a new customer and returns the Id SQLite gave it; <see cref="Customer.Id"/> is ignored.</summary>
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">
     /// The row could not be written, for example a unique column is already used.

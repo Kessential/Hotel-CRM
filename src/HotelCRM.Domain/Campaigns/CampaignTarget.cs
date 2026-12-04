@@ -15,6 +15,23 @@ public sealed class CampaignTarget
         SentAt = sentAt;
     }
 
+    /// <summary>Rebuilds a saved target for the DAL, with its answer as stored (all three answer fields null when there is none).</summary>
+    internal static CampaignTarget Restore(
+        int customerId,
+        ContactChannel channel,
+        DateTime sentAt,
+        CampaignResponse? response,
+        DateTime? respondedAt,
+        int? recordedById)
+    {
+        return new CampaignTarget(customerId, channel, sentAt)
+        {
+            Response = response,
+            RespondedAt = respondedAt,
+            RecordedById = recordedById,
+        };
+    }
+
     /// <summary>Customer who received the offer.</summary>
     public int CustomerId { get; }
 

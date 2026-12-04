@@ -2,6 +2,7 @@ using System.Text.Json;
 using HotelCRM.DAL.Sqlite;
 using HotelCRM.Domain.Common;
 using HotelCRM.Domain.Customers;
+using HotelCRM.Domain.Hotel;
 using HotelCRM.Domain.Loyalty;
 using HotelCRM.Domain.Paging;
 using Microsoft.Data.Sqlite;
@@ -191,6 +192,53 @@ public sealed class CustomerRepository : ICustomerRepository
         catch (SqliteException exception)
         {
             throw new DataAccessException("Không đọc được danh sách khách hàng.", exception);
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<CustomerSegmentSource> GetSegmentSources()
+    {
+        // LEFT JOIN so that a customer who never stayed still has one row (CheckedOutAt NULL) and is not lost: some
+        // segments (birthday, VIP) do not need any stay. Rows come grouped by customer.
+        using SqliteCommand command = _unitOfWork.CreateCommand("""
+            SELECT c.Id, c.FullName, c.Tier, c.DateOfBirth, c.MarketingConsent, b.CheckedOutAt
+            FROM customers c
+            LEFT JOIN bookings b ON b.CustomerId = c.Id AND b.Status = $checkedOut
+            ORDER BY c.Id, b.CheckedOutAt;
+            """);
+        command.AddParameter("$checkedOut", nameof(BookingStatus.CheckedOut));
+        try
+        {
+            var sources = new List<CustomerSegmentSource>();
+            List<DateTime>? checkOuts = null;
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                int id = reader.GetInt32("Id");
+                if (sources.Count == 0 || sources[^1].CustomerId != id)
+                {
+                    // The record keeps this list; the next rows of the same customer fill it.
+                    checkOuts = new List<DateTime>();
+                    sources.Add(new CustomerSegmentSource(
+                        id,
+                        reader.GetString("FullName"),
+                        MembershipTier.FromName(reader.GetString("Tier")),
+                        reader.GetNullableDate("DateOfBirth"),
+                        reader.GetInt32("MarketingConsent") == 1,
+                        checkOuts));
+                }
+
+                if (reader.GetNullableDateTime("CheckedOutAt") is { } checkedOutAt)
+                {
+                    checkOuts!.Add(checkedOutAt);
+                }
+            }
+
+            return sources;
+        }
+        catch (SqliteException exception)
+        {
+            throw new DataAccessException("Không đọc được dữ liệu phân khúc khách hàng.", exception);
         }
     }
 
