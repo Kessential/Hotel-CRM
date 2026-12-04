@@ -294,13 +294,13 @@ Resource/            icon, logo
 src/HotelCRM.GUI     Razor Pages (Pages/frm…), wwwroot/lib; Program.cs = Composition Root (tự new, theo từng request)
 src/HotelCRM.BLL     Services, Queries (cài interface ranh giới), Observers, Segments, Factories, Reporting
 src/HotelCRM.Domain  Common, Staff | Tickets, Surveys (TV1) | Customers, Hotel, Loyalty, Campaigns (TV2) | Interfaces
-src/HotelCRM.DAL     Sqlite (kết nối, UnitOfWork, tạo CSDL), Repositories, ReadModels (JOIN cho lưới/báo cáo)
+src/HotelCRM.DAL     Sqlite (kết nối, UnitOfWork, tạo CSDL), Repositories (cả JOIN cho lưới/báo cáo)
 tests/HotelCRM.Tests Unit/, Integration/, Fakes/
 ```
 - Chiều phụ thuộc: GUI → BLL → Domain ← DAL; Domain không tham chiếu project nào; trang (PageModel) không chứa SQL hay quy tắc; BLL không dùng `HttpContext`.
 - Project: `GUI` là project Razor Pages mới (`net10.0`), project WinForms bị xoá; đổi tên `Business → BLL`, `Data → DAL` (cách làm ở mục 3.1).
 - Không làm Solution Folder `Dlllib` và tên solution kèm phiên bản của HuongdanXDHTTTQL (chốt 27/11, mục 3.1).
-- Repository đọc CSDL khi cần (bỏ nạp hết vào bộ nhớ) để rollback không làm lệch bộ nhớ. Tham chiếu giữa các aggregate bằng Id. Lưới và báo cáo dùng truy vấn JOIN, không N+1.
+- Repository đọc CSDL khi cần (bỏ nạp hết vào bộ nhớ) để rollback không làm lệch bộ nhớ. Tham chiếu giữa các aggregate bằng Id. Lưới và báo cáo dùng truy vấn JOIN, không N+1. Record đọc mà service trả ra (`…Row`, `…Stats`) khai báo ở Domain, cạnh interface repository (ví dụ `Domain/Tickets/TicketLogRow`), vì BLL chỉ tham chiếu Domain.
 - `IUnitOfWork.Execute(...)`: một connection + một transaction dùng chung; lời gọi lồng nhau tham gia transaction ngoài. L2 và L3 chạy trọn trong một transaction.
 - Cây ngoại lệ: `DomainException` → `ValidationException`, `BusinessRuleException`, `AuthorizationException`; DAL bọc lỗi SQLite thành `DataAccessException`. Không `catch {}` rỗng. `ErrorHandler` hiện thông báo tiếng Việt (toast và trang lỗi chung), ghi `logs/error.log`, không lộ stack trace.
 - Web: đăng nhập cookie, mỗi request một `UnitOfWork`, SQLite WAL + `busy_timeout`, HTTP tại `http://localhost:5080` chỉ nghe localhost, antiforgery mặc định, InputModel ở GUI (chi tiết mục 3.1).
