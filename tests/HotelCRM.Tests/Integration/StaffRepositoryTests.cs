@@ -8,7 +8,9 @@ namespace HotelCRM.Tests.Integration;
 /// <summary>
 /// The writes and the frm101 queries of <see cref="EmployeeRepository"/>, <see cref="DepartmentRepository"/> and
 /// <see cref="TicketRepository.GetActiveByDepartment"/> on a temporary database with the seed (P3-M8). Seed
-/// staff: 1 admin, 2 quanly, 3 letan, 4 an (department 1, GUEST); 5 binh (department 2, HOUSE).
+/// staff: 1 admin, 2 quanly, 3 letan, 4 an (department 1, GUEST); 5 binh (department 2, HOUSE); P3-M7 agents:
+/// 6 cuong (department 3, ENG), 7 dung (1), 8 hanh (2), 9 khoa (3). Tests that count tickets remove the
+/// customer care rows of the seed first, which also locks 6-9.
 /// Short checks, not one of the four integration cases of PLAN 5.8.
 /// </summary>
 public class StaffRepositoryTests
@@ -17,7 +19,7 @@ public class StaffRepositoryTests
     public void GetWorkloads_TicketsInEveryState_CountsOnlyOpenAndInProgressPerEmployee()
     {
         // Arrange: An holds 9001 (Open) and 9002 (InProgress) and resolved 9003; Bình, locked, holds 9004
-        // (InProgress); 9005 is Open and unassigned. Hand count: An 2, Bình 1, everybody else 0.
+        // (InProgress); 9005 is Open and unassigned. Hand count: An 2, Bình 1, everybody else 0 (6-9 locked).
         using var database = new TestDatabase();
         InsertTickets(database);
         using UnitOfWork unitOfWork = database.CreateUnitOfWork();
@@ -34,6 +36,10 @@ public class StaffRepositoryTests
                 new StaffWorkload(3, 1, true, 0),
                 new StaffWorkload(4, 1, true, 2),
                 new StaffWorkload(5, 2, false, 1),
+                new StaffWorkload(6, 3, false, 0),
+                new StaffWorkload(7, 1, false, 0),
+                new StaffWorkload(8, 2, false, 0),
+                new StaffWorkload(9, 3, false, 0),
             },
             workloads);
     }
@@ -79,8 +85,8 @@ public class StaffRepositoryTests
         employees.Update(manager);
         Employee? saved = employees.FindByUsername("MAI.LT");
 
-        // Assert: Id 6 follows the five seed employees.
-        Assert.Equal(6, id);
+        // Assert: Id 10 follows the nine seed employees.
+        Assert.Equal(10, id);
         Assert.NotNull(saved);
         Assert.IsType<Manager>(saved);
         Assert.Equal(id, saved.Id);
@@ -90,7 +96,7 @@ public class StaffRepositoryTests
         Assert.False(saved.IsActive);
         Assert.Equal("hash2", saved.PasswordHash);
         Assert.Equal("salt2", saved.Salt);
-        Assert.Equal(new[] { 1, 2, 3, 4, 6 }, employees.GetByDepartment(1).Select(e => e.Id));
+        Assert.Equal(new[] { 1, 2, 3, 4, 7, 10 }, employees.GetByDepartment(1).Select(e => e.Id));
     }
 
     [Fact]
@@ -117,6 +123,7 @@ public class StaffRepositoryTests
 
     private static void InsertTickets(TestDatabase database)
     {
+        CustomerCareTestRows.RemoveCustomerCareSeed(database);
         CustomerCareTestRows.InsertCustomerStays(database);
         CustomerCareTestRows.Run(database, """
             UPDATE employees SET IsActive = 0 WHERE Id = 5;
