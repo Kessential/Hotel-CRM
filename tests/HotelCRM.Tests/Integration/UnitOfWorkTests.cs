@@ -21,6 +21,7 @@ public class UnitOfWorkTests
     {
         // Arrange
         using var database = new TestDatabase();
+        CustomerCareTestRows.RemoveCustomerCareSeed(database);
         CustomerCareTestRows.InsertCustomerStays(database);
         long seenByOthersInside = -1;
         using (UnitOfWork unitOfWork = database.CreateUnitOfWork())
@@ -47,6 +48,7 @@ public class UnitOfWorkTests
     {
         // Arrange
         using var database = new TestDatabase();
+        CustomerCareTestRows.RemoveCustomerCareSeed(database);
         CustomerCareTestRows.InsertCustomerStays(database);
         var failure = new InvalidOperationException("Lỗi giả sau khi lớp trong đã ghi.");
         Exception? thrown;
