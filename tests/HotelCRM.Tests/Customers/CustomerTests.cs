@@ -190,14 +190,17 @@ public class CustomerTests
     // ---- TC2-10 (Domain part): Q13 deletion ----
 
     [Theory]
-    [InlineData(true, false, false)]  // one booking, even a cancelled one
-    [InlineData(false, true, false)]  // one ticket, even a closed one
-    [InlineData(false, false, true)]  // only a campaign target: no stay, no ticket
-    public void EnsureCanBeDeleted_AnyHistory_ThrowsBusinessRule(bool hasStays, bool hasTickets, bool inCampaigns)
+    [InlineData(true, false, false, false)]  // one booking, even a cancelled one
+    [InlineData(false, true, false, false)]  // one ticket, even a closed one
+    [InlineData(false, false, true, false)]  // only a campaign target: no stay, no ticket
+    [InlineData(false, false, false, true)]  // only an interaction recorded by hand
+    public void EnsureCanBeDeleted_AnyHistory_ThrowsBusinessRule(
+        bool hasStays, bool hasTickets, bool inCampaigns, bool hasInteractions)
     {
         Customer customer = CustomerTestData.NewCustomer();
 
-        Assert.Throws<BusinessRuleException>(() => customer.EnsureCanBeDeleted(hasStays, hasTickets, inCampaigns));
+        Assert.Throws<BusinessRuleException>(
+            () => customer.EnsureCanBeDeleted(hasStays, hasTickets, inCampaigns, hasInteractions));
     }
 
     [Fact]
@@ -205,6 +208,6 @@ public class CustomerTests
     {
         Customer customer = CustomerTestData.NewCustomer();
 
-        customer.EnsureCanBeDeleted(false, false, false);
+        customer.EnsureCanBeDeleted(false, false, false, false);
     }
 }
