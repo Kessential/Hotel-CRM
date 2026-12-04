@@ -305,14 +305,25 @@ public abstract class Employee : Person
     }
 
     /// <summary>
-    /// F1.2: an employee who still holds active tickets keeps the role that lets them work on those tickets.
-    /// Only agents are given tickets (Q2), so for the other roles the count is always 0 and nothing is refused.
+    /// F1.2: two role changes are refused. Nobody changes the role of the account they are logged in with, so an
+    /// administrator cannot demote themselves and leave nobody able to manage accounts. An employee who still holds
+    /// active tickets keeps the role that lets them work on those tickets; only agents are given tickets (Q2), so
+    /// for the other roles that count is always 0. Moving to another department is not refused: a manager may
+    /// assign a ticket to an agent of any department (Q2), and the tickets go with the person.
     /// </summary>
     /// <param name="newRole">Role chosen in the edit form.</param>
     /// <param name="activeTicketCount">Open or InProgress tickets assigned to this employee.</param>
-    /// <exception cref="BusinessRuleException">The role changes while the employee holds active tickets.</exception>
-    public void EnsureCanChangeRoleTo(EmployeeRole newRole, int activeTicketCount)
+    /// <param name="actorId">Id of the employee doing it.</param>
+    /// <exception cref="BusinessRuleException">
+    /// The role changes on the actor's own account, or while the employee holds active tickets.
+    /// </exception>
+    public void EnsureCanChangeRoleTo(EmployeeRole newRole, int activeTicketCount, int actorId)
     {
+        if (newRole != Role && actorId == Id)
+        {
+            throw new BusinessRuleException("Không thể đổi vai trò của tài khoản đang đăng nhập.");
+        }
+
         if (newRole != Role && activeTicketCount > 0)
         {
             throw new BusinessRuleException(

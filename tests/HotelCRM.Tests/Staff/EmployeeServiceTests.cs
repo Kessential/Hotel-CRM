@@ -206,6 +206,22 @@ public class EmployeeServiceTests
     }
 
     [Fact]
+    public void SaveEmployee_AdministratorChangesOwnRole_ThrowsBusinessRule()
+    {
+        // Arrange: the only administrator of the seed demoting themselves would leave nobody to undo it.
+        _employees.Put(Admin());
+        var draft = new EmployeeDraft(AdminId, "Quản Trị", "admin", "0901000001", "admin@hotel.example",
+            EmployeeRole.Manager, _guest.Id, Password: null);
+
+        // Act
+        var exception = Assert.Throws<BusinessRuleException>(() => Service().SaveEmployee(Admin(), draft));
+
+        // Assert
+        Assert.Equal("Không thể đổi vai trò của tài khoản đang đăng nhập.", exception.Message);
+        Assert.Empty(_employees.Saved);
+    }
+
+    [Fact]
     public void SetActive_OwnAccount_ThrowsBusinessRule()
     {
         // Arrange

@@ -300,14 +300,14 @@ else
         @* Lock: a question with a red "Thực hiện" (09-giao-dien.md 3.3); unlock: an ordinary modal. *@
         <form method="post" asp-page-handler="SetActive" asp-route-id="@departmentId"
               hc-modal="m-lock" hc-modal-title="@Model.ActiveTitle(false)" hc-modal-danger="true">
-            <input type="hidden" asp-for="ActiveForm.EmployeeId" />
+            <input type="hidden" asp-for="ActiveForm.EmployeeId" id="lock-employee-id" />
             @* Plain input: the row button sets it through data-hc-values (form.js empties hidden fields first). *@
             <input type="hidden" name="ActiveForm.IsActive" value="false" />
             <p class="mb-0">Người này sẽ không đăng nhập được nữa. Phiếu đang giao cho người này giữ nguyên; Quản lý phân công lại ở trang Tra cứu &amp; phân công.</p>
         </form>
         <form method="post" asp-page-handler="SetActive" asp-route-id="@departmentId"
               hc-modal="m-unlock" hc-modal-title="@Model.ActiveTitle(true)">
-            <input type="hidden" asp-for="ActiveForm.EmployeeId" />
+            <input type="hidden" asp-for="ActiveForm.EmployeeId" id="unlock-employee-id" />
             <input type="hidden" name="ActiveForm.IsActive" value="true" />
             <p class="mb-0">Người này đăng nhập lại được bằng mật khẩu hiện có.</p>
         </form>

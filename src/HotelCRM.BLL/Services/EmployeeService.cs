@@ -165,8 +165,8 @@ public sealed class EmployeeService
     /// <exception cref="AuthorizationException">The actor is not an administrator.</exception>
     /// <exception cref="ValidationException">A field is missing or malformed, or the password is too short.</exception>
     /// <exception cref="BusinessRuleException">
-    /// The employee or department does not exist, the username is taken, or the role of an agent who still holds
-    /// tickets changes.
+    /// The employee or department does not exist, the username is taken, or the role changes on the actor's own
+    /// account or on an agent who still holds tickets.
     /// </exception>
     /// <exception cref="DataAccessException">The database could not be read or written.</exception>
     public int SaveEmployee(Employee actor, EmployeeDraft draft)
@@ -213,7 +213,7 @@ public sealed class EmployeeService
             int activeTickets = _employees.GetWorkloads()
                 .Where(w => w.EmployeeId == existing.Id)
                 .Sum(w => w.ActiveTicketCount);
-            existing.EnsureCanChangeRoleTo(draft.Role, activeTickets);
+            existing.EnsureCanChangeRoleTo(draft.Role, activeTickets, actor.Id);
             _employees.Update(employee);
             return employee.Id;
         });
