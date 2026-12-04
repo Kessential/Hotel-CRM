@@ -124,6 +124,7 @@ public class TicketRbacIntegrationTests
     private static TestDatabase NewDatabase()
     {
         var database = new TestDatabase();
+        CustomerCareTestRows.RemoveCustomerCareSeed(database);
         CustomerCareTestRows.InsertCustomerStays(database);
         CustomerCareTestRows.Run(database, """
             INSERT INTO tickets (Id, Type, CustomerId, Title, Priority, State, AssignedAgentId, CreatedById,
