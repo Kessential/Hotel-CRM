@@ -1,5 +1,6 @@
 using HotelCRM.DAL.Sqlite;
 using HotelCRM.Domain.Common;
+using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Staff;
 using HotelCRM.Domain.Tickets;
 using HotelCRM.Domain.Tickets.States;
@@ -94,6 +95,24 @@ public sealed class TicketRepository : ITicketRepository
         SELECT Type, COUNT(*) AS TicketCount FROM tickets GROUP BY Type;
         """;
 
+    private const string SelectExistsForCustomer =
+        "SELECT EXISTS (SELECT 1 FROM tickets WHERE CustomerId = $customerId);";
+
+    // Q11: "not closed" includes Resolved, because the customer may still ask to reopen it.
+    private const string SelectOpenComplaintCustomers = """
+        SELECT DISTINCT CustomerId
+        FROM tickets
+        WHERE CustomerId IN (SELECT value FROM json_each($ids)) AND Type = $complaint AND State <> $closed;
+        """;
+
+    // One row per customer that has a ticket; SUM of a comparison counts the complaints (0 when none).
+    private const string SelectCountByCustomer = """
+        SELECT CustomerId, COUNT(*) AS TotalCount, SUM(Type = $complaint) AS ComplaintCount
+        FROM tickets
+        WHERE CustomerId IN (SELECT value FROM json_each($ids))
+        GROUP BY CustomerId;
+        """;
+
     private readonly UnitOfWork _unitOfWork;
     private readonly Func<string, TicketSnapshot, SupportTicket> _restore;
 
@@ -173,6 +192,89 @@ public sealed class TicketRepository : ITicketRepository
     }
 
     /// <inheritdoc />
+    public IReadOnlyList<SupportTicket> GetByCustomer(int customerId)
+    {
+        using SqliteCommand command =
+            _unitOfWork.CreateCommand(SelectTicket + " WHERE CustomerId = $customerId ORDER BY CreatedAt DESC, Id DESC;");
+        command.AddParameter("$customerId", customerId);
+        return ReadTickets(command);
+    }
+
+    /// <inheritdoc />
+    public bool ExistsForCustomer(int customerId)
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand(SelectExistsForCustomer);
+        command.AddParameter("$customerId", customerId);
+        try
+        {
+            return Convert.ToInt64(command.ExecuteScalar()) == 1;
+        }
+        catch (SqliteException exception)
+        {
+            throw new DataAccessException("Không đọc được dữ liệu phiếu yêu cầu.", exception);
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlySet<int> FindCustomersWithOpenComplaints(IReadOnlyCollection<int> customerIds)
+    {
+        var found = new HashSet<int>();
+        if (customerIds.Count == 0)
+        {
+            return found;
+        }
+
+        using SqliteCommand command = _unitOfWork.CreateCommand(SelectOpenComplaintCustomers);
+        command.AddIdList("$ids", customerIds);
+        command.AddParameter("$complaint", ComplaintTicket.TypeKey);
+        command.AddParameter("$closed", ClosedState.StateName);
+        try
+        {
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                found.Add(reader.GetInt32("CustomerId"));
+            }
+
+            return found;
+        }
+        catch (SqliteException exception)
+        {
+            throw new DataAccessException("Không đọc được dữ liệu phiếu khiếu nại.", exception);
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyDictionary<int, TicketCounts> CountByCustomer(IReadOnlyCollection<int> customerIds)
+    {
+        var counts = new Dictionary<int, TicketCounts>();
+        if (customerIds.Count == 0)
+        {
+            return counts;
+        }
+
+        using SqliteCommand command = _unitOfWork.CreateCommand(SelectCountByCustomer);
+        command.AddIdList("$ids", customerIds);
+        command.AddParameter("$complaint", ComplaintTicket.TypeKey);
+        try
+        {
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                counts.Add(
+                    reader.GetInt32("CustomerId"),
+                    new TicketCounts(reader.GetInt32("TotalCount"), reader.GetInt32("ComplaintCount")));
+            }
+
+            return counts;
+        }
+        catch (SqliteException exception)
+        {
+            throw new DataAccessException("Không đọc được số phiếu yêu cầu của khách hàng.", exception);
+        }
+    }
+
+    /// <inheritdoc />
     public void AddLog(TicketLog log)
     {
         WriteLog(log);
@@ -211,22 +313,7 @@ public sealed class TicketRepository : ITicketRepository
         command.AddParameter("$departmentId", departmentId);
         command.AddParameter("$open", OpenState.StateName);
         command.AddParameter("$inProgress", InProgressState.StateName);
-        var rows = new List<(string Type, TicketSnapshot Snapshot)>();
-        try
-        {
-            using SqliteDataReader reader = command.ExecuteReader();
-            while (reader.Read())
-            {
-                rows.Add((reader.GetString("Type"), MapSnapshot(reader)));
-            }
-        }
-        catch (SqliteException exception)
-        {
-            throw new DataAccessException("Không đọc được dữ liệu phiếu yêu cầu.", exception);
-        }
-
-        // Rebuilt after the reader is closed, as in FindById: an unknown type throws the factory's own message.
-        return rows.Select(row => _restore(row.Type, row.Snapshot)).ToList();
+        return ReadTickets(command);
     }
 
     /// <inheritdoc />
@@ -319,6 +406,27 @@ public sealed class TicketRepository : ITicketRepository
         {
             throw new DataAccessException("Không đọc được số liệu phiếu yêu cầu.", exception);
         }
+    }
+
+    // Runs a query over the columns of SelectTicket and keeps the order of the rows.
+    private IReadOnlyList<SupportTicket> ReadTickets(SqliteCommand command)
+    {
+        var rows = new List<(string Type, TicketSnapshot Snapshot)>();
+        try
+        {
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                rows.Add((reader.GetString("Type"), MapSnapshot(reader)));
+            }
+        }
+        catch (SqliteException exception)
+        {
+            throw new DataAccessException("Không đọc được dữ liệu phiếu yêu cầu.", exception);
+        }
+
+        // Rebuilt after the reader is closed, as in FindById: an unknown type throws the factory's own message.
+        return rows.Select(row => _restore(row.Type, row.Snapshot)).ToList();
     }
 
     private int Insert(SupportTicket ticket)
