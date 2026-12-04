@@ -34,6 +34,13 @@ internal static class SqliteExtras
         command.Parameters.AddWithValue(name, "%" + escaped + "%");
     }
 
+    /// <summary>Adds a date-only value as text in <see cref="DateFormat"/> (time of day dropped); null becomes NULL.</summary>
+    internal static void AddDateParameter(this SqliteCommand command, string name, DateTime? date)
+    {
+        object stored = date is { } value ? value.ToString(DateFormat, CultureInfo.InvariantCulture) : DBNull.Value;
+        command.Parameters.AddWithValue(name, stored);
+    }
+
     /// <summary>Reads a NOT NULL date-only column.</summary>
     internal static DateTime GetDate(this SqliteDataReader reader, string column)
     {

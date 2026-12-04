@@ -1,10 +1,11 @@
 using HotelCRM.Domain.Interfaces;
+using HotelCRM.Domain.Paging;
 
 namespace HotelCRM.Domain.Hotel;
 
 /// <summary>
-/// Reads bookings from <c>bookings</c>. Implemented by the DAL (<c>BookingRepository</c>). Only the stay list of
-/// the survey page for now; loading and saving <see cref="Booking"/> comes with <c>StayService</c> (UC08).
+/// Reads and writes bookings in <c>bookings</c>. Implemented by the DAL (<c>BookingRepository</c>). A booking is
+/// never deleted, only cancelled.
 /// </summary>
 public interface IBookingRepository
 {
@@ -14,4 +15,44 @@ public interface IBookingRepository
     /// </summary>
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
     IReadOnlyList<StaySummary> GetStaySummaries(IReadOnlyCollection<int> bookingIds);
+
+    /// <summary>Returns the booking with the given Id, or null when there is none.</summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    Booking? FindById(int id);
+
+    /// <summary>
+    /// Q8 lookup: the bookings, in any status, whose dates touch the days from <paramref name="checkInDate"/> to
+    /// <paramref name="checkOutDate"/>, of one room or of every room when <paramref name="roomId"/> is null. This is
+    /// only a wide first cut; <see cref="Room.IsAvailable"/> and <see cref="Room.EnsureAvailable"/> decide which of
+    /// them really block the room.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    IReadOnlyList<Booking> FindForDates(DateTime checkInDate, DateTime checkOutDate, int? roomId);
+
+    /// <summary>Q13 lookup: whether the customer has at least one booking, in any status (cancelled ones too).</summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    bool HasAnyForCustomer(int customerId);
+
+    /// <summary>
+    /// One page of the booking grid (frm203) for <paramref name="filter"/>, with the number of bookings that match
+    /// it, in one JOIN with customers, rooms and room types. Sort keys are the property names of
+    /// <see cref="BookingRow"/>; an unknown key sorts by Id.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    PagedResult<BookingRow> SearchPage(BookingFilter filter, PageRequest page);
+
+    /// <summary>Every booking of one customer, latest check-in first ("Lưu trú" tab of frm201).</summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    IReadOnlyList<BookingRow> GetByCustomer(int customerId);
+
+    /// <summary>Saves a new booking and returns the Id SQLite gave it; <see cref="Booking.Id"/> is ignored.</summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The row could not be written.</exception>
+    int Add(Booking booking);
+
+    /// <summary>
+    /// Writes the status and the check-in/check-out times of an existing booking (<see cref="Booking.CheckIn"/>,
+    /// <see cref="Booking.CheckOut"/>, <see cref="Booking.Cancel"/>). Dates and price never change.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The row could not be written.</exception>
+    void Update(Booking booking);
 }

@@ -6,8 +6,9 @@ using Microsoft.Data.Sqlite;
 namespace HotelCRM.DAL.Repositories;
 
 /// <summary>
-/// Reads rooms from <c>rooms</c>, each with its type from <c>room_types</c> in the same query (JOIN).
-/// Rooms and room types have no time-dependent rule, so their constructors rebuild them; no Restore is needed.
+/// Reads and writes the room catalogue: rooms from <c>rooms</c>, each with its type from <c>room_types</c> in the
+/// same query (JOIN). Rooms and room types have no time-dependent rule, so their constructors rebuild them; no
+/// Restore is needed.
 /// </summary>
 public sealed class RoomRepository : IRoomRepository
 {
@@ -16,6 +17,32 @@ public sealed class RoomRepository : IRoomRepository
                t.Id AS RoomTypeId, t.Name AS RoomTypeName, t.PricePerNight, t.Capacity
         FROM rooms r
         JOIN room_types t ON t.Id = r.RoomTypeId
+        """;
+
+    // LEFT JOIN so that a type with no room yet still has its row (room columns NULL); the page shows it with 0 rooms.
+    private const string SelectTypesWithRooms = """
+        SELECT t.Id AS RoomTypeId, t.Name AS RoomTypeName, t.PricePerNight, t.Capacity,
+               r.Id, r.Number, r.Floor
+        FROM room_types t
+        LEFT JOIN rooms r ON r.RoomTypeId = t.Id
+        """;
+
+    private const string InsertRoomType = """
+        INSERT INTO room_types (Name, PricePerNight, Capacity) VALUES ($name, $pricePerNight, $capacity)
+        RETURNING Id;
+        """;
+
+    private const string UpdateRoomTypeSql = """
+        UPDATE room_types SET Name = $name, PricePerNight = $pricePerNight, Capacity = $capacity WHERE Id = $id;
+        """;
+
+    private const string InsertRoom = """
+        INSERT INTO rooms (Number, Floor, RoomTypeId) VALUES ($number, $floor, $roomTypeId)
+        RETURNING Id;
+        """;
+
+    private const string UpdateRoomSql = """
+        UPDATE rooms SET Number = $number, Floor = $floor, RoomTypeId = $roomTypeId WHERE Id = $id;
         """;
 
     private readonly UnitOfWork _unitOfWork;
@@ -61,6 +88,127 @@ public sealed class RoomRepository : IRoomRepository
         return ReadRooms(command);
     }
 
+    /// <inheritdoc />
+    public IReadOnlyList<RoomType> GetRoomTypes()
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand(
+            SelectTypesWithRooms + " ORDER BY t.Name, t.Id, r.Number;");
+        return ReadTypesWithRooms(command);
+    }
+
+    /// <inheritdoc />
+    public RoomType? FindRoomType(int id)
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand(
+            SelectTypesWithRooms + " WHERE t.Id = $id ORDER BY r.Number;");
+        command.AddParameter("$id", id);
+        return ReadTypesWithRooms(command).SingleOrDefault();
+    }
+
+    /// <inheritdoc />
+    public int AddRoomType(RoomType roomType)
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand(InsertRoomType);
+        AddRoomTypeFields(command, roomType);
+        return Convert.ToInt32(Run(command, scalar: true, $"Không lưu được loại phòng {roomType.Name}."));
+    }
+
+    /// <inheritdoc />
+    public void UpdateRoomType(RoomType roomType)
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand(UpdateRoomTypeSql);
+        command.AddParameter("$id", roomType.Id);
+        AddRoomTypeFields(command, roomType);
+        Run(command, scalar: false, $"Không lưu được loại phòng {roomType.Name}.");
+    }
+
+    /// <inheritdoc />
+    public int AddRoom(Room room)
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand(InsertRoom);
+        AddRoomFields(command, room);
+        return Convert.ToInt32(Run(command, scalar: true, $"Không lưu được phòng {room.Number}."));
+    }
+
+    /// <inheritdoc />
+    public void UpdateRoom(Room room)
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand(UpdateRoomSql);
+        command.AddParameter("$id", room.Id);
+        AddRoomFields(command, room);
+        Run(command, scalar: false, $"Không lưu được phòng {room.Number}.");
+    }
+
+    // The columns are INTEGER VND (06-erd.md); Microsoft.Data.Sqlite would store a decimal as TEXT, so the price
+    // is passed as a whole number. Prices in VND have no fraction.
+    private static void AddRoomTypeFields(SqliteCommand command, RoomType roomType)
+    {
+        command.AddParameter("$name", roomType.Name);
+        command.AddParameter("$pricePerNight", decimal.ToInt64(roomType.PricePerNight));
+        command.AddParameter("$capacity", roomType.Capacity);
+    }
+
+    private static void AddRoomFields(SqliteCommand command, Room room)
+    {
+        command.AddParameter("$number", room.Number);
+        command.AddParameter("$floor", room.Floor);
+        command.AddParameter("$roomTypeId", room.RoomType.Id);
+    }
+
+    // One place for the write error: a UNIQUE name or number already used is the usual cause. Insert returns the
+    // Id of RETURNING; update returns nothing (no "0 rows" check: the service loaded the row first).
+    private static object? Run(SqliteCommand command, bool scalar, string message)
+    {
+        try
+        {
+            return scalar ? command.ExecuteScalar() : command.ExecuteNonQuery();
+        }
+        catch (SqliteException exception)
+        {
+            throw new DataAccessException(message, exception);
+        }
+    }
+
+    private static List<RoomType> ReadTypesWithRooms(SqliteCommand command)
+    {
+        try
+        {
+            // Rows come grouped by type: one RoomType per type, then each room registers itself in it.
+            var types = new List<RoomType>();
+            RoomType? current = null;
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                int typeId = reader.GetInt32("RoomTypeId");
+                if (current?.Id != typeId)
+                {
+                    current = ReadRoomType(reader, typeId);
+                    types.Add(current);
+                }
+
+                if (reader.GetNullableInt32("Id") is { } roomId)
+                {
+                    _ = new Room(roomId, reader.GetString("Number"), reader.GetInt32("Floor"), current);
+                }
+            }
+
+            return types;
+        }
+        catch (SqliteException exception)
+        {
+            throw new DataAccessException("Không đọc được danh mục loại phòng.", exception);
+        }
+    }
+
+    private static RoomType ReadRoomType(SqliteDataReader reader, int typeId)
+    {
+        return new RoomType(
+            typeId,
+            reader.GetString("RoomTypeName"),
+            reader.GetInt64(reader.GetOrdinal("PricePerNight")),
+            reader.GetInt32("Capacity"));
+    }
+
     private static List<Room> ReadRooms(SqliteCommand command)
     {
         try
@@ -74,11 +222,7 @@ public sealed class RoomRepository : IRoomRepository
                 int typeId = reader.GetInt32("RoomTypeId");
                 if (!types.TryGetValue(typeId, out RoomType? type))
                 {
-                    type = new RoomType(
-                        typeId,
-                        reader.GetString("RoomTypeName"),
-                        reader.GetInt64(reader.GetOrdinal("PricePerNight")),
-                        reader.GetInt32("Capacity"));
+                    type = ReadRoomType(reader, typeId);
                     types[typeId] = type;
                 }
 

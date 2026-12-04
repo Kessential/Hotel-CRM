@@ -54,6 +54,28 @@ public sealed class Campaign : IEntity
         CreatedAt = createdAt;
     }
 
+    /// <summary>
+    /// Rebuilds a saved campaign and its target list for the DAL. The targets are put back as stored, without
+    /// <see cref="AddTarget"/>: that method checks Q11 against today (consent, open complaints, end date), which may
+    /// no longer hold for a customer who was rightly added back then.
+    /// </summary>
+    /// <exception cref="ValidationException">The stored campaign data breaks the constructor's checks.</exception>
+    internal static Campaign Restore(
+        int id,
+        string name,
+        string segmentCode,
+        string offer,
+        DateTime startDate,
+        DateTime endDate,
+        int createdById,
+        DateTime createdAt,
+        IEnumerable<CampaignTarget> targets)
+    {
+        var campaign = new Campaign(id, name, segmentCode, offer, startDate, endDate, createdById, createdAt);
+        campaign._targets.AddRange(targets);
+        return campaign;
+    }
+
     /// <inheritdoc />
     public int Id { get; }
 
