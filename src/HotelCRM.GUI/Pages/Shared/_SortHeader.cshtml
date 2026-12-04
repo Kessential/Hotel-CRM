@@ -8,7 +8,9 @@
         (TableQuery.DescendingKey, nextDescending ? "true" : null),
         (TableQuery.PageKey, null));
 }
-<th data-col="@Model.Key" data-label="@Model.Label" aria-sort="@Model.AriaSort" class="@(Model.Numeric ? "num" : null)">
+@* Razor keeps a data-* attribute even when its value is null, so data-hc-default-hidden is written only when needed. *@
+<th data-col="@Model.Key" data-label="@Model.Label" aria-sort="@Model.AriaSort" class="@(Model.Numeric ? "num" : null)"
+    @(Model.HiddenByDefault ? "data-hc-default-hidden" : "")>
     <a class="hc-sort" href="@href">
         @Model.Label
         <span class="hc-arr" aria-hidden="true">@(!Model.Active ? "▲▼" : Model.Current.Descending ? "▼" : "▲")</span>

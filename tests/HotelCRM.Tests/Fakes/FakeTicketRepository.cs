@@ -3,12 +3,14 @@ using HotelCRM.Domain.Tickets;
 namespace HotelCRM.Tests.Fakes;
 
 /// <summary>
-/// Tickets kept in memory for the unit tests of the ticket service. It records what the service saved; the
-/// loads are what the test declares. The three read queries are checked on the real repository.
+/// Tickets kept in memory for the unit tests of the ticket service and EmployeeService. It records what the
+/// service saved; the loads and the active tickets of a department are what the test declares. The read
+/// queries are checked on the real repository.
 /// </summary>
 internal sealed class FakeTicketRepository : ITicketRepository
 {
     private readonly Dictionary<int, SupportTicket> _tickets = new();
+    private readonly Dictionary<int, List<SupportTicket>> _activeByDepartment = new();
     private readonly List<SupportTicket> _added = new();
     private readonly List<SupportTicket> _updated = new();
     private readonly List<TicketLog> _logs = new();
@@ -29,6 +31,12 @@ internal sealed class FakeTicketRepository : ITicketRepository
     public void Put(SupportTicket ticket)
     {
         _tickets.Add(ticket.Id, ticket);
+    }
+
+    /// <summary>Gives the tickets <see cref="GetActiveByDepartment"/> returns for a department.</summary>
+    public void PutActive(int departmentId, params SupportTicket[] tickets)
+    {
+        _activeByDepartment[departmentId] = tickets.ToList();
     }
 
     public int Add(SupportTicket ticket)
@@ -55,6 +63,11 @@ internal sealed class FakeTicketRepository : ITicketRepository
     public IReadOnlyDictionary<int, int> CountActiveTicketsByAgent(string departmentCode)
     {
         return ActiveCounts;
+    }
+
+    public IReadOnlyList<SupportTicket> GetActiveByDepartment(int departmentId)
+    {
+        return _activeByDepartment.GetValueOrDefault(departmentId) ?? [];
     }
 
     public IReadOnlyList<TicketLogRow> GetLog(int ticketId)

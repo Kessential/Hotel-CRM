@@ -13,6 +13,9 @@ public sealed class MaintenanceTicketFactory : TicketFactory
     public override string DisplayName => "Sửa chữa";
 
     /// <inheritdoc />
+    public override string HandlingDepartmentCode => MaintenanceTicket.DepartmentCode;
+
+    /// <inheritdoc />
     public override SupportTicket Create(
         int customerId,
         string title,

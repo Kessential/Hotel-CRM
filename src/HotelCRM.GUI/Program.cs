@@ -10,12 +10,14 @@ using HotelCRM.BLL.Reporting;
 using System.Globalization;
 using System.Runtime.ExceptionServices;
 using System.Security.Claims;
+using HotelCRM.BLL.Factories;
 using HotelCRM.BLL.Services;
 using HotelCRM.DAL.Repositories;
 using HotelCRM.DAL.Sqlite;
 using HotelCRM.Domain.Common;
 using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Staff;
+using HotelCRM.Domain.Tickets;
 using HotelCRM.GUI;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -76,6 +78,26 @@ builder.Services.AddScoped(_ => new UnitOfWork(connectionString));
 builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<UnitOfWork>());
 builder.Services.AddScoped<IEmployeeRepository>(sp => new EmployeeRepository(sp.GetRequiredService<UnitOfWork>()));
 builder.Services.AddScoped(sp => new AuthService(sp.GetRequiredService<IEmployeeRepository>()));
+// The table of ticket kinds (Factory Method, 07-thiet-ke-lop.md 7.1): adding a kind is one class, one factory and
+// one line here. Built once; the factories keep no state.
+IReadOnlyDictionary<string, TicketFactory> ticketFactories = new TicketFactory[]
+{
+    new ComplaintTicketFactory(),
+    new ServiceRequestTicketFactory(),
+    new MaintenanceTicketFactory(),
+}.ToDictionary(factory => factory.TypeKey);
+builder.Services.AddScoped<IDepartmentRepository>(sp => new DepartmentRepository(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped<ITicketRepository>(sp => new TicketRepository(
+    sp.GetRequiredService<UnitOfWork>(),
+    (type, snapshot) => TicketFactory.Find(ticketFactories, type).Restore(snapshot)));
+builder.Services.AddScoped(sp => new EmployeeService(
+    sp.GetRequiredService<IEmployeeRepository>(),
+    sp.GetRequiredService<IDepartmentRepository>(),
+    sp.GetRequiredService<ITicketRepository>(),
+    sp.GetRequiredService<IUnitOfWork>(),
+    sp.GetRequiredService<IClock>(),
+    businessSettings,
+    ticketFactories.Values.ToList()));
 // --- [TV1] end ---
 
 // --- [TV1] Login cookie and [Authorize] (09-giao-dien.md 2.1; 04-quy-tac.md 1.3) ---

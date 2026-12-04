@@ -115,10 +115,15 @@ Các câu dưới đây dùng trên trang của TV1 (`09-giao-dien.md` mục 2, 
 | Đổi mật khẩu: mật khẩu mới dưới 8 ký tự | trang + `AuthService.ChangePassword` | `ValidationException` | "Mật khẩu mới phải có ít nhất 8 ký tự." |
 | Đổi mật khẩu: ô nhập lại không khớp | trang | lỗi cạnh ô | "Mật khẩu nhập lại không khớp." |
 | Thêm, sửa nhân viên trùng tên đăng nhập | `EmployeeService.SaveEmployee` | `BusinessRuleException` | "Tên đăng nhập mai.bn đã được dùng." |
+| Thêm nhân viên không nhập mật khẩu (frm101) | trang + `Employee.EnsureValidNewPassword` | lỗi cạnh ô / `ValidationException` | "Nhập mật khẩu." (trang) / "Cần nhập mật khẩu." (Domain); mật khẩu dưới 8 ký tự dùng câu "Mật khẩu mới phải có ít nhất 8 ký tự." như đổi mật khẩu [TV1, P3-M8] |
+| Đổi vai trò nhân viên CSKH đang giữ phiếu Mới hoặc Đang xử lý | `Employee.EnsureCanChangeRoleTo` | `BusinessRuleException` | "Nhân viên Nguyễn Văn An đang giữ 2 phiếu yêu cầu chưa xong; phân công lại trước khi đổi vai trò." Chuyển phòng ban thì không chặn: Quản lý được giao tay phiếu cho nhân viên CSKH ở bộ phận bất kỳ (Q2), phiếu đi theo người giữ. [TV1, P3-M8] |
+| Đổi vai trò của chính tài khoản đang đăng nhập (Admin tự hạ quyền thì không còn ai quản lý tài khoản) | `Employee.EnsureCanChangeRoleTo` | `BusinessRuleException` | "Không thể đổi vai trò của tài khoản đang đăng nhập." [TV1, P3-M8] |
+| Admin khóa chính tài khoản đang đăng nhập | `Employee.SetActive` | `BusinessRuleException` | "Không thể khóa tài khoản đang đăng nhập." [TV1, P3-M8] |
+| Thêm, sửa phòng ban trùng mã hoặc tên (mã lưu chữ hoa; sửa phòng ban không đổi mã) | `Department.EnsureUnique` | `BusinessRuleException` | "Mã phòng ban FRONT đã được dùng." / "Tên phòng ban Kỹ thuật đã được dùng." [TV1, P3-M8] |
 | Bộ lọc khoảng ngày: đến ngày trước từ ngày | trang `frm103`, `frm105`, `frm106` | lỗi cạnh ô | "Ngày kết thúc phải bằng hoặc sau ngày bắt đầu." |
 | Loại phiếu không có trong bảng đăng ký factory (gửi request bằng tay, hoặc CSDL có `tickets.Type` lạ) | `TicketFactory` | `BusinessRuleException` | "Không tìm thấy loại phiếu yêu cầu đã chọn." (theo mẫu "Không tìm thấy …" ở mục 2.2; mã loại như `LostItem` là chữ tiếng Anh nên không đưa vào câu, chỉ ghi vào `logs/error.log`) |
 
-Toast thành công (cùng quy ước với `03-use-case.md` mục 5.1, 5.2): "Đã lập phiếu yêu cầu 12, hạn SLA 20/11/2026 17:00."; "Đã giao phiếu yêu cầu 12 cho Trần Văn Bình."; "Đã đổi mật khẩu.".
+Toast thành công (cùng quy ước với `03-use-case.md` mục 5.1, 5.2): "Đã lập phiếu yêu cầu 12, hạn SLA 20/11/2026 17:00."; "Đã giao phiếu yêu cầu 12 cho Trần Văn Bình."; "Đã đổi mật khẩu."; frm101 (P3-M8): "Đã thêm phòng ban FRONT.", "Đã lưu phòng ban Tiền sảnh.", "Đã thêm nhân viên Lê Thị Mai.", "Đã lưu nhân viên Lê Thị Mai.", "Đã khóa tài khoản Nguyễn Văn An.", "Đã mở khóa tài khoản Nguyễn Văn An.".
 
 ## 3. Quy tắc phân hệ CSKH Q1–Q6 [TV1]
 Thông báo lỗi dưới đây là bản tiếng Việt đề xuất: code v1 còn thông báo tiếng Anh, dịch ở P2. Tên trạng thái trên giao diện: Mới (`Open`), Đang xử lý (`InProgress`), Đã giải quyết (`Resolved`), Đã đóng (`Closed`); mức ưu tiên: Thấp, Trung bình, Cao, Khẩn; loại phiếu: Khiếu nại (`ComplaintTicket`), Yêu cầu dịch vụ (`ServiceRequestTicket`), Sửa chữa (`MaintenanceTicket`).

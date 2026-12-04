@@ -12,7 +12,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace HotelCRM.GUI.Pages;
 
 /// <summary>
-/// F1.1 / UC01: log in and log out (09-giao-dien.md 2.1). Open to anonymous users (Program.cs).
+/// F1.1 / UC01: log in, change password and log out (09-giao-dien.md 2.1). Open to anonymous users (Program.cs).
 /// The cookie holds only the employee Id; Program.cs reloads the employee on every request.
 /// </summary>
 public sealed class frm000_loginModel : PageModel
@@ -64,6 +64,81 @@ public sealed class frm000_loginModel : PageModel
             CookieAuthenticationDefaults.AuthenticationScheme));
     }
 
+    /// <summary>
+    /// F1.1.2: the modal <c>_ChangePasswordModal</c> (shown from the top bar of every page) posts here, so F1.1
+    /// stays one page (09-giao-dien.md 2.1). This page has no layout, so the handler always goes back to the page
+    /// the modal was opened on (<paramref name="returnUrl"/>): with the success toast "Đã đổi mật khẩu.", or with the
+    /// field errors in TempData, which make the modal open again with them. A refusal of the service (wrong
+    /// current password) is an error toast, and the modal opens again too.
+    /// </summary>
+    /// <param name="changePassword">
+    /// The three fields, under the same <c>Input.</c> prefix as 09 names them. Only their own ModelState entries
+    /// are read: the login fields bound on every POST of this page are empty here and not looked at.
+    /// </param>
+    /// <param name="returnUrl">Path and query of the page the modal was opened on.</param>
+    public IActionResult OnPostChangePassword(
+        [Bind(Prefix = nameof(Input))] ChangePasswordInput changePassword,
+        [FromForm(Name = ChangePasswordReturnField)] string? returnUrl)
+    {
+        // Only a path inside this app (no open redirect); anything else goes home.
+        string back = Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Page("/frm001_main")!;
+        return ErrorHandler.Run(this, () =>
+        {
+            // The page is open to anonymous users; without a login there is no password to change.
+            if (HttpContext.FindActor() is not Employee actor)
+            {
+                return RedirectToPage("/frm000_login");
+            }
+
+            Dictionary<string, string> errors = ChangePasswordErrors();
+            if (errors.Count > 0)
+            {
+                TempData[ChangePasswordErrorsKey] = errors;
+                return LocalRedirect(back);
+            }
+
+            _auth.ChangePassword(actor, changePassword.CurrentPassword!, changePassword.NewPassword!);
+            TempData[ToastKeys.Success] = "Đã đổi mật khẩu.";
+            return LocalRedirect(back);
+        }, () =>
+        {
+            TempData[ChangePasswordErrorsKey] = new Dictionary<string, string>();
+            return LocalRedirect(back);
+        });
+    }
+
+    /// <summary>
+    /// TempData key of the change-password errors, field name → message. Present (even empty) means "open the
+    /// modal again"; read by <c>Pages/Shared/_ChangePasswordModal.cshtml</c>.
+    /// </summary>
+    public const string ChangePasswordErrorsKey = "ChangePasswordErrors";
+
+    /// <summary>
+    /// Form field of <c>_ChangePasswordModal</c> holding the page to come back to. It starts with "_" because
+    /// form.js empties every other hidden field when a modal opens.
+    /// </summary>
+    public const string ChangePasswordReturnField = "_returnUrl";
+
+    // First error of each change-password field, by field name (CurrentPassword, NewPassword, ConfirmPassword).
+    private Dictionary<string, string> ChangePasswordErrors()
+    {
+        var errors = new Dictionary<string, string>();
+        foreach (string field in new[]
+                 {
+                     nameof(ChangePasswordInput.CurrentPassword),
+                     nameof(ChangePasswordInput.NewPassword),
+                     nameof(ChangePasswordInput.ConfirmPassword),
+                 })
+        {
+            if (ModelState.TryGetValue($"{nameof(Input)}.{field}", out var entry) && entry.Errors.Count > 0)
+            {
+                errors[field] = entry.Errors[0].ErrorMessage;
+            }
+        }
+
+        return errors;
+    }
+
     private IActionResult Login()
     {
         if (!ModelState.IsValid)
@@ -112,5 +187,23 @@ public sealed class frm000_loginModel : PageModel
         [Required(ErrorMessage = "Nhập mật khẩu.")]
         [DataType(DataType.Password)]
         public string Password { get; set; } = "";
+    }
+
+    /// <summary>Change-password form fields (F1.1.2); never stored, logged or sent back to the page.</summary>
+    public sealed class ChangePasswordInput
+    {
+        /// <summary>The password used now; AuthService checks it against the stored hash.</summary>
+        [Required(ErrorMessage = "Nhập mật khẩu hiện tại.")]
+        public string? CurrentPassword { get; set; }
+
+        /// <summary>The new password; AuthService checks the length again.</summary>
+        [Required(ErrorMessage = "Nhập mật khẩu mới.")]
+        [MinLength(Employee.MinPasswordLength, ErrorMessage = "Mật khẩu mới phải có ít nhất 8 ký tự.")]
+        public string? NewPassword { get; set; }
+
+        /// <summary>The new password typed again; checked only here (04-quy-tac.md 2.4).</summary>
+        [Required(ErrorMessage = "Nhập lại mật khẩu mới.")]
+        [Compare(nameof(NewPassword), ErrorMessage = "Mật khẩu nhập lại không khớp.")]
+        public string? ConfirmPassword { get; set; }
     }
 }

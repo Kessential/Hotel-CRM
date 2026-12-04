@@ -45,6 +45,14 @@ public interface ITicketRepository
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
     IReadOnlyDictionary<int, int> CountActiveTicketsByAgent(string departmentCode);
 
+    /// <summary>
+    /// frm101: the Open or InProgress tickets assigned to the employees of a department (locked ones included),
+    /// earliest deadline first, each rebuilt as its registered subclass. One query.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.BusinessRuleException">No ticket kind is registered for a stored type.</exception>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    IReadOnlyList<SupportTicket> GetActiveByDepartment(int departmentId);
+
     /// <summary>frm104: the handling log of a ticket with the employees' names, newest first. One query.</summary>
     /// <returns>Empty when there is no ticket with this number.</returns>
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
