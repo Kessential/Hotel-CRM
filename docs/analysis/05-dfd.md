@@ -258,7 +258,7 @@ Mỗi bước trùng một chức năng cấp 4 của `02-bfd.md` (bước 3.1.1
 
 | Bước | Việc | Đọc | Ghi | Code (service → Domain) |
 |---|---|---|---|---|
-| 3.1.1 | Tìm và lọc phiếu yêu cầu | D1, D2, D5 | – | `TicketService.Search` + truy vấn JOIN ở `ReadModels` (P3) |
+| 3.1.1 | Tìm và lọc phiếu yêu cầu | D1, D2, D5 | – | `TicketService.Search` + truy vấn JOIN trong repository ở `DAL/Repositories` (P3) |
 | 3.1.2 | Phân công thủ công | D1, D2 | D2, D3 | `TicketService.AssignManually` → `SupportTicket.AssignTo` → `Agent.EnsureCanTake` |
 | 3.1.3 | Phân công tự động | D1, D2 | D2, D3 | `TicketService.AutoAssign` → `SupportTicket.AssignTo` → `Agent.EnsureCanTake` |
 | 3.2.1 | Bắt đầu xử lý | D2 | D2, D3 | `TicketService.Start` → `actor.EnsureCanWorkOn` → `SupportTicket.Start` → `OpenState.Start` |
