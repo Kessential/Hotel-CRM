@@ -57,7 +57,7 @@ Cách đọc cột xung đột:
    **Review PR #<n> (TV1|TV2)**
    Mình đã … (đọc diff commit …, chạy trên worktree riêng): build 0 warning, X/X test xanh.
    ### Kết quả chạy thử        (nếu có bấm thử)
-   ### Đồng ý                  (các điểm đạt, mỗi ý một dòng, kết thúc bằng ✅)
+   ### Đồng ý                  (các điểm đạt, mỗi ý một dòng)
    ### Cần sửa trước khi merge (cách thử, kết quả, hậu quả, cách sửa gợi ý)
    ### Góp ý (không chặn merge)
    Approve. / Bạn sửa … thì mình approve.

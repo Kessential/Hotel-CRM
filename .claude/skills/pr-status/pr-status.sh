@@ -10,6 +10,12 @@
 set -euo pipefail
 
 INTEGRATION=v2
+
+# Some gh versions print a "hint: ... gh event listen" block on stderr after each call about a PR, which
+# floods level 1. Drop only those lines: real errors (not logged in, rate limit) still reach stderr.
+gh() {
+    command gh "$@" 2> >(grep -v -e '^hint:' -e '^  - ' -e 'gh event listen' >&2)
+}
 # GitHub login or git user.name -> member (CLAUDE.md, "Người đang dùng phiên").
 member() {
     case "$1" in
@@ -76,9 +82,12 @@ status() {
     me=$(git config user.name || true)
     echo "== run by: ${me:-?} ($(member "${me:-}")), at $now UTC; last run: ${since:-never}"
 
-    local behind
-    behind=$(git rev-list --count "$INTEGRATION..origin/$INTEGRATION" 2>/dev/null || echo "?")
-    if [ "$behind" != 0 ]; then echo "== local $INTEGRATION is $behind commit(s) behind origin/$INTEGRATION"; fi
+    # Skipped, like drift(), when there is no local copy of the integration branch to be behind.
+    if git rev-parse -q --verify "refs/heads/$INTEGRATION" >/dev/null; then
+        local behind
+        behind=$(git rev-list --count "$INTEGRATION..origin/$INTEGRATION")
+        if [ "$behind" != 0 ]; then echo "== local $INTEGRATION is $behind commit(s) behind origin/$INTEGRATION"; fi
+    fi
 
     # number, author, base, head, head sha, draft, decision, updated, latest review per reviewer ("-" if none:
     # read collapses an empty tab field), comment count, title
