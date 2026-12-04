@@ -70,23 +70,27 @@ public sealed class Department : IEntity
     /// <summary>
     /// Q2, automatic assignment: of this department's agents, the one who holds the fewest Open or InProgress
     /// tickets among those who can still take one; on a tie, the smaller Id, so the same data always gives the
-    /// same agent.
+    /// same agent. The agent who holds the ticket now is not a candidate, so automatic assignment always moves
+    /// the ticket to somebody else.
     /// </summary>
     /// <param name="agents">Active agents of this department, looked up by the service.</param>
     /// <param name="activeCounts">Agent Id → tickets the agent holds now; has every agent of <paramref name="agents"/>.</param>
     /// <param name="maxActive"><see cref="BusinessSettings.MaxActiveTickets"/>.</param>
-    /// <exception cref="BusinessRuleException">No agent of the department can take another ticket (or it has none).</exception>
+    /// <param name="holderId">Agent who holds the ticket now; null when nobody does.</param>
+    /// <exception cref="BusinessRuleException">No other agent of the department can take another ticket (or it has none).</exception>
     public Agent PickAssignee(
-        IReadOnlyList<Agent> agents, IReadOnlyDictionary<int, int> activeCounts, int maxActive)
+        IReadOnlyList<Agent> agents, IReadOnlyDictionary<int, int> activeCounts, int maxActive,
+        int? holderId = null)
     {
         Agent? chosen = agents
-            .Where(agent => agent.CanTake(activeCounts[agent.Id], maxActive))
+            .Where(agent => agent.Id != holderId && agent.CanTake(activeCounts[agent.Id], maxActive))
             .OrderBy(agent => activeCounts[agent.Id])
             .ThenBy(agent => agent.Id)
             .FirstOrDefault();
 
+        string other = holderId is null ? "" : " khác";
         return chosen ?? throw new BusinessRuleException(
-            $"Bộ phận {Name} không còn nhân viên nào nhận thêm được phiếu yêu cầu.");
+            $"Bộ phận {Name} không còn nhân viên nào{other} nhận thêm được phiếu yêu cầu.");
     }
 
     /// <summary>Returns the display name, so the department can be shown directly in lists.</summary>

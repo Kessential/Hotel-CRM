@@ -32,4 +32,16 @@ internal sealed class FakeStayLookup : IStayLookup
     {
         return roomId.ToString();
     }
+
+    /// <summary>Every room exists in this fake: its number is its Id.</summary>
+    public IReadOnlyDictionary<int, string> GetRoomNumbers(IReadOnlyCollection<int> roomIds)
+    {
+        return roomIds.Distinct().ToDictionary(id => id, GetRoomNumber);
+    }
+
+    /// <summary>No booking is known yet; survey tests that need stays add them when they are written.</summary>
+    public IReadOnlyDictionary<int, StaySummary> GetStays(IReadOnlyCollection<int> bookingIds)
+    {
+        return new Dictionary<int, StaySummary>();
+    }
 }

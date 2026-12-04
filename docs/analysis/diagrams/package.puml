@@ -37,7 +37,7 @@ rectangle "HotelCRM.Domain (không tham chiếu project nào)" {
 
 rectangle "HotelCRM.DAL" {
   folder "Sqlite (TV1)\nkết nối, UnitOfWork\nDatabaseInitializer" as DALs
-  folder "TV1\nRepositories, ReadModels\n7 bảng CSKH" as DAL1
+  folder "TV1\nRepositories\n7 bảng CSKH" as DAL1
   folder "TV2\nRepositories, ReadModels\n10 bảng khách hàng" as DAL2
 }
 

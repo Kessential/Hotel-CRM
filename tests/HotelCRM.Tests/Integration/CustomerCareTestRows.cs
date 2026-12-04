@@ -40,6 +40,26 @@ internal static class CustomerCareTestRows
             """);
     }
 
+    /// <summary>
+    /// Takes the customer care rows of the seed (P3-M7) out of the way, for a test whose hand count covers a whole
+    /// table (every ticket, every log line, every agent of a department). Deletes in foreign key order: the rows
+    /// TV2 writes for a closed ticket (goodwill points, system interactions) first, then surveys, logs and
+    /// tickets. The P3 agents (Id 6-9) are locked rather than deleted, because TV2's rows may point to them;
+    /// what stays is the P2 seed: An in Guest Relations, Bình in Housekeeping, nobody in Engineering.
+    /// </summary>
+    public static void RemoveCustomerCareSeed(TestDatabase database)
+    {
+        Run(database, """
+            DELETE FROM point_transactions WHERE TicketId IS NOT NULL;
+            DELETE FROM interactions WHERE TicketId IS NOT NULL;
+            DELETE FROM survey_answers;
+            DELETE FROM surveys;
+            DELETE FROM ticket_logs;
+            DELETE FROM tickets;
+            UPDATE employees SET IsActive = 0 WHERE Id BETWEEN 6 AND 9;
+            """);
+    }
+
     /// <summary>A ticket repository that rebuilds tickets through the factory table, as Program.cs wires it.</summary>
     public static TicketRepository NewTicketRepository(UnitOfWork unitOfWork)
     {
