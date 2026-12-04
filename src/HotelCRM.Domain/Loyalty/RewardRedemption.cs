@@ -21,6 +21,25 @@ public sealed class RewardRedemption : IEntity
         Status = RedemptionStatus.Completed;
     }
 
+    /// <summary>
+    /// Rebuilds a saved redemption for the DAL with its stored status. The constructor cannot do this: it always
+    /// starts at Completed, and only <see cref="Reward.CancelRedemption"/> may cancel, which would also change stock.
+    /// </summary>
+    internal static RewardRedemption Restore(
+        int id,
+        int customerId,
+        int rewardId,
+        int pointsSpent,
+        DateTime redeemedAt,
+        int processedById,
+        RedemptionStatus status)
+    {
+        return new RewardRedemption(id, customerId, rewardId, pointsSpent, redeemedAt, processedById)
+        {
+            Status = status,
+        };
+    }
+
     /// <inheritdoc />
     public int Id { get; }
 
