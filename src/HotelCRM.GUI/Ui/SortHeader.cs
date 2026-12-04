@@ -10,7 +10,11 @@ namespace HotelCRM.GUI.Ui;
 /// <param name="Label">Column title, e.g. "Họ tên" or "Tổng chi tiêu (đ)".</param>
 /// <param name="Current">Request of the page on screen, to draw the arrow and flip the direction.</param>
 /// <param name="Numeric">Right-aligned number or money column.</param>
-public sealed record SortHeader(string Key, string Label, PageRequest Current, bool Numeric = false)
+/// <param name="HiddenByDefault">
+/// Column the column chooser hides until the user picks columns for the table (09-giao-dien.md: "ẩn mặc định").
+/// </param>
+public sealed record SortHeader(
+    string Key, string Label, PageRequest Current, bool Numeric = false, bool HiddenByDefault = false)
 {
     /// <summary>Whether the list is sorted by this column now.</summary>
     public bool Active => string.Equals(Current.Sort, Key, StringComparison.OrdinalIgnoreCase);

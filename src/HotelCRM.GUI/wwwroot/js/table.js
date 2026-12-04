@@ -1,6 +1,7 @@
 // Column chooser of the shared table (09-giao-dien.md 1). Every <th>/<td> of a chooser table carries
 // data-col; the menu is built from the headers, and the hidden columns are remembered per table in
-// localStorage, so the choice survives paging and coming back to the page.
+// localStorage, so the choice survives paging and coming back to the page. A header with
+// data-hc-default-hidden starts hidden until the user picks columns for that table (e.g. phone, email).
 document.querySelectorAll("[data-hc-colmenu]").forEach(menu => {
     const id = menu.dataset.hcColmenu;
     const table = document.querySelector(`[data-hc-table="${id}"]`);
@@ -9,11 +10,15 @@ document.querySelectorAll("[data-hc-colmenu]").forEach(menu => {
     }
 
     const storageKey = "hc-cols-" + id;
-    let hidden = [];
+    // Nothing remembered yet: the columns the page marked as hidden by default.
+    let hidden = [...table.querySelectorAll("thead th[data-hc-default-hidden]")].map(th => th.dataset.col);
     try {
-        hidden = JSON.parse(localStorage.getItem(storageKey) || "[]");
+        const saved = localStorage.getItem(storageKey);
+        if (saved !== null) {
+            hidden = JSON.parse(saved);
+        }
     } catch {
-        // Storage blocked or a broken value: start with every column shown.
+        // Storage blocked or a broken value: keep the page's default.
     }
 
     const apply = () => {

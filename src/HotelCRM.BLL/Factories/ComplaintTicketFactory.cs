@@ -13,6 +13,9 @@ public sealed class ComplaintTicketFactory : TicketFactory
     public override string DisplayName => "Khiếu nại";
 
     /// <inheritdoc />
+    public override string HandlingDepartmentCode => ComplaintTicket.DepartmentCode;
+
+    /// <inheritdoc />
     public override SupportTicket Create(
         int customerId,
         string title,

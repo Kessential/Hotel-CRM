@@ -1,9 +1,8 @@
 namespace HotelCRM.Domain.Staff;
 
 /// <summary>
-/// Reads employee accounts from storage. Implemented by the DAL (EmployeeRepository) on the
-/// <c>employees</c> table; the services only know this interface, so unit tests can use a fake.
-/// Read only for now: no page writes employees until frm101 (P3).
+/// Reads and writes employee accounts (<c>employees</c>). Implemented by the DAL (EmployeeRepository); the
+/// services only know this interface, so unit tests can use a fake.
 /// </summary>
 public interface IEmployeeRepository
 {
@@ -17,6 +16,29 @@ public interface IEmployeeRepository
     /// </summary>
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
     Employee? FindByUsername(string username);
+
+    /// <summary>Returns the employees of a department, locked ones included, ordered by Id.</summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    IReadOnlyList<Employee> GetByDepartment(int departmentId);
+
+    /// <summary>
+    /// Every employee with the number of tickets they hold (Open or InProgress, Q2), 0 included, locked
+    /// employees included (their tickets stay assigned to them). One query, counted per
+    /// <c>tickets.AssignedAgentId</c>; frm101 adds the rows up per department.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    IReadOnlyList<StaffWorkload> GetWorkloads();
+
+    /// <summary>Saves a new employee and returns the Id given by SQLite; <paramref name="employee"/> keeps Id 0.</summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database refused the row or could not be written.</exception>
+    int Add(Employee employee);
+
+    /// <summary>
+    /// Saves every column of an existing employee: account, contact, role (the subclass), department, lock
+    /// and password hash.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database refused the row or could not be written.</exception>
+    void Update(Employee employee);
 
     /// <summary>
     /// Q2: returns the agent with the given Id who may receive tickets (role Agent, not locked), or null when

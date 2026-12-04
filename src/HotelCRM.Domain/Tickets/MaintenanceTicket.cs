@@ -12,6 +12,9 @@ public sealed class MaintenanceTicket : SupportTicket
     /// <summary>Value of <c>tickets.Type</c> for this class.</summary>
     public const string TypeKey = "Maintenance";
 
+    /// <summary>Code of the department that handles maintenance tickets (Q2): <c>ENG</c> (Engineering).</summary>
+    public const string DepartmentCode = "ENG";
+
     /// <summary>Creates a new maintenance ticket; see the base constructor for the creation rules (Q3).</summary>
     /// <param name="roomId">Room that needs repair; required.</param>
     /// <exception cref="ValidationException">The title is empty, or <paramref name="roomId"/> is null.</exception>
@@ -44,7 +47,7 @@ public sealed class MaintenanceTicket : SupportTicket
     public override int BaseSlaHours => 12;
 
     /// <summary><c>ENG</c> (Engineering).</summary>
-    public override string HandlingDepartmentCode => "ENG";
+    public override string HandlingDepartmentCode => DepartmentCode;
 
     /// <summary>Q4: the room must belong to a checked-in booking of the ticket's customer.</summary>
     /// <param name="roomInActiveStay">Result of <see cref="IStayLookup.IsRoomInActiveStay"/> for <c>CustomerId</c> and <c>RoomId</c>.</param>

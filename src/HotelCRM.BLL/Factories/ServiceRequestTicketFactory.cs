@@ -13,6 +13,9 @@ public sealed class ServiceRequestTicketFactory : TicketFactory
     public override string DisplayName => "Yêu cầu dịch vụ";
 
     /// <inheritdoc />
+    public override string HandlingDepartmentCode => ServiceRequestTicket.DepartmentCode;
+
+    /// <inheritdoc />
     public override SupportTicket Create(
         int customerId,
         string title,
