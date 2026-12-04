@@ -1,6 +1,7 @@
 using HotelCRM.BLL.Factories;
 using HotelCRM.Domain.Common;
 using HotelCRM.Domain.Interfaces;
+using HotelCRM.Domain.Paging;
 using HotelCRM.Domain.Staff;
 using HotelCRM.Domain.Tickets;
 using HotelCRM.Domain.Tickets.States;
@@ -108,6 +109,65 @@ public sealed class TicketService
     public IReadOnlyList<CustomerSummary> FindCustomers(string keyword)
     {
         return _customers.Search(keyword);
+    }
+
+    /// <summary>
+    /// UC03: one page of the ticket grid of frm103. Every role may look, so no permission is asked.
+    /// 1. asks the customer subsystem for the customers matching the keyword;
+    /// 2. reads the page of tickets and the two counts;
+    /// 3. asks once for the customers of the whole page and once for the numbers of its rooms.
+    /// </summary>
+    /// <param name="actor">The logged-in employee; not used, as every role may search.</param>
+    /// <param name="filter">Values of the filter bar.</param>
+    /// <param name="page">Page and order asked for; <see cref="ITicketRepository.Search"/> lists the sort keys.</param>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
+    public TicketSearchResult<TicketRow> Search(Employee actor, TicketFilter filter, PageRequest page)
+    {
+        IReadOnlyCollection<int> keywordCustomers = _customers.FindIds(filter.Keyword ?? string.Empty);
+        TicketSearchResult<TicketMatch> found = _tickets.Search(filter, keywordCustomers, _clock.Now, page);
+
+        IReadOnlyList<TicketMatch> matches = found.Rows.Items;
+        IReadOnlyDictionary<int, CustomerSummary> customers =
+            GetCustomersOf(matches.Select(match => match.Ticket));
+        IReadOnlyDictionary<int, string> rooms = _stays.GetRoomNumbers(
+            matches.Select(match => match.Ticket.RoomId).OfType<int>().Distinct().ToList());
+
+        List<TicketRow> rows = matches
+            .Select(match => new TicketRow(
+                match.Ticket,
+                TicketFactory.Find(_factories, match.Ticket.TypeName).DisplayName,
+                customers[match.Ticket.CustomerId],
+                match.Ticket.RoomId is int roomId ? rooms[roomId] : null,
+                match.AgentName))
+            .ToList();
+        return new TicketSearchResult<TicketRow>(
+            new PagedResult<TicketRow>(rows, found.Rows.TotalCount, page), found.OverdueCount);
+    }
+
+    /// <summary>
+    /// frm001, "Việc cần làm". An employee who may assign tickets (Q6) sees what needs following up: new
+    /// unassigned tickets, then tickets still being handled past their deadline, then resolved tickets waiting to
+    /// be closed. Everyone else sees the unfinished tickets assigned to them, which is none for a role that
+    /// receives no tickets (Q2). Each ticket is listed once, earliest deadline first within its group.
+    /// </summary>
+    /// <param name="actor">The logged-in employee.</param>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
+    public IReadOnlyList<TodoTicketRow> GetTodoList(Employee actor)
+    {
+        bool followsUp = actor.CanAssign();
+        IReadOnlyList<SupportTicket> tickets = followsUp
+            ? _tickets.GetForFollowUp(_clock.Now)
+            : _tickets.GetActiveByAgent(actor.Id);
+        IReadOnlyDictionary<int, CustomerSummary> customers = GetCustomersOf(tickets);
+
+        return tickets
+            .Select(ticket => new TodoTicketRow(
+                ticket,
+                followsUp ? FollowUpReason(ticket) : TodoReason.Assigned,
+                customers[ticket.CustomerId].FullName))
+            // OrderBy is stable: inside a group the repository's order (deadline) stays.
+            .OrderBy(row => row.Reason)
+            .ToList();
     }
 
     /// <summary>
@@ -322,6 +382,26 @@ public sealed class TicketService
         }
 
         return ticket;
+    }
+
+    /// <summary>The customers of many tickets in one call. Every one exists: <c>tickets.CustomerId</c> is a foreign key.</summary>
+    private IReadOnlyDictionary<int, CustomerSummary> GetCustomersOf(IEnumerable<SupportTicket> tickets)
+    {
+        return _customers.GetSummaries(tickets.Select(ticket => ticket.CustomerId).Distinct().ToList());
+    }
+
+    /// <summary>
+    /// Which group of <see cref="ITicketRepository.GetForFollowUp"/> a ticket is in. A ticket that is both
+    /// unassigned and late is listed as unassigned: assigning it is what has to be done.
+    /// </summary>
+    private static TodoReason FollowUpReason(SupportTicket ticket)
+    {
+        if (!ticket.State.IsActive)
+        {
+            return TodoReason.AwaitingClosure;
+        }
+
+        return ticket.AssignedAgentId is null ? TodoReason.Unassigned : TodoReason.Overdue;
     }
 
     /// <summary>Loads an agent who may receive tickets; a locked account or another role is not one.</summary>
