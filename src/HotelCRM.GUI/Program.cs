@@ -3,6 +3,9 @@
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using Microsoft.Extensions.WebEncoders;
+// --- [TV2] usings ---
+using HotelCRM.BLL.Reporting;
+// --- [TV2] end ---
 // --- [TV1] usings ---
 using System.Globalization;
 using System.Runtime.ExceptionServices;
@@ -155,6 +158,11 @@ builder.Services.Configure<RazorPagesOptions>(options =>
     options.Conventions.AllowAnonymousToPage("/Error");
 });
 // --- [TV1] end ---
+
+// --- [TV2] Excel export of the report pages (07-thiet-ke-lop.md 5.2) ---
+// One object for all requests: the exporter keeps no state.
+builder.Services.AddSingleton<IReportExporter>(new ExcelReportExporter());
+// --- [TV2] end ---
 
 var app = builder.Build();
 
