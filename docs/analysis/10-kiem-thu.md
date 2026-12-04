@@ -282,11 +282,12 @@ Phiếu yêu cầu (số liệu `ICustomerCareStats` trả về): KH1 3 phiếu,
 ### 5.5 Bảng tính tay R3, R4 [TV2]
 Dùng lại bộ dữ liệu 5.2 (An hạng Gold, Bình Silver, Chi Standard; trả phòng B1 04/10, B2 12/11, B4 02/11, B6 21/11), thêm sổ điểm và chương trình. Test: `CustomerReportQueryTests` (dữ liệu ở `CustomerReportTestData`).
 
-**Định nghĩa R3 (TV2 chọn 04/12, chờ TV1 duyệt trong PR):**
+**Định nghĩa R3 (TV2 chọn 04/12; cột "Điểm đã đổi" sửa theo review PR #57 của TV1):**
 - Mỗi hạng một dòng, đủ 4 hạng theo thứ tự Standard → VIP, hạng không có khách vẫn có dòng 0.
 - Số khách: khách đang ở hạng đó (hạng lưu trong `customers.Tier`), **không** lọc theo khoảng ngày. Hạng không có lịch sử theo kỳ (chỉ lên, không xuống), nên không biết được "khách hạng Gold trong tháng 10".
 - Tổng chi tiêu: số đêm × `RatePerNight` của booking Đã trả phòng có **ngày trả thật** (`CheckedOutAt`) trong khoảng lọc, tính cả ngày cuối.
-- Điểm đã tích: tổng dòng Lưu trú + Thiện chí ghi trong khoảng. Điểm đã đổi: tổng dòng Đổi quà ghi trong khoảng, đổi dấu thành số dương; dòng hoàn điểm khi hủy lượt đổi trừ lại, nên lượt đổi và lượt hoàn cùng trong khoảng thì triệt tiêu.
+- Điểm đã tích: tổng dòng sổ điểm Lưu trú + Thiện chí ghi trong khoảng.
+- Điểm đã đổi: tổng `PointsSpent` của lượt đổi **chưa hủy** (`reward_redemptions`) có **ngày đổi** (`RedeemedAt`) trong khoảng. Số không bao giờ âm; đổi lại, hủy muộn làm giảm số của kỳ có lượt đổi. Không cộng ròng sổ điểm theo ngày ghi, vì kỳ chỉ chứa dòng hoàn điểm sẽ ra số âm.
 
 Sổ điểm thêm: An +360 (B1, 04/10), +300 (B2, 12/11), −200 (đổi Voucher spa, 15/11); Bình +80 (B4, 02/11), +80 (B6, 21/11), −100 (đổi Nước uống, 22/11 10:00), +100 (hủy lượt đổi đó, 23/11).
 
@@ -295,7 +296,7 @@ Bảng 1 – R3 không lọc ngày:
 | Hạng | Số khách | Tổng chi tiêu (đ) | Điểm đã tích | Điểm đã đổi |
 |---|---|---|---|---|
 | Standard | 1 (Chi) | 0 | 0 | 0 |
-| Silver | 1 (Bình) | 800.000 + 800.000 = **1.600.000** (B5 Đang ở không tính) | 80 + 80 = **160** | −(−100 + 100) = **0** |
+| Silver | 1 (Bình) | 800.000 + 800.000 = **1.600.000** (B5 Đang ở không tính) | 80 + 80 = **160** | lượt đổi 22/11 đã hủy → **0** |
 | Gold | 1 (An) | 3 × 1.200.000 + 2 × 1.500.000 = **6.600.000** (B3 Đã hủy không tính) | 360 + 300 = **660** | **200** |
 | VIP | 0 | 0 | 0 | 0 |
 
@@ -304,9 +305,11 @@ Bảng 2 – R3 lọc 01/11/2026 – 22/11/2026:
 | Hạng | Số khách | Tổng chi tiêu (đ) | Điểm đã tích | Điểm đã đổi |
 |---|---|---|---|---|
 | Standard | 1 | 0 | 0 | 0 |
-| Silver | 1 | B4 + B6 = **1.600.000** | **160** | dòng 22/11 trong khoảng, dòng hoàn 23/11 ngoài khoảng → **100** |
+| Silver | 1 | B4 + B6 = **1.600.000** | **160** | lượt đổi 22/11 đã hủy ngày 23/11 (ngoài khoảng) vẫn → **0** |
 | Gold | 1 (vẫn đếm dù B1 ngoài khoảng) | chỉ B2 = **3.000.000** | chỉ 300 → **300** | **200** |
 | VIP | 0 | 0 | 0 | 0 |
+
+Kỳ một ngày: lọc 23/11 (chỉ có dòng hoàn điểm) → mọi hạng chi tiêu, điểm đã tích, điểm đã đổi đều **0**, số khách giữ nguyên. Lọc 15/11 → Gold đã đổi **200** (lượt đổi 10:00). Lọc 21/11 → Silver chi tiêu **800.000**, đã tích **80** (trả phòng B6 lúc 11:00).
 
 **R4:** Số khách, Số phản hồi (mọi phản hồi, kể cả Từ chối), Quan tâm, Đặt phòng (đếm theo phản hồi); Tỷ lệ phản hồi = số phản hồi / số khách; Tỷ lệ đặt phòng = Đặt phòng / số khách; chương trình không có khách → tỷ lệ 0. Lọc theo ngày bắt đầu, tính cả hai đầu.
 
@@ -320,7 +323,7 @@ Bảng 3 – R4 không lọc ngày (mới bắt đầu trước):
 
 Lọc ngày bắt đầu 02/10 – 20/11: chỉ chương trình 2 (20/11 tính cả ngày cuối; chương trình 1 bắt đầu 01/10, chương trình 3 bắt đầu 01/12).
 
-**Những sai lầm các bảng này bắt được** (đã tiêm thử, đều đỏ): JOIN thẳng `bookings` vào khách khi cộng điểm (mỗi dòng điểm lặp theo số booking, số liệu bị nhân lên); so `CreatedAt` với ngày cuối dạng chuỗi (`'2026-11-22 10:00:00' > '2026-11-22'`, mất trọn ngày cuối); đếm mọi phản hồi là đặt phòng; chia cho 0 khi chương trình không có khách.
+**Những sai lầm các bảng này bắt được** (đã tiêm thử, đều đỏ): JOIN thẳng `bookings` vào khách khi cộng điểm (mỗi dòng điểm lặp theo số booking, số liệu bị nhân lên); so `CreatedAt` với ngày cuối dạng chuỗi (`'2026-11-21 11:00:00' > '2026-11-21'`, mất trọn ngày cuối); cộng ròng sổ điểm cho "Điểm đã đổi" (kỳ chỉ có dòng hoàn ra số âm); đếm cả lượt đổi đã hủy; đếm mọi phản hồi là đặt phòng; chia cho 0 khi chương trình không có khách.
 
 ## 6. Kế hoạch tiêm lỗi [mỗi người dòng của mình]
 Tiêm từng lỗi vào code, chạy test: ca tương ứng phải chuyển đỏ; bỏ lỗi thì xanh lại. Ca nào không đỏ thì ca đó là "test hình thức" và phải sửa.

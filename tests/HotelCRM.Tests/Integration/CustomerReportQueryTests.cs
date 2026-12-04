@@ -78,7 +78,7 @@ public class CustomerReportQueryTests
         // Act
         IReadOnlyList<TierReportRow> rows = query.GetTierReport(null, null);
 
-        // Assert (5.5, table 1): Bình's redemption and its refund cancel out; VIP has a row of zeros.
+        // Assert (5.5, table 1): Bình's only redemption is cancelled, so it counts 0; VIP has a row of zeros.
         Assert.Equal(
             [
                 new TierReportRow("Standard", 1, 0m, 0, 0),
@@ -100,16 +100,55 @@ public class CustomerReportQueryTests
         // Act
         IReadOnlyList<TierReportRow> rows = query.GetTierReport(new DateTime(2026, 11, 1), new DateTime(2026, 11, 22));
 
-        // Assert (5.5, table 2): B1 and its points (04/10) fall out; the refund of 23/11 is after the range, so
-        // Bình's redemption of 22/11 (10:00, last day included whole) counts as 100 spent.
+        // Assert (5.5, table 2): B1 and its points (04/10) fall out; Bình's redemption of 22/11 is cancelled on
+        // 23/11, after the range, and still counts 0.
         Assert.Equal(
             [
                 new TierReportRow("Standard", 1, 0m, 0, 0),
-                new TierReportRow("Silver", 1, 1600000m, 160, 100),
+                new TierReportRow("Silver", 1, 1600000m, 160, 0),
                 new TierReportRow("Gold", 1, 3000000m, 300, 200),
                 new TierReportRow("VIP", 0, 0m, 0, 0),
             ],
             rows);
+    }
+
+    [Fact]
+    public void GetTierReport_RangeWithOnlyTheCancelDay_RedeemedPointsNotNegative()
+    {
+        // Arrange
+        using TestDatabase database = CustomerReportTestData.Create();
+        using UnitOfWork unitOfWork = database.CreateUnitOfWork();
+        var query = new CustomerReportQuery(unitOfWork);
+
+        // Act
+        IReadOnlyList<TierReportRow> rows = query.GetTierReport(new DateTime(2026, 11, 23), new DateTime(2026, 11, 23));
+
+        // Assert (5.5): the refund line of 23/11 is neither earned nor redeemed points.
+        Assert.Equal(
+            [
+                new TierReportRow("Standard", 1, 0m, 0, 0),
+                new TierReportRow("Silver", 1, 0m, 0, 0),
+                new TierReportRow("Gold", 1, 0m, 0, 0),
+                new TierReportRow("VIP", 0, 0m, 0, 0),
+            ],
+            rows);
+    }
+
+    [Fact]
+    public void GetTierReport_SingleDayRange_WholeLastDayCounted()
+    {
+        // Arrange
+        using TestDatabase database = CustomerReportTestData.Create();
+        using UnitOfWork unitOfWork = database.CreateUnitOfWork();
+        var query = new CustomerReportQuery(unitOfWork);
+
+        // Act
+        IReadOnlyList<TierReportRow> redemptionDay = query.GetTierReport(new DateTime(2026, 11, 15), new DateTime(2026, 11, 15));
+        IReadOnlyList<TierReportRow> checkOutDay = query.GetTierReport(new DateTime(2026, 11, 21), new DateTime(2026, 11, 21));
+
+        // Assert (5.5): An's redemption of 15/11 10:00; Bình's check-out and stay points of 21/11 11:00.
+        Assert.Equal(new TierReportRow("Gold", 1, 0m, 0, 200), redemptionDay[2]);
+        Assert.Equal(new TierReportRow("Silver", 1, 800000m, 80, 0), checkOutDay[1]);
     }
 
     [Fact]

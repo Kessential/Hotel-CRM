@@ -10,8 +10,8 @@ namespace HotelCRM.Domain.Customers;
 /// </param>
 /// <param name="PointsEarned">Stay and goodwill points written in the range.</param>
 /// <param name="PointsRedeemed">
-/// Points spent on rewards in the range, as a positive number, net of the refunds of cancelled redemptions
-/// written in the same range.
+/// Points spent by the redemptions made in the range that are not cancelled; never negative. Cancelling a
+/// redemption later lowers the figure of the range in which it was made.
 /// </param>
 public sealed record TierReportRow(
     string TierName,

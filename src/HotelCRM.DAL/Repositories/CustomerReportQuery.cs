@@ -13,10 +13,12 @@ namespace HotelCRM.DAL.Repositories;
 /// </summary>
 public sealed class CustomerReportQuery : ICustomerReportQuery
 {
-    // Spending and points are summed per customer first (the two CTEs), then joined to the customers. Joining
-    // bookings and ledger lines straight to the customers would repeat every booking once per ledger line of the
-    // same customer and multiply the sums. The date range is on the check-out day of the booking and on the day of
-    // the ledger line; date() drops the time, so the last day of the range is included whole.
+    // Spending, earned points and redeemed points are summed per customer first (the three CTEs), then joined to
+    // the customers. Joining bookings and ledger lines straight to the customers would repeat every booking once
+    // per ledger line of the same customer and multiply the sums. The date range is on the check-out day of the
+    // booking, the day of the ledger line and the day of the redemption; date() drops the time, so the last day of
+    // the range is included whole. Redeemed points come from the redemptions, not from the ledger: netting the
+    // ledger lines gives a negative figure for a range that holds only the refund of a cancelled redemption.
     private const string SelectTierReport = """
         WITH spending AS (
             SELECT b.CustomerId,
@@ -26,21 +28,28 @@ public sealed class CustomerReportQuery : ICustomerReportQuery
               AND ($from IS NULL OR date(b.CheckedOutAt) >= $from)
               AND ($to IS NULL OR date(b.CheckedOutAt) <= $to)
             GROUP BY b.CustomerId),
-        points AS (
-            SELECT p.CustomerId,
-                   SUM(CASE WHEN p.Reason IN ($stay, $goodwill) THEN p.Points ELSE 0 END) AS Earned,
-                   -SUM(CASE WHEN p.Reason = $redemption THEN p.Points ELSE 0 END) AS Redeemed
+        earned AS (
+            SELECT p.CustomerId, SUM(p.Points) AS Earned
             FROM point_transactions p
-            WHERE ($from IS NULL OR date(p.CreatedAt) >= $from)
+            WHERE p.Reason IN ($stay, $goodwill)
+              AND ($from IS NULL OR date(p.CreatedAt) >= $from)
               AND ($to IS NULL OR date(p.CreatedAt) <= $to)
-            GROUP BY p.CustomerId)
+            GROUP BY p.CustomerId),
+        redeemed AS (
+            SELECT d.CustomerId, SUM(d.PointsSpent) AS Redeemed
+            FROM reward_redemptions d
+            WHERE d.Status = $completed
+              AND ($from IS NULL OR date(d.RedeemedAt) >= $from)
+              AND ($to IS NULL OR date(d.RedeemedAt) <= $to)
+            GROUP BY d.CustomerId)
         SELECT c.Tier, COUNT(*) AS CustomerCount,
                COALESCE(SUM(s.Spent), 0) AS TotalSpent,
-               COALESCE(SUM(t.Earned), 0) AS PointsEarned,
-               COALESCE(SUM(t.Redeemed), 0) AS PointsRedeemed
+               COALESCE(SUM(e.Earned), 0) AS PointsEarned,
+               COALESCE(SUM(r.Redeemed), 0) AS PointsRedeemed
         FROM customers c
         LEFT JOIN spending s ON s.CustomerId = c.Id
-        LEFT JOIN points t ON t.CustomerId = c.Id
+        LEFT JOIN earned e ON e.CustomerId = c.Id
+        LEFT JOIN redeemed r ON r.CustomerId = c.Id
         GROUP BY c.Tier;
         """;
 
@@ -74,7 +83,7 @@ public sealed class CustomerReportQuery : ICustomerReportQuery
         command.AddParameter("$checkedOut", nameof(BookingStatus.CheckedOut));
         command.AddParameter("$stay", nameof(PointReason.Stay));
         command.AddParameter("$goodwill", nameof(PointReason.Goodwill));
-        command.AddParameter("$redemption", nameof(PointReason.Redemption));
+        command.AddParameter("$completed", nameof(RedemptionStatus.Completed));
         command.AddDateParameter("$from", from);
         command.AddDateParameter("$to", to);
         try
