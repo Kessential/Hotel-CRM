@@ -101,7 +101,35 @@ public class CustomerServiceTests
         Assert.Empty(_customers.Added);
     }
 
+    [Fact]
+    public void Update_ByAgent_ThrowsAuthorizationAndWritesNothing()
+    {
+        Assert.Throws<AuthorizationException>(() => NewService().Update(Agent(), CustomerId, Draft()));
+
+        Assert.Empty(_customers.Updated);
+    }
+
+    [Fact]
+    public void AddInteraction_ByAgent_ThrowsAuthorizationAndAddsNothing()
+    {
+        Assert.Throws<AuthorizationException>(
+            () => NewService().AddInteraction(Agent(), CustomerId, ContactChannel.Phone, "Gọi lại khách."));
+
+        Assert.Empty(_interactions.Items);
+    }
+
     // ---- writes ----
+
+    [Fact]
+    public void Update_ValidDraft_SavesNewFields()
+    {
+        NewService().Update(Receptionist(), CustomerId, Draft());
+
+        Assert.Equal([CustomerId], _customers.Updated);
+        Customer updated = _customers.FindById(CustomerId)!;
+        Assert.Equal("Lê Thị Hoa", updated.FullName);
+        Assert.Equal("0987654321", updated.Phone);
+    }
 
     [Fact]
     public void Create_ValidDraft_AddsStandardCustomerCreatedNow()

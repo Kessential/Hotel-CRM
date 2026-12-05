@@ -164,7 +164,7 @@ public sealed class CustomerService
                 hasStays: _bookings.HasAnyForCustomer(customerId),
                 hasTickets: _tickets.HasAnyTicket(customerId),
                 inCampaigns: _campaigns.IsTargetOfAny(customerId),
-                hasInteractions: _interactions.GetByCustomer(customerId).Count > 0);
+                hasInteractions: _interactions.HasAnyForCustomer(customerId));
             _customers.Delete(customerId);
         });
     }

@@ -47,6 +47,23 @@ public class InteractionRepositoryTests
         Assert.Empty(interactions);
     }
 
+    [Theory]
+    [InlineData(12, true)]
+    [InlineData(999, false)]
+    public void HasAnyForCustomer_SeededAndUnknownCustomer_TellsWhetherARowExists(int customerId, bool expected)
+    {
+        // Arrange: customer 12 has three rows in the seed; nobody has Id 999.
+        using var database = new TestDatabase();
+        using UnitOfWork unitOfWork = database.CreateUnitOfWork();
+        var repository = new InteractionRepository(unitOfWork);
+
+        // Act
+        bool exists = repository.HasAnyForCustomer(customerId);
+
+        // Assert
+        Assert.Equal(expected, exists);
+    }
+
     [Fact]
     public void Add_SystemRowWithoutEmployee_GetsNextIdAndComesFirstForTheCustomer()
     {

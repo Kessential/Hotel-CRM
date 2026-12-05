@@ -17,4 +17,9 @@ internal sealed class FakeInteractionRepository : IInteractionRepository
     {
         return Items.Where(item => item.CustomerId == customerId).ToList();
     }
+
+    public bool HasAnyForCustomer(int customerId)
+    {
+        return Items.Any(item => item.CustomerId == customerId);
+    }
 }
