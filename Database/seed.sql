@@ -531,9 +531,9 @@ INSERT INTO rooms (Id, Number, Floor, RoomTypeId) VALUES
 
 -- 30 customers, all four tiers: VIP 1-3, Gold 4, 5, 10, 11, 13, Silver 6, 8, 14-19, Standard the rest.
 -- Tier equals the tier reached by the Stay rows of point_transactions below (Q9; tiers are never lowered).
--- 12 Nguyễn Văn An: Standard, 900 points (demo, 03 section 6.2). 23 Kiều Thị Thảo: Standard, 900 points and staying
--- 2 nights x 2,500,000 in 402 (TC2-11: check-out gives +500 and Silver). 6, 7, 8, 9 last stayed in May 2026 for the
--- LAPSED segment (180 days): 9 checked out 20/05, 179 days before 15/11, so she is just outside it.
+-- 12 Nguyễn Văn An: Standard, 920 points with goodwill (demo, 03 section 6.2). 23 Kiều Thị Thảo: Standard, 960 points
+-- and staying 2 nights x 2,500,000 in 402 (check-out gives +500 and Silver). 6, 7, 8, 9 last stayed in May 2026 for
+-- the LAPSED segment (180 days): 9 checked out 20/05, 179 days before 15/11, so she is just outside it.
 -- MarketingConsent = 0: 7, 10, 26, 28, 30. Born in October: 5, 14, 17, 20, 25, 26, 29; in December: 3, 15, 21, 27, 28.
 INSERT INTO customers (Id, FullName, Phone, Email, IdentityNumber, Nationality, DateOfBirth, MarketingConsent, Tier, Notes, CreatedAt) VALUES
     (1, 'Trần Quốc Bảo', '0903412785', 'bao.tranquoc@gmail.com', '001085012345', 'Việt Nam', '1985-02-14', 1, 'VIP', 'Khách doanh nghiệp, xuất hóa đơn công ty.', '2026-03-02 09:10:00'),
@@ -664,9 +664,9 @@ INSERT INTO reward_redemptions (Id, CustomerId, RewardId, PointsSpent, RedeemedA
     (11, 16, 1, 800, '2026-11-15 16:40:00', 'Cancelled', 3),
     (12, 3, 2, 2000, '2026-11-19 10:30:00', 'Completed', 3);
 
--- Ledger in time order. Stay rows: CreatedAt = CheckedOutAt; points = floor(nights x RatePerNight / 10,000 x earn rate
--- of the tier held before that check-out) (Q9). A redemption is -PointsCost; a cancelled one adds +PointsCost with
--- the same RedemptionId. Goodwill rows come with TV1's closed tickets (P3).
+-- Ledger: ids 1-67 are the stays and redemptions in time order. Stay rows: CreatedAt = CheckedOutAt;
+-- points = floor(nights x RatePerNight / 10,000 x earn rate of the tier held before that check-out) (Q9). A redemption
+-- is -PointsCost; a cancelled one adds +PointsCost with the same RedemptionId. Goodwill rows follow in their own INSERT.
 INSERT INTO point_transactions (Id, CustomerId, Points, Reason, BookingId, TicketId, RedemptionId, CreatedAt) VALUES
     (1, 1, 2000, 'Stay', 1, NULL, NULL, '2026-04-10 11:11:00'),
     (2, 6, 750, 'Stay', 2, NULL, NULL, '2026-04-11 10:22:00'),
@@ -736,8 +736,41 @@ INSERT INTO point_transactions (Id, CustomerId, Points, Reason, BookingId, Ticke
     (66, 5, 1200, 'Stay', 55, NULL, NULL, '2026-11-24 11:05:00'),
     (67, 10, 1800, 'Stay', 56, NULL, NULL, '2026-11-29 10:16:00');
 
+-- Q12: one Goodwill row per closed ticket of TV1's block (tickets 1-28), CreatedAt = ClosedAt, as
+-- GoodwillPointsObserver writes it: 50 points for a Complaint, 10 for the other kinds. No tier above changes:
+-- customer 12 now has 920 points and customer 23 has 960, both still Standard.
+INSERT INTO point_transactions (Id, CustomerId, Points, Reason, BookingId, TicketId, RedemptionId, CreatedAt) VALUES
+    (68, 1, 10, 'Goodwill', NULL, 1, NULL, '2026-09-09 08:30:00'),
+    (69, 12, 10, 'Goodwill', NULL, 2, NULL, '2026-09-10 17:00:00'),
+    (70, 13, 10, 'Goodwill', NULL, 3, NULL, '2026-09-15 09:00:00'),
+    (71, 14, 50, 'Goodwill', NULL, 4, NULL, '2026-09-16 16:00:00'),
+    (72, 15, 10, 'Goodwill', NULL, 5, NULL, '2026-09-19 08:45:00'),
+    (73, 7, 50, 'Goodwill', NULL, 6, NULL, '2026-09-21 16:30:00'),
+    (74, 16, 10, 'Goodwill', NULL, 7, NULL, '2026-09-24 08:30:00'),
+    (75, 11, 10, 'Goodwill', NULL, 8, NULL, '2026-09-28 08:30:00'),
+    (76, 18, 50, 'Goodwill', NULL, 9, NULL, '2026-09-30 09:00:00'),
+    (77, 4, 10, 'Goodwill', NULL, 10, NULL, '2026-10-02 14:00:00'),
+    (78, 13, 10, 'Goodwill', NULL, 11, NULL, '2026-10-03 17:30:00'),
+    (79, 5, 50, 'Goodwill', NULL, 12, NULL, '2026-10-05 17:00:00'),
+    (80, 17, 50, 'Goodwill', NULL, 13, NULL, '2026-10-15 09:00:00'),
+    (81, 19, 10, 'Goodwill', NULL, 14, NULL, '2026-10-15 15:00:00'),
+    (82, 22, 10, 'Goodwill', NULL, 15, NULL, '2026-10-19 08:30:00'),
+    (83, 2, 50, 'Goodwill', NULL, 16, NULL, '2026-10-21 09:00:00'),
+    (84, 23, 10, 'Goodwill', NULL, 17, NULL, '2026-10-24 15:00:00'),
+    (85, 10, 10, 'Goodwill', NULL, 18, NULL, '2026-10-27 17:00:00'),
+    (86, 18, 10, 'Goodwill', NULL, 19, NULL, '2026-10-30 08:30:00'),
+    (87, 11, 10, 'Goodwill', NULL, 20, NULL, '2026-11-03 16:00:00'),
+    (88, 12, 10, 'Goodwill', NULL, 21, NULL, '2026-11-06 14:00:00'),
+    (89, 24, 50, 'Goodwill', NULL, 22, NULL, '2026-11-07 09:00:00'),
+    (90, 1, 10, 'Goodwill', NULL, 23, NULL, '2026-11-08 17:00:00'),
+    (91, 23, 50, 'Goodwill', NULL, 24, NULL, '2026-11-14 16:00:00'),
+    (92, 3, 10, 'Goodwill', NULL, 25, NULL, '2026-11-15 16:00:00'),
+    (93, 4, 10, 'Goodwill', NULL, 26, NULL, '2026-11-17 15:00:00'),
+    (94, 5, 10, 'Goodwill', NULL, 27, NULL, '2026-11-21 08:30:00'),
+    (95, 26, 50, 'Goodwill', NULL, 28, NULL, '2026-11-22 09:00:00');
+
 -- One FrontDesk row per check-out (L3, written by the receptionist) and 16 rows logged by hand (phone, email, desk).
--- System rows with a TicketId come with TV1's closed tickets (P3).
+-- The System rows of the closed tickets follow in their own INSERT.
 INSERT INTO interactions (Id, CustomerId, OccurredAt, Channel, Summary, EmployeeId, TicketId) VALUES
     (1, 1, '2026-04-10 11:11:00', 'FrontDesk', 'Trả phòng 501, +2000 điểm, lên hạng Silver.', 3, NULL),
     (2, 6, '2026-04-11 10:22:00', 'FrontDesk', 'Trả phòng 403, +750 điểm.', 3, NULL),
@@ -808,6 +841,37 @@ INSERT INTO interactions (Id, CustomerId, OccurredAt, Channel, Summary, Employee
     (67, 23, '2026-11-24 09:40:00', 'Phone', 'Khách đặt phòng Gia đình 2 đêm đầu tháng 12.', 3, NULL),
     (68, 5, '2026-11-24 11:05:00', 'FrontDesk', 'Trả phòng 403, +1200 điểm, lên hạng Gold.', 3, NULL),
     (69, 10, '2026-11-29 10:16:00', 'FrontDesk', 'Trả phòng 404, +1800 điểm, lên hạng Gold.', 3, NULL);
+
+-- Q12: one System row per closed ticket, OccurredAt = ClosedAt, with the text InteractionLogger writes.
+INSERT INTO interactions (Id, CustomerId, OccurredAt, Channel, Summary, EmployeeId, TicketId) VALUES
+    (70, 1, '2026-09-09 08:30:00', 'System', 'Đã đóng phiếu yêu cầu 1: Điều hòa phòng 502 không mát', NULL, 1),
+    (71, 12, '2026-09-10 17:00:00', 'System', 'Đã đóng phiếu yêu cầu 2: Mượn bàn ủi', NULL, 2),
+    (72, 13, '2026-09-15 09:00:00', 'System', 'Đã đóng phiếu yêu cầu 3: Vòi sen phòng 405 rò nước', NULL, 3),
+    (73, 14, '2026-09-16 16:00:00', 'System', 'Đã đóng phiếu yêu cầu 4: Làm thủ tục nhận phòng quá lâu', NULL, 4),
+    (74, 15, '2026-09-19 08:45:00', 'System', 'Đã đóng phiếu yêu cầu 5: Thêm giường phụ cho trẻ em', NULL, 5),
+    (75, 7, '2026-09-21 16:30:00', 'System', 'Đã đóng phiếu yêu cầu 6: Chưa nhận được hóa đơn VAT lần lưu trú tháng 5', NULL, 6),
+    (76, 16, '2026-09-24 08:30:00', 'System', 'Đã đóng phiếu yêu cầu 7: Thêm gối và chăn mỏng', NULL, 7),
+    (77, 11, '2026-09-28 08:30:00', 'System', 'Đã đóng phiếu yêu cầu 8: Két sắt trong phòng không mở được', NULL, 8),
+    (78, 18, '2026-09-30 09:00:00', 'System', 'Đã đóng phiếu yêu cầu 9: Phòng có mùi thuốc lá', NULL, 9),
+    (79, 4, '2026-10-02 14:00:00', 'System', 'Đã đóng phiếu yêu cầu 10: Tivi không bắt được kênh', NULL, 10),
+    (80, 13, '2026-10-03 17:30:00', 'System', 'Đã đóng phiếu yêu cầu 11: Đặt bánh sinh nhật tại phòng', NULL, 11),
+    (81, 5, '2026-10-05 17:00:00', 'System', 'Đã đóng phiếu yêu cầu 12: Bữa sáng có hải sản dù đã báo dị ứng', NULL, 12),
+    (82, 17, '2026-10-15 09:00:00', 'System', 'Đã đóng phiếu yêu cầu 13: Bị tính phí minibar không sử dụng', NULL, 13),
+    (83, 19, '2026-10-15 15:00:00', 'System', 'Đã đóng phiếu yêu cầu 14: Bồn cầu chảy nước liên tục', NULL, 14),
+    (84, 22, '2026-10-19 08:30:00', 'System', 'Đã đóng phiếu yêu cầu 15: Gọi taxi ra sân bay sáng sớm', NULL, 15),
+    (85, 2, '2026-10-21 09:00:00', 'System', 'Đã đóng phiếu yêu cầu 16: Tiếng ồn từ công trình bên cạnh', NULL, 16),
+    (86, 23, '2026-10-24 15:00:00', 'System', 'Đã đóng phiếu yêu cầu 17: Đèn ban công không sáng', NULL, 17),
+    (87, 10, '2026-10-27 17:00:00', 'System', 'Đã đóng phiếu yêu cầu 18: Dọn phòng ngoài giờ', NULL, 18),
+    (88, 18, '2026-10-30 08:30:00', 'System', 'Đã đóng phiếu yêu cầu 19: Khóa từ cửa phòng không nhận thẻ', NULL, 19),
+    (89, 11, '2026-11-03 16:00:00', 'System', 'Đã đóng phiếu yêu cầu 20: Đặt xe đi Hạ Long', NULL, 20),
+    (90, 12, '2026-11-06 14:00:00', 'System', 'Đã đóng phiếu yêu cầu 21: Bóng đèn đầu giường hỏng', NULL, 21),
+    (91, 24, '2026-11-07 09:00:00', 'System', 'Đã đóng phiếu yêu cầu 22: Không được hỗ trợ bằng tiếng Anh ban đêm', NULL, 22),
+    (92, 1, '2026-11-08 17:00:00', 'System', 'Đã đóng phiếu yêu cầu 23: Đón khách tại sân bay Nội Bài', NULL, 23),
+    (93, 23, '2026-11-14 16:00:00', 'System', 'Đã đóng phiếu yêu cầu 24: Phòng có mùi ẩm mốc', NULL, 24),
+    (94, 3, '2026-11-15 16:00:00', 'System', 'Đã đóng phiếu yêu cầu 25: Chuẩn bị phòng họp nhỏ cho 6 người', NULL, 25),
+    (95, 4, '2026-11-17 15:00:00', 'System', 'Đã đóng phiếu yêu cầu 26: Máy sấy tóc không hoạt động', NULL, 26),
+    (96, 5, '2026-11-21 08:30:00', 'System', 'Đã đóng phiếu yêu cầu 27: Thực đơn không hải sản cả kỳ lưu trú', NULL, 27),
+    (97, 26, '2026-11-22 09:00:00', 'System', 'Đã đóng phiếu yêu cầu 28: Nhân viên buồng phòng thiếu lịch sự', NULL, 28);
 
 -- 1 ended on 31/10; 2 and 3 run into December. SegmentCode is the Code of an ISegmentStrategy (BIRTHDAY, LAPSED, VIP).
 INSERT INTO campaigns (Id, Name, SegmentCode, Offer, StartDate, EndDate, CreatedById, CreatedAt) VALUES

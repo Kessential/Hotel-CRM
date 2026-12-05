@@ -40,7 +40,7 @@ public class CustomerRepositoryWriteTests
     [Fact]
     public void Update_ProfileChangedAndTierRaised_WritesTierButLifetimePointsStillComeFromLedger()
     {
-        // Arrange: customer 12 is Standard with 900 points; +4,200 passes Silver (1,000) and Gold (5,000).
+        // Arrange: customer 12 is Standard with 920 points; +4,200 passes Silver (1,000) and Gold (5,000).
         using var database = new TestDatabase();
         using UnitOfWork unitOfWork = database.CreateUnitOfWork();
         var repository = new CustomerRepository(unitOfWork);
@@ -54,13 +54,13 @@ public class CustomerRepositoryWriteTests
         repository.Update(customer);
         Customer saved = repository.FindById(12)!;
 
-        // Assert: no ledger line was added here, so the lifetime points read back are still the 900 of the seed.
+        // Assert: no ledger line was added here, so the lifetime points read back are still the 920 of the seed.
         Assert.Equal("an.nv@outlook.com", saved.Email);
         Assert.Null(saved.DateOfBirth);
         Assert.False(saved.MarketingConsent);
         Assert.Equal("Đổi email công việc.", saved.Notes);
         Assert.Equal("Gold", saved.Tier.Name);
-        Assert.Equal(900, saved.LifetimePoints);
+        Assert.Equal(920, saved.LifetimePoints);
         Assert.Equal(new DateTime(2026, 8, 31, 8, 12, 0), saved.CreatedAt);
     }
 

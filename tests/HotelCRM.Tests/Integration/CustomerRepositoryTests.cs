@@ -13,7 +13,7 @@ public class CustomerRepositoryTests
     [Fact]
     public void FindById_CustomerWhoRedeemedRewards_LifetimePointsLeaveRedemptionsOut()
     {
-        // Arrange: customer 1 earned 15,500 points (Stay lines) and spent 4,500 on rewards.
+        // Arrange: customer 1 earned 15,500 points from stays and 20 goodwill points, and spent 4,500 on rewards.
         using var database = new TestDatabase();
         using UnitOfWork unitOfWork = database.CreateUnitOfWork();
         var repository = new CustomerRepository(unitOfWork);
@@ -25,7 +25,7 @@ public class CustomerRepositoryTests
         Assert.NotNull(customer);
         Assert.Equal("Trần Quốc Bảo", customer.FullName);
         Assert.Equal("VIP", customer.Tier.Name);
-        Assert.Equal(15500, customer.LifetimePoints);
+        Assert.Equal(15520, customer.LifetimePoints);
         Assert.Equal(new DateTime(1985, 2, 14), customer.DateOfBirth);
         Assert.Equal(new DateTime(2026, 3, 2, 9, 10, 0), customer.CreatedAt);
         Assert.True(customer.MarketingConsent);
@@ -48,7 +48,7 @@ public class CustomerRepositoryTests
         Assert.Equal("567812349", customer.IdentityNumber);
         Assert.Null(customer.DateOfBirth);
         Assert.Equal("Standard", customer.Tier.Name);
-        Assert.Equal(375, customer.LifetimePoints);
+        Assert.Equal(425, customer.LifetimePoints);
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public class CustomerRepositoryTests
 
         // Assert
         Assert.Equal([2, 5], customers.Select(customer => customer.Id));
-        Assert.Equal([15100, 5200], customers.Select(customer => customer.LifetimePoints));
+        Assert.Equal([15150, 5260], customers.Select(customer => customer.LifetimePoints));
     }
 
     [Fact]
