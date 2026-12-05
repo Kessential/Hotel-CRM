@@ -14,8 +14,8 @@ namespace HotelCRM.Tests.Integration;
 public class PointTransactionRepositoryTests
 {
     [Theory]
-    [InlineData(1, 11000)] // 15,500 earned by stays, 3,000 + 1,500 spent on rewards
-    [InlineData(13, 5100)] // redemption 9 taken (-1,500) and given back (+1,500)
+    [InlineData(1, 11020)] // 15,500 earned by stays and 20 goodwill points, 3,000 + 1,500 spent on rewards
+    [InlineData(13, 5120)] // 5,100 by stays and 20 goodwill points; redemption 9 taken (-1,500) and given back (+1,500)
     [InlineData(29, 0)] // no ledger line at all
     public void GetBalance_Seed_SumOfEveryLine(int customerId, int expected)
     {
@@ -34,8 +34,8 @@ public class PointTransactionRepositoryTests
     [Fact]
     public void GetLedger_CustomerThirteen_NewestFirstWithRunningBalance()
     {
-        // Arrange: in time order 18 +1,500, 29 +3,000, 53 +600, 54 -1,500, 55 +1,500
-        // → balances 1,500, 4,500, 5,100, 3,600, 5,100.
+        // Arrange: in time order 70 +10, 18 +1,500, 78 +10, 29 +3,000, 53 +600, 54 -1,500, 55 +1,500
+        // → balances 10, 1,510, 1,520, 4,520, 5,120, 3,620, 5,120.
         using var database = new TestDatabase();
         using UnitOfWork unitOfWork = database.CreateUnitOfWork();
         var repository = new PointTransactionRepository(unitOfWork);
@@ -44,8 +44,8 @@ public class PointTransactionRepositoryTests
         IReadOnlyList<PointLedgerRow> ledger = repository.GetLedger(13);
 
         // Assert
-        Assert.Equal([55, 54, 53, 29, 18], ledger.Select(row => row.Id));
-        Assert.Equal([5100, 3600, 5100, 4500, 1500], ledger.Select(row => row.BalanceAfter));
+        Assert.Equal([55, 54, 53, 29, 78, 18, 70], ledger.Select(row => row.Id));
+        Assert.Equal([5120, 3620, 5120, 4520, 1520, 1510, 10], ledger.Select(row => row.BalanceAfter));
         PointLedgerRow refund = ledger[0];
         Assert.Equal(PointReason.Redemption, refund.Reason);
         Assert.Equal(1500, refund.Points);
@@ -68,14 +68,14 @@ public class PointTransactionRepositoryTests
 
         // Assert
         Assert.Equal("Không ghi được giao dịch điểm của khách hàng 1.", exception.Message);
-        Assert.Equal(11000, repository.GetBalance(1));
+        Assert.Equal(11020, repository.GetBalance(1));
     }
 
     [Fact]
     public void RedeemThenCancel_ThroughTheThreeRepositories_StockAndBalanceComeBack()
     {
-        // Arrange: customer 12 (Standard, 900 points) takes reward 1 (Voucher spa, 800 points, Standard, 19 left).
-        // The seed ends at redemption 12 and ledger line 67.
+        // Arrange: customer 12 (Standard, 920 points) takes reward 1 (Voucher spa, 800 points, Standard, 19 left).
+        // The seed ends at redemption 12 and ledger line 95.
         using var database = new TestDatabase();
         using UnitOfWork unitOfWork = database.CreateUnitOfWork();
         var customers = new CustomerRepository(unitOfWork);
@@ -114,14 +114,14 @@ public class PointTransactionRepositoryTests
         // Assert
         Assert.Equal(13, redemptionId);
         Assert.Equal(18, stockAfterRedeem);
-        Assert.Equal(100, balanceAfterRedeem);
-        Assert.Equal(68, spentLine.Id);
+        Assert.Equal(120, balanceAfterRedeem);
+        Assert.Equal(96, spentLine.Id);
         Assert.Equal(-800, spentLine.Points);
-        Assert.Equal(100, spentLine.BalanceAfter);
+        Assert.Equal(120, spentLine.BalanceAfter);
         Assert.Equal(13, spentLine.RedemptionId);
         Assert.Equal(19, rewards.FindById(1)!.Quantity);
-        Assert.Equal(900, ledger.GetBalance(12));
+        Assert.Equal(920, ledger.GetBalance(12));
         Assert.Equal(RedemptionStatus.Cancelled, redemptions.FindById(redemptionId)!.Status);
-        Assert.Equal(900, customers.FindById(12)!.LifetimePoints);
+        Assert.Equal(920, customers.FindById(12)!.LifetimePoints);
     }
 }

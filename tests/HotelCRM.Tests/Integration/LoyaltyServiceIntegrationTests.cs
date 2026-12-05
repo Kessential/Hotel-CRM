@@ -10,7 +10,7 @@ namespace HotelCRM.Tests.Integration;
 /// <summary>
 /// Short checks of <see cref="LoyaltyService"/> (UC09) with the real repositories on the seeded temporary database
 /// (P3, TV2); not one of the four integration cases of PLAN 5.8. Hand count from seed.sql: customer 3 (VIP) has
-/// ledger lines +1500, +3600, +3750, +4500, +2250 and -2000, so 13600; reward 3 "Bữa tối cho hai người" costs
+/// ledger lines +1500, +3600, +3750, +4500, +10 (goodwill), +2250 and -2000, so 13610; reward 3 "Bữa tối cho hai người" costs
 /// 1500 with 14 left; reward 2 has 8 left and redemption 12 of customer 3 took one for 2000.
 /// </summary>
 public class LoyaltyServiceIntegrationTests
@@ -31,8 +31,8 @@ public class LoyaltyServiceIntegrationTests
         LoyaltyAccount account = service.GetLedger(3);
 
         // Assert
-        Assert.Equal(12100, result.BalanceAfter);
-        Assert.Equal(12100, account.Balance);
+        Assert.Equal(12110, result.BalanceAfter);
+        Assert.Equal(12110, account.Balance);
         Assert.Equal(-1500, account.Ledger[0].Points);
         Assert.Equal(account.Redemptions[0].Id, account.Ledger[0].RedemptionId);
         Assert.Equal(13, new RewardRepository(unitOfWork).FindById(3)!.Quantity);
@@ -51,7 +51,7 @@ public class LoyaltyServiceIntegrationTests
         LoyaltyAccount account = service.GetLedger(3);
 
         // Assert
-        Assert.Equal(15600, account.Balance);
+        Assert.Equal(15610, account.Balance);
         Assert.Equal(2000, account.Ledger[0].Points);
         Assert.Equal(12, account.Ledger[0].RedemptionId);
         Assert.Equal(RedemptionStatus.Cancelled, new RewardRedemptionRepository(unitOfWork).FindById(12)!.Status);
