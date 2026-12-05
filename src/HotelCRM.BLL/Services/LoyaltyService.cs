@@ -2,6 +2,7 @@ using HotelCRM.Domain.Common;
 using HotelCRM.Domain.Customers;
 using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Loyalty;
+using HotelCRM.Domain.Paging;
 using HotelCRM.Domain.Staff;
 
 namespace HotelCRM.BLL.Services;
@@ -43,6 +44,16 @@ public sealed class LoyaltyService
     public IReadOnlyList<Reward> GetRewards()
     {
         return _rewards.GetAll();
+    }
+
+    /// <summary>
+    /// frm205, customer list: one page of the customers whose name, phone, email or identity number contains
+    /// <paramref name="keyword"/> (every customer when it is blank); every role may read.
+    /// </summary>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
+    public PagedResult<CustomerRow> SearchCustomers(string? keyword, PageRequest page)
+    {
+        return _customers.SearchPage(new CustomerFilter(keyword), page);
     }
 
     /// <summary>

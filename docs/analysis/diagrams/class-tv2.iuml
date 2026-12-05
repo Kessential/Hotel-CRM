@@ -107,6 +107,7 @@ package "Domain.Loyalty" <<đã có>> {
     + Quantity : int
     + IsActive : bool
     + EnsureNameUnique(nameTaken) : void
+    + FindRedeemBlock(tier, balance) : RedemptionBlock?
     + EnsureCanRedeem(tier, balance) : void
     + Redeem(...) : RewardRedemption
     + CancelRedemption(redemption) : void
@@ -116,6 +117,12 @@ package "Domain.Loyalty" <<đã có>> {
     + RewardId : int
     + PointsSpent : int
     + Status : RedemptionStatus
+  }
+  enum RedemptionBlock {
+    Inactive
+    OutOfStock
+    TierTooLow
+    NotEnoughPoints
   }
   enum RedemptionStatus {
     Completed
