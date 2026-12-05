@@ -15,6 +15,9 @@ namespace HotelCRM.BLL.Services;
 /// </summary>
 public sealed class LoyaltyService
 {
+    /// <summary>How far ahead the home page looks for birthdays, in days.</summary>
+    public const int BirthdayDays = 30;
+
     private readonly IRewardRepository _rewards;
     private readonly IRewardRedemptionRepository _redemptions;
     private readonly IPointTransactionRepository _points;
@@ -37,6 +40,40 @@ public sealed class LoyaltyService
         _customers = customers;
         _unitOfWork = unitOfWork;
         _clock = clock;
+    }
+
+    /// <summary>
+    /// frm001, the customer figures; every role may read:
+    /// 1. reads the tier and date of birth of every customer in one query;
+    /// 2. counts the customers of each tier;
+    /// 3. keeps the birthdays of the next <see cref="BirthdayDays"/> days, today included, and reads the phone and
+    ///    email of those customers in one query.
+    /// </summary>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
+    public CustomerHomeStats GetHomeStats()
+    {
+        DateTime today = _clock.Now.Date;
+        IReadOnlyList<CustomerSegmentSource> customers = _customers.GetSegmentSources();
+
+        var tiers = new List<TierCount>();
+        for (MembershipTier? tier = new StandardTier(); tier is not null; tier = tier.Next())
+        {
+            tiers.Add(new TierCount(tier.Name, customers.Count(c => c.Tier.Name == tier.Name)));
+        }
+
+        Dictionary<int, DateTime> coming = customers
+            .Where(c => c.DateOfBirth is not null)
+            .Select(c => (c.CustomerId, Date: Customer.NextBirthday(c.DateOfBirth!.Value, today)))
+            .Where(c => (c.Date - today).Days <= BirthdayDays)
+            .ToDictionary(c => c.CustomerId, c => c.Date);
+        List<UpcomingBirthday> birthdays = _customers.FindByIds(coming.Keys.ToList())
+            .Select(c => new UpcomingBirthday(
+                c.Id, c.FullName, c.Phone, c.Email, coming[c.Id], (coming[c.Id] - today).Days))
+            .OrderBy(b => b.Date)
+            .ThenBy(b => b.CustomerId)
+            .ToList();
+
+        return new CustomerHomeStats(tiers, birthdays);
     }
 
     /// <summary>frm204 and the "Đổi quà" tab of frm205: every reward, inactive ones too; every role may read.</summary>

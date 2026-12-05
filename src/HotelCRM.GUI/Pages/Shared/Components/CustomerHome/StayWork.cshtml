@@ -1,0 +1,44 @@
+@model HotelCRM.BLL.Services.StayHomeStats
+@{
+    var groups = new[]
+    {
+        (Title: "Khách nhận phòng hôm nay", Count: Model.ArrivingToday.Count, Rows: Model.ArrivingToday,
+            Empty: "Hôm nay không có khách nhận phòng."),
+        (Title: "Khách đang ở", Count: Model.InHouseCount, Rows: Model.InHouse, Empty: "Không có khách đang ở."),
+    };
+}
+<div class="card">
+    <div class="card-body pb-2 d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">Lưu trú cần làm</h2>
+        <a href="/frm203_nv_stay">Đặt phòng &amp; lưu trú ›</a>
+    </div>
+    <div class="hc-tw">
+        <table class="hc-t">
+            <thead>
+                <tr>
+                    <th>Phòng</th>
+                    <th>Khách</th>
+                    <th>Ngày trả</th>
+                </tr>
+            </thead>
+            @foreach (var group in groups)
+            {
+                <tbody>
+                    <tr><th scope="rowgroup" colspan="3">@group.Title (@Fmt.Number(group.Count))</th></tr>
+                    @foreach (var booking in group.Rows)
+                    {
+                        <tr>
+                            <td class="hc-mono fw-semibold">@booking.RoomNumber</td>
+                            <td>@booking.CustomerName</td>
+                            <td>@Fmt.Date(booking.CheckOutDate)</td>
+                        </tr>
+                    }
+                    @if (group.Rows.Count == 0)
+                    {
+                        <tr><td colspan="3" class="hc-empty">@group.Empty</td></tr>
+                    }
+                </tbody>
+            }
+        </table>
+    </div>
+</div>
