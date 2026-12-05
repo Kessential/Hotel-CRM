@@ -16,6 +16,8 @@ internal sealed class FakeCustomerRepository : ICustomerRepository
 
     public List<int> Deleted { get; } = new();
 
+    public List<CustomerSegmentSource> SegmentSources { get; } = new();
+
     public void Put(Customer customer)
     {
         _customers[customer.Id] = customer;
@@ -70,6 +72,6 @@ internal sealed class FakeCustomerRepository : ICustomerRepository
 
     public IReadOnlyList<CustomerSegmentSource> GetSegmentSources()
     {
-        throw new NotSupportedException();
+        return SegmentSources;
     }
 }
