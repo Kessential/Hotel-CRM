@@ -15,6 +15,9 @@ public sealed class ServiceRequestTicket : SupportTicket
     /// <summary>Code of the department that handles service requests (Q2): <c>HOUSE</c> (Housekeeping).</summary>
     public const string DepartmentCode = "HOUSE";
 
+    /// <summary>Handling time in hours before the multipliers (Q3); the factory reads it for the SLA preview of frm102.</summary>
+    public const int SlaHours = 8;
+
     /// <summary>Creates a new service request; see the base constructor for the creation rules (Q3).</summary>
     /// <exception cref="ValidationException">The title is empty.</exception>
     public ServiceRequestTicket(
@@ -39,7 +42,7 @@ public sealed class ServiceRequestTicket : SupportTicket
     public override string TypeName => TypeKey;
 
     /// <summary>8 hours.</summary>
-    public override int BaseSlaHours => 8;
+    public override int BaseSlaHours => SlaHours;
 
     /// <summary><c>HOUSE</c> (Housekeeping).</summary>
     public override string HandlingDepartmentCode => DepartmentCode;

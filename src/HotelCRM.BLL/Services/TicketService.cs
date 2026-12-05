@@ -112,6 +112,54 @@ public sealed class TicketService
     }
 
     /// <summary>
+    /// frm102: the kinds of ticket that can be filed, in the order they were registered in <c>Program.cs</c>. The
+    /// page reads each factory's key, name and base hours; adding a kind adds a choice without touching the page.
+    /// </summary>
+    public IReadOnlyList<TicketFactory> GetTicketTypes()
+    {
+        return _factories.Values.ToList();
+    }
+
+    /// <summary>frm102: the rooms the customer is staying in now (room Id → number), for the room box (Q4).</summary>
+    /// <param name="customerId">Chosen customer.</param>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
+    public IReadOnlyDictionary<int, string> GetActiveRooms(int customerId)
+    {
+        return _stays.GetActiveRooms(customerId);
+    }
+
+    /// <summary>
+    /// frm102, Q3: the deadline a ticket of this kind, customer and priority would get if it were filed now.
+    /// 1. finds the factory of the kind (its base hours); 2. asks the customer subsystem for the tier's figures;
+    /// 3. lets the Domain raise the priority and compute the deadline, with the functions the ticket's
+    /// constructor uses, so the card and the saved ticket cannot disagree.
+    /// </summary>
+    /// <param name="typeKey">Chosen kind, a key of the factory table.</param>
+    /// <param name="customerId">Chosen customer.</param>
+    /// <param name="priority">Chosen priority, before the boost.</param>
+    /// <exception cref="BusinessRuleException">Unknown kind or customer.</exception>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
+    public DueAtPreview PreviewDueAt(string typeKey, int customerId, TicketPriority priority)
+    {
+        TicketFactory factory = TicketFactory.Find(_factories, typeKey);
+        CustomerSlaProfile profile = _customers.GetSlaProfile(customerId);
+        TicketPriority raised = SupportTicket.RaisePriority(priority, profile.PriorityBoost);
+        DateTime now = _clock.Now;
+        DateTime dueAt = SupportTicket.CalculateDueAt(now, factory.BaseSlaHours, raised, profile.SlaFactor);
+        return new DueAtPreview(factory.BaseSlaHours, priority, raised, profile.SlaFactor, (dueAt - now).TotalHours, dueAt);
+    }
+
+    /// <summary>
+    /// frm103: the active agents with the number of tickets each holds (Q2), for the "Nhân viên" filter and the
+    /// "Giao cho" box. Every role may look, so no permission is asked.
+    /// </summary>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
+    public IReadOnlyList<AgentLoadRow> GetAgentLoads()
+    {
+        return _tickets.GetAgentLoads();
+    }
+
+    /// <summary>
     /// UC03: one page of the ticket grid of frm103. Every role may look, so no permission is asked.
     /// 1. asks the customer subsystem for the customers matching the keyword;
     /// 2. reads the page of tickets and the two counts in one transaction, so no write of another request can
@@ -192,7 +240,8 @@ public sealed class TicketService
             _stays.GetActiveRooms(ticket.CustomerId),
             ticket.AssignedAgentId.HasValue ? _employees.FindById(ticket.AssignedAgentId.Value)?.FullName : null,
             _tickets.GetLog(ticketId),
-            _tickets.GetAgentLoads());
+            _tickets.GetAgentLoads(),
+            ticket.ReopenDeadline(_settings.ReopenDays));
     }
 
     /// <summary>
