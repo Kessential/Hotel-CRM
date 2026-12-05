@@ -92,7 +92,7 @@ Test v1 của TV1 (`tests/HotelCRM.Tests/Tickets/`) dùng lại và sửa theo v
 | `TicketServiceTests.Close_ByAgent_ThrowsBusinessRule` | TC1-14 (c) | v2 chặn quyền bằng `AuthorizationException`, không còn `BusinessRuleException`; đổi kỳ vọng là sửa test có sẵn, hỏi trước khi sửa |
 | `TicketFactoryTests.Create_EachFactory_ReturnsMatchingSubclass` | TC1-10 | thêm giờ chuẩn, bộ phận, điểm thiện chí, loại chưa đăng ký |
 
-Chưa có: TC1-02, TC1-08, TC1-09 (khảo sát viết lại ở P2), TC1-11…TC1-14 (P3–P4). Cập nhật 05/12/2026: TC1-11, TC1-12 xong ở P3-M9 (chạy trên phiếu 30), TC1-14 ở P3-M4; còn TC1-13 (P3-M10).
+Chưa có: TC1-02, TC1-08, TC1-09 (khảo sát viết lại ở P2), TC1-11…TC1-14 (P3–P4). Cập nhật 05/12/2026: TC1-11, TC1-12 xong ở P3-M9 (chạy trên phiếu 30), TC1-14 ở P3-M4. Cập nhật 06/12/2026: TC1-13 xong ở P3-M10, dùng `CustomerDirectory` thật của TV2 thay `FakeCustomerDirectory` (TV2 đã xong).
 
 ## 3. Ma trận ca test TC2-01…TC2-14 [TV2]
 Unit test không cần CSDL, dùng Fake cho interface của phân hệ TV1 và `IClock` cố định; integration test chạy trên CSDL SQLite tạm có seed. Giá trị kỳ vọng lấy từ bảng tính tay. Lỗi tiêm thử của từng ca ở mục 6.

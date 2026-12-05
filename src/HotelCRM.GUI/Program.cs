@@ -131,6 +131,25 @@ builder.Services.AddScoped(sp => new TicketService(
     sp.GetRequiredService<IUnitOfWork>(),
     sp.GetRequiredService<IClock>(),
     businessSettings));
+// UC05 (frm105) and the satisfaction tile of frm001.
+builder.Services.AddScoped<ISurveyCriterionRepository>(sp =>
+    new SurveyCriterionRepository(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped(sp => new SurveyService(
+    sp.GetRequiredService<ISurveyRepository>(),
+    sp.GetRequiredService<ISurveyCriterionRepository>(),
+    sp.GetRequiredService<IStayLookup>(),
+    sp.GetRequiredService<ICustomerDirectory>(),
+    sp.GetRequiredService<IEmployeeRepository>(),
+    sp.GetRequiredService<IUnitOfWork>(),
+    sp.GetRequiredService<IClock>()));
+// UC06 (frm106): R1, R2. The ticket types give the names and the order of the R2 lines by type.
+builder.Services.AddScoped<ICustomerCareReportQuery>(sp =>
+    new CustomerCareReportQuery(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped(sp => new CustomerCareReportService(
+    sp.GetRequiredService<ICustomerCareReportQuery>(),
+    sp.GetRequiredService<ICustomerDirectory>(),
+    ticketFactories.Values.ToList(),
+    sp.GetRequiredService<IClock>()));
 // --- [TV1] end ---
 
 // --- [TV1] Login cookie and [Authorize] (09-giao-dien.md 2.1; 04-quy-tac.md 1.3) ---
