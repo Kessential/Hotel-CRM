@@ -4,6 +4,7 @@ using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using Microsoft.Extensions.WebEncoders;
 // --- [TV2] usings ---
+using HotelCRM.BLL.Observers;
 using HotelCRM.BLL.Reporting;
 using HotelCRM.BLL.Segments;
 using HotelCRM.Domain.Campaigns;
@@ -208,6 +209,20 @@ builder.Services.AddScoped(sp => new StayService(
     sp.GetRequiredService<ISurveyScheduler>(),
     sp.GetRequiredService<IUnitOfWork>(),
     sp.GetRequiredService<IClock>()));
+// --- [TV2] end ---
+
+// --- [TV2] What the ticket subsystem asks of the customer subsystem (07-thiet-ke-lop.md 5.2, step 2) ---
+// On the repositories above, which use the request's UnitOfWork: what an observer writes joins the caller's transaction.
+// The questions about customers and stays (L1, R2).
+builder.Services.AddScoped<ICustomerDirectory>(sp => new CustomerDirectory(sp.GetRequiredService<ICustomerRepository>()));
+builder.Services.AddScoped<IStayLookup>(sp => new StayLookup(
+    sp.GetRequiredService<IRoomRepository>(), sp.GetRequiredService<IBookingRepository>()));
+// Observers of the ticket state changes (Observer, L2): the ticket service takes every ITicketObserver registered
+// here, in this order. A new reaction is one class and one line.
+builder.Services.AddScoped<ITicketObserver>(sp => new GoodwillPointsObserver(
+    sp.GetRequiredService<ICustomerRepository>(), sp.GetRequiredService<IPointTransactionRepository>()));
+builder.Services.AddScoped<ITicketObserver>(sp =>
+    new InteractionLogger(sp.GetRequiredService<IInteractionRepository>()));
 // --- [TV2] end ---
 
 // --- [TV2] Excel export of the report pages (07-thiet-ke-lop.md 5.2) ---
