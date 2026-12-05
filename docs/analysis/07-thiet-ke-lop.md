@@ -173,7 +173,7 @@ Một chỗ lệch so với PLAN 5.3 (ghi ở `docs/PROGRESS.md` mục 8, TV1 + 
 | `StayService` | UC08 | repository phòng, booking, khách, sổ điểm, tương tác; `ISurveyScheduler` (L3); `IUnitOfWork`; `IClock` |
 | `LoyaltyService` | UC09 | repository quà, lượt đổi, sổ điểm, khách; `IUnitOfWork`; `IClock` |
 | `CampaignService` | UC10, Context của Strategy | danh sách `ISegmentStrategy`; repository chương trình, khách; `ITicketQuery` (L4); `IEmployeeDirectory` (cột "Người ghi"); `IUnitOfWork`; `IClock` |
-| `CustomerReportService` | R3, R4 | truy vấn báo cáo (DAL) |
+| `CustomerReportService` | R3, R4 | `ICustomerReportQuery` (R3), repository chương trình (R4, `GetReport`); cài ở DAL |
 | `DashboardService` | R5 | truy vấn báo cáo; `ICustomerCareStats` (L6) |
 | `CustomerDirectory`, `StayLookup` | cài `ICustomerDirectory`, `IStayLookup` cho TV1 | repository khách, booking |
 | `GoodwillPointsObserver`, `InteractionLogger` | cài `ITicketObserver` cho TV1 (Q12) | repository sổ điểm, khách, tương tác |
