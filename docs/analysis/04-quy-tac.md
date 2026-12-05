@@ -122,6 +122,7 @@ Các câu dưới đây dùng trên trang của TV1 (`09-giao-dien.md` mục 2, 
 | Thêm, sửa phòng ban trùng mã hoặc tên (mã lưu chữ hoa; sửa phòng ban không đổi mã) | `Department.EnsureUnique` | `BusinessRuleException` | "Mã phòng ban FRONT đã được dùng." / "Tên phòng ban Kỹ thuật đã được dùng." [TV1, P3-M8] |
 | Thêm, sửa loại phòng trùng tên (không phân biệt hoa/thường) | `RoomType.EnsureNameUnique` | `BusinessRuleException` | "Tên loại phòng Suite đã được dùng." [TV2] |
 | Thêm, sửa phòng trùng số phòng | `Room.EnsureNumberUnique` | `BusinessRuleException` | "Số phòng 305 đã được dùng." [TV2] |
+| Thêm, sửa quà trùng tên (không phân biệt hoa/thường) | `Reward.EnsureNameUnique` | `BusinessRuleException` | "Tên quà Voucher spa đã được dùng." [TV2] |
 | Bộ lọc khoảng ngày: đến ngày trước từ ngày | trang `frm103`, `frm105`, `frm106` | lỗi cạnh ô | "Ngày kết thúc phải bằng hoặc sau ngày bắt đầu." |
 | Loại phiếu không có trong bảng đăng ký factory (gửi request bằng tay, hoặc CSDL có `tickets.Type` lạ) | `TicketFactory` | `BusinessRuleException` | "Không tìm thấy loại phiếu yêu cầu đã chọn." (theo mẫu "Không tìm thấy …" ở mục 2.2; mã loại như `LostItem` là chữ tiếng Anh nên không đưa vào câu, chỉ ghi vào `logs/error.log`) |
 

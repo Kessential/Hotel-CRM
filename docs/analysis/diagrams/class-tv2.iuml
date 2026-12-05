@@ -106,6 +106,7 @@ package "Domain.Loyalty" <<đã có>> {
     + MinTier : MembershipTier
     + Quantity : int
     + IsActive : bool
+    + EnsureNameUnique(nameTaken) : void
     + EnsureCanRedeem(tier, balance) : void
     + Redeem(...) : RewardRedemption
     + CancelRedemption(redemption) : void
