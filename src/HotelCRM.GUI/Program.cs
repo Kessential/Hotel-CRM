@@ -233,6 +233,20 @@ builder.Services.AddScoped(sp => new DashboardService(
     sp.GetRequiredService<ICustomerReportQuery>(), sp.GetRequiredService<ICustomerCareStats>()));
 // --- [TV2] end ---
 
+// --- [TV2] Customer records and 360 profile (frm201, UC07) ---
+// Needs IEmployeeDirectory, the employee names of the ticket subsystem; its line belongs to the TV1 block above.
+builder.Services.AddScoped(sp => new CustomerService(
+    sp.GetRequiredService<ICustomerRepository>(),
+    sp.GetRequiredService<IBookingRepository>(),
+    sp.GetRequiredService<ICampaignRepository>(),
+    sp.GetRequiredService<IInteractionRepository>(),
+    sp.GetRequiredService<IPointTransactionRepository>(),
+    sp.GetRequiredService<ITicketQuery>(),
+    sp.GetRequiredService<IEmployeeDirectory>(),
+    sp.GetRequiredService<IUnitOfWork>(),
+    sp.GetRequiredService<IClock>()));
+// --- [TV2] end ---
+
 var app = builder.Build();
 
 // --- [TV1] Error page for every environment: no stack trace on screen, details go to logs/error.log ---
