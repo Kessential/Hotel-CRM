@@ -38,6 +38,14 @@ public sealed class EmployeeRepository : IEmployeeRepository
         ORDER BY e.Id;
         """;
 
+    // IEmployeeDirectory: only the two columns a grid shows, for every Id of the list at once (json_each, see
+    // SqliteExtras.AddIdList). No IsActive filter: a locked employee keeps their name on old rows.
+    private const string SelectFullNames = """
+        SELECT Id, FullName
+        FROM employees
+        WHERE Id IN (SELECT value FROM json_each($ids));
+        """;
+
     private const string InsertEmployee = """
         INSERT INTO employees (Username, PasswordHash, Salt, FullName, Phone, Email, Role, DepartmentId, IsActive)
         VALUES ($username, $passwordHash, $salt, $fullName, $phone, $email, $role, $departmentId, $isActive)
@@ -124,6 +132,33 @@ public sealed class EmployeeRepository : IEmployeeRepository
         catch (SqliteException exception)
         {
             throw new DataAccessException("Không đọc được số phiếu đang giữ của nhân viên.", exception);
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyDictionary<int, string> GetFullNames(IReadOnlyCollection<int> ids)
+    {
+        var names = new Dictionary<int, string>();
+        if (ids.Count == 0)
+        {
+            return names;
+        }
+
+        using SqliteCommand command = _unitOfWork.CreateCommand(SelectFullNames);
+        command.AddIdList("$ids", ids);
+        try
+        {
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                names.Add(reader.GetInt32("Id"), reader.GetString("FullName"));
+            }
+
+            return names;
+        }
+        catch (SqliteException exception)
+        {
+            throw new DataAccessException("Không đọc được tên nhân viên.", exception);
         }
     }
 

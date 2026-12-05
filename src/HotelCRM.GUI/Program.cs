@@ -114,6 +114,7 @@ builder.Services.AddScoped<ITicketQuery>(sp => new TicketQuery(
     sp.GetRequiredService<ITicketRepository>(), ticketFactories));
 builder.Services.AddScoped<ICustomerCareStats>(sp => new CustomerCareStats(
     sp.GetRequiredService<ITicketRepository>(), sp.GetRequiredService<ISurveyRepository>()));
+builder.Services.AddScoped<IEmployeeDirectory>(sp => new EmployeeDirectory(sp.GetRequiredService<IEmployeeRepository>()));
 // --- [TV1] end ---
 
 // --- [TV1] Login cookie and [Authorize] (09-giao-dien.md 2.1; 04-quy-tac.md 1.3) ---
