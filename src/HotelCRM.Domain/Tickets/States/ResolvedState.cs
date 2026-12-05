@@ -39,7 +39,7 @@ public sealed class ResolvedState : TicketState
     internal override void Reopen(SupportTicket ticket, DateTime now, int reopenDays, Agent agent, int activeCount, int maxActive)
     {
         // A Resolved ticket always has ResolvedAt (CHECK on tickets.ResolvedAt).
-        DateTime deadline = ticket.ResolvedAt!.Value.AddDays(reopenDays);
+        DateTime deadline = ticket.ReopenDeadline(reopenDays)!.Value;
         if (now > deadline)
         {
             throw new BusinessRuleException(string.Format(

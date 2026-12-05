@@ -1,0 +1,102 @@
+// frm102 (09-giao-dien.md 3.4): keeps the customer list, the room list and the SLA card up to date while the
+// employee types, through the page's JSON handlers. The server computes everything; without this file the
+// "Tìm" button gives the same result with a round trip.
+const form = document.getElementById("ticket-form");
+const keyword = form.elements.namedItem("Input.CustomerKeyword");
+const customer = form.elements.namedItem("Input.CustomerId");
+const room = form.elements.namedItem("Input.RoomId");
+const roomHint = document.getElementById("room-hint");
+const preview = document.getElementById("sla-preview");
+const defaultRoomHint = "Chỉ gồm phòng khách đang ở; phiếu Sửa chữa bắt buộc chọn.";
+
+async function getJson(handler, params) {
+    const url = `${location.pathname}?handler=${handler}&${new URLSearchParams(params)}`;
+    const response = await fetch(url, { headers: { Accept: "application/json" } });
+    const body = await response.json();
+    if (!response.ok) {
+        throw new Error(body.error ?? "Không đọc được dữ liệu.");
+    }
+    return body;
+}
+
+function option(value, text) {
+    const o = document.createElement("option");
+    o.value = value;
+    o.textContent = text; // textContent, never innerHTML: names come from users
+    return o;
+}
+
+function showMessage(text) {
+    const p = document.createElement("p");
+    p.className = "text-body-secondary mb-0";
+    p.textContent = text;
+    preview.replaceChildren(p);
+}
+
+let searchTimer;
+keyword.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(async () => {
+        if (keyword.value.trim().length < 2) {
+            return;
+        }
+        try {
+            const customers = await getJson("Customers", { keyword: keyword.value });
+            customer.replaceChildren(...customers.map(c => option(c.id, c.text)));
+            await refresh();
+        } catch (e) {
+            showMessage(e.message);
+        }
+    }, 300);
+});
+
+// The rooms belong to the customer, the card to the kind, customer and priority.
+customer.addEventListener("change", refresh);
+form.querySelectorAll("[data-hc-preview]:not(select[name='Input.CustomerId'])")
+    .forEach(f => f.addEventListener("change", refreshPreview));
+
+async function refresh() {
+    await refreshRooms();
+    await refreshPreview();
+}
+
+async function refreshRooms() {
+    room.replaceChildren(option("", "— Không chọn phòng —"));
+    roomHint.textContent = defaultRoomHint;
+    if (!customer.value) {
+        return;
+    }
+    const rooms = await getJson("ActiveRooms", { customerId: customer.value });
+    room.append(...rooms.map(r => option(r.id, r.number)));
+    if (rooms.length === 0) {
+        roomHint.textContent = "Khách hiện không lưu trú.";
+    }
+}
+
+async function refreshPreview() {
+    if (!customer.value) {
+        showMessage("Chọn khách để xem hạn xử lý.");
+        return;
+    }
+    try {
+        const lines = await getJson("Preview", {
+            type: form.querySelector("input[name='Input.TypeKey']:checked").value,
+            customerId: customer.value,
+            priority: form.elements.namedItem("Input.Priority").value,
+        });
+        const dl = document.createElement("dl");
+        dl.className = "row mb-0";
+        for (const line of lines) {
+            const dt = document.createElement("dt");
+            dt.className = "col-6 fw-normal text-body-secondary";
+            dt.textContent = line.key;
+            const dd = document.createElement("dd");
+            dd.className = "col-6 fw-semibold";
+            dd.textContent = line.value;
+            dl.append(dt, dd);
+        }
+        preview.replaceChildren(dl);
+    } catch (e) {
+        showMessage(e.message);
+    }
+}

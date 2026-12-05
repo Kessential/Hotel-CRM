@@ -13,6 +13,7 @@ namespace HotelCRM.BLL.Services;
 /// <param name="AssignedAgentName">Name of the assigned agent, or null when unassigned.</param>
 /// <param name="Log">Handling log, newest first.</param>
 /// <param name="Agents">Active agents with their load, for the "Giao cho" box.</param>
+/// <param name="ReopenDeadline">Last moment the ticket can be reopened (Q1), or null when it was never resolved.</param>
 public sealed record TicketDetail(
     SupportTicket Ticket,
     string TypeName,
@@ -22,4 +23,5 @@ public sealed record TicketDetail(
     IReadOnlyDictionary<int, string> ActiveRooms,
     string? AssignedAgentName,
     IReadOnlyList<TicketLogRow> Log,
-    IReadOnlyList<AgentLoadRow> Agents);
+    IReadOnlyList<AgentLoadRow> Agents,
+    DateTime? ReopenDeadline);

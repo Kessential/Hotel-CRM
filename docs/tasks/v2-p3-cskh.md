@@ -269,7 +269,7 @@ Lệnh như file task P2 mục 4.1, mốc 4/12, 6/12, 9/12. P3-M1 xóa nhiều c
 - 4 lớp cài cho TV2 đã merge trước 8/12.
 
 ## 6. Việc P3 không làm
-- TC1-11, TC1-12 (L2 với observer thật): P4.
+- ~~TC1-11, TC1-12 (L2 với observer thật): P4.~~ Làm sớm ở P3-M9 (05/12) vì observer thật của TV2 đã merge (PR #69).
 - Bỏ `IRepository<T>`, `RepositoryExtensions`: khi TV2 báo đã chuyển hết (thứ tự `07` mục 2.4), không chủ động trong P3.
 - Chuông báo SLA: không làm (PLAN 3.1).
 

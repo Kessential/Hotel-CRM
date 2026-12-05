@@ -15,6 +15,9 @@ public sealed class ComplaintTicket : SupportTicket
     /// <summary>Code of the department that handles complaints (Q2): <c>GUEST</c> (Guest Relations).</summary>
     public const string DepartmentCode = "GUEST";
 
+    /// <summary>Handling time in hours before the multipliers (Q3); the factory reads it for the SLA preview of frm102.</summary>
+    public const int SlaHours = 24;
+
     /// <summary>Creates a new complaint; see the base constructor for the creation rules (Q3).</summary>
     /// <exception cref="ValidationException">The title is empty.</exception>
     public ComplaintTicket(
@@ -39,7 +42,7 @@ public sealed class ComplaintTicket : SupportTicket
     public override string TypeName => TypeKey;
 
     /// <summary>24 hours.</summary>
-    public override int BaseSlaHours => 24;
+    public override int BaseSlaHours => SlaHours;
 
     /// <summary><c>GUEST</c> (Guest Relations).</summary>
     public override string HandlingDepartmentCode => DepartmentCode;
