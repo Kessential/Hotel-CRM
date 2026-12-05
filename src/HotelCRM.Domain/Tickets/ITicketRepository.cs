@@ -1,4 +1,5 @@
 using HotelCRM.Domain.Interfaces;
+using HotelCRM.Domain.Paging;
 
 namespace HotelCRM.Domain.Tickets;
 
@@ -97,4 +98,36 @@ public interface ITicketRepository
     /// </summary>
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
     IReadOnlyDictionary<int, TicketCounts> CountByCustomer(IReadOnlyCollection<int> customerIds);
+
+    /// <summary>
+    /// frm103: one page of the tickets matching <paramref name="filter"/>, with the assigned employees' names,
+    /// and the two counts over every match. One command: a counting statement and a <c>LIMIT/OFFSET</c> one.
+    /// Sort keys: <c>id</c>, <c>created</c>, <c>priority</c> (Low to Urgent), <c>state</c> (Open to Closed),
+    /// <c>due</c>; any other key, or none, lists the newest tickets first.
+    /// </summary>
+    /// <param name="filter">Values of the filter bar.</param>
+    /// <param name="keywordCustomerIds">
+    /// Customers matching <see cref="TicketFilter.Keyword"/>, looked up by the caller because the customers are
+    /// not this subsystem's table; ignored when there is no keyword.
+    /// </param>
+    /// <param name="now">Time the overdue tickets are judged at.</param>
+    /// <param name="page">Page and order asked for.</param>
+    /// <exception cref="HotelCRM.Domain.Common.BusinessRuleException">No ticket kind is registered for a stored type.</exception>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    TicketSearchResult<TicketMatch> Search(
+        TicketFilter filter, IReadOnlyCollection<int> keywordCustomerIds, DateTime now, PageRequest page);
+
+    /// <summary>frm001: the Open or InProgress tickets assigned to an employee, earliest deadline first. One query.</summary>
+    /// <exception cref="HotelCRM.Domain.Common.BusinessRuleException">No ticket kind is registered for a stored type.</exception>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    IReadOnlyList<SupportTicket> GetActiveByAgent(int agentId);
+
+    /// <summary>
+    /// frm001: the tickets a manager has to follow up: Open and unassigned, Open or InProgress past their
+    /// deadline, and Resolved (waiting to be closed). Earliest deadline first. One query.
+    /// </summary>
+    /// <param name="now">Time the deadlines are judged at.</param>
+    /// <exception cref="HotelCRM.Domain.Common.BusinessRuleException">No ticket kind is registered for a stored type.</exception>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    IReadOnlyList<SupportTicket> GetForFollowUp(DateTime now);
 }

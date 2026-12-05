@@ -14,15 +14,23 @@ public sealed class SurveyRepository : ISurveyRepository
         RETURNING Id;
         """;
 
-    // The survey and its scores in one query: one row per score, or one row with NULL score columns
+    // Surveys and their scores in one query: one row per score, or one row with NULL score columns
     // for a Pending survey (LEFT JOIN).
-    private const string SelectSurvey = """
+    private const string SelectSurveys = """
         SELECT s.Id, s.BookingId, s.Status, s.CreatedAt, s.CompletedAt, s.RecordedById, s.Comment,
                a.CriterionId, a.Score
         FROM surveys s
         LEFT JOIN survey_answers a ON a.SurveyId = s.Id
-        WHERE s.Id = $id
-        ORDER BY a.CriterionId;
+        """;
+
+    private const string SelectById = SelectSurveys + " WHERE s.Id = $id ORDER BY a.CriterionId;";
+
+    // frm105. The rows of one survey stay together because the order ends with its number before the criterion.
+    private const string SelectList = SelectSurveys + """
+         WHERE ($status IS NULL OR s.Status = $status)
+           AND ($from IS NULL OR s.CreatedAt >= $from)
+           AND ($to IS NULL OR s.CreatedAt <= $to)
+         ORDER BY s.CreatedAt DESC, s.Id DESC, a.CriterionId;
         """;
 
     private const string UpdateCompletion = """
@@ -107,43 +115,20 @@ public sealed class SurveyRepository : ISurveyRepository
     /// <inheritdoc />
     public SatisfactionSurvey? FindById(int id)
     {
-        using SqliteCommand command = _unitOfWork.CreateCommand(SelectSurvey);
+        using SqliteCommand command = _unitOfWork.CreateCommand(SelectById);
         command.AddParameter("$id", id);
-        try
-        {
-            using SqliteDataReader reader = command.ExecuteReader();
-            if (!reader.Read())
-            {
-                return null;
-            }
+        return ReadSurveys(command).SingleOrDefault();
+    }
 
-            // The survey columns are the same on every row: read them from the first one.
-            int surveyId = reader.GetInt32("Id");
-            int bookingId = reader.GetInt32("BookingId");
-            SurveyStatus status = Enum.Parse<SurveyStatus>(reader.GetString("Status"));
-            DateTime createdAt = reader.GetDateTime("CreatedAt");
-            DateTime? completedAt = reader.GetNullableDateTime("CompletedAt");
-            int? recordedById = reader.GetNullableInt32("RecordedById");
-            string comment = reader.GetString("Comment");
-
-            var answers = new List<SurveyAnswer>();
-            do
-            {
-                int? criterionId = reader.GetNullableInt32("CriterionId");
-                if (criterionId is not null)
-                {
-                    answers.Add(new SurveyAnswer(criterionId.Value, reader.GetInt32("Score")));
-                }
-            }
-            while (reader.Read());
-
-            return SatisfactionSurvey.Restore(
-                surveyId, bookingId, status, createdAt, completedAt, recordedById, comment, answers);
-        }
-        catch (SqliteException exception)
-        {
-            throw new DataAccessException("Không đọc được dữ liệu phiếu khảo sát.", exception);
-        }
+    /// <inheritdoc />
+    public IReadOnlyList<SatisfactionSurvey> GetList(SurveyStatus? status, DateTime? from, DateTime? to)
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand(SelectList);
+        command.AddParameter("$status", status?.ToString());
+        command.AddParameter("$from", from?.Date);
+        // The last second of the day: stored times have no fractions.
+        command.AddParameter("$to", to?.Date.Add(new TimeSpan(23, 59, 59)));
+        return ReadSurveys(command);
     }
 
     /// <inheritdoc />
@@ -237,6 +222,50 @@ public sealed class SurveyRepository : ISurveyRepository
         catch (SqliteException exception)
         {
             throw new DataAccessException("Không đọc được điểm khảo sát.", exception);
+        }
+    }
+
+    // Runs a query over the columns of SelectSurveys whose rows of one survey are next to each other.
+    private static List<SatisfactionSurvey> ReadSurveys(SqliteCommand command)
+    {
+        try
+        {
+            var surveys = new List<SatisfactionSurvey>();
+            using SqliteDataReader reader = command.ExecuteReader();
+            bool hasRow = reader.Read();
+            while (hasRow)
+            {
+                // The survey columns are the same on every row of a survey: read them from its first one.
+                int surveyId = reader.GetInt32("Id");
+                int bookingId = reader.GetInt32("BookingId");
+                SurveyStatus status = Enum.Parse<SurveyStatus>(reader.GetString("Status"));
+                DateTime createdAt = reader.GetDateTime("CreatedAt");
+                DateTime? completedAt = reader.GetNullableDateTime("CompletedAt");
+                int? recordedById = reader.GetNullableInt32("RecordedById");
+                string comment = reader.GetString("Comment");
+
+                var answers = new List<SurveyAnswer>();
+                do
+                {
+                    int? criterionId = reader.GetNullableInt32("CriterionId");
+                    if (criterionId is not null)
+                    {
+                        answers.Add(new SurveyAnswer(criterionId.Value, reader.GetInt32("Score")));
+                    }
+
+                    hasRow = reader.Read();
+                }
+                while (hasRow && reader.GetInt32("Id") == surveyId);
+
+                surveys.Add(SatisfactionSurvey.Restore(
+                    surveyId, bookingId, status, createdAt, completedAt, recordedById, comment, answers));
+            }
+
+            return surveys;
+        }
+        catch (SqliteException exception)
+        {
+            throw new DataAccessException("Không đọc được dữ liệu phiếu khảo sát.", exception);
         }
     }
 }

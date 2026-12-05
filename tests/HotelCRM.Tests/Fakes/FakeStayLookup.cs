@@ -9,11 +9,24 @@ namespace HotelCRM.Tests.Fakes;
 internal sealed class FakeStayLookup : IStayLookup
 {
     private readonly HashSet<(int CustomerId, int RoomId)> _activeStays = new();
+    private readonly Dictionary<int, StaySummary> _stays = new();
+
+    /// <summary>The Ids of each <see cref="GetRoomNumbers"/> call, in order.</summary>
+    public List<IReadOnlyCollection<int>> RoomNumberRequests { get; } = new();
+
+    /// <summary>The Ids of each <see cref="GetStays"/> call, in order.</summary>
+    public List<IReadOnlyCollection<int>> StayRequests { get; } = new();
 
     /// <summary>Declares that the customer is currently staying in the room.</summary>
     public void AddActiveStay(int customerId, int roomId)
     {
         _activeStays.Add((customerId, roomId));
+    }
+
+    /// <summary>Declares a booking as <see cref="GetStays"/> reports it.</summary>
+    public void AddStay(StaySummary stay)
+    {
+        _stays[stay.BookingId] = stay;
     }
 
     public bool IsRoomInActiveStay(int customerId, int roomId)
@@ -36,12 +49,14 @@ internal sealed class FakeStayLookup : IStayLookup
     /// <summary>Every room exists in this fake: its number is its Id.</summary>
     public IReadOnlyDictionary<int, string> GetRoomNumbers(IReadOnlyCollection<int> roomIds)
     {
+        RoomNumberRequests.Add(roomIds);
         return roomIds.Distinct().ToDictionary(id => id, GetRoomNumber);
     }
 
-    /// <summary>No booking is known yet; survey tests that need stays add them when they are written.</summary>
+    /// <summary>The declared bookings among the Ids; others are left out, as the interface says.</summary>
     public IReadOnlyDictionary<int, StaySummary> GetStays(IReadOnlyCollection<int> bookingIds)
     {
-        return new Dictionary<int, StaySummary>();
+        StayRequests.Add(bookingIds);
+        return bookingIds.Where(_stays.ContainsKey).Distinct().ToDictionary(id => id, id => _stays[id]);
     }
 }
