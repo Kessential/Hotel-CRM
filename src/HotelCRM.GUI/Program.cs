@@ -4,7 +4,11 @@ using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using Microsoft.Extensions.WebEncoders;
 // --- [TV2] usings ---
+using HotelCRM.BLL.Observers;
 using HotelCRM.BLL.Reporting;
+using HotelCRM.Domain.Customers;
+using HotelCRM.Domain.Hotel;
+using HotelCRM.Domain.Loyalty;
 // --- [TV2] end ---
 // --- [TV1] usings ---
 using System.Globalization;
@@ -168,6 +172,27 @@ builder.Services.Configure<RazorPagesOptions>(options =>
     options.Conventions.AllowAnonymousToPage("/Error");
 });
 // --- [TV1] end ---
+
+// --- [TV2] Customer subsystem objects the ticket subsystem uses (07-thiet-ke-lop.md 5.2, step 2) ---
+// Repositories on the request's UnitOfWork, so what an observer writes joins the transaction of the caller.
+builder.Services.AddScoped<ICustomerRepository>(sp => new CustomerRepository(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped<IRoomRepository>(sp => new RoomRepository(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped<IBookingRepository>(sp => new BookingRepository(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped<IPointTransactionRepository>(sp =>
+    new PointTransactionRepository(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped<IInteractionRepository>(sp =>
+    new InteractionRepository(sp.GetRequiredService<UnitOfWork>()));
+// The questions of the ticket subsystem about customers and stays (L1, R2).
+builder.Services.AddScoped<ICustomerDirectory>(sp => new CustomerDirectory(sp.GetRequiredService<ICustomerRepository>()));
+builder.Services.AddScoped<IStayLookup>(sp => new StayLookup(
+    sp.GetRequiredService<IRoomRepository>(), sp.GetRequiredService<IBookingRepository>()));
+// Observers of the ticket state changes (Observer, L2): the ticket service takes every ITicketObserver registered
+// here, in this order. A new reaction is one class and one line.
+builder.Services.AddScoped<ITicketObserver>(sp => new GoodwillPointsObserver(
+    sp.GetRequiredService<ICustomerRepository>(), sp.GetRequiredService<IPointTransactionRepository>()));
+builder.Services.AddScoped<ITicketObserver>(sp =>
+    new InteractionLogger(sp.GetRequiredService<IInteractionRepository>()));
+// --- [TV2] end ---
 
 // --- [TV2] Excel export of the report pages (07-thiet-ke-lop.md 5.2) ---
 // One object for all requests: the exporter keeps no state.
