@@ -62,6 +62,8 @@ var businessSettings = new BusinessSettings(
     builder.Configuration.GetValue<int>("Business:ReopenDays"));
 // The only real clock; pages and services see IClock, tests use FixedClock.
 builder.Services.AddSingleton<IClock>(new SystemClock());
+// The ticket pages show the limits next to the agents ("đang giữ 3/5") and the reopen window; the same object, by constructor.
+builder.Services.AddSingleton(businessSettings);
 // --- [TV1] end ---
 
 // --- [TV1] Database and per-request objects (07-thiet-ke-lop.md 5.2, steps 1-2) ---
@@ -115,6 +117,39 @@ builder.Services.AddScoped<ITicketQuery>(sp => new TicketQuery(
 builder.Services.AddScoped<ICustomerCareStats>(sp => new CustomerCareStats(
     sp.GetRequiredService<ITicketRepository>(), sp.GetRequiredService<ISurveyRepository>()));
 builder.Services.AddScoped<IEmployeeDirectory>(sp => new EmployeeDirectory(sp.GetRequiredService<IEmployeeRepository>()));
+// UC02-UC04 (frm102-frm104). ICustomerDirectory, IStayLookup and the observers come from the [TV2] block; the
+// container resolves them per request, so the order of the lines does not matter. GetServices keeps the
+// registration order: goodwill points first, then the interaction line (L2).
+builder.Services.AddScoped(sp => new TicketService(
+    sp.GetRequiredService<ITicketRepository>(),
+    sp.GetRequiredService<IEmployeeRepository>(),
+    sp.GetRequiredService<IDepartmentRepository>(),
+    ticketFactories,
+    sp.GetServices<ITicketObserver>(),
+    sp.GetRequiredService<ICustomerDirectory>(),
+    sp.GetRequiredService<IStayLookup>(),
+    sp.GetRequiredService<IUnitOfWork>(),
+    sp.GetRequiredService<IClock>(),
+    businessSettings));
+// UC05 (frm105) and the satisfaction tile of frm001.
+builder.Services.AddScoped<ISurveyCriterionRepository>(sp =>
+    new SurveyCriterionRepository(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped(sp => new SurveyService(
+    sp.GetRequiredService<ISurveyRepository>(),
+    sp.GetRequiredService<ISurveyCriterionRepository>(),
+    sp.GetRequiredService<IStayLookup>(),
+    sp.GetRequiredService<ICustomerDirectory>(),
+    sp.GetRequiredService<IEmployeeRepository>(),
+    sp.GetRequiredService<IUnitOfWork>(),
+    sp.GetRequiredService<IClock>()));
+// UC06 (frm106): R1, R2. The ticket types give the names and the order of the R2 lines by type.
+builder.Services.AddScoped<ICustomerCareReportQuery>(sp =>
+    new CustomerCareReportQuery(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped(sp => new CustomerCareReportService(
+    sp.GetRequiredService<ICustomerCareReportQuery>(),
+    sp.GetRequiredService<ICustomerDirectory>(),
+    ticketFactories.Values.ToList(),
+    sp.GetRequiredService<IClock>()));
 // --- [TV1] end ---
 
 // --- [TV1] Login cookie and [Authorize] (09-giao-dien.md 2.1; 04-quy-tac.md 1.3) ---

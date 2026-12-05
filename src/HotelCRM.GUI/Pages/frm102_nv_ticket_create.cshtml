@@ -1,0 +1,139 @@
+@page
+@model frm102_nv_ticket_createModel
+@using HotelCRM.GUI.Tickets
+@{
+    ViewData["Title"] = "Lập phiếu yêu cầu";
+    ViewData["Trace"] = "F2.1 · UC02 · BM1";
+    var input = Model.Input;
+}
+
+@section PageActions {
+    <a class="btn btn-outline-secondary" asp-page="/frm103_nv_ticket_search">
+        <i class="bi bi-list-ul" aria-hidden="true"></i> Về danh sách phiếu
+    </a>
+}
+
+<form method="post" asp-page-handler="Create" id="ticket-form" novalidate>
+    @* Enter in any field files the ticket: the first submit button of a form is its default, and "Tìm" comes
+       earlier in the form, so this copy of "Lập phiếu" goes first. *@
+    <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">Lập phiếu</button>
+    <div class="row g-3">
+        <div class="col-8">
+            <div class="card">
+                <div class="card-header fw-semibold">Phiếu yêu cầu (BM1)</div>
+                <div class="card-body">
+                    <fieldset class="mb-3">
+                        <legend class="form-label fs-6">Loại phiếu</legend>
+                        <div class="d-flex gap-2" role="radiogroup">
+                            @foreach (var type in Model.Types)
+                            {
+                                string id = $"type-{type.TypeKey}";
+                                <input type="radio" class="btn-check" name="Input.TypeKey" id="@id" value="@type.TypeKey"
+                                       checked="@(input.TypeKey == type.TypeKey)" data-hc-preview />
+                                <label class="btn btn-outline-primary flex-fill text-start" for="@id">
+                                    <span class="d-block fw-semibold">@type.DisplayName</span>
+                                    <small>Giờ chuẩn @type.BaseSlaHours giờ</small>
+                                </label>
+                            }
+                        </div>
+                    </fieldset>
+
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label asp-for="Input.CustomerKeyword" class="form-label">Tìm khách (tên, SĐT hoặc email)</label>
+                            <div class="input-group">
+                                <input asp-for="Input.CustomerKeyword" class="form-control" autocomplete="off" />
+                                <button type="submit" class="btn btn-outline-secondary" asp-page-handler="Search">
+                                    <i class="bi bi-search" aria-hidden="true"></i> Tìm
+                                </button>
+                            </div>
+                            <div class="form-text">Gõ ít nhất 2 ký tự; danh sách hiện tối đa 20 khách.</div>
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="Input.CustomerId" class="form-label">Khách hàng</label>
+                            <select asp-for="Input.CustomerId" class="form-select" size="5" data-hc-preview>
+                                @foreach (var customer in Model.Customers)
+                                {
+                                    <option value="@customer.Id">@frm102_nv_ticket_createModel.CustomerText(customer)</option>
+                                }
+                            </select>
+                            <hc-error for="Input.CustomerId" />
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="Input.RoomId" class="form-label">Phòng</label>
+                            <select asp-for="Input.RoomId" class="form-select" aria-describedby="room-hint">
+                                <option value="">— Không chọn phòng —</option>
+                                @foreach (var room in Model.Rooms.OrderBy(r => r.Value))
+                                {
+                                    <option value="@room.Key">@room.Value</option>
+                                }
+                            </select>
+                            <div class="form-text" id="room-hint">
+                                @(input.CustomerId is not null && Model.Rooms.Count == 0
+                                    ? "Khách hiện không lưu trú."
+                                    : "Chỉ gồm phòng khách đang ở; phiếu Sửa chữa bắt buộc chọn.")
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="Input.Priority" class="form-label">Mức độ ưu tiên</label>
+                            <select asp-for="Input.Priority" class="form-select" data-hc-preview>
+                                @foreach (var priority in TicketBadges.Priorities)
+                                {
+                                    <option value="@priority">@TicketBadges.PriorityName(priority)</option>
+                                }
+                            </select>
+                            <div class="form-text">Khách hạng cao được nâng mức tự động (Q3).</div>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Input.Title" class="form-label">Tiêu đề</label>
+                            <input asp-for="Input.Title" class="form-control" maxlength="200" />
+                            <hc-error for="Input.Title" />
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Input.Description" class="form-label">Nội dung</label>
+                            <textarea asp-for="Input.Description" class="form-control" rows="4" maxlength="2000"></textarea>
+                            <div class="form-text">Bắt buộc với phiếu Khiếu nại.</div>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="created-by">Người lập</label>
+                            <input class="form-control" id="created-by" value="@HttpContext.GetActor().FullName" readonly />
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer d-flex justify-content-end gap-2">
+                    <a class="btn btn-outline-secondary" asp-page="/frm102_nv_ticket_create">Làm lại</a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i> Lập phiếu
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-4">
+            @* Q3, computed by the Domain functions the ticket's constructor uses; nothing is stored until "Lập phiếu". *@
+            <div class="card" aria-live="polite">
+                <div class="card-header fw-semibold">Hạn SLA dự kiến</div>
+                <div class="card-body" id="sla-preview">
+                    @if (Model.Preview is null)
+                    {
+                        <p class="text-body-secondary mb-0">Chọn khách để xem hạn xử lý.</p>
+                    }
+                    else
+                    {
+                        <dl class="row mb-0">
+                            @foreach (var line in frm102_nv_ticket_createModel.PreviewLines(Model.Preview))
+                            {
+                                <dt class="col-6 fw-normal text-body-secondary">@line.Key</dt>
+                                <dd class="col-6 fw-semibold">@line.Value</dd>
+                            }
+                        </dl>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/frm102.js" asp-append-version="true"></script>
+}

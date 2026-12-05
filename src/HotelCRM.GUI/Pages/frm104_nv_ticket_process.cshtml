@@ -1,0 +1,227 @@
+@page
+@model frm104_nv_ticket_processModel
+@using HotelCRM.Domain.Tickets.States
+@using HotelCRM.GUI.Tickets
+@{
+    ViewData["Title"] = "Xử lý phiếu yêu cầu";
+    ViewData["Trace"] = "F3.2 · UC04 · BM2";
+    var detail = Model.Detail;
+}
+
+@if (detail is not null)
+{
+    var t = detail.Ticket;
+    string state = t.State.Name;
+    var tiles = new[]
+    {
+        new StatTile("Số bước xử lý", Fmt.Number(detail.Log.Count), "list-ol"),
+        new StatTile("Thời gian xử lý", Model.HandlingTime(), "hourglass-split", "từ lúc lập tới lần giải quyết gần nhất"),
+        new StatTile("Hạn SLA", TicketBadges.Sla(t, Model.Now).Text, "alarm", Fmt.DateAndTime(t.DueAt),
+            t.IsOverdue(Model.Now) ? Tone.Danger : Tone.Neutral),
+    };
+
+    <div class="hc-dtop">
+        <a class="hc-back" asp-page="/frm103_nv_ticket_search">‹ Tra cứu &amp; phân công</a>
+    </div>
+    <div class="hc-dcard">
+        <span class="hc-dcode">Phiếu @t.Id · @detail.TypeName</span>
+        <h2 class="hc-dname">@t.Title</h2>
+        <partial name="_StatusBadge" model="TicketBadges.State(t.State)" />
+        <partial name="_StatusBadge" model="TicketBadges.Sla(t, Model.Now)" />
+        <dl class="hc-dinfo">
+            <div><dt>Ưu tiên</dt><dd><partial name="_StatusBadge" model="TicketBadges.Priority(t.Priority)" /></dd></div>
+            <div><dt>Người xử lý</dt><dd>@(detail.AssignedAgentName ?? "Chưa giao")</dd></div>
+            <div><dt>Khách</dt><dd>@detail.Customer.FullName <partial name="_StatusBadge" model="TicketBadges.Tier(detail.Customer.TierName)" /></dd></div>
+            <div><dt>Phòng</dt><dd class="hc-mono">@(detail.RoomNumber ?? "—")</dd></div>
+            <div><dt>Lập lúc</dt><dd>@Fmt.DateAndTime(t.CreatedAt)</dd></div>
+            <div><dt>Hạn SLA</dt><dd>@Fmt.DateAndTime(t.DueAt)</dd></div>
+        </dl>
+    </div>
+
+    <div class="hc-stats">
+        @foreach (var tile in tiles)
+        {
+            <partial name="_StatTile" model="tile" />
+        }
+    </div>
+
+    <div class="card">
+        <ul class="nav nav-tabs px-3 pt-2" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="tab-work" data-bs-toggle="tab" data-bs-target="#pane-work"
+                        type="button" role="tab" aria-controls="pane-work" aria-selected="true">Xử lý</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-log" data-bs-toggle="tab" data-bs-target="#pane-log"
+                        type="button" role="tab" aria-controls="pane-log" aria-selected="false">Nhật ký (@detail.Log.Count)</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-customer" data-bs-toggle="tab" data-bs-target="#pane-customer"
+                        type="button" role="tab" aria-controls="pane-customer" aria-selected="false">Khách hàng</button>
+            </li>
+        </ul>
+        <div class="tab-content">
+            <div class="tab-pane fade show active p-3" id="pane-work" role="tabpanel" aria-labelledby="tab-work">
+                <h3 class="fs-6 fw-semibold">Nội dung</h3>
+                <p class="mb-3" style="white-space: pre-line">@(string.IsNullOrEmpty(t.Description) ? "—" : t.Description)</p>
+                @if (t.ResolvedAt is DateTime resolvedAt)
+                {
+                    <dl class="row mb-3">
+                        <dt class="col-2 fw-normal text-body-secondary">Cách giải quyết</dt>
+                        <dd class="col-10" style="white-space: pre-line">@t.ResolutionNote</dd>
+                        <dt class="col-2 fw-normal text-body-secondary">Giải quyết lúc</dt>
+                        <dd class="col-10">@Fmt.DateAndTime(resolvedAt)</dd>
+                    </dl>
+                }
+
+                @* The buttons of the current state (09-giao-dien.md 3.6); a locked one points at the line saying why. *@
+                @if (state == OpenState.StateName)
+                {
+                    <form method="post" asp-page-handler="Start" asp-route-id="@t.Id" class="d-inline">
+                        <button type="submit" class="btn btn-primary" disabled="@(Model.WorkLock is not null)"
+                                aria-describedby="@(Model.WorkLock is null ? null : "work-locked")">
+                            <i class="bi bi-play-fill" aria-hidden="true"></i> Bắt đầu xử lý
+                        </button>
+                    </form>
+                }
+                else if (state == InProgressState.StateName)
+                {
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-resolve"
+                            disabled="@(Model.WorkLock is not null)" aria-describedby="@(Model.WorkLock is null ? null : "work-locked")">
+                        <i class="bi bi-check2-circle" aria-hidden="true"></i> Đã giải quyết
+                    </button>
+                }
+                else if (state == ResolvedState.StateName)
+                {
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-close"
+                            disabled="@(Model.CloseLock is not null)" aria-describedby="@(Model.CloseLock is null ? null : "close-locked")">
+                        <i class="bi bi-lock" aria-hidden="true"></i> Đóng phiếu
+                    </button>
+                    @* The agent and the front desk get the same line for both buttons; past the window, its own line. *@
+                    string? reopenLockId = Model.ReopenLock is null ? null
+                        : Model.ReopenLock == Model.CloseLock ? "close-locked" : "reopen-locked";
+                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#m-reopen"
+                            data-hc-values="@Model.ReopenValues()"
+                            disabled="@(Model.ReopenLock is not null)" aria-describedby="@reopenLockId">
+                        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Mở lại
+                    </button>
+                    <p class="form-text mt-2 mb-0">Mở lại được đến @Fmt.DateAndTime(detail.ReopenDeadline!.Value).</p>
+                }
+                else
+                {
+                    <p class="hc-locked mb-0"><i class="bi bi-lock" aria-hidden="true"></i> Phiếu đã đóng, không thay đổi được nữa.</p>
+                }
+
+                @if ((state == OpenState.StateName || state == InProgressState.StateName) && Model.WorkLock is not null)
+                {
+                    <p class="hc-locked mt-2 mb-0" id="work-locked"><i class="bi bi-lock" aria-hidden="true"></i> @Model.WorkLock</p>
+                }
+                @if (state == ResolvedState.StateName && Model.CloseLock is not null)
+                {
+                    <p class="hc-locked mt-2 mb-0" id="close-locked"><i class="bi bi-lock" aria-hidden="true"></i> @Model.CloseLock</p>
+                }
+                @if (state == ResolvedState.StateName && Model.ReopenLock is not null && Model.ReopenLock != Model.CloseLock)
+                {
+                    <p class="hc-locked mt-2 mb-0" id="reopen-locked"><i class="bi bi-lock" aria-hidden="true"></i> @Model.ReopenLock</p>
+                }
+            </div>
+
+            <div class="tab-pane fade" id="pane-log" role="tabpanel" aria-labelledby="tab-log">
+                <div class="hc-tw">
+                    <table class="hc-t">
+                        <thead>
+                            <tr>
+                                <th>Thời điểm</th>
+                                <th>Người thực hiện</th>
+                                <th>Thao tác</th>
+                                <th>Trạng thái trước → sau</th>
+                                <th>Ghi chú</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var line in detail.Log)
+                            {
+                                <tr>
+                                    <td class="hc-nw">@Fmt.DateAndTime(line.At)</td>
+                                    <td>@line.EmployeeName</td>
+                                    <td>@TicketBadges.ActionName(line.Action)</td>
+                                    <td class="hc-nw">
+                                        @if (line.FromState is not null)
+                                        {
+                                            <partial name="_StatusBadge" model="TicketBadges.State(line.FromState)" />
+                                            <span aria-label="sang">→</span>
+                                        }
+                                        <partial name="_StatusBadge" model="TicketBadges.State(line.ToState)" />
+                                    </td>
+                                    <td>@line.Note</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="tab-pane fade p-3" id="pane-customer" role="tabpanel" aria-labelledby="tab-customer">
+                <dl class="row mb-3">
+                    <dt class="col-3 fw-normal text-body-secondary">Họ tên</dt>
+                    <dd class="col-9">@detail.Customer.FullName <partial name="_StatusBadge" model="TicketBadges.Tier(detail.Customer.TierName)" /></dd>
+                    <dt class="col-3 fw-normal text-body-secondary">SĐT</dt>
+                    <dd class="col-9 hc-mono">@detail.Customer.Phone</dd>
+                    <dt class="col-3 fw-normal text-body-secondary">Phòng đang ở</dt>
+                    <dd class="col-9">@(detail.ActiveRooms.Count == 0 ? "Khách hiện không lưu trú" : string.Join(", ", detail.ActiveRooms.Values.Order()))</dd>
+                    <dt class="col-3 fw-normal text-body-secondary">Hệ số SLA của hạng</dt>
+                    <dd class="col-9">@detail.SlaProfile.SlaFactor.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</dd>
+                    <dt class="col-3 fw-normal text-body-secondary">Nâng ưu tiên</dt>
+                    <dd class="col-9">@(detail.SlaProfile.PriorityBoost == 0 ? "Không nâng" : $"{detail.SlaProfile.PriorityBoost} bậc")</dd>
+                </dl>
+                <a class="btn btn-outline-secondary" href="/frm201_dm_customer?id=@detail.Customer.Id">
+                    <i class="bi bi-person-vcard" aria-hidden="true"></i> Mở hồ sơ 360
+                </a>
+            </div>
+        </div>
+    </div>
+
+    @if (state == InProgressState.StateName && Model.WorkLock is null)
+    {
+        <form method="post" asp-page-handler="Resolve" asp-route-id="@t.Id" hc-modal="m-resolve"
+              hc-modal-title="Giải quyết phiếu yêu cầu @t.Id">
+            <label asp-for="ResolveForm.Note" class="form-label">Cách giải quyết</label>
+            <textarea asp-for="ResolveForm.Note" class="form-control" rows="4" maxlength="2000"></textarea>
+            <hc-error for="ResolveForm.Note" />
+        </form>
+    }
+
+    @if (state == ResolvedState.StateName && Model.CloseLock is null)
+    {
+        <form method="post" asp-page-handler="Close" asp-route-id="@t.Id" hc-modal="m-close"
+              hc-modal-title="Đóng phiếu yêu cầu @t.Id?">
+            <p class="mb-0">Khách @detail.Customer.FullName sẽ được cộng @t.GoodwillPoints điểm thiện chí. Phiếu đã đóng không thay đổi được nữa.</p>
+        </form>
+    }
+
+    @if (state == ResolvedState.StateName && Model.ReopenLock is null)
+    {
+        <form method="post" asp-page-handler="Reopen" asp-route-id="@t.Id" hc-modal="m-reopen"
+              hc-modal-title="Mở lại phiếu yêu cầu @t.Id?">
+            <div class="mb-3">
+                <label asp-for="ReopenForm.Note" class="form-label">Lý do mở lại</label>
+                <textarea asp-for="ReopenForm.Note" class="form-control" rows="3" maxlength="2000"></textarea>
+            </div>
+            <div class="mb-3">
+                <label asp-for="ReopenForm.AgentId" class="form-label">Giao cho</label>
+                <select asp-for="ReopenForm.AgentId" class="form-select">
+                    <option value="">— Chọn nhân viên —</option>
+                    @foreach (var agent in detail.Agents)
+                    {
+                        <option value="@agent.AgentId" disabled="@(!Model.CanTake(agent))">@Model.AgentText(agent)</option>
+                    }
+                </select>
+                <hc-error for="ReopenForm.AgentId" />
+            </div>
+            <p class="form-text mb-0">
+                Mở lại được đến @Fmt.DateAndTime(detail.ReopenDeadline!.Value). Phiếu quay về Đang xử lý và tính vào số
+                phiếu đang giữ của người được giao.
+            </p>
+        </form>
+    }
+}

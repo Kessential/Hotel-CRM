@@ -58,8 +58,7 @@ public abstract class SupportTicket : IEntity
         CreatedAt = createdAt;
         State = new OpenState();
 
-        int raised = Math.Min((int)requestedPriority + Math.Max(slaProfile.PriorityBoost, 0), (int)TicketPriority.Urgent);
-        Priority = (TicketPriority)raised;
+        Priority = RaisePriority(requestedPriority, slaProfile.PriorityBoost);
         DueAt = CalculateDueAt(slaProfile.SlaFactor);
     }
 
@@ -147,7 +146,42 @@ public abstract class SupportTicket : IEntity
     /// <param name="slaFactor">Factor of the customer's tier: Standard 1.0, Silver 0.9, Gold 0.75, VIP 0.5.</param>
     public DateTime CalculateDueAt(double slaFactor)
     {
-        return CreatedAt.AddHours(BaseSlaHours * PriorityMultiplier(Priority) * slaFactor);
+        return CalculateDueAt(CreatedAt, BaseSlaHours, Priority, slaFactor);
+    }
+
+    /// <summary>
+    /// Q3, first half: the requested priority raised by <paramref name="boost"/> levels, never past Urgent; a
+    /// negative boost raises nothing. Static so frm102 can preview it before the ticket exists, with the same
+    /// function the constructor uses.
+    /// </summary>
+    /// <param name="requested">Priority chosen by the employee.</param>
+    /// <param name="boost"><see cref="CustomerSlaProfile.PriorityBoost"/> of the customer's tier.</param>
+    public static TicketPriority RaisePriority(TicketPriority requested, int boost)
+    {
+        return (TicketPriority)Math.Min((int)requested + Math.Max(boost, 0), (int)TicketPriority.Urgent);
+    }
+
+    /// <summary>
+    /// Q3, second half: <c>createdAt + baseSlaHours × priority multiplier × slaFactor</c> hours. Static for the
+    /// same reason as <see cref="RaisePriority"/>; the instance <see cref="CalculateDueAt(double)"/> calls it.
+    /// </summary>
+    /// <param name="createdAt">Creation time.</param>
+    /// <param name="baseSlaHours">Handling time of the kind of ticket (<see cref="BaseSlaHours"/>).</param>
+    /// <param name="priority">Priority after <see cref="RaisePriority"/>.</param>
+    /// <param name="slaFactor">Factor of the customer's tier.</param>
+    public static DateTime CalculateDueAt(DateTime createdAt, int baseSlaHours, TicketPriority priority, double slaFactor)
+    {
+        return createdAt.AddHours(baseSlaHours * PriorityMultiplier(priority) * slaFactor);
+    }
+
+    /// <summary>
+    /// Q1: the last moment the ticket may be reopened, <c>ResolvedAt + reopenDays</c>; null when it was never
+    /// resolved. Only meaningful while the ticket is Resolved; frm104 shows it next to "Mở lại".
+    /// </summary>
+    /// <param name="reopenDays"><see cref="BusinessSettings.ReopenDays"/>.</param>
+    public DateTime? ReopenDeadline(int reopenDays)
+    {
+        return ResolvedAt?.AddDays(reopenDays);
     }
 
     /// <summary>

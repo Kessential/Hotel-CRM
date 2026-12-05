@@ -1,0 +1,208 @@
+@page
+@model frm106_bc_customer_careModel
+@using HotelCRM.BLL.Services
+@using HotelCRM.GUI.Tickets
+@{
+    ViewData["Title"] = "Báo cáo CSKH";
+    ViewData["Trace"] = "F4.2 · UC06";
+    string? Day(DateTime? value) => value?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    // The downloads take the dates of the page, so the file matches what is on screen.
+    var range = new Dictionary<string, string> { ["from"] = Day(Model.From) ?? "", ["to"] = Day(Model.To) ?? "" };
+    var sla = Model.Sla;
+}
+
+@section PageActions {
+    @if (Model.Agents is not null)
+    {
+        <a class="btn btn-outline-primary" asp-page="/frm106_bc_customer_care" asp-page-handler="ExportR1" asp-all-route-data="range">
+            <i class="bi bi-file-earmark-excel" aria-hidden="true"></i> Xuất Excel R1
+        </a>
+        <a class="btn btn-primary" asp-page="/frm106_bc_customer_care" asp-page-handler="ExportR2" asp-all-route-data="range">
+            <i class="bi bi-file-earmark-excel" aria-hidden="true"></i> Xuất Excel R2
+        </a>
+    }
+}
+
+<form method="get" class="hc-filter">
+    <div>
+        <label class="form-label" for="from">Lập phiếu từ ngày</label>
+        <input type="date" class="form-control" id="from" name="from" value="@Day(Model.From)" />
+    </div>
+    <div>
+        <label class="form-label" for="To">Đến ngày</label>
+        <input asp-for="To" type="date" class="form-control" name="to" value="@Day(Model.To)" />
+        <hc-error for="To" />
+    </div>
+    <partial name="_FilterActions" />
+</form>
+<p class="form-text">Theo ngày lập phiếu trong khoảng lọc, mọi trạng thái. Phiếu đang mở quá hạn tính tới lúc tải trang.</p>
+
+@if (Model.Agents is { } agents)
+{
+    var total = Model.AgentTotal;
+    <h2 class="h5 mt-3">R1 · Hiệu suất nhân viên CSKH</h2>
+    <div class="card mb-4">
+        <div class="hc-tw">
+            <table class="hc-t">
+                <thead>
+                    <tr>
+                        <th>Nhân viên</th>
+                        <th>Phòng ban</th>
+                        <th class="num">Được giao</th>
+                        <th class="num">Đã giải quyết</th>
+                        <th class="num">Giờ xử lý TB</th>
+                        <th class="num">Trễ SLA</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in agents)
+                    {
+                        <tr>
+                            <td>@row.FullName</td>
+                            <td>@row.DepartmentName</td>
+                            <td class="num">@Fmt.Number(row.AssignedCount)</td>
+                            <td class="num">@Fmt.Number(row.ResolvedCount)</td>
+                            <td class="num">@frm106_bc_customer_careModel.Hours(row.AverageHours)</td>
+                            <td class="num">@Fmt.Number(row.LateCount)</td>
+                        </tr>
+                    }
+                    @if (agents.Count == 0)
+                    {
+                        <tr><td colspan="6" class="hc-empty">Chưa có nhân viên CSKH.</td></tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td>@total.FullName</td>
+                        <td></td>
+                        <td class="num">@Fmt.Number(total.AssignedCount)</td>
+                        <td class="num">@Fmt.Number(total.ResolvedCount)</td>
+                        <td class="num">@frm106_bc_customer_careModel.Hours(total.AverageHours)</td>
+                        <td class="num">@Fmt.Number(total.LateCount)</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+}
+
+@if (sla is not null)
+{
+    <h2 class="h5">R2 · Phiếu yêu cầu và SLA</h2>
+    @if (sla.Total.TicketCount == 0)
+    {
+        <p class="hc-empty card p-3">Không có phiếu yêu cầu nào lập trong khoảng này. Bấm "Xóa lọc" để xem từ đầu tháng trước.</p>
+    }
+    else
+    {
+        <div class="row g-3 mb-3">
+            <div class="col-12">
+                <div class="card">
+                    <div class="hc-tw">
+                        <table class="hc-t">
+                            <caption class="caption-top px-3">Theo loại</caption>
+                            <thead>
+                                <tr>
+                                    <th>Loại</th>
+                                    <th class="num">Số phiếu</th>
+                                    <th class="num">Giải quyết đúng hạn</th>
+                                    <th class="num">Giải quyết trễ</th>
+                                    <th class="num">Đang mở, còn hạn</th>
+                                    <th class="num">Đang mở, quá hạn</th>
+                                    <th class="num">Trễ SLA</th>
+                                    <th class="num">Tỷ lệ trễ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in sla.ByType)
+                                {
+                                    <tr>
+                                        <td>@row.Label</td>
+                                        <td class="num">@Fmt.Number(row.TicketCount)</td>
+                                        <td class="num">@Fmt.Number(row.ResolvedOnTime)</td>
+                                        <td class="num">@Fmt.Number(row.ResolvedLate)</td>
+                                        <td class="num">@Fmt.Number(row.OpenOnTime)</td>
+                                        <td class="num">@Fmt.Number(row.OpenOverdue)</td>
+                                        <td class="num">@Fmt.Number(row.LateCount)</td>
+                                        <td class="num">@Fmt.Percent(row.LateRate)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td>@sla.Total.Label</td>
+                                    <td class="num">@Fmt.Number(sla.Total.TicketCount)</td>
+                                    <td class="num">@Fmt.Number(sla.Total.ResolvedOnTime)</td>
+                                    <td class="num">@Fmt.Number(sla.Total.ResolvedLate)</td>
+                                    <td class="num">@Fmt.Number(sla.Total.OpenOnTime)</td>
+                                    <td class="num">@Fmt.Number(sla.Total.OpenOverdue)</td>
+                                    <td class="num">@Fmt.Number(sla.Total.LateCount)</td>
+                                    <td class="num">@Fmt.Percent(sla.Total.LateRate)</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-xl-4">
+                <partial name="_Chart" model="Model.SlaChart" />
+            </div>
+            @foreach (var (caption, header, rows) in new (string, string, IReadOnlyList<SlaGroupRow>)[]
+            {
+                ("Theo tháng lập", "Tháng", sla.ByMonth),
+                ("Theo hạng khách (hạng hiện tại)", "Hạng", sla.ByTier),
+            })
+            {
+                bool byTier = header == "Hạng";
+                <div class="col-xl-4">
+                    <div class="card">
+                        <div class="hc-tw">
+                            <table class="hc-t">
+                                <caption class="caption-top px-3">@caption</caption>
+                                <thead>
+                                    <tr>
+                                        <th>@header</th>
+                                        <th class="num">Số phiếu</th>
+                                        <th class="num">Trễ SLA</th>
+                                        <th class="num">Tỷ lệ trễ</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var row in rows)
+                                    {
+                                        <tr>
+                                            <td>
+                                                @if (byTier)
+                                                {
+                                                    <partial name="_StatusBadge" model="TicketBadges.Tier(row.Label)" />
+                                                }
+                                                else
+                                                {
+                                                    @row.Label
+                                                }
+                                            </td>
+                                            <td class="num">@Fmt.Number(row.TicketCount)</td>
+                                            <td class="num">@Fmt.Number(row.LateCount)</td>
+                                            <td class="num">@Fmt.Percent(row.LateRate)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td>@sla.Total.Label</td>
+                                        <td class="num">@Fmt.Number(sla.Total.TicketCount)</td>
+                                        <td class="num">@Fmt.Number(sla.Total.LateCount)</td>
+                                        <td class="num">@Fmt.Percent(sla.Total.LateRate)</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
