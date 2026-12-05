@@ -4,7 +4,7 @@ Kế hoạch: `docs/PLAN.md` (v2). Việc chi tiết từng giai đoạn: P1 `do
 
 Cách cập nhật: mỗi người sửa dòng/ô của mình trong PR của mình, sau mỗi module (đánh dấu `[x]`, đổi cột trạng thái, thêm một dòng nhật ký). Không sửa dòng của người kia.
 
-Cập nhật lần cuối: 05/12/2026 (nhánh `tv2/p3-observers`, TV2).
+Cập nhật lần cuối: 05/12/2026 (nhánh `tv2/readme-data-reports`, TV2).
 
 ## 1. Trạng thái giai đoạn
 | Giai đoạn | Thời gian (plan) | Trạng thái | Mốc kiểm cuối giai đoạn |
@@ -121,7 +121,7 @@ Các dòng dưới chưa sửa theo quyết định chuyển sang web (phần d�
 
 **Ghép (P4, 11–12/12)**
 - [x] Dashboard R5 (frm207) — `DashboardService.GetDashboard` viết 05/12 (nhánh `tv2/p3-dashboard`, xếp chồng trên PR #74), thêm `ICustomerReportQuery.GetCheckedOutBookings` để hỏi điểm khảo sát theo booking (L6); trang `frm207_bc_customer_360` viết 05/12 (nhánh `tv2/p3-frm207`): ba tab R3, R4, R5, biểu đồ R3, xuất Excel; `Program.cs` đăng ký ba phân khúc và hai service báo cáo, thêm khóa `Business:LapsedDays` (180) vào `appsettings.json`
-- [ ] README: dữ liệu mẫu, báo cáo
+- [x] README: dữ liệu mẫu, báo cáo — viết 05/12 (nhánh `tv2/readme-data-reports`); số dòng sổ điểm và tương tác tính cả seed của PR #82
 
 **Vấn đáp (P5)**
 - [ ] Live OCP khi tắt AI: thêm `FrequentGuestSegment`, đăng ký 1 dòng (tập ≥2 lần)
@@ -370,3 +370,4 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 05/12 | TV2 | **frm203_nv_stay** (F6.2, đặt, nhận, trả, hủy phòng; trả phòng là luồng L3) trên nhánh `tv2/p3-frm203` (xếp chồng trên PR #72): lưới có lọc ngày, trạng thái, khách, sắp xếp (mặc định mã mới nhất trước), chọn cột; modal đặt phòng hai bước ("Tìm phòng" rồi "Thực hiện"); modal xác nhận cho nhận, trả, hủy; nút khóa theo trạng thái; CSKH không mở được trang. Thêm `StayService.SearchCustomers` cho ô chọn khách (TV2 chọn 05/12), sửa `09` mục 4.5. Không đăng ký thêm ở `Program.cs` |
 | 05/12 | TV2 | **`GoodwillPointsObserver`, `InteractionLogger`** (Q12, L2) trên nhánh `tv2/p3-observers` (từ `v2` = `11764ec`): chỉ làm khi `change.IsClosing`; observer điểm nạp khách trước, ghi dòng Thiện chí, `Customer.EarnPoints`, lưu khách; observer tương tác ghi dòng Hệ thống gắn phiếu. Cả hai chạy trong giao dịch của `TicketService`, không nuốt lỗi. `FakePointTransactionRepository.Add` sửa giống hệt PR #66. Test: `TicketObserverTests`, `TicketObserverIntegrationTests` (không tính vào 4 ca PLAN 5.8). TC1-11, TC1-12 của TV1 viết được sau khi merge |
 | 05/12 | TV2 | **Đăng ký ở `Program.cs`** (khối `[TV2]`) trên nhánh `tv2/p3-observers`: repository khách, phòng, booking, sổ điểm, tương tác; `ICustomerDirectory`, `IStayLookup`; hai `ITicketObserver` (điểm trước, tương tác sau). Cùng `UnitOfWork` của request |
+| 05/12 | TV2 | **README: dữ liệu mẫu, báo cáo khách hàng** trên nhánh `tv2/readme-data-reports` (từ `v2` = `a840c0a`): thêm hai mục "Sample data" và "Customer reports" (frm207: R3, R4, R5, cách tính, xuất Excel). Số liệu đếm từ `schema.sql` + `seed.sql` của PR #82 (791 dòng, 17 bảng), nên PR này merge sau #82. Không sửa phần README đã có, không đổi code |
