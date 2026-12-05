@@ -55,6 +55,17 @@ public sealed class Reward : IEntity
     /// <summary>Whether the gift is still offered.</summary>
     public bool IsActive { get; }
 
+    /// <summary>No two rewards share a name. The service looks the name up; this class decides.</summary>
+    /// <param name="nameTaken">Whether another reward already uses <see cref="Name"/>.</param>
+    /// <exception cref="BusinessRuleException">The name is taken.</exception>
+    public void EnsureNameUnique(bool nameTaken)
+    {
+        if (nameTaken)
+        {
+            throw new BusinessRuleException($"Tên quà {Name} đã được dùng.");
+        }
+    }
+
     /// <summary>
     /// Q10: stops the redemption when the gift is no longer offered or out of stock, the customer's tier
     /// is below <see cref="MinTier"/>, or the point balance is below <see cref="PointsCost"/>.

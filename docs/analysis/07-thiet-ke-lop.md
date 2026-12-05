@@ -155,7 +155,7 @@ Sơ đồ: `diagrams/class-tv2.iuml`. Cột "Trạng thái": «đã có» là l�
 | `RoomType`, `Room` | danh mục phòng (kết tập ◇) | `Room.EnsureAvailable` (Q8, nêu ngày của booking đang giữ phòng); `RoomType.EnsureNameUnique`, `Room.EnsureNumberUnique` (không trùng tên loại, số phòng) | đã có |
 | `Booking` | một lần đặt/ở | constructor chốt `RatePerNight` (Q8); `EnsureValidDates(from, to)` (static, constructor và tìm phòng trống dùng chung); `CheckIn(now)`, `CheckOut(now)`, `Cancel()`; `Nights`, `TotalAmount` | đã có |
 | `PointTransaction` | một dòng sổ điểm | 4 hàm `For…` bảo đảm đúng liên kết theo lý do | đã có |
-| `Reward`, `RewardRedemption` | quà, lượt đổi | `EnsureCanRedeem`, `Redeem`, `CancelRedemption` (Q10) | đã có |
+| `Reward`, `RewardRedemption` | quà, lượt đổi | `EnsureCanRedeem`, `Redeem`, `CancelRedemption` (Q10); `Reward.EnsureNameUnique` (không trùng tên quà) | đã có |
 | `Campaign`, `CampaignTarget` (hợp thành ◆) | chương trình chăm sóc, khách nhận | `IsEligible`, `AddTarget`, `EnsureHasTargets`, `RecordResponse` (Q11) | đã có |
 | `Receptionist` : `Employee` | vai trò Lễ tân | override các hàm quyền mà TV1 khai báo ở `Employee` | đợt 2, sau khi TV1 viết lại `Employee` |
 | enum `ContactChannel`, `BookingStatus`, `PointReason`, `RedemptionStatus`, `CampaignResponse` | | | |

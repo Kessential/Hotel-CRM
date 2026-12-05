@@ -104,7 +104,7 @@ Unit test không cần CSDL, dùng Fake cho interface của phân hệ TV1 và `
 | TC2-03 | Unit | BVA ngày | Q8, UC08 | phòng có booking 10–12; đặt 11–13; đặt 12–14; booking 10–12 đã hủy rồi đặt 10–12 | 11–13 → `BusinessRuleException`; 12–14 → được; 10–12 sau khi hủy → được | – | `RoomTests` |
 | TC2-04 | Unit | BVA thời điểm, chuyển trạng thái | Q8, UC08 | booking Đã đặt 10–12; nhận phòng lúc 09/xx 23:59, 10/xx 00:00, 12/xx 00:00 | 10/xx 00:00 → Đang ở; hai mốc còn lại → `BusinessRuleException`, trạng thái giữ nguyên | – | `BookingTests` |
 | TC2-05 | Unit | tính tay | Q9, UC08 | khách Standard 900 điểm đã tích, thành tiền 42.000.000đ; khách Silver, thành tiền 2.500.000đ | +4.200 → 5.100 điểm → Gold (lên 2 bậc); khách Silver +300 điểm | – | `MembershipTierTests`, `CustomerTests` |
-| TC2-06 | Unit | tính tay | Q9, Q10, UC09 | khách Gold 5.100 điểm đã tích, số dư 5.100; đổi quà 600 điểm | số dư 4.500; điểm đã tích 5.100; vẫn Gold | – | `CustomerTests` |
+| TC2-06 | Unit | tính tay | Q9, Q10, UC09 | khách Gold 5.100 điểm đã tích, số dư 5.100; đổi quà 600 điểm | số dư 4.500; điểm đã tích 5.100; vẫn Gold | – | `LoyaltyServiceTests` |
 | TC2-07 | Unit | BVA số dư, EP | Q10, UC09 | quà 500 điểm: số dư 500 / 499; khách Silver đổi quà hạng Gold; quà số lượng 0; quà ngừng áp dụng | số dư 500 → được; còn lại → `BusinessRuleException`, số lượng quà không đổi | – | `RewardTests`, `PointTransactionTests` |
 | TC2-08 | Unit | BVA ngày | Q11, UC10 | chương trình bắt đầu 01/12; lần trả phòng gần nhất cách 180 / 179 ngày; sinh 01/12, 31/12, 30/11; khách hạng Gold, VIP | lâu chưa quay lại: 180 có, 179 không; sinh nhật: 01/12 và 31/12 có, 30/11 không; VIP: chỉ khách VIP | – | `SegmentStrategyTests` |
 | TC2-09 | Unit | EP | Q11, UC10, L4 | 4 khách thuộc phân khúc: 1 không đồng ý ưu đãi, 1 đang khiếu nại (Fake trả về), 2 hợp lệ; phân khúc không có khách nào hợp lệ | xem trước còn 2 khách, báo loại 1 + 1; danh sách rỗng → `BusinessRuleException` khi lưu | `FakeTicketQuery` | `CampaignTests`, `CampaignServiceTests` |
@@ -117,7 +117,8 @@ Unit test không cần CSDL, dùng Fake cho interface của phân hệ TV1 và `
 **Trạng thái so với code:**
 - Đã có test trong PR #2: TC2-05 (phần `MembershipTierTests`, 11 trường hợp), TC2-07 (`RewardTests` 6, `PointTransactionTests` 3), TC2-08 (`SegmentStrategyTests` 11), phần Domain của TC2-09 (`CampaignTests` 10).
 - Đợt 2 (nhánh `tv2/domain-2`, viết lại thay test v1): TC2-01 và TC2-02 (`CustomerTests`), phần `CustomerTests` của TC2-05, TC2-03 (`RoomTests`), TC2-04 (`BookingTests`), phần Domain của TC2-10 (`CustomerTests`, có ca "chỉ nằm trong chiến dịch"). Thêm `InteractionTests`.
-- Chưa có: TC2-06, phần service của TC2-09 và TC2-10 (P3), TC2-11…TC2-14 (P3–P4).
+- P3 (04–05/12): phần service của TC2-10 (`CustomerServiceTests`), TC2-11 và TC2-12 (`StayServiceIntegrationTests`), TC2-06 (`LoyaltyServiceTests`).
+- Chưa có: phần service của TC2-09 (P3), TC2-13, TC2-14 (P3–P4).
 - Ngoài 14 mã trên, PR #2 có thêm test hỗ trợ (`PointTransactionTests`, phần `CampaignTests` về ngày kết thúc và tỷ lệ phản hồi). Đếm theo định mức thì tính 14 mã TC2.
 - Ca dùng Fake interface của TV1: TC2-09, TC2-10 (`FakeTicketQuery`), TC2-12 (`FakeSurveyScheduler`), TC2-13 (`FakeCustomerCareStats`).
 
