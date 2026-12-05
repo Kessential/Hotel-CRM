@@ -16,6 +16,9 @@ internal sealed class FakeEmployeeRepository : IEmployeeRepository
     /// <summary>Employees passed to <see cref="Add"/> or <see cref="Update"/>, in order.</summary>
     public List<Employee> Saved { get; } = new();
 
+    /// <summary>The Id list of every <see cref="GetFullNames"/> call, as passed.</summary>
+    public List<int[]> NameRequests { get; } = new();
+
     /// <summary>Number of calls to any read method.</summary>
     public int Lookups { get; private set; }
 
@@ -66,6 +69,13 @@ internal sealed class FakeEmployeeRepository : IEmployeeRepository
     {
         Lookups++;
         return ActiveAgents().Where(agent => agent.Department.Code == departmentCode).ToList();
+    }
+
+    public IReadOnlyDictionary<int, string> GetFullNames(IReadOnlyCollection<int> ids)
+    {
+        Lookups++;
+        NameRequests.Add(ids.ToArray());
+        return _employees.Values.Where(e => ids.Contains(e.Id)).ToDictionary(e => e.Id, e => e.FullName);
     }
 
     public int Add(Employee employee)
