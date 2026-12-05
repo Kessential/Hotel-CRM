@@ -1,0 +1,166 @@
+@page
+@model frm202_dm_roomModel
+@{
+    var detail = Model.Detail;
+    ViewData["Title"] = detail is null ? "Loại phòng & phòng" : detail.Name;
+    ViewData["Trace"] = "F6.1 · UC08";
+    // Locked buttons point at the line that says why (09-giao-dien.md 1, "Phân quyền trên trang").
+    string? lockedBy = Model.CanManage ? null : "room-locked";
+}
+
+@section PageActions {
+    @if (detail is null)
+    {
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-type"
+                data-hc-title="Thêm loại phòng" disabled="@(!Model.CanManage)" aria-describedby="@lockedBy">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm loại phòng
+        </button>
+    }
+}
+
+@if (detail is not null)
+{
+    @* Detail header (09-giao-dien.md 1, "Master-Detail"): back link with the action on the right, then the card. *@
+    <div class="hc-dtop">
+        <a class="hc-back" asp-page="/frm202_dm_room" asp-route-id="">‹ Loại phòng</a>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-room"
+                data-hc-title="Thêm phòng" disabled="@(!Model.CanManage)" aria-describedby="@lockedBy">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm phòng
+        </button>
+    </div>
+    <div class="hc-dcard">
+        <h2 class="hc-dname">@detail.Name</h2>
+        <dl class="hc-dinfo">
+            <div><dt>Giá/đêm (đ)</dt><dd>@Fmt.Money(detail.PricePerNight)</dd></div>
+            <div><dt>Sức chứa</dt><dd>@Fmt.Number(detail.Capacity)</dd></div>
+            <div><dt>Số phòng</dt><dd>@Fmt.Number(detail.Rooms.Count)</dd></div>
+        </dl>
+    </div>
+}
+
+@if (!Model.CanManage)
+{
+    <p class="hc-locked" id="room-locked">
+        <i class="bi bi-lock" aria-hidden="true"></i> @frm202_dm_roomModel.LockedReason
+    </p>
+}
+
+@if (detail is null)
+{
+    @* Master: the room types (a handful of rows, no filter, no paging). *@
+    <div class="card">
+        <div class="hc-tw">
+            <table class="hc-t">
+                <thead>
+                    <tr>
+                        <th>Tên loại</th>
+                        <th class="num">Giá/đêm (đ)</th>
+                        <th class="num">Sức chứa</th>
+                        <th class="num">Số phòng</th>
+                        <th><span class="visually-hidden">Thao tác</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var type in Model.RoomTypes)
+                    {
+                        <tr>
+                            <td><a class="hc-rowlink fw-semibold" asp-page="/frm202_dm_room" asp-route-id="@type.Id">@type.Name</a></td>
+                            <td class="num">@Fmt.Money(type.PricePerNight)</td>
+                            <td class="num">@Fmt.Number(type.Capacity)</td>
+                            <td class="num">@Fmt.Number(type.Rooms.Count)</td>
+                            <td class="hc-nw text-end">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#m-type"
+                                        data-hc-title="Sửa loại phòng @type.Name" data-hc-values="@frm202_dm_roomModel.RoomTypeValues(type)"
+                                        disabled="@(!Model.CanManage)" aria-describedby="@lockedBy">Sửa</button>
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.RoomTypes.Count == 0)
+                    {
+                        <tr><td colspan="5" class="hc-empty">Chưa có loại phòng. Bấm "Thêm loại phòng".</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="hc-tw">
+            <table class="hc-t">
+                <thead>
+                    <tr>
+                        <th>Số phòng</th>
+                        <th class="num">Tầng</th>
+                        <th><span class="visually-hidden">Thao tác</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var room in detail.Rooms)
+                    {
+                        <tr>
+                            <td class="hc-mono fw-semibold">@room.Number</td>
+                            <td class="num">@Fmt.Number(room.Floor)</td>
+                            <td class="hc-nw text-end">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#m-room"
+                                        data-hc-title="Sửa phòng @room.Number" data-hc-values="@frm202_dm_roomModel.RoomValues(room)"
+                                        disabled="@(!Model.CanManage)" aria-describedby="@lockedBy">Sửa</button>
+                            </td>
+                        </tr>
+                    }
+                    @if (detail.Rooms.Count == 0)
+                    {
+                        <tr><td colspan="3" class="hc-empty">Loại này chưa có phòng. Bấm "Thêm phòng".</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@if (Model.CanManage && detail is null)
+{
+    <form method="post" asp-page-handler="SaveRoomType" asp-route-id=""
+          hc-modal="m-type" hc-modal-title="@(Model.RoomTypeForm.Id is null ? "Thêm loại phòng" : "Sửa loại phòng")">
+        <input type="hidden" asp-for="RoomTypeForm.Id" />
+        <div class="row g-3">
+            <div class="col-12">
+                <label asp-for="RoomTypeForm.Name" class="form-label">Tên loại phòng</label>
+                <input asp-for="RoomTypeForm.Name" class="form-control" maxlength="100" />
+                <hc-error for="RoomTypeForm.Name" />
+            </div>
+            <div class="col-8">
+                <label asp-for="RoomTypeForm.PricePerNight" class="form-label">Giá/đêm (đ)</label>
+                <input asp-for="RoomTypeForm.PricePerNight" class="form-control" min="1" aria-describedby="type-price-hint" />
+                <hc-error for="RoomTypeForm.PricePerNight" />
+                <div class="form-text" id="type-price-hint">Đổi giá chỉ áp dụng cho đặt phòng mới.</div>
+            </div>
+            <div class="col-4">
+                <label asp-for="RoomTypeForm.Capacity" class="form-label">Sức chứa</label>
+                <input asp-for="RoomTypeForm.Capacity" class="form-control" min="1" />
+                <hc-error for="RoomTypeForm.Capacity" />
+            </div>
+        </div>
+    </form>
+}
+
+@if (Model.CanManage && detail is not null)
+{
+    <form method="post" asp-page-handler="SaveRoom" asp-route-id="@detail.Id"
+          hc-modal="m-room" hc-modal-title="@(Model.RoomForm.Id is null ? "Thêm phòng" : "Sửa phòng")">
+        <input type="hidden" asp-for="RoomForm.Id" />
+        <div class="row g-3">
+            <div class="col-8">
+                <label asp-for="RoomForm.Number" class="form-label">Số phòng</label>
+                <input asp-for="RoomForm.Number" class="form-control hc-mono" maxlength="10" />
+                <hc-error for="RoomForm.Number" />
+            </div>
+            <div class="col-4">
+                <label asp-for="RoomForm.Floor" class="form-label">Tầng</label>
+                <input asp-for="RoomForm.Floor" class="form-control" min="1" />
+                <hc-error for="RoomForm.Floor" />
+            </div>
+        </div>
+    </form>
+}
