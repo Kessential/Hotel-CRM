@@ -68,6 +68,28 @@ public class CustomerReportQueryTests
     }
 
     [Fact]
+    public void GetCheckedOutBookings_HandDataR5_LeavesOutCancelledAndInHouse()
+    {
+        // Arrange
+        using TestDatabase database = CustomerReportTestData.Create();
+        using UnitOfWork unitOfWork = database.CreateUnitOfWork();
+        var query = new CustomerReportQuery(unitOfWork);
+
+        // Act
+        IReadOnlyList<CheckedOutBookingRow> rows = query.GetCheckedOutBookings();
+
+        // Assert (5.2): B3 is cancelled and B5 is in house.
+        Assert.Equal(
+            [
+                new CheckedOutBookingRow(1, 1),
+                new CheckedOutBookingRow(2, 1),
+                new CheckedOutBookingRow(4, 2),
+                new CheckedOutBookingRow(6, 2),
+            ],
+            rows);
+    }
+
+    [Fact]
     public void GetTierReport_NoDateRange_HandTableR3()
     {
         // Arrange

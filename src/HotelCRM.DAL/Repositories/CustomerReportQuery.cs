@@ -68,6 +68,13 @@ public sealed class CustomerReportQuery : ICustomerReportQuery
         ORDER BY c.Id;
         """;
 
+    private const string SelectCheckedOutBookings = """
+        SELECT b.Id, b.CustomerId
+        FROM bookings b
+        WHERE b.Status = $checkedOut
+        ORDER BY b.Id;
+        """;
+
     private readonly UnitOfWork _unitOfWork;
 
     /// <summary>Creates the query on the request's unit of work.</summary>
@@ -145,6 +152,28 @@ public sealed class CustomerReportQuery : ICustomerReportQuery
                     reader.GetString("Tier"),
                     reader.GetInt32("StayCount"),
                     reader.GetInt64(reader.GetOrdinal("TotalSpent"))));
+            }
+
+            return rows;
+        }
+        catch (SqliteException exception)
+        {
+            throw new DataAccessException("Không lập được bảng tổng hợp khách hàng 360.", exception);
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<CheckedOutBookingRow> GetCheckedOutBookings()
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand(SelectCheckedOutBookings);
+        command.AddParameter("$checkedOut", nameof(BookingStatus.CheckedOut));
+        try
+        {
+            var rows = new List<CheckedOutBookingRow>();
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                rows.Add(new CheckedOutBookingRow(reader.GetInt32("Id"), reader.GetInt32("CustomerId")));
             }
 
             return rows;

@@ -4,7 +4,7 @@ Kế hoạch: `docs/PLAN.md` (v2). Việc chi tiết từng giai đoạn: P1 `do
 
 Cách cập nhật: mỗi người sửa dòng/ô của mình trong PR của mình, sau mỗi module (đánh dấu `[x]`, đổi cột trạng thái, thêm một dòng nhật ký). Không sửa dòng của người kia.
 
-Cập nhật lần cuối: 05/12/2026 (nhánh `tv2/p3-report-service`, TV2).
+Cập nhật lần cuối: 05/12/2026 (nhánh `tv2/p3-dashboard`, TV2).
 
 ## 1. Trạng thái giai đoạn
 | Giai đoạn | Thời gian (plan) | Trạng thái | Mốc kiểm cuối giai đoạn |
@@ -117,10 +117,10 @@ Các dòng dưới chưa sửa theo quyết định chuyển sang web (phần d�
 **Test (P2–P4)**
 - [x] `FakeTicketQuery`, `FakeSurveyScheduler`, `FakeCustomerCareStats` — `FakeSurveyScheduler`, `FakeCustomerCareStats` xong (P2-T2g, 01/12, nhánh `tv2/p2-boundary-interfaces`); `FakeTicketQuery` v2 xong 04/12 (nhánh `tv2/p3-ticket-query`, xếp chồng trên PR #50)
 - [ ] 10 unit test (PLAN mục 5.8) — phần Domain đã có cho TC2-01…05, 07, 08 và một phần TC2-09, 10; còn TC2-06 và phần service (P3). 04/12: phần service của TC2-10 xong (`CustomerServiceTests`). 05/12: TC2-06 xong (`LoyaltyServiceTests`); phần service của TC2-09 xong (`CampaignServiceTests`)
-- [ ] 4 integration: R5 khớp tính tay; RBAC; L3 luồng đầy đủ; L3 rollback — L3 đầy đủ (TC2-11, với `SurveyScheduler` thật) và L3 rollback (TC2-12) xong 05/12; RBAC (TC2-14) xong 05/12
+- [x] 4 integration: R5 khớp tính tay; RBAC; L3 luồng đầy đủ; L3 rollback — L3 đầy đủ (TC2-11, với `SurveyScheduler` thật) và L3 rollback (TC2-12) xong 05/12; RBAC (TC2-14) xong 05/12; R5 khớp tính tay (TC2-13) xong 05/12
 
 **Ghép (P4, 11–12/12)**
-- [ ] Dashboard R5 (frm207)
+- [ ] Dashboard R5 (frm207) — `DashboardService.GetDashboard` viết 05/12 (nhánh `tv2/p3-dashboard`, xếp chồng trên PR #74), thêm `ICustomerReportQuery.GetCheckedOutBookings` để hỏi điểm khảo sát theo booking (L6); trang chưa làm
 - [ ] README: dữ liệu mẫu, báo cáo
 
 **Vấn đáp (P5)**

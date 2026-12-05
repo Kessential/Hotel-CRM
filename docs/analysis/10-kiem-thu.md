@@ -119,7 +119,7 @@ Unit test không cần CSDL, dùng Fake cho interface của phân hệ TV1 và `
 - Đợt 2 (nhánh `tv2/domain-2`, viết lại thay test v1): TC2-01 và TC2-02 (`CustomerTests`), phần `CustomerTests` của TC2-05, TC2-03 (`RoomTests`), TC2-04 (`BookingTests`), phần Domain của TC2-10 (`CustomerTests`, có ca "chỉ nằm trong chiến dịch"). Thêm `InteractionTests`.
 - P3 (04–05/12): phần service của TC2-10 (`CustomerServiceTests`), TC2-11 và TC2-12 (`StayServiceIntegrationTests`), TC2-06 (`LoyaltyServiceTests`).
 - 05/12: phần service của TC2-09 (`CampaignServiceTests`), TC2-14 (`RbacIntegrationTests`).
-- Chưa có: TC2-13 (P4).
+- 05/12: TC2-13 (`DashboardServiceIntegrationTests`, với `FakeCustomerCareStats`). 14 mã TC2 đều đã có test.
 - Ngoài 14 mã trên, PR #2 có thêm test hỗ trợ (`PointTransactionTests`, phần `CampaignTests` về ngày kết thúc và tỷ lệ phản hồi). Đếm theo định mức thì tính 14 mã TC2.
 - Ca dùng Fake interface của TV1: TC2-09, TC2-10 (`FakeTicketQuery`), TC2-12 (`FakeSurveyScheduler`), TC2-13 (`FakeCustomerCareStats`).
 
