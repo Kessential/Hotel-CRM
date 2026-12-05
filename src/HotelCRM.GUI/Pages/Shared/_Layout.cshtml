@@ -76,10 +76,12 @@
                    layout and may run with nobody logged in, so the block is left out then. *@
                 @if (actor is not null)
                 {
-                    <div class="hc-user">
+                    @* F1.1.2: the name opens the "Đổi mật khẩu" modal below (09-giao-dien.md 2.1). *@
+                    <button type="button" class="hc-user" title="Đổi mật khẩu"
+                            data-bs-toggle="modal" data-bs-target="#m-change-password">
                         <b>@actor.FullName</b>
                         <small>@actor.Department.Name · @RoleNames.Of(actor.Role)</small>
-                    </div>
+                    </button>
                     @* F1.1.3: a POST form through the tag helper, so it carries the antiforgery token and another site
                        cannot log the user out with a plain link. *@
                     <form method="post" asp-page="/frm000_login" asp-page-handler="Logout">
@@ -121,6 +123,13 @@
             </div>
         }
     </div>
+
+    @* F1.1.2: partial of TV1; its form posts to frm000_login and comes back to this page. Before the scripts, so
+       form.js finds it when it has to open it again with errors. *@
+    @if (actor is not null)
+    {
+        <partial name="_ChangePasswordModal" />
+    }
 
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
