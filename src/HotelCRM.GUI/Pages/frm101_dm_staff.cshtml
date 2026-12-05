@@ -3,7 +3,8 @@
 @using HotelCRM.Domain.Staff
 @{
     var detail = Model.Detail;
-    ViewData["Title"] = detail is null ? "Phòng ban & nhân viên" : detail.Summary.Department.Name;
+    // The detail page names its department in the card below, so the page heading stays the same on both.
+    ViewData["Title"] = "Phòng ban & nhân viên";
     ViewData["Trace"] = "F1.2 · UC01";
     // Locked buttons point at the line that says why (09-giao-dien.md 1, "Phân quyền trên trang").
     string? lockedBy = Model.CanManage ? null : "staff-locked";

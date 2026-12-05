@@ -66,18 +66,28 @@ public class CustomerCareStatsTests
     }
 
     [Fact]
-    public void GetTicketCountsAndSurveyAverages_EmptyList_ReturnEmptyWithoutQuery()
+    public void GetTicketCounts_EmptyList_ReturnsEmptyWithoutQuery()
     {
         // Arrange
         using UnitOfWork unitOfWork = CustomerCareTestRows.NewUnitOfWorkWithoutDatabase();
-        CustomerCareStats stats = NewStats(unitOfWork);
 
         // Act
-        IReadOnlyDictionary<int, TicketCounts> counts = stats.GetTicketCounts([]);
-        IReadOnlyDictionary<int, decimal> averages = stats.GetSurveyAverages([]);
+        IReadOnlyDictionary<int, TicketCounts> counts = NewStats(unitOfWork).GetTicketCounts([]);
 
         // Assert
         Assert.Empty(counts);
+    }
+
+    [Fact]
+    public void GetSurveyAverages_EmptyList_ReturnsEmptyWithoutQuery()
+    {
+        // Arrange
+        using UnitOfWork unitOfWork = CustomerCareTestRows.NewUnitOfWorkWithoutDatabase();
+
+        // Act
+        IReadOnlyDictionary<int, decimal> averages = NewStats(unitOfWork).GetSurveyAverages([]);
+
+        // Assert
         Assert.Empty(averages);
     }
 
