@@ -2,16 +2,20 @@ using HotelCRM.Domain.Loyalty;
 
 namespace HotelCRM.Tests.Fakes;
 
-/// <summary>A test sets the ledger and the balance it wants read back.</summary>
+/// <summary>A test sets the ledger and the balance it wants read back; an added line moves the balance.</summary>
 internal sealed class FakePointTransactionRepository : IPointTransactionRepository
 {
     public List<PointLedgerRow> Ledger { get; } = new();
 
     public int Balance { get; set; }
 
+    public List<PointTransaction> Added { get; } = new();
+
     public int Add(PointTransaction transaction)
     {
-        throw new NotSupportedException();
+        Added.Add(transaction);
+        Balance += transaction.Points;
+        return Added.Count;
     }
 
     public int GetBalance(int customerId)
