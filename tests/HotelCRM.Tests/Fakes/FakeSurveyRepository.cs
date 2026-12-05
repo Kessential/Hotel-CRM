@@ -23,6 +23,12 @@ internal sealed class FakeSurveyRepository : ISurveyRepository
     /// <summary>The start of the period of the last <see cref="GetHomeStats"/> call.</summary>
     public DateTime? RequestedSince { get; private set; }
 
+    /// <summary>What <see cref="GetList"/> returns.</summary>
+    public List<SatisfactionSurvey> Listed { get; } = new();
+
+    /// <summary>The arguments of the last <see cref="GetList"/> call.</summary>
+    public (SurveyStatus? Status, DateTime? From, DateTime? To)? RequestedList { get; private set; }
+
     /// <summary>Stores a survey that already has its number.</summary>
     public void Put(SatisfactionSurvey survey)
     {
@@ -62,5 +68,11 @@ internal sealed class FakeSurveyRepository : ISurveyRepository
     public IReadOnlyDictionary<int, decimal> GetAverageScoresByBooking(IReadOnlyCollection<int> bookingIds)
     {
         throw new NotSupportedException();
+    }
+
+    public IReadOnlyList<SatisfactionSurvey> GetList(SurveyStatus? status, DateTime? from, DateTime? to)
+    {
+        RequestedList = (status, from, to);
+        return Listed;
     }
 }

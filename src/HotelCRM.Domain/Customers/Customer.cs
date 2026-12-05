@@ -190,14 +190,15 @@ public sealed class Customer : Person
     }
 
     /// <summary>
-    /// Q13: a customer with any stay (even a cancelled booking), any ticket (even a closed one) or any
-    /// campaign target cannot be deleted, because those rows keep the CRM history and report R4.
+    /// Q13: a customer with any stay (even a cancelled booking), any ticket (even a closed one), any campaign
+    /// target or any interaction cannot be deleted, because those rows keep the CRM history and report R4.
     /// </summary>
     /// <param name="hasStays">The customer has at least one booking, in any status.</param>
     /// <param name="hasTickets">The customer has at least one ticket, from <c>ITicketQuery</c> (L5).</param>
     /// <param name="inCampaigns">The customer is a target of at least one campaign.</param>
+    /// <param name="hasInteractions">At least one interaction is recorded for the customer.</param>
     /// <exception cref="BusinessRuleException">At least one flag is true; the message names every reason.</exception>
-    public void EnsureCanBeDeleted(bool hasStays, bool hasTickets, bool inCampaigns)
+    public void EnsureCanBeDeleted(bool hasStays, bool hasTickets, bool inCampaigns, bool hasInteractions)
     {
         List<string> reasons = new();
         if (hasStays)
@@ -207,12 +208,17 @@ public sealed class Customer : Person
 
         if (hasTickets)
         {
-            reasons.Add("đã có ticket");
+            reasons.Add("đã có phiếu yêu cầu");
         }
 
         if (inCampaigns)
         {
-            reasons.Add("đã nằm trong chiến dịch chăm sóc");
+            reasons.Add("đã nằm trong chương trình chăm sóc");
+        }
+
+        if (hasInteractions)
+        {
+            reasons.Add("đã có tương tác");
         }
 
         if (reasons.Count > 0)
