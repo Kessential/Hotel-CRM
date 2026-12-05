@@ -593,6 +593,15 @@ table.hc-t tbody tr:hover td {
     background: var(--hc-hover);
 }
 
+/* Total line of a report: stays at the bottom of the box while the rows scroll. */
+table.hc-t tfoot td {
+    position: sticky;
+    bottom: 0;
+    border-top: 2px solid var(--hc-line);
+    background: var(--hc-sunk);
+    font-weight: 600;
+}
+
 /* Numbers and money: right-aligned, digits of equal width so the columns line up. */
 table.hc-t .num {
     text-align: right;

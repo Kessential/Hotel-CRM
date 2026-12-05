@@ -4,7 +4,7 @@ Kế hoạch: `docs/PLAN.md` (v2). Việc chi tiết từng giai đoạn: P1 `do
 
 Cách cập nhật: mỗi người sửa dòng/ô của mình trong PR của mình, sau mỗi module (đánh dấu `[x]`, đổi cột trạng thái, thêm một dòng nhật ký). Không sửa dòng của người kia.
 
-Cập nhật lần cuối: 05/12/2026 (nhánh `tv2/p3-dashboard`, TV2).
+Cập nhật lần cuối: 05/12/2026 (nhánh `tv2/p3-frm207`, TV2).
 
 ## 1. Trạng thái giai đoạn
 | Giai đoạn | Thời gian (plan) | Trạng thái | Mốc kiểm cuối giai đoạn |
@@ -111,7 +111,7 @@ Các dòng dưới chưa sửa theo quyết định chuyển sang web (phần d�
 - [ ] Cài cho TV1 dùng: `CustomerDirectory`, `StayLookup` (8/12); `GoodwillPointsObserver`, `InteractionLogger` (9/12) — `CustomerDirectory`, `StayLookup` xong 04/12 (nhánh `tv2/p3-repositories`, `BLL/Queries`, trên repository đợt 1); chưa đăng ký ở `Program.cs` vì chưa trang nào dùng: TV1 thay `FakeCustomerDirectory`/`FakeStayLookup` khi đăng ký `TicketService`
 - [x] Phần dùng chung giao diện (7/12, để TV1 dùng; `09-giao-dien.md` mục 1), nhánh `tv2/p3-shared-ui`: (1) hàm định dạng `Ui/Fmt` — xong 02/12; (2) bảng: phân trang, sắp xếp, chọn cột, tiêu đề cố định — xong 02/12; (3) thanh lọc "Lọc"/"Xóa lọc", nhãn trạng thái, ô số liệu — xong 02/12 (nhánh `tv2/p3-filter-badges`, xếp chồng trên PR #36): `Ui/Tone` (6 màu), `_StatusBadge`, `_StatTile`, `_FilterActions`; ánh xạ trạng thái → nhãn mỗi phân hệ tự viết cạnh trang của mình; (4) khung modal, báo lỗi cạnh ô — xong 02/12 (nhánh `tv2/p3-modal-fields`, xếp chồng trên PR #37): `hc-modal` trên `<form>` (`ModalFormTagHelper`, mở lại modal khi POST từ nó trả về trang), `FieldErrorTagHelper` (`is-invalid`, `aria-describedby`) + `<hc-error for>`, `js/form.js` (điền modal từ nút trên dòng, focus ô lỗi đầu tiên); (5) Chart.js + hàm vẽ biểu đồ — xong 03/12 (nhánh `tv2/p3-charts`): `Ui/Chart` + `_Chart` + `js/charts.js`, Chart.js 4.6.2 trong `wwwroot/lib/chart.js`. (6) theo yêu cầu của TV1 ở PR #49 — xong 04/12 (nhánh `tv2/p3-shared-ui-6`): cột ẩn mặc định của bảng (`SortHeader.HiddenByDefault`, `data-hc-default-hidden`), `_Layout` nạp `HotelCRM.GUI.styles.css`, lớp đầu trang chi tiết (`hc-dtop`, `hc-back`, `hc-dcard`, `hc-dcode`, `hc-dname`, `hc-dinfo`) và dòng lý do nút bị khóa (`hc-locked`); nút đổi mật khẩu trên `_Layout` làm sau khi #49 merge (partial `_ChangePasswordModal` nằm ở #49). `ExcelReportExporter` làm cùng R3–R5 (P3)
 - [ ] Form frm201–frm207 (Master-Detail: frm201, frm202, frm205, frm206)
-- [ ] R3 (có biểu đồ), R4, xuất Excel — `CustomerReportService` (`GetTierReport`, `GetCampaignReport`, kiểm quyền xem báo cáo) viết 05/12 (nhánh `tv2/p3-report-service`, xếp chồng trên `tv2/p3-frm203`); đăng ký ở `Program.cs`, biểu đồ và xuất Excel làm cùng frm207
+- [x] R3 (có biểu đồ), R4, xuất Excel — `CustomerReportService` (`GetTierReport`, `GetCampaignReport`, kiểm quyền xem báo cáo) viết 05/12 (nhánh `tv2/p3-report-service`, xếp chồng trên `tv2/p3-frm203`); đăng ký ở `Program.cs`, biểu đồ và xuất Excel làm cùng frm207; xong 05/12 cùng frm207 (nhánh `tv2/p3-frm207`)
 - [x] Seed 10 bảng: khách đủ 4 hạng, booking đủ trạng thái, giao dịch điểm, lượt đổi (có lượt hủy), chiến dịch đã kết thúc — nhánh `tv2/p3-seed` (03/12): 290 dòng, 10 bảng; dòng Thiện chí và tương tác Hệ thống gắn phiếu thêm sau khi TV1 có seed phiếu đã đóng
 
 **Test (P2–P4)**
@@ -120,7 +120,7 @@ Các dòng dưới chưa sửa theo quyết định chuyển sang web (phần d�
 - [x] 4 integration: R5 khớp tính tay; RBAC; L3 luồng đầy đủ; L3 rollback — L3 đầy đủ (TC2-11, với `SurveyScheduler` thật) và L3 rollback (TC2-12) xong 05/12; RBAC (TC2-14) xong 05/12; R5 khớp tính tay (TC2-13) xong 05/12
 
 **Ghép (P4, 11–12/12)**
-- [ ] Dashboard R5 (frm207) — `DashboardService.GetDashboard` viết 05/12 (nhánh `tv2/p3-dashboard`, xếp chồng trên PR #74), thêm `ICustomerReportQuery.GetCheckedOutBookings` để hỏi điểm khảo sát theo booking (L6); trang chưa làm
+- [x] Dashboard R5 (frm207) — `DashboardService.GetDashboard` viết 05/12 (nhánh `tv2/p3-dashboard`, xếp chồng trên PR #74), thêm `ICustomerReportQuery.GetCheckedOutBookings` để hỏi điểm khảo sát theo booking (L6); trang `frm207_bc_customer_360` viết 05/12 (nhánh `tv2/p3-frm207`): ba tab R3, R4, R5, biểu đồ R3, xuất Excel; `Program.cs` đăng ký ba phân khúc và hai service báo cáo, thêm khóa `Business:LapsedDays` (180) vào `appsettings.json`
 - [ ] README: dữ liệu mẫu, báo cáo
 
 **Vấn đáp (P5)**

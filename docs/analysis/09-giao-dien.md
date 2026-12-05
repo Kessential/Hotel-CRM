@@ -471,6 +471,7 @@ Modal Tạo:  Tên, Ưu đãi, Từ ngày, Đến ngày, [Phân khúc] [Kênh]  
 | Khách hàng 360 | R5 Dashboard 360 | từ khóa, hạng | Mã KH · Họ tên · Hạng · Số lần ở · Tổng chi tiêu (đ) · Số phiếu yêu cầu · Số khiếu nại · Điểm hài lòng TB | – |
 
 - **Kiểm tra ở trang:** ngày "đến" trước ngày "từ".
+- **Tab và bộ lọc:** nằm trên địa chỉ (`?tab=tier|campaign|customer`), mỗi lần chỉ nạp báo cáo của tab đang mở; "Xóa lọc" giữ nguyên tab; "Xuất Excel" dùng đúng bộ lọc trên địa chỉ. Bảng R5 phân trang, sắp xếp (trừ cột Hạng) và chọn cột; dòng tổng của R4 tính tỷ lệ trên tổng số khách nhận của các chương trình.
 - **Nút ↔ vai trò:** trang và xuất Excel chỉ cho Admin, Quản lý.
 - **Handler → Service:** `OnGet` → `CustomerReportService.GetTierReport` (R3), `GetCampaignReport` (R4), `DashboardService.GetDashboard` (R5, L6); `OnGetExport` → `IReportExporter.Export`.
 - Chữ ký `IReportExporter.Export(tables, output)` (`07-thiet-ke-lop.md` mục 6.2; chốt 29/11, biên bản M6 ở PR #15): trang ghi vào `MemoryStream` rồi trả file.
