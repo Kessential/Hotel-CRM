@@ -71,6 +71,7 @@ package "Domain.Hotel" {
     + Nights : int
     + TotalAmount : decimal
     + Booking(id, customerId, room, checkIn, checkOut, createdById, now)
+    + {static} EnsureValidDates(checkIn, checkOut) : void
     + CheckIn(now) : void
     + CheckOut(now) : void
     + Cancel() : void
