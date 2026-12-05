@@ -5,6 +5,8 @@ using System.Text.Unicode;
 using Microsoft.Extensions.WebEncoders;
 // --- [TV2] usings ---
 using HotelCRM.BLL.Reporting;
+using HotelCRM.BLL.Segments;
+using HotelCRM.Domain.Campaigns;
 using HotelCRM.Domain.Customers;
 using HotelCRM.Domain.Hotel;
 using HotelCRM.Domain.Loyalty;
@@ -211,6 +213,24 @@ builder.Services.AddScoped(sp => new StayService(
 // --- [TV2] Excel export of the report pages (07-thiet-ke-lop.md 5.2) ---
 // One object for all requests: the exporter keeps no state.
 builder.Services.AddSingleton<IReportExporter>(new ExcelReportExporter());
+// --- [TV2] end ---
+
+// --- [TV2] Customer reports and 360 dashboard (frm207, UC11) ---
+// The table of care segments (Strategy, 07-thiet-ke-lop.md 7.2): adding a segment is one class and one line here.
+builder.Services.AddSingleton<IReadOnlyList<ISegmentStrategy>>(new ISegmentStrategy[]
+{
+    new VipSegment(),
+    // Read once; a missing key reads as 0, which the segment refuses, so the app does not start with it.
+    new LapsedGuestSegment(builder.Configuration.GetValue<int>("Business:LapsedDays")),
+    new BirthdayMonthSegment(),
+});
+builder.Services.AddScoped<ICampaignRepository>(sp => new CampaignRepository(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped<ICustomerReportQuery>(sp => new CustomerReportQuery(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped(sp => new CustomerReportService(
+    sp.GetRequiredService<ICustomerReportQuery>(), sp.GetRequiredService<ICampaignRepository>()));
+// ICustomerCareStats, the figures of the ticket subsystem (L6), is registered in the TV1 block above.
+builder.Services.AddScoped(sp => new DashboardService(
+    sp.GetRequiredService<ICustomerReportQuery>(), sp.GetRequiredService<ICustomerCareStats>()));
 // --- [TV2] end ---
 
 var app = builder.Build();
