@@ -7,7 +7,7 @@ public sealed class BirthdayMonthSegment : ISegmentStrategy
     public string Code => "BIRTHDAY";
 
     /// <inheritdoc />
-    public string DisplayName => "Sinh nhật trong tháng bắt đầu chiến dịch";
+    public string DisplayName => "Sinh nhật trong tháng bắt đầu chương trình";
 
     /// <summary>
     /// True when the month of birth equals the month of <paramref name="referenceDate"/>.
