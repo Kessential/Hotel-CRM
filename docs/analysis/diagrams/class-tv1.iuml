@@ -199,7 +199,6 @@ package "BLL (TV1)" {
   class TicketQuery <<sửa P2>>
   class SurveyScheduler <<P2>>
   class CustomerCareStats <<P2>>
-  ' Implements TV2's IEmployeeDirectory (07 section 6.3); the realization arrow is added once class-tv2.iuml declares it (PR #9).
   class EmployeeDirectory <<P2>>
 }
 !endsub
@@ -223,6 +222,7 @@ IEntity <|.. SatisfactionSurvey
 ITicketQuery <|.. TicketQuery
 ISurveyScheduler <|.. SurveyScheduler
 ICustomerCareStats <|.. CustomerCareStats
+IEmployeeDirectory <|.. EmployeeDirectory
 
 ' Association
 SupportTicket "0..*" --> "1" TicketState : State
