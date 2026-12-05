@@ -435,7 +435,7 @@ Modal đổi quà: "Đổi quà …?  Số dư sau khi đổi: N"        (Thực
 - **Kiểm tra ở trang:** yêu cầu đổi quà thiếu mã khách hoặc mã quà.
 - **Tổng tính động:** số dư, số dư sau khi đổi, cột số dư lũy kế.
 - **Nút ↔ vai trò:** đổi, hủy cho Admin, Quản lý, Lễ tân; CSKH không mở trang.
-- **Handler → Service:** `OnGet` → `CustomerService.Search` (danh sách), `LoyaltyService.GetLedger`, `GetRewards` (chi tiết); `OnPostRedeem` → `Redeem`; `OnPostCancelRedemption` → `CancelRedemption`.
+- **Handler → Service:** `OnGet` → `LoyaltyService.SearchCustomers` (danh sách), `LoyaltyService.GetLedger`, `GetRewards` (chi tiết); `OnPostRedeem` → `Redeem`; `OnPostCancelRedemption` → `CancelRedemption`.
 
 ### 4.8 frm206_nv_campaign – Chương trình chăm sóc (Master-Detail)
 - **Nút BFD / UC / loại:** F8.1 / UC10 / nghiệp vụ, Master-Detail.
