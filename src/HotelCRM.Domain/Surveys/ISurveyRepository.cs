@@ -44,4 +44,14 @@ public interface ISurveyRepository
     /// </summary>
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
     IReadOnlyDictionary<int, decimal> GetAverageScoresByBooking(IReadOnlyCollection<int> bookingIds);
+
+    /// <summary>
+    /// frm105: the surveys with their scores, latest check-out first. One query. The dates are compared with
+    /// <see cref="SatisfactionSurvey.CreatedAt"/>, the time of check-out.
+    /// </summary>
+    /// <param name="status">Pending or Completed, or null for both.</param>
+    /// <param name="from">First check-out date, the whole day included; null for no lower bound.</param>
+    /// <param name="to">Last check-out date, the whole day included; null for no upper bound.</param>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    IReadOnlyList<SatisfactionSurvey> GetList(SurveyStatus? status, DateTime? from, DateTime? to);
 }

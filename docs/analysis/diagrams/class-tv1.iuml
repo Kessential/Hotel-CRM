@@ -179,9 +179,10 @@ package "BLL (TV1)" {
   class TicketService <<sửa P2>> {
     + CreateTicket(actor, request : NewTicketRequest) : int
     + FindCustomers(keyword) : IReadOnlyList<CustomerSummary>
-    + Search(actor, filter, page, sort) : PagedResult<TicketRow>
+    + Search(actor, filter, page) : TicketSearchResult<TicketRow>
     + GetDetail(actor, ticketId) : TicketDetail
-    + GetTodoList(actor), GetHomeStats(actor)
+    + GetTodoList(actor) : IReadOnlyList<TodoTicketRow>
+    + GetHomeStats(actor)
     + AutoAssign(actor, ticketId) : void
     + AssignManually(actor, ticketId, agentId) : void
     + Start(actor, ticketId) : void
@@ -190,7 +191,7 @@ package "BLL (TV1)" {
     + Reopen(actor, ticketId, agentId, reason) : void
   }
   class SurveyService <<P2>> {
-    + GetPending(actor, filter) : IReadOnlyList<PendingSurveyRow>
+    + GetPending(actor, filter) : IReadOnlyList<SurveyRow>
     + GetCriteria() : IReadOnlyList<SurveyCriterion>
     + GetHomeStats(actor)
     + Complete(actor, surveyId, answers, comment) : void

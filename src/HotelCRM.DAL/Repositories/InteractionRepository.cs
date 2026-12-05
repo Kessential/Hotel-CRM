@@ -25,6 +25,9 @@ public sealed class InteractionRepository : IInteractionRepository
         ORDER BY OccurredAt DESC, Id DESC;
         """;
 
+    private const string SelectExistsForCustomer =
+        "SELECT EXISTS (SELECT 1 FROM interactions WHERE CustomerId = $customerId);";
+
     private readonly UnitOfWork _unitOfWork;
 
     /// <summary>Creates the repository on the request's unit of work.</summary>
@@ -77,6 +80,21 @@ public sealed class InteractionRepository : IInteractionRepository
             }
 
             return interactions;
+        }
+        catch (SqliteException exception)
+        {
+            throw new DataAccessException($"Không đọc được tương tác của khách hàng {customerId}.", exception);
+        }
+    }
+
+    /// <inheritdoc />
+    public bool HasAnyForCustomer(int customerId)
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand(SelectExistsForCustomer);
+        command.AddParameter("$customerId", customerId);
+        try
+        {
+            return Convert.ToInt32(command.ExecuteScalar()) == 1;
         }
         catch (SqliteException exception)
         {

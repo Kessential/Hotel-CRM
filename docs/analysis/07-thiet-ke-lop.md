@@ -108,8 +108,8 @@ Sơ đồ: `diagrams/class-tv1.iuml`. Phân hệ CSKH gồm hai cụm: phiếu y
 ### 3.2 Lớp BLL
 | Lớp | Vai trò | Hàm public (tên chốt ở M6) | Phụ thuộc (qua constructor) |
 |---|---|---|---|
-| `TicketService` | UC02 lập phiếu, UC03 tra cứu & phân công, UC04 xử lý | `CreateTicket(actor, NewTicketRequest request) : int` (record `NewTicketRequest(TypeKey, CustomerId, RoomId, Title, Description, Priority)` ở BLL, trang chép từ InputModel sang), `FindCustomers(keyword)` (bọc `ICustomerDirectory.Search`), `Search(actor, filter, page, sort)`, `GetDetail(actor, ticketId)`, `GetTodoList(actor)`, `GetHomeStats(actor)` (frm001), `AutoAssign(actor, ticketId)`, `AssignManually(actor, ticketId, agentId)`, `Start(actor, ticketId)`, `Resolve(actor, ticketId, note)`, `Close(actor, ticketId)`, `Reopen(actor, ticketId, agentId, reason)` | repository phiếu, nhật ký, nhân viên; danh sách `TicketFactory`; danh sách `ITicketObserver`; `ICustomerDirectory`, `IStayLookup`; `IUnitOfWork`, `IClock`, `BusinessSettings` |
-| `SurveyService` | UC05 ghi khảo sát | `GetPending(actor, filter)`, `GetCriteria()`, `GetHomeStats(actor)` (frm001), `Complete(actor, surveyId, answers, comment)` | repository khảo sát, tiêu chí; `IStayLookup` (khách, phòng, ngày của cả trang, theo lô); `IUnitOfWork`, `IClock` |
+| `TicketService` | UC02 lập phiếu, UC03 tra cứu & phân công, UC04 xử lý | `CreateTicket(actor, NewTicketRequest request) : int` (record `NewTicketRequest(TypeKey, CustomerId, RoomId, Title, Description, Priority)` ở BLL, trang chép từ InputModel sang), `FindCustomers(keyword)` (bọc `ICustomerDirectory.Search`), `Search(actor, filter, page) : TicketSearchResult<TicketRow>` (`page` là `PageRequest` của bảng dùng chung: số trang, cỡ trang, khóa và chiều sắp xếp), `GetDetail(actor, ticketId)`, `GetTodoList(actor) : IReadOnlyList<TodoTicketRow>`, `GetHomeStats(actor)` (frm001), `AutoAssign(actor, ticketId)`, `AssignManually(actor, ticketId, agentId)`, `Start(actor, ticketId)`, `Resolve(actor, ticketId, note)`, `Close(actor, ticketId)`, `Reopen(actor, ticketId, agentId, reason)` | repository phiếu, nhật ký, nhân viên; danh sách `TicketFactory`; danh sách `ITicketObserver`; `ICustomerDirectory`, `IStayLookup`; `IUnitOfWork`, `IClock`, `BusinessSettings` |
+| `SurveyService` | UC05 ghi khảo sát | `GetPending(actor, filter) : IReadOnlyList<SurveyRow>` (danh sách frm105, cả phiếu đã khảo sát khi bộ lọc chọn; không phân trang), `GetCriteria()`, `GetHomeStats(actor)` (frm001), `Complete(actor, surveyId, answers, comment)` | repository khảo sát, tiêu chí; `IStayLookup` (khách, phòng, ngày của cả trang, theo lô); `IUnitOfWork`, `IClock` |
 | `AuthService`, `EmployeeService` | đăng nhập cookie, nạp `actor`; UC01 nhân viên, phòng ban | `AuthService.Login(username, password)`, `ChangePassword(actor, currentPassword, newPassword)`; `EmployeeService.GetDepartments(actor)`, `SaveEmployee(actor, …)` | repository nhân viên, phòng ban; `PasswordHasher` |
 | `CustomerCareReportService` | R1, R2, xuất Excel | `GetAgentPerformance(actor, from, to)` (R1), `GetTicketSla(actor, from, to)` (R2) | truy vấn báo cáo (DAL); `ICustomerDirectory.GetSummaries` (hạng theo lô cho R2); `IReportExporter` (TV2) |
 | `TicketFactory` (abstract) + 3 factory | Factory Method (mục 7.1) | `TypeKey`, `DisplayName`, `Create(...)`, `Restore(snapshot)` | – |
@@ -119,6 +119,7 @@ Sơ đồ: `diagrams/class-tv1.iuml`. Phân hệ CSKH gồm hai cụm: phiếu y
 | `EmployeeDirectory` | cài `IEmployeeDirectory` cho TV2 (cột "Nhân viên" của `frm201`, "Người ghi" của `frm206`) | `GetNames(employeeIds)` | một truy vấn trên `employees` |
 
 - Mọi hàm ghi nhận `Employee actor` và gọi `actor.EnsureCan…()` ở dòng đầu (Q6). Thời điểm lấy từ `IClock` bên trong service, trang không truyền `now`.
+- Record của các danh sách khai báo ở Domain: `Domain/Tickets` có `TicketFilter`, `TicketMatch` (repository trả: phiếu + tên người được giao), `TicketRow` (service trả: thêm loại, khách, số phòng), `TicketSearchResult<TRow>` (một trang + số phiếu trễ trong mọi phiếu khớp lọc), `TodoTicketRow` + `TodoReason`; `Domain/Surveys` có `SurveyFilter`, `SurveyRow`.
 - Service tra cứu, lớp Domain quyết định: `TicketService.Reopen` đếm số phiếu đang mở của người được chọn rồi truyền vào `SupportTicket.Reopen(now, reopenDays, agent, activeCount, maxActive)`; `TicketService.CreateTicket` hỏi `IStayLookup.IsRoomInActiveStay` rồi truyền kết quả vào `ticket.Validate(...)`.
 - Mỗi thao tác chạy trong một `IUnitOfWork.Execute`: nạp lại phiếu, gắn observer, gọi hàm Domain, lưu phiếu, ghi một dòng `TicketLog`. Đóng phiếu (L2) là một transaction cả phần của TV2.
 
@@ -148,7 +149,7 @@ Sơ đồ: `diagrams/class-tv2.iuml`. Cột "Trạng thái": «đã có» là l�
 ### 4.1 Lớp Domain
 | Lớp | Vai trò | Hành vi chính (quyết định quy tắc) | Trạng thái |
 |---|---|---|---|
-| `Customer` : `Person` | hồ sơ khách | `UpdateProfile`, `EnsureUnique` (Q7), `EnsureCanBeDeleted(hasStays, hasTickets, inCampaigns)` (Q13), `EarnPoints` (Q9: cộng điểm đã tích, nâng hạng bằng `Next()`, trả `true` nếu lên hạng) | đã có |
+| `Customer` : `Person` | hồ sơ khách | `UpdateProfile`, `EnsureUnique` (Q7), `EnsureCanBeDeleted(hasStays, hasTickets, inCampaigns, hasInteractions)` (Q13), `EarnPoints` (Q9: cộng điểm đã tích, nâng hạng bằng `Next()`, trả `true` nếu lên hạng) | đã có |
 | `MembershipTier` (abstract) + `StandardTier`, `SilverTier`, `GoldTier`, `VipTier` | hạng, mỗi hạng tự trả số liệu của mình | `PointsFor`, `IsAtLeast`, `Next`; `FromName` đi dọc chuỗi `Next()` nên thêm hạng không phải sửa nó | đã có |
 | `Interaction` | một lần liên hệ với khách | nội dung không rỗng; kênh `System` ⇔ không có nhân viên | đã có |
 | `RoomType`, `Room` | danh mục phòng (kết tập ◇) | `Room.EnsureAvailable` (Q8, nêu ngày của booking đang giữ phòng) | đã có |
@@ -168,7 +169,7 @@ Một chỗ lệch so với PLAN 5.3 (ghi ở `docs/PROGRESS.md` mục 8, TV1 + 
 | Lớp | Vai trò | Phụ thuộc (qua constructor) |
 |---|---|---|
 | `ISegmentStrategy` + `VipSegment`, `LapsedGuestSegment`, `BirthdayMonthSegment`, `SegmentCandidate` | Strategy chọn khách (đã có) | – |
-| `CustomerService` | UC07 | repository khách, booking, chương trình (Q13), tương tác (`AddInteraction`, F5.2.5); `ITicketQuery` (L5; danh sách phiếu cho hồ sơ 360, mục 6.2); `IEmployeeDirectory` (tên nhân viên ở tab Tương tác) |
+| `CustomerService` | UC07 | repository khách, booking, chương trình (Q13), tương tác (`AddInteraction`, F5.2.5; Q13), sổ điểm (tab Sổ điểm, số dư); `ITicketQuery` (L5; danh sách phiếu cho hồ sơ 360, mục 6.2); `IEmployeeDirectory` (tên nhân viên ở tab Tương tác) |
 | `StayService` | UC08 | repository phòng, booking, khách, sổ điểm, tương tác; `ISurveyScheduler` (L3); `IUnitOfWork`; `IClock` |
 | `LoyaltyService` | UC09 | repository quà, lượt đổi, sổ điểm, khách; `IUnitOfWork`; `IClock` |
 | `CampaignService` | UC10, Context của Strategy | danh sách `ISegmentStrategy`; repository chương trình, khách; `ITicketQuery` (L4); `IEmployeeDirectory` (cột "Người ghi"); `IUnitOfWork`; `IClock` |
@@ -183,7 +184,7 @@ Mọi hàm ghi của service nhận `Employee actor` và gọi kiểm quyền tr
 ### 4.3 Điểm đã chốt
 Tên hàm quyền ở `Employee` v2 để `Receptionist` override: `Can…()` và `EnsureCan…()`, ma trận ở `04-quy-tac.md` mục 1.2 (chốt 29/11, PR #12).
 
-Đã chốt với TV1 (PR #3, 26/11): Q13 mở rộng sang khách đã nằm trong chương trình chăm sóc (`06-erd.md` mục 3.5), nên hàm là `Customer.EnsureCanBeDeleted(hasStays, hasTickets, inCampaigns)`. `CustomerService` tra cứu ba giá trị, `Customer` quyết định và ném `BusinessRuleException`.
+Đã chốt với TV1 (PR #3, 26/11): Q13 mở rộng sang khách đã nằm trong chương trình chăm sóc (`06-erd.md` mục 3.5), nên hàm là `Customer.EnsureCanBeDeleted(hasStays, hasTickets, inCampaigns, hasInteractions)` (tham số cuối thêm 04/12). `CustomerService` tra cứu bốn giá trị, `Customer` quyết định và ném `BusinessRuleException`.
 
 ## 5. Package diagram và chiều phụ thuộc [Chung – TV1]
 ![Sơ đồ package Hotel CRM v2](diagrams/package.png)
@@ -231,7 +232,7 @@ Slide 24–25 của HuongdanXDHTTTQL cho phép tên tiếng Anh hoặc tiếng V
 | Lớp, interface | – | `PascalCase`, danh từ; interface có tiền tố `I` (`ITicketObserver`); lớp trừu tượng không thêm hậu tố (`SupportTicket`, `TicketState`) | chuẩn .NET |
 | Bảng | VIẾT HOA `PHÂNHỆ_MỤCĐÍCH_TÊN`, ví dụ `BVDT_CM_DEP_CONTRACT` | `snake_case` số nhiều: `tickets`, `ticket_logs`, `survey_answers` | SQLite không phân biệt hoa thường; bảng thuộc phân hệ nào ghi ở PLAN 5.2 và `06-erd.md` |
 | Cột | – | `PascalCase` trùng tên thuộc tính: `CustomerId`, `DueAt` | đọc ADO.NET gán thẳng vào thuộc tính, ít chỗ sai |
-| DataSet, USObject | `DS_TABLE_NAME`, `US_TABLE_NAME` | không dùng DataSet; lớp Domain và record đọc lưới (`…Row`, ví dụ `PendingSurveyRow`) | ADO.NET đọc bằng `SqliteDataReader`, không cần DataSet |
+| DataSet, USObject | `DS_TABLE_NAME`, `US_TABLE_NAME` | không dùng DataSet; lớp Domain và record đọc lưới (`…Row`, ví dụ `SurveyRow`) | ADO.NET đọc bằng `SqliteDataReader`, không cần DataSet |
 | Ngoại lệ | – | hậu tố `Exception` | chuẩn .NET |
 
 ## 6. Hợp đồng interface giữa hai phân hệ
@@ -402,7 +403,8 @@ Mọi hàm đọc CSDL còn có thể ném `DataAccessException` (DAL bọc lỗ
 
 - `TicketService.Search` (frm103) lấy phiếu bằng một truy vấn trên `tickets`, rồi gọi `GetSummaries` **một lần** với các `CustomerId` của trang và `GetRoomNumbers` **một lần** với các `RoomId` của trang: ba truy vấn cho cả lưới, không N+1, và không JOIN sang bảng của TV2.
 - Lọc theo khách trên frm103: gọi `FindIds(từ khóa)` một lần rồi lọc `tickets.CustomerId` theo các mã đó. Không dùng `Search`, vì `Search` chỉ trả 20 khách cho ô chọn khách của frm102: từ khóa khớp hơn 20 khách thì phiếu của các khách còn lại bị bỏ mà không báo.
-- `SurveyService.GetPending` cũng vậy với `GetStays`. Lọc theo tên khách trên `frm105` làm trong bộ nhớ sau khi có tên, vì số phiếu Chờ nhỏ (mỗi lưu trú một phiếu, phiếu rời danh sách khi đã ghi).
+- `SurveyService.GetPending` cũng vậy với `GetStays`. Lọc theo tên khách trên `frm105` làm trong bộ nhớ sau khi có tên: số phiếu Chờ nhỏ (mỗi lưu trú một phiếu, phiếu rời danh sách khi đã ghi). Giới hạn: chọn "Đã khảo sát" hoặc "Tất cả" mà không chọn ngày thì `GetPending` đọc mọi phiếu, số này tăng dần theo thời gian, nên `frm105` đặt khoảng ngày trả phòng mặc định cho hai lựa chọn đó.
+- Giới hạn tìm theo từ khóa trên `frm103`: tiêu đề phiếu và tên khách so bằng `LIKE` của SQLite, không bỏ phân biệt hoa/thường với chữ có dấu ("CHÂU" không khớp "châu"). Lọc tên trên `frm105` làm bằng C# (`OrdinalIgnoreCase`) nên không phân biệt; hai trang cư xử khác nhau.
 - Hạng trong R2 là hạng **hiện tại** của khách (không lưu lịch sử hạng); ghi chú này đưa vào bảng tính tay R2 ở M8.
 - So với code v1: `ICustomerDirectory` thêm `FindIds`, `GetSummaries`; `IStayLookup` thêm `GetRoomNumbers`, `GetStays`; `ITicketObserver` đổi chữ ký; 3 record `CustomerSummary`, `CustomerSlaProfile` giữ nguyên, thêm `StaySummary`, `TicketStateChange`; `IUnitOfWork`, `IClock` mới.
 

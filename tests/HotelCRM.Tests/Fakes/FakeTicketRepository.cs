@@ -1,12 +1,13 @@
 using HotelCRM.Domain.Interfaces;
+using HotelCRM.Domain.Paging;
 using HotelCRM.Domain.Tickets;
 
 namespace HotelCRM.Tests.Fakes;
 
 /// <summary>
 /// Tickets kept in memory for the unit tests of the ticket service and EmployeeService. It records what the
-/// service saved; the loads and the active tickets of a department are what the test declares. The read
-/// queries are checked on the real repository.
+/// service saved; the loads, the active tickets and the results of the lists are what the test declares. The
+/// read queries are checked on the real repository.
 /// </summary>
 internal sealed class FakeTicketRepository : ITicketRepository
 {
@@ -27,6 +28,21 @@ internal sealed class FakeTicketRepository : ITicketRepository
 
     /// <summary>What <see cref="CountActiveTicketsByAgent"/> returns, for every department.</summary>
     public Dictionary<int, int> ActiveCounts { get; } = new();
+
+    /// <summary>What <see cref="Search"/> returns.</summary>
+    public TicketSearchResult<TicketMatch>? SearchResult { get; set; }
+
+    /// <summary>The arguments of the last <see cref="Search"/> call.</summary>
+    public (TicketFilter Filter, IReadOnlyCollection<int> KeywordCustomers, DateTime Now, PageRequest Page)? Searched { get; private set; }
+
+    /// <summary>What <see cref="GetActiveByAgent"/> returns, employee Id → tickets.</summary>
+    public Dictionary<int, List<SupportTicket>> ActiveByAgent { get; } = new();
+
+    /// <summary>What <see cref="GetForFollowUp"/> returns.</summary>
+    public List<SupportTicket> ForFollowUp { get; } = new();
+
+    /// <summary>The time of the last <see cref="GetForFollowUp"/> call; null when it was never called.</summary>
+    public DateTime? FollowUpAsOf { get; private set; }
 
     /// <summary>Stores a ticket that already has its number.</summary>
     public void Put(SupportTicket ticket)
@@ -104,5 +120,23 @@ internal sealed class FakeTicketRepository : ITicketRepository
     public IReadOnlyDictionary<int, TicketCounts> CountByCustomer(IReadOnlyCollection<int> customerIds)
     {
         throw new NotSupportedException();
+    }
+
+    public TicketSearchResult<TicketMatch> Search(
+        TicketFilter filter, IReadOnlyCollection<int> keywordCustomerIds, DateTime now, PageRequest page)
+    {
+        Searched = (filter, keywordCustomerIds, now, page);
+        return SearchResult ?? throw new NotSupportedException();
+    }
+
+    public IReadOnlyList<SupportTicket> GetActiveByAgent(int agentId)
+    {
+        return ActiveByAgent.GetValueOrDefault(agentId) ?? [];
+    }
+
+    public IReadOnlyList<SupportTicket> GetForFollowUp(DateTime now)
+    {
+        FollowUpAsOf = now;
+        return ForFollowUp;
     }
 }

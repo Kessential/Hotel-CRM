@@ -15,4 +15,8 @@ public interface IInteractionRepository
     /// <summary>Every interaction of one customer, newest first (tab "Tương tác" of frm201).</summary>
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
     IReadOnlyList<Interaction> GetByCustomer(int customerId);
+
+    /// <summary>True when the customer has at least one interaction, which keeps them from being deleted (Q13).</summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    bool HasAnyForCustomer(int customerId);
 }

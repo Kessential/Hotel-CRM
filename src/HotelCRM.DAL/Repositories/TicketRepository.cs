@@ -1,6 +1,8 @@
+using System.Globalization;
 using HotelCRM.DAL.Sqlite;
 using HotelCRM.Domain.Common;
 using HotelCRM.Domain.Interfaces;
+using HotelCRM.Domain.Paging;
 using HotelCRM.Domain.Staff;
 using HotelCRM.Domain.Tickets;
 using HotelCRM.Domain.Tickets.States;
@@ -111,6 +113,65 @@ public sealed class TicketRepository : ITicketRepository
         FROM tickets
         WHERE CustomerId IN (SELECT value FROM json_each($ids))
         GROUP BY CustomerId;
+        """;
+
+    // Q3, SupportTicket.IsOverdue: a ticket still being handled is late once its deadline has passed, a finished
+    // one when its latest resolution came after the deadline.
+    private const string IsOverdue = """
+        ((t.State IN ($open, $inProgress) AND t.DueAt < $now)
+         OR (t.State IN ($resolved, $closed) AND t.ResolvedAt > t.DueAt))
+        """;
+
+    // frm103. The text never changes: a filter that is not used is passed as NULL or 0, which makes its line true.
+    // A keyword finds a ticket by number, by title, or by the customers the customer subsystem matched.
+    private const string WhereFilter = $"""
+         WHERE ($state IS NULL OR t.State = $state)
+           AND ($activeOnly = 0 OR t.State IN ($open, $inProgress))
+           AND ($priority IS NULL OR t.Priority = $priority)
+           AND ($type IS NULL OR t.Type = $type)
+           AND ($agentId IS NULL OR t.AssignedAgentId = $agentId)
+           AND ($unassignedOnly = 0 OR t.AssignedAgentId IS NULL)
+           AND ($from IS NULL OR t.CreatedAt >= $from)
+           AND ($to IS NULL OR t.CreatedAt <= $to)
+           AND ($pattern IS NULL OR t.Id = $number OR t.Title LIKE $pattern ESCAPE '\'
+                OR t.CustomerId IN (SELECT value FROM json_each($customerIds)))
+           AND ($overdueOnly = 0 OR {IsOverdue})
+        """;
+
+    private const string CountMatches = $"""
+        SELECT COUNT(*) AS TotalCount, COALESCE(SUM({IsOverdue}), 0) AS OverdueCount
+        FROM tickets t
+        {WhereFilter};
+        """;
+
+    private const string SelectMatches = """
+        SELECT t.Id, t.Type, t.CustomerId, t.RoomId, t.Title, t.Description, t.Priority, t.State, t.AssignedAgentId,
+               t.CreatedById, t.CreatedAt, t.DueAt, t.ResolvedAt, t.ResolutionNote, t.ClosedAt,
+               e.FullName AS AgentName
+        FROM tickets t
+        LEFT JOIN employees e ON e.Id = t.AssignedAgentId
+        """;
+
+    // Allow-list of the sort keys of frm103: only these expressions can reach ORDER BY. Priority and state are
+    // stored as text, so CASE sorts them in their business order instead of alphabetically.
+    private static readonly IReadOnlyDictionary<string, string> _sortColumns =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["id"] = "t.Id",
+            ["created"] = "t.CreatedAt",
+            ["priority"] = "CASE t.Priority WHEN 'Low' THEN 0 WHEN 'Medium' THEN 1 WHEN 'High' THEN 2 ELSE 3 END",
+            ["state"] = "CASE t.State WHEN $open THEN 0 WHEN $inProgress THEN 1 WHEN $resolved THEN 2 ELSE 3 END",
+            ["due"] = "t.DueAt",
+        };
+
+    private const string SelectActiveByAgent =
+        SelectTicket + " WHERE AssignedAgentId = $agentId AND State IN ($open, $inProgress) ORDER BY DueAt, Id;";
+
+    // frm001, Quản lý and Admin. An InProgress ticket always has an agent (CHECK), so "unassigned" means Open.
+    private const string SelectForFollowUp = SelectTicket + """
+         WHERE (State IN ($open, $inProgress) AND (AssignedAgentId IS NULL OR DueAt < $now))
+            OR State = $resolved
+         ORDER BY DueAt, Id;
         """;
 
     private readonly UnitOfWork _unitOfWork;
@@ -406,6 +467,104 @@ public sealed class TicketRepository : ITicketRepository
         {
             throw new DataAccessException("Không đọc được số liệu phiếu yêu cầu.", exception);
         }
+    }
+
+    /// <inheritdoc />
+    public TicketSearchResult<TicketMatch> Search(
+        TicketFilter filter, IReadOnlyCollection<int> keywordCustomerIds, DateTime now, PageRequest page)
+    {
+        // Two statements in one command: the counts must cover every match, and a window function in the page
+        // query would lose them on a page past the end.
+        string orderBy = page.Sort is not null && _sortColumns.TryGetValue(page.Sort, out string? column)
+            ? $"{column} {(page.Descending ? "DESC" : "ASC")}, t.Id {(page.Descending ? "DESC" : "ASC")}"
+            : "t.CreatedAt DESC, t.Id DESC";
+        // orderBy is built from the allow-list above and two fixed words, never from the request text.
+        using SqliteCommand command = _unitOfWork.CreateCommand(
+            CountMatches + SelectMatches + WhereFilter + $" ORDER BY {orderBy} LIMIT $size OFFSET $skip;");
+        AddFilter(command, filter, keywordCustomerIds);
+        command.AddParameter("$now", now);
+        command.AddParameter("$size", page.Size);
+        command.AddParameter("$skip", page.Skip);
+
+        int total;
+        int overdue;
+        var rows = new List<(string Type, TicketSnapshot Snapshot, string? AgentName)>();
+        try
+        {
+            using SqliteDataReader reader = command.ExecuteReader();
+            reader.Read();
+            total = reader.GetInt32("TotalCount");
+            overdue = reader.GetInt32("OverdueCount");
+
+            reader.NextResult();
+            while (reader.Read())
+            {
+                rows.Add((reader.GetString("Type"), MapSnapshot(reader), reader.GetNullableString("AgentName")));
+            }
+        }
+        catch (SqliteException exception)
+        {
+            throw new DataAccessException("Không đọc được dữ liệu phiếu yêu cầu.", exception);
+        }
+
+        List<TicketMatch> matches = rows
+            .Select(row => new TicketMatch(_restore(row.Type, row.Snapshot), row.AgentName))
+            .ToList();
+        return new TicketSearchResult<TicketMatch>(new PagedResult<TicketMatch>(matches, total, page), overdue);
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<SupportTicket> GetActiveByAgent(int agentId)
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand(SelectActiveByAgent);
+        command.AddParameter("$agentId", agentId);
+        command.AddParameter("$open", OpenState.StateName);
+        command.AddParameter("$inProgress", InProgressState.StateName);
+        return ReadTickets(command);
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<SupportTicket> GetForFollowUp(DateTime now)
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand(SelectForFollowUp);
+        command.AddParameter("$open", OpenState.StateName);
+        command.AddParameter("$inProgress", InProgressState.StateName);
+        command.AddParameter("$resolved", ResolvedState.StateName);
+        command.AddParameter("$now", now);
+        return ReadTickets(command);
+    }
+
+    // The values of WhereFilter. The states are also used by IsOverdue and by the sort by state.
+    private static void AddFilter(SqliteCommand command, TicketFilter filter, IReadOnlyCollection<int> keywordCustomerIds)
+    {
+        command.AddParameter("$open", OpenState.StateName);
+        command.AddParameter("$inProgress", InProgressState.StateName);
+        command.AddParameter("$resolved", ResolvedState.StateName);
+        command.AddParameter("$closed", ClosedState.StateName);
+        command.AddParameter("$state", filter.StateName);
+        command.AddParameter("$activeOnly", filter.ActiveOnly);
+        command.AddParameter("$priority", filter.Priority?.ToString());
+        command.AddParameter("$type", filter.TypeKey);
+        command.AddParameter("$agentId", filter.AgentId);
+        command.AddParameter("$unassignedOnly", filter.UnassignedOnly);
+        command.AddParameter("$from", filter.From?.Date);
+        // The last second of the day: stored times have no fractions.
+        command.AddParameter("$to", filter.To?.Date.Add(new TimeSpan(23, 59, 59)));
+        command.AddParameter("$overdueOnly", filter.OverdueOnly);
+        command.AddIdList("$customerIds", keywordCustomerIds);
+
+        string keyword = filter.Keyword?.Trim() ?? string.Empty;
+        if (keyword.Length == 0)
+        {
+            command.AddParameter("$pattern", null);
+        }
+        else
+        {
+            command.AddContainsPattern("$pattern", keyword);
+        }
+
+        int? number = int.TryParse(keyword, NumberStyles.None, CultureInfo.InvariantCulture, out int id) ? id : null;
+        command.AddParameter("$number", number);
     }
 
     // Runs a query over the columns of SelectTicket and keeps the order of the rows.
