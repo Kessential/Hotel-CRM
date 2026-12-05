@@ -6,6 +6,8 @@ using Microsoft.Extensions.WebEncoders;
 // --- [TV2] usings ---
 using HotelCRM.BLL.Observers;
 using HotelCRM.BLL.Reporting;
+using HotelCRM.BLL.Segments;
+using HotelCRM.Domain.Campaigns;
 using HotelCRM.Domain.Customers;
 using HotelCRM.Domain.Hotel;
 using HotelCRM.Domain.Loyalty;
@@ -173,16 +175,45 @@ builder.Services.Configure<RazorPagesOptions>(options =>
 });
 // --- [TV1] end ---
 
-// --- [TV2] Customer subsystem objects the ticket subsystem uses (07-thiet-ke-lop.md 5.2, step 2) ---
-// Repositories on the request's UnitOfWork, so what an observer writes joins the transaction of the caller.
+// --- [TV2] Reward catalogue (frm204, UC09) ---
 builder.Services.AddScoped<ICustomerRepository>(sp => new CustomerRepository(sp.GetRequiredService<UnitOfWork>()));
-builder.Services.AddScoped<IRoomRepository>(sp => new RoomRepository(sp.GetRequiredService<UnitOfWork>()));
-builder.Services.AddScoped<IBookingRepository>(sp => new BookingRepository(sp.GetRequiredService<UnitOfWork>()));
 builder.Services.AddScoped<IPointTransactionRepository>(sp =>
     new PointTransactionRepository(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped<IRewardRepository>(sp => new RewardRepository(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped<IRewardRedemptionRepository>(sp =>
+    new RewardRedemptionRepository(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped(sp => new LoyaltyService(
+    sp.GetRequiredService<IRewardRepository>(),
+    sp.GetRequiredService<IRewardRedemptionRepository>(),
+    sp.GetRequiredService<IPointTransactionRepository>(),
+    sp.GetRequiredService<ICustomerRepository>(),
+    sp.GetRequiredService<IUnitOfWork>(),
+    sp.GetRequiredService<IClock>()));
+// A number field that cannot be read (decimals, too large) gets a Vietnamese message next to it, on every page.
+builder.Services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(options =>
+    options.ModelBindingMessageProvider.SetAttemptedValueIsInvalidAccessor(
+        (value, _) => $"Giá trị \"{value}\" không hợp lệ."));
+// --- [TV2] end ---
+
+// --- [TV2] Room catalogue and stays (frm202, UC08) ---
+builder.Services.AddScoped<IRoomRepository>(sp => new RoomRepository(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped<IBookingRepository>(sp => new BookingRepository(sp.GetRequiredService<UnitOfWork>()));
 builder.Services.AddScoped<IInteractionRepository>(sp =>
     new InteractionRepository(sp.GetRequiredService<UnitOfWork>()));
-// The questions of the ticket subsystem about customers and stays (L1, R2).
+builder.Services.AddScoped(sp => new StayService(
+    sp.GetRequiredService<IRoomRepository>(),
+    sp.GetRequiredService<IBookingRepository>(),
+    sp.GetRequiredService<ICustomerRepository>(),
+    sp.GetRequiredService<IPointTransactionRepository>(),
+    sp.GetRequiredService<IInteractionRepository>(),
+    sp.GetRequiredService<ISurveyScheduler>(),
+    sp.GetRequiredService<IUnitOfWork>(),
+    sp.GetRequiredService<IClock>()));
+// --- [TV2] end ---
+
+// --- [TV2] What the ticket subsystem asks of the customer subsystem (07-thiet-ke-lop.md 5.2, step 2) ---
+// On the repositories above, which use the request's UnitOfWork: what an observer writes joins the caller's transaction.
+// The questions about customers and stays (L1, R2).
 builder.Services.AddScoped<ICustomerDirectory>(sp => new CustomerDirectory(sp.GetRequiredService<ICustomerRepository>()));
 builder.Services.AddScoped<IStayLookup>(sp => new StayLookup(
     sp.GetRequiredService<IRoomRepository>(), sp.GetRequiredService<IBookingRepository>()));
@@ -197,6 +228,24 @@ builder.Services.AddScoped<ITicketObserver>(sp =>
 // --- [TV2] Excel export of the report pages (07-thiet-ke-lop.md 5.2) ---
 // One object for all requests: the exporter keeps no state.
 builder.Services.AddSingleton<IReportExporter>(new ExcelReportExporter());
+// --- [TV2] end ---
+
+// --- [TV2] Customer reports and 360 dashboard (frm207, UC11) ---
+// The table of care segments (Strategy, 07-thiet-ke-lop.md 7.2): adding a segment is one class and one line here.
+builder.Services.AddSingleton<IReadOnlyList<ISegmentStrategy>>(new ISegmentStrategy[]
+{
+    new VipSegment(),
+    // Read once; a missing key reads as 0, which the segment refuses, so the app does not start with it.
+    new LapsedGuestSegment(builder.Configuration.GetValue<int>("Business:LapsedDays")),
+    new BirthdayMonthSegment(),
+});
+builder.Services.AddScoped<ICampaignRepository>(sp => new CampaignRepository(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped<ICustomerReportQuery>(sp => new CustomerReportQuery(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped(sp => new CustomerReportService(
+    sp.GetRequiredService<ICustomerReportQuery>(), sp.GetRequiredService<ICampaignRepository>()));
+// ICustomerCareStats, the figures of the ticket subsystem (L6), is registered in the TV1 block above.
+builder.Services.AddScoped(sp => new DashboardService(
+    sp.GetRequiredService<ICustomerReportQuery>(), sp.GetRequiredService<ICustomerCareStats>()));
 // --- [TV2] end ---
 
 var app = builder.Build();

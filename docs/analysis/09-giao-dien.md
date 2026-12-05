@@ -378,7 +378,7 @@ Chi tiết:   ‹ Loại phòng        Thẻ loại phòng: tên · giá/đêm �
 ```
 - **Bảng loại phòng:** Tên loại (liên kết) · Giá/đêm (đ) · Sức chứa · Số phòng (tính).
 - **Bảng phòng:** Số phòng · Tầng.
-- **Modal:** loại phòng: `Input.Name`, `Input.PricePerNight`, `Input.Capacity`; phòng: `Input.Number`, `Input.Floor`. Dưới ô giá có dòng nhắc "Đổi giá chỉ áp dụng cho đặt phòng mới".
+- **Modal:** loại phòng: `RoomTypeForm.Name`, `RoomTypeForm.PricePerNight`, `RoomTypeForm.Capacity`; phòng: `RoomForm.Number`, `RoomForm.Floor`. Dưới ô giá có dòng nhắc "Đổi giá chỉ áp dụng cho đặt phòng mới".
 - **Kiểm tra ở trang:** tên, số phòng trống; giá/đêm, sức chứa, tầng phải > 0.
 - **Tổng tính động:** số phòng của loại.
 - **Nút ↔ vai trò:** thêm, sửa chỉ Admin; vai trò khác chỉ xem.
@@ -402,7 +402,7 @@ Modal Đặt phòng: [Khách] [Ngày nhận] [Ngày trả] (Tìm phòng)
 - **Thao tác theo dòng:** nhận phòng, trả phòng, hủy (modal "Hủy đặt phòng …?"); nút khóa theo trạng thái của dòng (bảng 4.1 của `08-hanh-vi.md`).
 - Trả phòng xong có toast "Đã trả phòng, cộng N điểm", kèm "Khách lên hạng …" nếu có.
 - **Nút ↔ vai trò:** mọi nút cho Admin, Quản lý, Lễ tân; CSKH không mở trang.
-- **Handler → Service:** `OnGet` → `StayService.Search`; `OnPostFindRooms` → `FindAvailableRooms`; `OnPostBook`, `OnPostCheckIn`, `OnPostCheckOut` (L3), `OnPostCancel` → `Book`, `CheckIn`, `CheckOut`, `Cancel`.
+- **Handler → Service:** `OnGet` → `StayService.Search`; `OnPostFindRooms` → `SearchCustomers`, `FindAvailableRooms`; `OnPostBook`, `OnPostCheckIn`, `OnPostCheckOut` (L3), `OnPostCancel` → `Book`, `CheckIn`, `CheckOut`, `Cancel`.
 
 ### 4.6 frm204_dm_reward – Danh mục quà
 - **Nút BFD / UC / loại:** F7.1 / UC09 (mở rộng) / danh mục một bảng.
@@ -435,7 +435,7 @@ Modal đổi quà: "Đổi quà …?  Số dư sau khi đổi: N"        (Thực
 - **Kiểm tra ở trang:** yêu cầu đổi quà thiếu mã khách hoặc mã quà.
 - **Tổng tính động:** số dư, số dư sau khi đổi, cột số dư lũy kế.
 - **Nút ↔ vai trò:** đổi, hủy cho Admin, Quản lý, Lễ tân; CSKH không mở trang.
-- **Handler → Service:** `OnGet` → `CustomerService.Search` (danh sách), `LoyaltyService.GetLedger`, `GetRewards` (chi tiết); `OnPostRedeem` → `Redeem`; `OnPostCancelRedemption` → `CancelRedemption`.
+- **Handler → Service:** `OnGet` → `LoyaltyService.SearchCustomers` (danh sách), `LoyaltyService.GetLedger`, `GetRewards` (chi tiết); `OnPostRedeem` → `Redeem`; `OnPostCancelRedemption` → `CancelRedemption`.
 
 ### 4.8 frm206_nv_campaign – Chương trình chăm sóc (Master-Detail)
 - **Nút BFD / UC / loại:** F8.1 / UC10 / nghiệp vụ, Master-Detail.
@@ -471,6 +471,7 @@ Modal Tạo:  Tên, Ưu đãi, Từ ngày, Đến ngày, [Phân khúc] [Kênh]  
 | Khách hàng 360 | R5 Dashboard 360 | từ khóa, hạng | Mã KH · Họ tên · Hạng · Số lần ở · Tổng chi tiêu (đ) · Số phiếu yêu cầu · Số khiếu nại · Điểm hài lòng TB | – |
 
 - **Kiểm tra ở trang:** ngày "đến" trước ngày "từ".
+- **Tab và bộ lọc:** nằm trên địa chỉ (`?tab=tier|campaign|customer`), mỗi lần chỉ nạp báo cáo của tab đang mở; "Xóa lọc" giữ nguyên tab; "Xuất Excel" dùng đúng bộ lọc trên địa chỉ. Bảng R5 phân trang, sắp xếp (trừ cột Hạng) và chọn cột; dòng tổng của R4 tính tỷ lệ trên tổng số khách nhận của các chương trình.
 - **Nút ↔ vai trò:** trang và xuất Excel chỉ cho Admin, Quản lý.
 - **Handler → Service:** `OnGet` → `CustomerReportService.GetTierReport` (R3), `GetCampaignReport` (R4), `DashboardService.GetDashboard` (R5, L6); `OnGetExport` → `IReportExporter.Export`.
 - Chữ ký `IReportExporter.Export(tables, output)` (`07-thiet-ke-lop.md` mục 6.2; chốt 29/11, biên bản M6 ở PR #15): trang ghi vào `MemoryStream` rồi trả file.

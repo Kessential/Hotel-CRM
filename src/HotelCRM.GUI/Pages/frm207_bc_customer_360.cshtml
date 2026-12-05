@@ -1,0 +1,256 @@
+@page
+@model frm207_bc_customer_360Model
+@{
+    ViewData["Title"] = "Báo cáo & dashboard 360";
+    ViewData["Trace"] = "F8.2 · UC11";
+    // Id of the customer table for the shared column chooser (table.js).
+    const string CustomerTable = "customers360";
+    (string Tab, string Label)[] tabs =
+    [
+        (frm207_bc_customer_360Model.TierTab, "Theo hạng"),
+        (frm207_bc_customer_360Model.CampaignTab, "Chương trình"),
+        (frm207_bc_customer_360Model.CustomerTab, "Khách hàng 360"),
+    ];
+    bool byRange = Model.Tab != frm207_bc_customer_360Model.CustomerTab;
+    bool loaded = Model.Tiers is not null || Model.Campaigns is not null || Model.Dashboard is not null;
+    // The download takes the filters of the address, so it matches the rows on screen.
+    var exportQuery = Request.Query
+        .Where(pair => pair.Key != "handler")
+        .ToDictionary(pair => pair.Key, pair => pair.Value.ToString());
+    string Day(DateTime? value) => value?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? "";
+    string? Error(string key) => ModelState.TryGetValue(key, out var entry) ? entry.Errors.FirstOrDefault()?.ErrorMessage : null;
+    string Score(decimal? value) => value is { } score ? Fmt.Score(score) : "—";
+}
+
+@section PageActions {
+    @if (loaded)
+    {
+        <a class="btn btn-primary" asp-page="/frm207_bc_customer_360" asp-page-handler="Export" asp-all-route-data="exportQuery">
+            <i class="bi bi-file-earmark-excel" aria-hidden="true"></i> Xuất Excel
+        </a>
+    }
+}
+
+<ul class="nav nav-tabs mb-3">
+    @foreach (var (tab, label) in tabs)
+    {
+        <li class="nav-item">
+            <a class="nav-link @(Model.Tab == tab ? "active" : null)" aria-current="@(Model.Tab == tab ? "page" : null)"
+               asp-page="/frm207_bc_customer_360" asp-route-tab="@tab">@label</a>
+        </li>
+    }
+</ul>
+
+@* Not the shared _FilterActions: its "Xóa lọc" drops the whole query, and with it the tab. *@
+<form method="get" class="hc-filter">
+    <input type="hidden" name="tab" value="@Model.Tab" />
+    @if (byRange)
+    {
+        string what = Model.Tab == frm207_bc_customer_360Model.TierTab ? "Trả phòng" : "Bắt đầu";
+        <div>
+            <label class="form-label" for="from">@what từ ngày</label>
+            <input type="date" class="form-control @(Error("from") is null ? null : "is-invalid")" id="from" name="from"
+                   value="@Day(Model.From)" aria-describedby="from-error" />
+            <div class="invalid-feedback" id="from-error">@Error("from")</div>
+        </div>
+        <div>
+            <label class="form-label" for="to">Đến ngày</label>
+            <input type="date" class="form-control @(Error("to") is null ? null : "is-invalid")" id="to" name="to"
+                   value="@Day(Model.To)" aria-describedby="to-error" />
+            <div class="invalid-feedback" id="to-error">@Error("to")</div>
+        </div>
+    }
+    else
+    {
+        <div>
+            <label class="form-label" for="keyword">Từ khóa</label>
+            <input class="form-control" id="keyword" name="keyword" value="@Model.Keyword" placeholder="Tên, SĐT, email" />
+        </div>
+        <div>
+            <label class="form-label" for="tier">Hạng</label>
+            <select class="form-select" id="tier" name="tier">
+                <option value="">Tất cả</option>
+                @foreach (var name in frm207_bc_customer_360Model.TierNames)
+                {
+                    <option value="@name" selected="@(Model.TierName == name)">@name</option>
+                }
+            </select>
+        </div>
+    }
+    <div class="hc-filter-act">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-funnel" aria-hidden="true"></i> Lọc</button>
+        <a class="btn btn-outline-secondary" asp-page="/frm207_bc_customer_360" asp-route-tab="@Model.Tab">Xóa lọc</a>
+    </div>
+</form>
+
+@if (Model.Tiers is { } tiers)
+{
+    var total = Model.TierTotal;
+    <div class="row g-3">
+        <div class="col-xl-7">
+            <div class="card">
+                <div class="hc-tw">
+                    <table class="hc-t">
+                        <thead>
+                            <tr>
+                                <th>Hạng</th>
+                                <th class="num">Số khách</th>
+                                <th class="num">Tổng chi tiêu (đ)</th>
+                                <th class="num">Điểm đã tích</th>
+                                <th class="num">Điểm đã đổi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in tiers)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@row.TierName</td>
+                                    <td class="num">@Fmt.Number(row.CustomerCount)</td>
+                                    <td class="num">@Fmt.Money(row.TotalSpent)</td>
+                                    <td class="num">@Fmt.Number(row.PointsEarned)</td>
+                                    <td class="num">@Fmt.Number(row.PointsRedeemed)</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td>@total.TierName</td>
+                                <td class="num">@Fmt.Number(total.CustomerCount)</td>
+                                <td class="num">@Fmt.Money(total.TotalSpent)</td>
+                                <td class="num">@Fmt.Number(total.PointsEarned)</td>
+                                <td class="num">@Fmt.Number(total.PointsRedeemed)</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+            <p class="form-text">Khoảng ngày giới hạn chi tiêu và điểm; số khách là số khách đang ở mỗi hạng.</p>
+        </div>
+        <div class="col-xl-5 d-flex flex-column gap-3">
+            <partial name="_Chart" model="Model.CustomerCountChart" />
+            <partial name="_Chart" model="Model.SpendingChart" />
+        </div>
+    </div>
+}
+
+@if (Model.Campaigns is { } campaigns)
+{
+    var total = Model.CampaignTotal;
+    <div class="card">
+        <div class="hc-tw">
+            <table class="hc-t">
+                <thead>
+                    <tr>
+                        <th>Chương trình</th>
+                        <th>Phân khúc</th>
+                        <th class="num">Số khách</th>
+                        <th class="num">Số phản hồi</th>
+                        <th class="num">Quan tâm</th>
+                        <th class="num">Đặt phòng</th>
+                        <th class="num">Tỷ lệ phản hồi</th>
+                        <th class="num">Tỷ lệ đặt phòng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in campaigns)
+                    {
+                        <tr>
+                            <td>
+                                <span class="fw-semibold">@row.Name</span>
+                                <div class="form-text m-0">@Fmt.Date(row.StartDate) – @Fmt.Date(row.EndDate)</div>
+                            </td>
+                            <td>@Model.SegmentName(row.SegmentCode)</td>
+                            <td class="num">@Fmt.Number(row.TargetCount)</td>
+                            <td class="num">@Fmt.Number(row.ResponseCount)</td>
+                            <td class="num">@Fmt.Number(row.InterestedCount)</td>
+                            <td class="num">@Fmt.Number(row.BookedCount)</td>
+                            <td class="num">@Fmt.Percent(row.ResponseRate)</td>
+                            <td class="num">@Fmt.Percent(row.BookingRate)</td>
+                        </tr>
+                    }
+                    @if (campaigns.Count == 0)
+                    {
+                        <tr><td colspan="8" class="hc-empty">Không có chương trình phù hợp. Bấm "Xóa lọc".</td></tr>
+                    }
+                </tbody>
+                @if (campaigns.Count > 0)
+                {
+                    <tfoot>
+                        <tr>
+                            <td colspan="2">@total.Name</td>
+                            <td class="num">@Fmt.Number(total.TargetCount)</td>
+                            <td class="num">@Fmt.Number(total.ResponseCount)</td>
+                            <td class="num">@Fmt.Number(total.InterestedCount)</td>
+                            <td class="num">@Fmt.Number(total.BookedCount)</td>
+                            <td class="num">@Fmt.Percent(total.ResponseRate)</td>
+                            <td class="num">@Fmt.Percent(total.BookingRate)</td>
+                        </tr>
+                    </tfoot>
+                }
+            </table>
+        </div>
+    </div>
+}
+
+@if (Model.Dashboard is { } dashboard)
+{
+    var page = Model.CustomerPage!;
+    <div class="card">
+        @* The column menu opens leftwards from its button, so the button sits at the right end of the bar. *@
+        <div class="hc-tb justify-content-end">
+            <partial name="_ColumnChooser" model="CustomerTable" />
+        </div>
+        <div class="hc-tw">
+            <table class="hc-t" data-hc-table="customers360">
+                <thead>
+                    <tr>
+                        <partial name="_SortHeader" model='new SortHeader("CustomerId", "Mã KH", page.Request, Numeric: true)' />
+                        <partial name="_SortHeader" model='new SortHeader("FullName", "Họ tên", page.Request)' />
+                        <th data-col="TierName" data-label="Hạng">Hạng</th>
+                        <partial name="_SortHeader" model='new SortHeader("StayCount", "Số lần ở", page.Request, Numeric: true)' />
+                        <partial name="_SortHeader" model='new SortHeader("TotalSpent", "Tổng chi tiêu (đ)", page.Request, Numeric: true)' />
+                        <partial name="_SortHeader" model='new SortHeader("TicketCount", "Số phiếu yêu cầu", page.Request, Numeric: true)' />
+                        <partial name="_SortHeader" model='new SortHeader("ComplaintCount", "Số khiếu nại", page.Request, Numeric: true)' />
+                        <partial name="_SortHeader" model='new SortHeader("Satisfaction", "Điểm hài lòng TB", page.Request, Numeric: true)' />
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in page.Items)
+                    {
+                        <tr>
+                            <td data-col="CustomerId" class="num">@row.CustomerId</td>
+                            <td data-col="FullName" class="fw-semibold">@row.FullName</td>
+                            <td data-col="TierName">@row.TierName</td>
+                            <td data-col="StayCount" class="num">@Fmt.Number(row.StayCount)</td>
+                            <td data-col="TotalSpent" class="num">@Fmt.Money(row.TotalSpent)</td>
+                            <td data-col="TicketCount" class="num">@Fmt.Number(row.TicketCount)</td>
+                            <td data-col="ComplaintCount" class="num">@Fmt.Number(row.ComplaintCount)</td>
+                            <td data-col="Satisfaction" class="num">@Score(row.Satisfaction)</td>
+                        </tr>
+                    }
+                    @if (dashboard.Rows.Count == 0)
+                    {
+                        <tr><td colspan="8" class="hc-empty">Không có khách phù hợp. Bấm "Xóa lọc".</td></tr>
+                    }
+                </tbody>
+                @if (dashboard.Rows.Count > 0)
+                {
+                    <tfoot>
+                        <tr>
+                            @* One cell per column, so hiding a column keeps the totals under their headings. *@
+                            <td data-col="CustomerId">Tổng</td>
+                            <td data-col="FullName">@Fmt.Number(dashboard.Rows.Count) khách</td>
+                            <td data-col="TierName"></td>
+                            <td data-col="StayCount" class="num">@Fmt.Number(dashboard.TotalStayCount)</td>
+                            <td data-col="TotalSpent" class="num">@Fmt.Money(dashboard.TotalSpent)</td>
+                            <td data-col="TicketCount" class="num">@Fmt.Number(dashboard.TotalTicketCount)</td>
+                            <td data-col="ComplaintCount" class="num">@Fmt.Number(dashboard.TotalComplaintCount)</td>
+                            <td data-col="Satisfaction" class="num">@Score(dashboard.TotalSatisfaction)</td>
+                        </tr>
+                    </tfoot>
+                }
+            </table>
+        </div>
+        <partial name="_Pager" model="PagerInfo.From(page)" />
+    </div>
+}

@@ -384,14 +384,22 @@ body {
 }
 
 /* Logged-in employee: name on top, department and role below; a brass rule separates it from the tools. */
+/* A button (it opens "Đổi mật khẩu") that looks like a name block: only the left rule is drawn. */
 .hc-user {
     display: flex;
     flex-direction: column;
     max-width: 240px;
-    padding-left: 12px;
+    padding: 0 0 0 12px;
+    border: 0;
     border-left: 2px solid var(--hc-accent);
+    background: none;
     line-height: 1.25;
+    text-align: left;
     white-space: nowrap;
+}
+
+.hc-user:hover b {
+    color: var(--hc-brand);
 }
 
 .hc-user b,
@@ -591,6 +599,15 @@ table.hc-t tr:last-child td {
 
 table.hc-t tbody tr:hover td {
     background: var(--hc-hover);
+}
+
+/* Total line of a report: stays at the bottom of the box while the rows scroll. */
+table.hc-t tfoot td {
+    position: sticky;
+    bottom: 0;
+    border-top: 2px solid var(--hc-line);
+    background: var(--hc-sunk);
+    font-weight: 600;
 }
 
 /* Numbers and money: right-aligned, digits of equal width so the columns line up. */

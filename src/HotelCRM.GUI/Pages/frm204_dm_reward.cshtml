@@ -1,0 +1,110 @@
+@page
+@model frm204_dm_rewardModel
+@{
+    ViewData["Title"] = "Danh mục quà";
+    ViewData["Trace"] = "F7.1 · UC09";
+    // Locked buttons point at the line that says why (09-giao-dien.md 1, "Phân quyền trên trang").
+    string? lockedBy = Model.CanManage ? null : "reward-locked";
+    // Id of the table for the shared column chooser (table.js).
+    const string RewardTable = "rewards";
+}
+
+@section PageActions {
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-reward"
+            data-hc-title="Thêm quà" data-hc-values="@frm204_dm_rewardModel.NewValues()"
+            disabled="@(!Model.CanManage)" aria-describedby="@lockedBy">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm quà
+    </button>
+}
+
+@if (!Model.CanManage)
+{
+    <p class="hc-locked" id="reward-locked">
+        <i class="bi bi-lock" aria-hidden="true"></i> @frm204_dm_rewardModel.LockedReason
+    </p>
+}
+
+@* A short catalogue shown whole: no filter, no paging (IRewardRepository.GetAll). *@
+<div class="card">
+    @* The column menu opens leftwards from its button, so the button sits at the right end of the bar. *@
+    <div class="hc-tb justify-content-end">
+        <partial name="_ColumnChooser" model="RewardTable" />
+    </div>
+    <div class="hc-tw">
+        <table class="hc-t" data-hc-table="rewards">
+            <thead>
+                <tr>
+                    <th data-col="name" data-label="Tên quà">Tên quà</th>
+                    <th data-col="cost" data-label="Điểm quy đổi" class="num">Điểm quy đổi</th>
+                    <th data-col="tier" data-label="Hạng tối thiểu">Hạng tối thiểu</th>
+                    <th data-col="quantity" data-label="Số lượng còn" class="num">Số lượng còn</th>
+                    <th data-col="active" data-label="Còn áp dụng">Còn áp dụng</th>
+                    <th><span class="visually-hidden">Thao tác</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var reward in Model.Rewards)
+                {
+                    <tr>
+                        <td data-col="name" class="fw-semibold">@reward.Name</td>
+                        <td data-col="cost" class="num">@Fmt.Number(reward.PointsCost)</td>
+                        <td data-col="tier">@reward.MinTier.Name</td>
+                        <td data-col="quantity" class="num">@Fmt.Number(reward.Quantity)</td>
+                        <td data-col="active"><partial name="_StatusBadge" model="frm204_dm_rewardModel.ActiveBadge(reward)" /></td>
+                        <td class="hc-nw text-end">
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#m-reward"
+                                    data-hc-title="Sửa quà @reward.Name" data-hc-values="@frm204_dm_rewardModel.EditValues(reward)"
+                                    disabled="@(!Model.CanManage)" aria-describedby="@lockedBy">Sửa</button>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Rewards.Count == 0)
+                {
+                    <tr><td colspan="6" class="hc-empty">Chưa có quà. Bấm "Thêm quà".</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (Model.CanManage)
+{
+    <form method="post" asp-page-handler="Save"
+          hc-modal="m-reward" hc-modal-title="@(Model.Input.Id is null ? "Thêm quà" : "Sửa quà")">
+        <input type="hidden" asp-for="Input.Id" />
+        <div class="row g-3">
+            <div class="col-12">
+                <label asp-for="Input.Name" class="form-label">Tên quà</label>
+                <input asp-for="Input.Name" class="form-control" maxlength="100" />
+                <hc-error for="Input.Name" />
+            </div>
+            <div class="col-6">
+                <label asp-for="Input.PointsCost" class="form-label">Điểm quy đổi</label>
+                <input asp-for="Input.PointsCost" class="form-control" min="1" aria-describedby="reward-cost-hint" />
+                <hc-error for="Input.PointsCost" />
+                <div class="form-text" id="reward-cost-hint">Đổi điểm chỉ áp dụng cho lượt đổi mới.</div>
+            </div>
+            <div class="col-6">
+                <label asp-for="Input.Quantity" class="form-label">Số lượng còn</label>
+                <input asp-for="Input.Quantity" class="form-control" min="0" />
+                <hc-error for="Input.Quantity" />
+            </div>
+            <div class="col-6">
+                <label asp-for="Input.MinTier" class="form-label">Hạng tối thiểu</label>
+                <select asp-for="Input.MinTier" class="form-select">
+                    @foreach (var tier in frm204_dm_rewardModel.Tiers)
+                    {
+                        <option value="@tier.Name">@tier.Name</option>
+                    }
+                </select>
+                <hc-error for="Input.MinTier" />
+            </div>
+            <div class="col-6 d-flex align-items-end">
+                <div class="form-check mb-2">
+                    <input asp-for="Input.IsActive" class="form-check-input" />
+                    <label asp-for="Input.IsActive" class="form-check-label">Còn áp dụng</label>
+                </div>
+            </div>
+        </div>
+    </form>
+}

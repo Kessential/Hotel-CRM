@@ -32,10 +32,7 @@ public sealed class Booking : IEntity
         DateTime now)
     {
         ArgumentNullException.ThrowIfNull(room);
-        if (checkOutDate.Date <= checkInDate.Date)
-        {
-            throw new ValidationException("Ngày trả phòng phải sau ngày nhận phòng.");
-        }
+        EnsureValidDates(checkInDate, checkOutDate);
 
         Id = id;
         CustomerId = customerId;
@@ -46,6 +43,21 @@ public sealed class Booking : IEntity
         Status = BookingStatus.Reserved;
         CreatedById = createdById;
         CreatedAt = now;
+    }
+
+    /// <summary>
+    /// Q8: a stay lasts at least one night. Public because the search for free rooms (UC08 step A2) must refuse
+    /// wrong dates before any booking exists; the constructor applies the same check.
+    /// </summary>
+    /// <param name="checkInDate">Arrival day; the time of day is ignored.</param>
+    /// <param name="checkOutDate">Departure day; the time of day is ignored.</param>
+    /// <exception cref="ValidationException">The check-out date is not after the check-in date.</exception>
+    public static void EnsureValidDates(DateTime checkInDate, DateTime checkOutDate)
+    {
+        if (checkOutDate.Date <= checkInDate.Date)
+        {
+            throw new ValidationException("Ngày trả phòng phải sau ngày nhận phòng.");
+        }
     }
 
     // Used only by Restore: assigns the stored values as they are.

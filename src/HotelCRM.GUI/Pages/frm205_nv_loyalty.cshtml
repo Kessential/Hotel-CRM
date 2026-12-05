@@ -1,0 +1,236 @@
+@page
+@model frm205_nv_loyaltyModel
+@using HotelCRM.Domain.Loyalty
+@{
+    var account = Model.Account;
+    ViewData["Title"] = account is null ? "Sổ điểm & đổi quà" : account.Customer.FullName;
+    ViewData["Trace"] = "F7.2 · UC09";
+}
+
+@if (account is null)
+{
+    var customers = Model.Customers;
+
+    <form method="get" class="hc-filter">
+        <div>
+            <label class="form-label" for="keyword">Từ khóa</label>
+            <input class="form-control" id="keyword" name="keyword" value="@Model.Keyword"
+                   placeholder="Tên, SĐT, email, giấy tờ" />
+        </div>
+        <partial name="_FilterActions" />
+    </form>
+
+    @* A refused request shows the page without its data. *@
+    @if (customers is not null)
+    {
+        <div class="card">
+            <div class="hc-tw">
+                <table class="hc-t">
+                    <thead>
+                        <tr>
+                            <partial name="_SortHeader" model='new SortHeader("Id", "Mã KH", customers.Request, Numeric: true)' />
+                            <partial name="_SortHeader" model='new SortHeader("FullName", "Họ tên", customers.Request)' />
+                            <partial name="_SortHeader" model='new SortHeader("Phone", "SĐT", customers.Request)' />
+                            <partial name="_SortHeader" model='new SortHeader("TierName", "Hạng", customers.Request)' />
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var customer in customers.Items)
+                        {
+                            <tr>
+                                <td class="num"><a class="hc-rowlink hc-mono fw-semibold" asp-page="/frm205_nv_loyalty" asp-route-id="@customer.Id">@customer.Id</a></td>
+                                <td class="fw-semibold">@customer.FullName</td>
+                                <td class="hc-mono">@customer.Phone</td>
+                                <td>@customer.TierName</td>
+                            </tr>
+                        }
+                        @if (customers.Items.Count == 0)
+                        {
+                            <tr><td colspan="4" class="hc-empty">Không có khách phù hợp. Bấm "Xóa lọc".</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Pager" model="PagerInfo.From(customers)" />
+        </div>
+    }
+}
+else
+{
+    var tier = account.Customer.Tier;
+    var offers = Model.Rewards.Select(reward => (Reward: reward, Block: reward.FindRedeemBlock(tier, account.Balance))).ToList();
+    var tiles = new[]
+    {
+        new StatTile("Điểm đã tích", Fmt.Number(account.Customer.LifetimePoints), "graph-up-arrow"),
+        new StatTile("Số dư", Fmt.Number(account.Balance), "star"),
+    };
+    string Active(string tab) => Model.Tab == tab ? "active" : "";
+    string Shown(string tab) => Model.Tab == tab ? "show active" : "";
+
+    <div class="hc-dtop">
+        <a class="hc-back" asp-page="/frm205_nv_loyalty" asp-route-id="">‹ Chọn khách</a>
+    </div>
+    <div class="hc-dcard">
+        <span class="hc-dcode">@account.Customer.Id</span>
+        <h2 class="hc-dname">@account.Customer.FullName</h2>
+        <partial name="_StatusBadge" model="new StatusBadge(tier.Name, Tone.Accent)" />
+    </div>
+
+    <div class="hc-stats">
+        @foreach (var tile in tiles)
+        {
+            <partial name="_StatTile" model="tile" />
+        }
+    </div>
+
+    <div class="card">
+        <ul class="nav nav-tabs px-3 pt-2" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link @Active(frm205_nv_loyaltyModel.LedgerTab)" id="tab-ledger" data-bs-toggle="tab" data-bs-target="#pane-ledger"
+                        type="button" role="tab" aria-controls="pane-ledger">Sổ điểm (@account.Ledger.Count)</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link @Active(frm205_nv_loyaltyModel.RedeemTab)" id="tab-redeem" data-bs-toggle="tab" data-bs-target="#pane-redeem"
+                        type="button" role="tab" aria-controls="pane-redeem">Đổi quà</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link @Active(frm205_nv_loyaltyModel.HistoryTab)" id="tab-history" data-bs-toggle="tab" data-bs-target="#pane-history"
+                        type="button" role="tab" aria-controls="pane-history">Lượt đổi (@account.Redemptions.Count)</button>
+            </li>
+        </ul>
+        <div class="tab-content">
+            <div class="tab-pane fade @Shown(frm205_nv_loyaltyModel.LedgerTab)" id="pane-ledger" role="tabpanel" aria-labelledby="tab-ledger">
+                <div class="hc-tw">
+                    <table class="hc-t">
+                        <thead>
+                            <tr>
+                                <th>Ngày</th>
+                                <th>Lý do</th>
+                                <th class="num">Điểm (+/−)</th>
+                                <th class="num">Số dư sau giao dịch</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var line in Model.Ledger!.Items)
+                            {
+                                <tr>
+                                    <td>@Fmt.DateAndTime(line.CreatedAt)</td>
+                                    <td>@frm205_nv_loyaltyModel.ReasonText(line)</td>
+                                    <td class="num">@frm205_nv_loyaltyModel.SignedPoints(line.Points)</td>
+                                    <td class="num">@Fmt.Number(line.BalanceAfter)</td>
+                                </tr>
+                            }
+                            @if (account.Ledger.Count == 0)
+                            {
+                                <tr><td colspan="4" class="hc-empty">Khách chưa có giao dịch điểm.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <partial name="_Pager" model="PagerInfo.From(Model.Ledger)" />
+            </div>
+
+            <div class="tab-pane fade @Shown(frm205_nv_loyaltyModel.RedeemTab)" id="pane-redeem" role="tabpanel" aria-labelledby="tab-redeem">
+                @if (offers.Any(offer => offer.Block is not null))
+                {
+                    <p class="hc-locked m-3">
+                        <i class="bi bi-lock" aria-hidden="true"></i> Nút "Đổi quà" bị khóa ở quà khách chưa đổi được; lý do ở cột "Đổi được?".
+                    </p>
+                }
+                <div class="hc-tw">
+                    <table class="hc-t">
+                        <thead>
+                            <tr>
+                                <th>Tên quà</th>
+                                <th class="num">Điểm quy đổi</th>
+                                <th>Hạng tối thiểu</th>
+                                <th class="num">Còn</th>
+                                <th>Đổi được?</th>
+                                <th><span class="visually-hidden">Thao tác</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var (reward, block) in offers)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@reward.Name</td>
+                                    <td class="num">@Fmt.Number(reward.PointsCost)</td>
+                                    <td>@reward.MinTier.Name</td>
+                                    <td class="num">@Fmt.Number(reward.Quantity)</td>
+                                    <td id="offer-@reward.Id"><partial name="_StatusBadge" model="frm205_nv_loyaltyModel.RedeemBadge(block)" /></td>
+                                    <td class="hc-nw text-end">
+                                        <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#m-redeem-@reward.Id"
+                                                disabled="@(block is not null)" aria-describedby="offer-@reward.Id">Đổi quà</button>
+                                    </td>
+                                </tr>
+                            }
+                            @if (offers.Count == 0)
+                            {
+                                <tr><td colspan="6" class="hc-empty">Chưa có quà trong danh mục.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="tab-pane fade @Shown(frm205_nv_loyaltyModel.HistoryTab)" id="pane-history" role="tabpanel" aria-labelledby="tab-history">
+                <div class="hc-tw">
+                    <table class="hc-t">
+                        <thead>
+                            <tr>
+                                <th class="num">Mã</th>
+                                <th>Ngày</th>
+                                <th>Quà</th>
+                                <th class="num">Điểm đã đổi</th>
+                                <th>Trạng thái</th>
+                                <th><span class="visually-hidden">Thao tác</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in account.Redemptions)
+                            {
+                                <tr>
+                                    <td class="num">@row.Id</td>
+                                    <td>@Fmt.DateAndTime(row.RedeemedAt)</td>
+                                    <td>@row.RewardName</td>
+                                    <td class="num">@Fmt.Number(row.PointsSpent)</td>
+                                    <td id="redemption-@row.Id"><partial name="_StatusBadge" model="frm205_nv_loyaltyModel.RedemptionBadge(row.Status)" /></td>
+                                    <td class="hc-nw text-end">
+                                        <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#m-cancel"
+                                                data-hc-title="Hủy lượt đổi @row.Id (@row.RewardName)?" data-hc-values="@frm205_nv_loyaltyModel.CancelValues(row)"
+                                                disabled="@(row.Status == RedemptionStatus.Cancelled)" aria-describedby="redemption-@row.Id">Hủy lượt đổi</button>
+                                    </td>
+                                </tr>
+                            }
+                            @if (account.Redemptions.Count == 0)
+                            {
+                                <tr><td colspan="6" class="hc-empty">Khách chưa đổi quà lần nào.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* One question per reward the customer may redeem, so each can say the balance left after it. *@
+    @foreach (var (reward, block) in offers)
+    {
+        if (block is null)
+        {
+            <form method="post" asp-page-handler="Redeem" asp-route-id="@account.Customer.Id"
+                  hc-modal="m-redeem-@reward.Id" hc-modal-title="Đổi quà @reward.Name?">
+                <input type="hidden" name="RedeemForm.RewardId" value="@reward.Id" />
+                <p class="mb-0">
+                    Trừ @Fmt.Number(reward.PointsCost) điểm. Số dư sau khi đổi: <strong>@Fmt.Number(account.Balance - reward.PointsCost)</strong> điểm.
+                </p>
+            </form>
+        }
+    }
+
+    <form method="post" asp-page-handler="CancelRedemption" asp-route-id="@account.Customer.Id"
+          hc-modal="m-cancel" hc-modal-title="Hủy lượt đổi?" hc-modal-danger="true">
+        <input type="hidden" asp-for="CancelForm.RedemptionId" />
+        <p class="mb-0">Điểm được hoàn lại cho khách và quà trả về kho. Lượt đổi đã hủy không khôi phục được.</p>
+    </form>
+}
