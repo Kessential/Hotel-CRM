@@ -55,11 +55,13 @@ package "Domain.Hotel" {
     + Name : string
     + PricePerNight : decimal
     + Capacity : int
+    + EnsureNameUnique(nameTaken) : void
   }
   class Room {
     + Number : string
     + Floor : int
     + EnsureAvailable(from, to, bookings) : void
+    + EnsureNumberUnique(numberTaken) : void
   }
   class Booking {
     + CustomerId : int

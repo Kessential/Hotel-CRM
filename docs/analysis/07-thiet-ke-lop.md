@@ -152,7 +152,7 @@ Sơ đồ: `diagrams/class-tv2.iuml`. Cột "Trạng thái": «đã có» là l�
 | `Customer` : `Person` | hồ sơ khách | `UpdateProfile`, `EnsureUnique` (Q7), `EnsureCanBeDeleted(hasStays, hasTickets, inCampaigns, hasInteractions)` (Q13), `EarnPoints` (Q9: cộng điểm đã tích, nâng hạng bằng `Next()`, trả `true` nếu lên hạng) | đã có |
 | `MembershipTier` (abstract) + `StandardTier`, `SilverTier`, `GoldTier`, `VipTier` | hạng, mỗi hạng tự trả số liệu của mình | `PointsFor`, `IsAtLeast`, `Next`; `FromName` đi dọc chuỗi `Next()` nên thêm hạng không phải sửa nó | đã có |
 | `Interaction` | một lần liên hệ với khách | nội dung không rỗng; kênh `System` ⇔ không có nhân viên | đã có |
-| `RoomType`, `Room` | danh mục phòng (kết tập ◇) | `Room.EnsureAvailable` (Q8, nêu ngày của booking đang giữ phòng) | đã có |
+| `RoomType`, `Room` | danh mục phòng (kết tập ◇) | `Room.EnsureAvailable` (Q8, nêu ngày của booking đang giữ phòng); `RoomType.EnsureNameUnique`, `Room.EnsureNumberUnique` (không trùng tên loại, số phòng) | đã có |
 | `Booking` | một lần đặt/ở | constructor chốt `RatePerNight` (Q8); `EnsureValidDates(from, to)` (static, constructor và tìm phòng trống dùng chung); `CheckIn(now)`, `CheckOut(now)`, `Cancel()`; `Nights`, `TotalAmount` | đã có |
 | `PointTransaction` | một dòng sổ điểm | 4 hàm `For…` bảo đảm đúng liên kết theo lý do | đã có |
 | `Reward`, `RewardRedemption` | quà, lượt đổi | `EnsureCanRedeem`, `Redeem`, `CancelRedemption` (Q10) | đã có |
