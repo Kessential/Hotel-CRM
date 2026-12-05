@@ -349,13 +349,13 @@ Số dư điểm = tổng mọi dòng sổ điểm của khách. Điểm đã t�
 | Mã | Tình huống | Ngoại lệ | Thông báo |
 |---|---|---|---|
 | E1 | Lễ tân hoặc CSKH tạo chương trình (Q6) | `AuthorizationException` | "Bạn không có quyền tạo chương trình chăm sóc." |
-| E2 | Thiếu tên, ưu đãi hoặc phân khúc | `ValidationException` | "Tên chiến dịch không được để trống." / "Nội dung ưu đãi không được để trống." / "Phải chọn phân khúc khách hàng." |
+| E2 | Thiếu tên, ưu đãi hoặc phân khúc | `ValidationException` | "Tên chương trình không được để trống." / "Nội dung ưu đãi không được để trống." / "Phải chọn phân khúc khách hàng." |
 | E3 | Ngày kết thúc trước ngày bắt đầu | `ValidationException` | "Ngày kết thúc phải bằng hoặc sau ngày bắt đầu." |
-| E4 | Danh sách rỗng khi lưu (A3a) | `BusinessRuleException` | "Chiến dịch "Tri ân cuối năm" chưa có khách nào phù hợp; hãy đổi phân khúc hoặc khoảng ngày." |
-| E5 | Ghi phản hồi sau ngày kết thúc | `BusinessRuleException` | "Chiến dịch "Tri ân cuối năm" đã kết thúc ngày 31/12/2026." |
-| E6 | Ghi phản hồi cho khách không có trong danh sách | `BusinessRuleException` | "Khách 12 không có trong danh sách của chiến dịch này." |
+| E4 | Danh sách rỗng khi lưu (A3a) | `BusinessRuleException` | "Chương trình "Tri ân cuối năm" chưa có khách nào phù hợp; hãy đổi phân khúc hoặc khoảng ngày." |
+| E5 | Ghi phản hồi sau ngày kết thúc | `BusinessRuleException` | "Chương trình "Tri ân cuối năm" đã kết thúc ngày 31/12/2026." |
+| E6 | Ghi phản hồi cho khách không có trong danh sách | `BusinessRuleException` | "Khách 12 không có trong danh sách của chương trình này." |
 
-Các thông báo ở E2, E4–E6 chép nguyên từ `Campaign` nên còn chữ "chiến dịch"; khi code đổi sang "chương trình" thì sửa bảng này theo.
+Các thông báo ở E2, E4–E6 chép nguyên từ `Campaign` (đổi sang chữ "chương trình" ngày 05/12).
 
 Trong A4a, `CampaignService` không để `Campaign.AddTarget` ném lỗi cho khách bị loại mà hỏi `Campaign.IsEligible` trước, gom các khách bị loại vào kết quả trả về để trang báo lại.
 

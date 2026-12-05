@@ -397,7 +397,7 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
 - **Hậu điều kiện:** chương trình và danh sách khách được lưu trong một giao dịch; mỗi dòng có kênh và ngày gửi.
 - **Vi phạm:**
   - Thiếu tên, ưu đãi hoặc phân khúc; ngày sai → `ValidationException` ("Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.").
-  - Khách không đồng ý, đang khiếu nại, đã có trong danh sách; danh sách rỗng; ghi phản hồi sau ngày kết thúc hoặc cho khách ngoài danh sách → `BusinessRuleException` ("Khách 12 đang có khiếu nại chưa đóng.", "Chiến dịch "…" đã kết thúc ngày 31/12/2026.").
+  - Khách không đồng ý, đang khiếu nại, đã có trong danh sách; danh sách rỗng; ghi phản hồi sau ngày kết thúc hoặc cho khách ngoài danh sách → `BusinessRuleException` ("Khách 12 đang có khiếu nại chưa đóng.", "Chương trình "…" đã kết thúc ngày 31/12/2026.").
 - **Lớp/hàm:**
   - Đã có: `Campaign.IsEligible`, `Campaign.AddTarget`, `Campaign.EnsureHasTargets`, `Campaign.RecordResponse`, `ISegmentStrategy` + `VipSegment`, `LapsedGuestSegment`, `BirthdayMonthSegment`.
   - Context: `CampaignService` (P3).
