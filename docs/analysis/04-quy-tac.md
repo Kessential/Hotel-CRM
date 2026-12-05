@@ -306,7 +306,7 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
 | Q10 | Đổi quà đúng điều kiện, điểm chốt lúc đổi | | `Reward`, `RewardRedemption`, `PointTransaction` | có | TC2-06, TC2-07, TC2-14 |
 | Q11 | Chọn khách cho chương trình chăm sóc, ghi phản hồi đúng hạn | ✓ L4 (`ITicketQuery`) | `Campaign`, `ISegmentStrategy` | có | TC2-08, TC2-09, TC2-14 |
 | Q12 | Đóng phiếu yêu cầu → điểm thiện chí, cùng giao dịch | ✓ L2 (`ITicketObserver`) | `GoodwillPointsObserver`, `PointTransaction` | `ForGoodwill` có; observer P3 | integration L2 của TV1 |
-| Q13 | Không xóa khách đã có lưu trú, phiếu yêu cầu hoặc đã nằm trong chương trình chăm sóc | ✓ L5 (`ITicketQuery`) | `Customer` | có | TC2-10 |
+| Q13 | Không xóa khách đã có lưu trú, phiếu yêu cầu, tương tác hoặc đã nằm trong chương trình chăm sóc | ✓ L5 (`ITicketQuery`) | `Customer` | có | TC2-10 |
 
 ### Q7 – Hồ sơ khách hợp lệ và không trùng
 - **Phát biểu:**
@@ -419,18 +419,19 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
 - **Ca test:** integration của TV1 cho luồng L2 (đầy đủ và rollback).
 - **Giá trị biên:** không có.
 
-### Q13 – Không xóa khách đã có lưu trú, phiếu yêu cầu hoặc đã nằm trong chương trình chăm sóc
+### Q13 – Không xóa khách đã có lưu trú, phiếu yêu cầu, tương tác hoặc đã nằm trong chương trình chăm sóc
 - **Phát biểu:**
-  - Không xóa khách đã có ít nhất một booking (mọi trạng thái, kể cả Đã hủy), ít nhất một phiếu yêu cầu (mọi trạng thái), hoặc đã nằm trong ít nhất một chương trình chăm sóc (mọi phản hồi, kể cả chưa phản hồi).
+  - Không xóa khách đã có ít nhất một booking (mọi trạng thái, kể cả Đã hủy), ít nhất một phiếu yêu cầu (mọi trạng thái), ít nhất một tương tác (kể cả ghi tay), hoặc đã nằm trong ít nhất một chương trình chăm sóc (mọi phản hồi, kể cả chưa phản hồi).
   - Lý do: các bảng `bookings`, `tickets`, `point_transactions`, `interactions`, `campaign_targets` trỏ tới khách; xóa khách làm mất lịch sử CRM và số liệu báo cáo R4.
   - PLAN 5.3 chỉ ghi "lưu trú hoặc ticket". Phần "đã nằm trong chương trình" thêm vào để khách chưa ở lần nào nhưng đã được chọn vào chương trình (ví dụ "Sinh nhật trong tháng") bị Domain chặn với thông báo rõ ràng, thay vì lỗi khóa ngoại của CSDL (`06-erd.md` mục 3.5; TV1 + TV2 duyệt ở PR #3).
+  - Phần "đã có tương tác" thêm ngày 04/12 vì cùng lý do: khách mới chỉ được ghi tương tác tay (F5.2.5) cũng bị khóa ngoại `interactions.CustomerId` chặn (`docs/PROGRESS.md` mục 8).
 - **Tiền điều kiện:** người thao tác là Quản lý hoặc Admin (Q6).
 - **Hậu điều kiện:** khách bị xóa, hoặc không có gì thay đổi.
-- **Vi phạm:** còn booking, phiếu yêu cầu hoặc chương trình → `BusinessRuleException` nêu lý do, ví dụ "Không xóa được khách Nguyễn Văn An vì đã có ticket, đã nằm trong chiến dịch chăm sóc."; thiếu quyền → `AuthorizationException`. Khóa ngoại `ON DELETE RESTRICT` là lớp chặn thứ hai ở CSDL.
-- **Lớp/hàm:** `Customer.EnsureCanBeDeleted(hasStays, hasTickets, inCampaigns)` (đã có; bản v1 chỉ xét phiếu yêu cầu chưa đóng). `CustomerService` tra cứu ba giá trị rồi gọi hàm này; `hasStays` và `inCampaigns` đọc từ bảng của TV2 (`bookings`, `campaign_targets`).
+- **Vi phạm:** còn booking, phiếu yêu cầu, tương tác hoặc chương trình → `BusinessRuleException` nêu lý do, ví dụ "Không xóa được khách Nguyễn Văn An vì đã có phiếu yêu cầu, đã nằm trong chương trình chăm sóc."; thiếu quyền → `AuthorizationException`. Khóa ngoại `ON DELETE RESTRICT` là lớp chặn thứ hai ở CSDL.
+- **Lớp/hàm:** `Customer.EnsureCanBeDeleted(hasStays, hasTickets, inCampaigns, hasInteractions)` (đã có; bản v1 chỉ xét phiếu yêu cầu chưa đóng). `CustomerService` tra cứu bốn giá trị rồi gọi hàm này; `hasStays`, `inCampaigns`, `hasInteractions` đọc từ bảng của TV2 (`bookings`, `campaign_targets`, `interactions`).
 - **Liên phân hệ (L5):** "khách có phiếu yêu cầu không" hỏi phân hệ TV1 qua `ITicketQuery.HasAnyTicket`.
 - **Ca test:** TC2-10.
-- **Giá trị biên:** không có booking, phiếu yêu cầu, chương trình (xóa được) / 1 booking Đã hủy (lỗi) / 1 phiếu Đã đóng (lỗi) / chỉ nằm trong 1 chương trình, chưa phản hồi (lỗi).
+- **Giá trị biên:** không có booking, phiếu yêu cầu, chương trình (xóa được) / 1 booking Đã hủy (lỗi) / 1 phiếu Đã đóng (lỗi) / chỉ nằm trong 1 chương trình, chưa phản hồi (lỗi) / chỉ có 1 tương tác ghi tay (lỗi).
 
 ### Việc phát sinh cho code [TV2]
 - ~~Đợt 2 (`Customer`, `Booking`): cài Q7 theo quốc tịch, Q9 `EarnPoints`, Q13 theo `hasStays`/`hasTickets`/`inCampaigns`, `Booking.CheckOut(now)`.~~ Xong 26/11 (nhánh `tv2/domain-2`); còn `Receptionist`, chờ TV1 viết lại `Employee`.

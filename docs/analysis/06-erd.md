@@ -342,7 +342,7 @@ Khóa ghép `(CampaignId, CustomerId)` chính là quy tắc "mỗi khách một 
 
 ### 3.5 Quyết định đã chốt với TV1 (PR #3, 26/11)
 1. **Xóa khách chỉ có trong chương trình chăm sóc.** Bản đầu của Q13 chỉ chặn khách có lưu trú hoặc phiếu yêu cầu. Khách chưa ở lần nào vẫn có thể nằm trong chương trình "Sinh nhật trong tháng". Khi xóa khách này, khóa ngoại `campaign_targets.CustomerId` (RESTRICT) sẽ chặn ở CSDL với một lỗi khó hiểu.
-   - **Đã chốt:** mở rộng Q13 thành "không xóa khách đã có lưu trú, phiếu yêu cầu hoặc đã nằm trong chương trình chăm sóc" (`04-quy-tac.md` Q13), để Domain báo lỗi rõ ràng: `Customer.EnsureCanBeDeleted(hasStays, hasTickets, inCampaigns)`.
+   - **Đã chốt:** mở rộng Q13 thành "không xóa khách đã có lưu trú, phiếu yêu cầu hoặc đã nằm trong chương trình chăm sóc" (`04-quy-tac.md` Q13), để Domain báo lỗi rõ ràng: `Customer.EnsureCanBeDeleted(hasStays, hasTickets, inCampaigns)`. Ngày 04/12 thêm tham số `hasInteractions`, vì khóa ngoại `interactions.CustomerId` cũng chặn theo cách đó.
    - **Cách đã loại:** dùng `CASCADE` cho cột này, vì như vậy làm mất số liệu của báo cáo R4.
 2. **Quy ước kiểu dữ liệu ở mục 3.1** (tiền `INTEGER`, ngày `TEXT 'yyyy-MM-dd'`, thời điểm `TEXT 'yyyy-MM-dd HH:mm:ss'`, trạng thái `TEXT` + `CHECK`): TV1 đồng ý, áp dụng khi viết khung `schema.sql`.
 3. **`point_transactions.Reason` chỉ có 3 giá trị** (`Stay`, `Goodwill`, `Redemption`), bỏ "Điều chỉnh" của PLAN 5.2, vì không UC, trang hay quyền nào cho phép chỉnh điểm tay. Hoàn điểm khi hủy lượt đổi dùng chung `Redemption` (dòng dương, cùng `RedemptionId` với dòng âm). Vì vậy R3 tính:

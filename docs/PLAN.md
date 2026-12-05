@@ -265,7 +265,7 @@ Nguyên tắc: service tra cứu dữ liệu, lớp Domain quyết định và n
 | Q10 | 2 | Đổi quà: số dư ≥ điểm quy đổi; hạng ≥ hạng tối thiểu của quà; quà còn số lượng; số dư không bao giờ âm; điểm quy đổi chốt lúc đổi | `Reward`, `Customer.SpendPoints` |
 | Q11 | 2 | Danh sách chiến dịch = phân khúc đã chọn ∩ khách đồng ý nhận ưu đãi − khách có khiếu nại chưa đóng; mỗi khách một lần trong một chiến dịch; chỉ ghi phản hồi khi chiến dịch chưa kết thúc | `Campaign.AddTarget`, `CampaignService`, qua `ITicketQuery` |
 | Q12 | 2 | Ticket chuyển sang Đã đóng → khách được cộng điểm thiện chí theo loại ticket (khiếu nại 50, loại khác 10) và ghi một tương tác, cùng transaction với việc đóng | `GoodwillPointsObserver`, `SupportTicket.GoodwillPoints` |
-| Q13 | 2 | Không xóa khách đã có lưu trú hoặc ticket | `Customer.EnsureCanBeDeleted`, qua `ITicketQuery` |
+| Q13 | 2 | Không xóa khách đã có lưu trú, ticket, tương tác hoặc đã nằm trong chiến dịch | `Customer.EnsureCanBeDeleted`, qua `ITicketQuery` |
 
 Loại ngoại lệ: sai dữ liệu một đối tượng → `ValidationException`; sai quy tắc giữa các đối tượng hoặc sai trạng thái → `BusinessRuleException`; sai quyền → `AuthorizationException`.
 

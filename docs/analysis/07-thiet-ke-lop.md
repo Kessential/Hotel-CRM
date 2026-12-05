@@ -149,7 +149,7 @@ Sơ đồ: `diagrams/class-tv2.iuml`. Cột "Trạng thái": «đã có» là l�
 ### 4.1 Lớp Domain
 | Lớp | Vai trò | Hành vi chính (quyết định quy tắc) | Trạng thái |
 |---|---|---|---|
-| `Customer` : `Person` | hồ sơ khách | `UpdateProfile`, `EnsureUnique` (Q7), `EnsureCanBeDeleted(hasStays, hasTickets, inCampaigns)` (Q13), `EarnPoints` (Q9: cộng điểm đã tích, nâng hạng bằng `Next()`, trả `true` nếu lên hạng) | đã có |
+| `Customer` : `Person` | hồ sơ khách | `UpdateProfile`, `EnsureUnique` (Q7), `EnsureCanBeDeleted(hasStays, hasTickets, inCampaigns, hasInteractions)` (Q13), `EarnPoints` (Q9: cộng điểm đã tích, nâng hạng bằng `Next()`, trả `true` nếu lên hạng) | đã có |
 | `MembershipTier` (abstract) + `StandardTier`, `SilverTier`, `GoldTier`, `VipTier` | hạng, mỗi hạng tự trả số liệu của mình | `PointsFor`, `IsAtLeast`, `Next`; `FromName` đi dọc chuỗi `Next()` nên thêm hạng không phải sửa nó | đã có |
 | `Interaction` | một lần liên hệ với khách | nội dung không rỗng; kênh `System` ⇔ không có nhân viên | đã có |
 | `RoomType`, `Room` | danh mục phòng (kết tập ◇) | `Room.EnsureAvailable` (Q8, nêu ngày của booking đang giữ phòng) | đã có |
@@ -169,7 +169,7 @@ Một chỗ lệch so với PLAN 5.3 (ghi ở `docs/PROGRESS.md` mục 8, TV1 + 
 | Lớp | Vai trò | Phụ thuộc (qua constructor) |
 |---|---|---|
 | `ISegmentStrategy` + `VipSegment`, `LapsedGuestSegment`, `BirthdayMonthSegment`, `SegmentCandidate` | Strategy chọn khách (đã có) | – |
-| `CustomerService` | UC07 | repository khách, booking, chương trình (Q13), tương tác (`AddInteraction`, F5.2.5); `ITicketQuery` (L5; danh sách phiếu cho hồ sơ 360, mục 6.2); `IEmployeeDirectory` (tên nhân viên ở tab Tương tác) |
+| `CustomerService` | UC07 | repository khách, booking, chương trình (Q13), tương tác (`AddInteraction`, F5.2.5; Q13), sổ điểm (tab Sổ điểm, số dư); `ITicketQuery` (L5; danh sách phiếu cho hồ sơ 360, mục 6.2); `IEmployeeDirectory` (tên nhân viên ở tab Tương tác) |
 | `StayService` | UC08 | repository phòng, booking, khách, sổ điểm, tương tác; `ISurveyScheduler` (L3); `IUnitOfWork`; `IClock` |
 | `LoyaltyService` | UC09 | repository quà, lượt đổi, sổ điểm, khách; `IUnitOfWork`; `IClock` |
 | `CampaignService` | UC10, Context của Strategy | danh sách `ISegmentStrategy`; repository chương trình, khách; `ITicketQuery` (L4); `IEmployeeDirectory` (cột "Người ghi"); `IUnitOfWork`; `IClock` |
@@ -184,7 +184,7 @@ Mọi hàm ghi của service nhận `Employee actor` và gọi kiểm quyền tr
 ### 4.3 Điểm đã chốt
 Tên hàm quyền ở `Employee` v2 để `Receptionist` override: `Can…()` và `EnsureCan…()`, ma trận ở `04-quy-tac.md` mục 1.2 (chốt 29/11, PR #12).
 
-Đã chốt với TV1 (PR #3, 26/11): Q13 mở rộng sang khách đã nằm trong chương trình chăm sóc (`06-erd.md` mục 3.5), nên hàm là `Customer.EnsureCanBeDeleted(hasStays, hasTickets, inCampaigns)`. `CustomerService` tra cứu ba giá trị, `Customer` quyết định và ném `BusinessRuleException`.
+Đã chốt với TV1 (PR #3, 26/11): Q13 mở rộng sang khách đã nằm trong chương trình chăm sóc (`06-erd.md` mục 3.5), nên hàm là `Customer.EnsureCanBeDeleted(hasStays, hasTickets, inCampaigns, hasInteractions)` (tham số cuối thêm 04/12). `CustomerService` tra cứu bốn giá trị, `Customer` quyết định và ném `BusinessRuleException`.
 
 ## 5. Package diagram và chiều phụ thuộc [Chung – TV1]
 ![Sơ đồ package Hotel CRM v2](diagrams/package.png)
