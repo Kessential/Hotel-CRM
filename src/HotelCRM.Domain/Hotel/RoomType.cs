@@ -55,6 +55,17 @@ public sealed class RoomType : IEntity
     /// <summary>Rooms of this type.</summary>
     public IReadOnlyList<Room> Rooms => _rooms.AsReadOnly();
 
+    /// <summary>No two room types share a name. The service looks the name up; this class decides.</summary>
+    /// <param name="nameTaken">Whether another room type already uses <see cref="Name"/>.</param>
+    /// <exception cref="BusinessRuleException">The name is taken.</exception>
+    public void EnsureNameUnique(bool nameTaken)
+    {
+        if (nameTaken)
+        {
+            throw new BusinessRuleException($"Tên loại phòng {Name} đã được dùng.");
+        }
+    }
+
     /// <summary>Returns the display name, so the room type can be shown directly in lists.</summary>
     public override string ToString()
     {

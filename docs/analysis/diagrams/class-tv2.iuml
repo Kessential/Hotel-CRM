@@ -55,11 +55,13 @@ package "Domain.Hotel" {
     + Name : string
     + PricePerNight : decimal
     + Capacity : int
+    + EnsureNameUnique(nameTaken) : void
   }
   class Room {
     + Number : string
     + Floor : int
     + EnsureAvailable(from, to, bookings) : void
+    + EnsureNumberUnique(numberTaken) : void
   }
   class Booking {
     + CustomerId : int
@@ -104,6 +106,8 @@ package "Domain.Loyalty" <<đã có>> {
     + MinTier : MembershipTier
     + Quantity : int
     + IsActive : bool
+    + EnsureNameUnique(nameTaken) : void
+    + FindRedeemBlock(tier, balance) : RedemptionBlock?
     + EnsureCanRedeem(tier, balance) : void
     + Redeem(...) : RewardRedemption
     + CancelRedemption(redemption) : void
@@ -113,6 +117,12 @@ package "Domain.Loyalty" <<đã có>> {
     + RewardId : int
     + PointsSpent : int
     + Status : RedemptionStatus
+  }
+  enum RedemptionBlock {
+    Inactive
+    OutOfStock
+    TierTooLow
+    NotEnoughPoints
   }
   enum RedemptionStatus {
     Completed

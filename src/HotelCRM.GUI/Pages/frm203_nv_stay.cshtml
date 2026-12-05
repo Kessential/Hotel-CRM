@@ -1,0 +1,182 @@
+@page
+@model frm203_nv_stayModel
+@using HotelCRM.Domain.Hotel
+@{
+    ViewData["Title"] = "Đặt phòng & lưu trú";
+    ViewData["Trace"] = "F6.2 · UC08";
+    // Id of the booking table for the shared column chooser (table.js).
+    const string StayTable = "stays";
+    var bookings = Model.Bookings;
+    var statuses = Enum.GetValues<BookingStatus>();
+    string Day(DateTime? value) => value?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? "";
+}
+
+@section PageActions {
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-book">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> Đặt phòng
+    </button>
+}
+
+<form method="get" class="hc-filter">
+    <div>
+        <label class="form-label" for="from">Từ ngày</label>
+        <input type="date" class="form-control" id="from" name="from" value="@Day(Model.From)" />
+    </div>
+    <div>
+        <label class="form-label" for="to">Đến ngày</label>
+        <input type="date" class="form-control" id="to" name="to" value="@Day(Model.To)" />
+    </div>
+    <div>
+        <label class="form-label" for="status">Trạng thái</label>
+        <select class="form-select" id="status" name="status">
+            <option value="">Tất cả</option>
+            @foreach (var status in statuses)
+            {
+                <option value="@status" selected="@(Model.Status == status)">@frm203_nv_stayModel.StatusText(status)</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label class="form-label" for="customer">Khách</label>
+        <input class="form-control" id="customer" name="customer" value="@Model.Customer" placeholder="Tên hoặc SĐT" />
+    </div>
+    <partial name="_FilterActions" />
+</form>
+
+<p class="hc-locked" id="stay-locked">
+    <i class="bi bi-lock" aria-hidden="true"></i> Nút bị khóa theo trạng thái: nhận phòng và hủy chỉ khi "Đã đặt", trả phòng chỉ khi "Đang ở".
+</p>
+
+@* A refused request shows the page without its data. *@
+@if (bookings is not null)
+{
+    <div class="card">
+        @* The column menu opens leftwards from its button, so the button sits at the right end of the bar. *@
+        <div class="hc-tb justify-content-end">
+            <partial name="_ColumnChooser" model="StayTable" />
+        </div>
+        <div class="hc-tw">
+            <table class="hc-t" data-hc-table="stays">
+                <thead>
+                    <tr>
+                        <partial name="_SortHeader" model='new SortHeader("Id", "Mã ĐP", bookings.Request, Numeric: true)' />
+                        <partial name="_SortHeader" model='new SortHeader("CustomerName", "Khách", bookings.Request)' />
+                        <partial name="_SortHeader" model='new SortHeader("RoomNumber", "Phòng", bookings.Request)' />
+                        <partial name="_SortHeader" model='new SortHeader("RoomTypeName", "Loại phòng", bookings.Request)' />
+                        <partial name="_SortHeader" model='new SortHeader("CheckInDate", "Ngày nhận", bookings.Request)' />
+                        <partial name="_SortHeader" model='new SortHeader("CheckOutDate", "Ngày trả", bookings.Request)' />
+                        <partial name="_SortHeader" model='new SortHeader("Nights", "Số đêm", bookings.Request, Numeric: true)' />
+                        <partial name="_SortHeader" model='new SortHeader("RatePerNight", "Giá/đêm (đ)", bookings.Request, Numeric: true)' />
+                        <partial name="_SortHeader" model='new SortHeader("Amount", "Thành tiền (đ)", bookings.Request, Numeric: true)' />
+                        <partial name="_SortHeader" model='new SortHeader("Status", "Trạng thái", bookings.Request)' />
+                        <th><span class="visually-hidden">Thao tác</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in bookings.Items)
+                    {
+                        <tr>
+                            <td data-col="Id" class="num">@row.Id</td>
+                            <td data-col="CustomerName" class="fw-semibold">@row.CustomerName</td>
+                            <td data-col="RoomNumber" class="hc-mono">@row.RoomNumber</td>
+                            <td data-col="RoomTypeName">@row.RoomTypeName</td>
+                            <td data-col="CheckInDate">@Fmt.Date(row.CheckInDate)</td>
+                            <td data-col="CheckOutDate">@Fmt.Date(row.CheckOutDate)</td>
+                            <td data-col="Nights" class="num">@Fmt.Number(row.Nights)</td>
+                            <td data-col="RatePerNight" class="num">@Fmt.Money(row.RatePerNight)</td>
+                            <td data-col="Amount" class="num">@Fmt.Money(row.Amount)</td>
+                            <td data-col="Status"><partial name="_StatusBadge" model="frm203_nv_stayModel.Badge(row.Status)" /></td>
+                            <td class="hc-nw text-end">
+                                <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#m-checkin"
+                                        data-hc-title="Nhận phòng @row.RoomNumber cho đặt phòng @row.Id?" data-hc-values="@frm203_nv_stayModel.RowValues(row)"
+                                        disabled="@(row.Status != BookingStatus.Reserved)" aria-describedby="stay-locked">Nhận phòng</button>
+                                <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#m-checkout"
+                                        data-hc-title="Trả phòng @row.RoomNumber của đặt phòng @row.Id?" data-hc-values="@frm203_nv_stayModel.RowValues(row)"
+                                        disabled="@(row.Status != BookingStatus.CheckedIn)" aria-describedby="stay-locked">Trả phòng</button>
+                                <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#m-cancel"
+                                        data-hc-title="Hủy đặt phòng @row.Id (@row.CustomerName)?" data-hc-values="@frm203_nv_stayModel.RowValues(row)"
+                                        disabled="@(row.Status != BookingStatus.Reserved)" aria-describedby="stay-locked">Hủy</button>
+                            </td>
+                        </tr>
+                    }
+                    @if (bookings.Items.Count == 0)
+                    {
+                        <tr><td colspan="11" class="hc-empty">Không có đặt phòng phù hợp. Bấm "Xóa lọc".</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="PagerInfo.From(bookings)" />
+    </div>
+}
+
+<form method="post" asp-page-handler="Book" asp-all-route-data="Model.ListQuery" hc-modal="m-book" hc-modal-title="Đặt phòng">
+    <div class="row g-3">
+        <div class="col-12">
+            <label asp-for="Input.CustomerKeyword" class="form-label">Tìm khách</label>
+            <input asp-for="Input.CustomerKeyword" class="form-control" placeholder="Tên hoặc SĐT" />
+        </div>
+        <div class="col-6">
+            <label asp-for="Input.CheckInDate" class="form-label">Ngày nhận</label>
+            <input asp-for="Input.CheckInDate" type="date" class="form-control" />
+            <hc-error for="Input.CheckInDate" />
+        </div>
+        <div class="col-6">
+            <label asp-for="Input.CheckOutDate" class="form-label">Ngày trả</label>
+            <input asp-for="Input.CheckOutDate" type="date" class="form-control" />
+            <hc-error for="Input.CheckOutDate" />
+        </div>
+        <div class="col-12">
+            @* The first button of the form, so Enter searches instead of booking. *@
+            <button type="submit" class="btn btn-outline-primary" asp-page-handler="FindRooms" asp-all-route-data="Model.ListQuery">
+                <i class="bi bi-search" aria-hidden="true"></i> Tìm phòng
+            </button>
+        </div>
+        <div class="col-12">
+            <label asp-for="Input.CustomerId" class="form-label">Khách</label>
+            <select asp-for="Input.CustomerId" class="form-select">
+                <option value="">— Chọn khách —</option>
+                @foreach (var customer in Model.Customers)
+                {
+                    <option value="@customer.Id">@customer.Id · @customer.FullName · @customer.Phone · @customer.TierName</option>
+                }
+            </select>
+            <hc-error for="Input.CustomerId" />
+            @if (Model.CustomerCount > Model.Customers.Count)
+            {
+                <div class="form-text">Hiện @Model.Customers.Count trong @Fmt.Number(Model.CustomerCount) khách; gõ rõ hơn rồi bấm "Tìm phòng".</div>
+            }
+        </div>
+        <div class="col-12">
+            <label asp-for="Input.RoomId" class="form-label">Phòng trống</label>
+            <select asp-for="Input.RoomId" class="form-select">
+                <option value="">— Chọn phòng —</option>
+                @foreach (var room in Model.FreeRooms ?? [])
+                {
+                    <option value="@room.Id">@room.Number – @room.RoomType.Name – @Fmt.Money(room.RoomType.PricePerNight)</option>
+                }
+            </select>
+            <hc-error for="Input.RoomId" />
+            @if (Model.FreeRooms is { Count: 0 })
+            {
+                <div class="form-text">Không còn phòng trống trong khoảng ngày này.</div>
+            }
+        </div>
+    </div>
+</form>
+
+<form method="post" asp-page-handler="CheckIn" asp-all-route-data="Model.ListQuery"
+      hc-modal="m-checkin" hc-modal-title="@Model.RowTitle("Nhận phòng cho đặt phòng")">
+    <input type="hidden" asp-for="RowForm.BookingId" id="checkin-booking-id" />
+    <p class="mb-0">Đặt phòng chuyển sang "Đang ở".</p>
+</form>
+<form method="post" asp-page-handler="CheckOut" asp-all-route-data="Model.ListQuery"
+      hc-modal="m-checkout" hc-modal-title="@Model.RowTitle("Trả phòng của đặt phòng")">
+    <input type="hidden" asp-for="RowForm.BookingId" id="checkout-booking-id" />
+    <p class="mb-0">Khách được cộng điểm lưu trú và có thêm một phiếu khảo sát chờ ghi.</p>
+</form>
+<form method="post" asp-page-handler="Cancel" asp-all-route-data="Model.ListQuery"
+      hc-modal="m-cancel" hc-modal-title="@Model.RowTitle("Hủy đặt phòng")" hc-modal-danger="true">
+    <input type="hidden" asp-for="RowForm.BookingId" id="cancel-booking-id" />
+    <p class="mb-0">Phòng được trả lại cho các ngày này. Đặt phòng đã hủy không khôi phục được.</p>
+</form>

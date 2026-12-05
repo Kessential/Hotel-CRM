@@ -69,6 +69,17 @@ public sealed class Room : IEntity
         }
     }
 
+    /// <summary>No two rooms share a number. The service looks the number up; this class decides.</summary>
+    /// <param name="numberTaken">Whether another room already uses <see cref="Number"/>.</param>
+    /// <exception cref="BusinessRuleException">The number is taken.</exception>
+    public void EnsureNumberUnique(bool numberTaken)
+    {
+        if (numberTaken)
+        {
+            throw new BusinessRuleException($"Số phòng {Number} đã được dùng.");
+        }
+    }
+
     /// <summary>Returns the room number, so the room can be shown directly in lists.</summary>
     public override string ToString()
     {

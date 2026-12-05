@@ -22,4 +22,11 @@ public interface ICustomerReportQuery
     /// </summary>
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
     IReadOnlyList<CustomerSpendingRow> GetCustomerSpending(string? keyword, string? tierName);
+
+    /// <summary>
+    /// R5: every checked-out booking with its customer, ordered by Id. The dashboard asks the survey scores by
+    /// booking (L6), so it needs to know whose each booking is.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    IReadOnlyList<CheckedOutBookingRow> GetCheckedOutBookings();
 }
