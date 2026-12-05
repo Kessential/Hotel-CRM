@@ -402,7 +402,7 @@ Modal Đặt phòng: [Khách] [Ngày nhận] [Ngày trả] (Tìm phòng)
 - **Thao tác theo dòng:** nhận phòng, trả phòng, hủy (modal "Hủy đặt phòng …?"); nút khóa theo trạng thái của dòng (bảng 4.1 của `08-hanh-vi.md`).
 - Trả phòng xong có toast "Đã trả phòng, cộng N điểm", kèm "Khách lên hạng …" nếu có.
 - **Nút ↔ vai trò:** mọi nút cho Admin, Quản lý, Lễ tân; CSKH không mở trang.
-- **Handler → Service:** `OnGet` → `StayService.Search`; `OnPostFindRooms` → `FindAvailableRooms`; `OnPostBook`, `OnPostCheckIn`, `OnPostCheckOut` (L3), `OnPostCancel` → `Book`, `CheckIn`, `CheckOut`, `Cancel`.
+- **Handler → Service:** `OnGet` → `StayService.Search`; `OnPostFindRooms` → `SearchCustomers`, `FindAvailableRooms`; `OnPostBook`, `OnPostCheckIn`, `OnPostCheckOut` (L3), `OnPostCancel` → `Book`, `CheckIn`, `CheckOut`, `Cancel`.
 
 ### 4.6 frm204_dm_reward – Danh mục quà
 - **Nút BFD / UC / loại:** F7.1 / UC09 (mở rộng) / danh mục một bảng.

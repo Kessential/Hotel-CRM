@@ -4,7 +4,7 @@ Kế hoạch: `docs/PLAN.md` (v2). Việc chi tiết từng giai đoạn: P1 `do
 
 Cách cập nhật: mỗi người sửa dòng/ô của mình trong PR của mình, sau mỗi module (đánh dấu `[x]`, đổi cột trạng thái, thêm một dòng nhật ký). Không sửa dòng của người kia.
 
-Cập nhật lần cuối: 05/12/2026 (nhánh `tv2/p3-frm205`, TV2).
+Cập nhật lần cuối: 05/12/2026 (nhánh `tv2/p3-frm203`, TV2).
 
 ## 1. Trạng thái giai đoạn
 | Giai đoạn | Thời gian (plan) | Trạng thái | Mốc kiểm cuối giai đoạn |
@@ -367,3 +367,4 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 05/12 | TV2 | **frm204_dm_reward** (F7.1, danh mục quà) trên nhánh `tv2/p3-frm204` (xếp chồng trên PR #68): một bảng không phân trang, modal thêm/sửa, nút khóa kèm dòng lý do cho vai trò không phải Admin. `Program.cs` khối [TV2]: đăng ký `LoyaltyService` và 4 repository nó cần; thông báo tiếng Việt khi ô số không đọc được (áp dụng mọi trang). Build không warning, 445 test xanh; đã gửi request thử trên bản chạy tạm, chờ TV2 bấm thử trên trình duyệt |
 | 05/12 | TV2 | **frm202_dm_room** (F6.1, loại phòng → phòng, Master-Detail) trên nhánh `tv2/p3-frm202` (xếp chồng trên PR #70): hai modal thêm/sửa, nút khóa kèm dòng lý do cho vai trò không phải Admin; `?id=` không có thì về danh sách. `Program.cs` khối [TV2]: đăng ký `StayService`, repository phòng, booking, tương tác. `09` mục 4.4: ô nhập đổi sang `RoomTypeForm.*`, `RoomForm.*` (hai form một trang, như frm101) |
 | 05/12 | TV2 | **frm205_nv_loyalty** (F7.2, sổ điểm và đổi quà, Master-Detail) trên nhánh `tv2/p3-frm205` (xếp chồng trên PR #71): danh sách khách có lọc từ khóa, trang chi tiết 3 tab, modal đổi quà (mỗi quà đổi được một modal, ghi số dư sau khi đổi), modal hủy lượt đổi; CSKH không mở được trang. Thêm hai thứ (TV2 chọn 05/12): `Reward.FindRedeemBlock` + enum `RedemptionBlock` cho cột "Đổi được?" (`EnsureCanRedeem` dùng lại, câu lỗi giữ nguyên); `LoyaltyService.SearchCustomers` cho danh sách khách, vì `CustomerService` cần `EmployeeDirectory` (TV1) chưa có. Sửa `09` mục 4.7, `class-tv2.iuml` (chưa xuất lại `class.png`). Test: `RewardRedeemBlockTests` |
+| 05/12 | TV2 | **frm203_nv_stay** (F6.2, đặt, nhận, trả, hủy phòng; trả phòng là luồng L3) trên nhánh `tv2/p3-frm203` (xếp chồng trên PR #72): lưới có lọc ngày, trạng thái, khách, sắp xếp (mặc định mã mới nhất trước), chọn cột; modal đặt phòng hai bước ("Tìm phòng" rồi "Thực hiện"); modal xác nhận cho nhận, trả, hủy; nút khóa theo trạng thái; CSKH không mở được trang. Thêm `StayService.SearchCustomers` cho ô chọn khách (TV2 chọn 05/12), sửa `09` mục 4.5. Không đăng ký thêm ở `Program.cs` |

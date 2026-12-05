@@ -139,6 +139,16 @@ public sealed class StayService
     }
 
     /// <summary>
+    /// frm203, "Đặt phòng": one page of the customers whose name, phone, email or identity number contains
+    /// <paramref name="keyword"/> (every customer when it is blank).
+    /// </summary>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
+    public PagedResult<CustomerRow> SearchCustomers(string? keyword, PageRequest page)
+    {
+        return _customers.SearchPage(new CustomerFilter(keyword), page);
+    }
+
+    /// <summary>
     /// UC08 step A2, the rooms to offer for a new booking:
     /// 1. refuses dates that are not at least one night (Q8);
     /// 2. reads the bookings around these dates and every room, one query each;
