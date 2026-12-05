@@ -6,6 +6,7 @@ using Microsoft.Extensions.WebEncoders;
 // --- [TV2] usings ---
 using HotelCRM.BLL.Reporting;
 using HotelCRM.Domain.Customers;
+using HotelCRM.Domain.Hotel;
 using HotelCRM.Domain.Loyalty;
 // --- [TV2] end ---
 // --- [TV1] usings ---
@@ -189,6 +190,22 @@ builder.Services.AddScoped(sp => new LoyaltyService(
 builder.Services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(options =>
     options.ModelBindingMessageProvider.SetAttemptedValueIsInvalidAccessor(
         (value, _) => $"Giá trị \"{value}\" không hợp lệ."));
+// --- [TV2] end ---
+
+// --- [TV2] Room catalogue and stays (frm202, UC08) ---
+builder.Services.AddScoped<IRoomRepository>(sp => new RoomRepository(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped<IBookingRepository>(sp => new BookingRepository(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped<IInteractionRepository>(sp =>
+    new InteractionRepository(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped(sp => new StayService(
+    sp.GetRequiredService<IRoomRepository>(),
+    sp.GetRequiredService<IBookingRepository>(),
+    sp.GetRequiredService<ICustomerRepository>(),
+    sp.GetRequiredService<IPointTransactionRepository>(),
+    sp.GetRequiredService<IInteractionRepository>(),
+    sp.GetRequiredService<ISurveyScheduler>(),
+    sp.GetRequiredService<IUnitOfWork>(),
+    sp.GetRequiredService<IClock>()));
 // --- [TV2] end ---
 
 // --- [TV2] Excel export of the report pages (07-thiet-ke-lop.md 5.2) ---

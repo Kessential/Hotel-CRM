@@ -378,7 +378,7 @@ Chi tiết:   ‹ Loại phòng        Thẻ loại phòng: tên · giá/đêm �
 ```
 - **Bảng loại phòng:** Tên loại (liên kết) · Giá/đêm (đ) · Sức chứa · Số phòng (tính).
 - **Bảng phòng:** Số phòng · Tầng.
-- **Modal:** loại phòng: `Input.Name`, `Input.PricePerNight`, `Input.Capacity`; phòng: `Input.Number`, `Input.Floor`. Dưới ô giá có dòng nhắc "Đổi giá chỉ áp dụng cho đặt phòng mới".
+- **Modal:** loại phòng: `RoomTypeForm.Name`, `RoomTypeForm.PricePerNight`, `RoomTypeForm.Capacity`; phòng: `RoomForm.Number`, `RoomForm.Floor`. Dưới ô giá có dòng nhắc "Đổi giá chỉ áp dụng cho đặt phòng mới".
 - **Kiểm tra ở trang:** tên, số phòng trống; giá/đêm, sức chứa, tầng phải > 0.
 - **Tổng tính động:** số phòng của loại.
 - **Nút ↔ vai trò:** thêm, sửa chỉ Admin; vai trò khác chỉ xem.
