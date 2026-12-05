@@ -5,6 +5,8 @@ using System.Text.Unicode;
 using Microsoft.Extensions.WebEncoders;
 // --- [TV2] usings ---
 using HotelCRM.BLL.Reporting;
+using HotelCRM.Domain.Customers;
+using HotelCRM.Domain.Loyalty;
 // --- [TV2] end ---
 // --- [TV1] usings ---
 using System.Globalization;
@@ -168,6 +170,26 @@ builder.Services.Configure<RazorPagesOptions>(options =>
     options.Conventions.AllowAnonymousToPage("/Error");
 });
 // --- [TV1] end ---
+
+// --- [TV2] Reward catalogue (frm204, UC09) ---
+builder.Services.AddScoped<ICustomerRepository>(sp => new CustomerRepository(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped<IPointTransactionRepository>(sp =>
+    new PointTransactionRepository(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped<IRewardRepository>(sp => new RewardRepository(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped<IRewardRedemptionRepository>(sp =>
+    new RewardRedemptionRepository(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped(sp => new LoyaltyService(
+    sp.GetRequiredService<IRewardRepository>(),
+    sp.GetRequiredService<IRewardRedemptionRepository>(),
+    sp.GetRequiredService<IPointTransactionRepository>(),
+    sp.GetRequiredService<ICustomerRepository>(),
+    sp.GetRequiredService<IUnitOfWork>(),
+    sp.GetRequiredService<IClock>()));
+// A number field that cannot be read (decimals, too large) gets a Vietnamese message next to it, on every page.
+builder.Services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(options =>
+    options.ModelBindingMessageProvider.SetAttemptedValueIsInvalidAccessor(
+        (value, _) => $"Giá trị \"{value}\" không hợp lệ."));
+// --- [TV2] end ---
 
 // --- [TV2] Excel export of the report pages (07-thiet-ke-lop.md 5.2) ---
 // One object for all requests: the exporter keeps no state.
