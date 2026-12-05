@@ -17,6 +17,10 @@ internal sealed class FakeCampaignRepository : ICampaignRepository
 
     public List<CampaignTargetRow> TargetRows { get; } = new();
 
+    public List<CampaignReportRow> ReportRows { get; } = new();
+
+    public List<(DateTime? From, DateTime? To)> ReportRanges { get; } = new();
+
     public void Put(Campaign campaign)
     {
         _campaigns[campaign.Id] = campaign;
@@ -34,7 +38,8 @@ internal sealed class FakeCampaignRepository : ICampaignRepository
 
     public IReadOnlyList<CampaignReportRow> GetReport(DateTime? from, DateTime? to)
     {
-        throw new NotSupportedException();
+        ReportRanges.Add((from, to));
+        return ReportRows;
     }
 
     public Campaign? FindById(int id)
