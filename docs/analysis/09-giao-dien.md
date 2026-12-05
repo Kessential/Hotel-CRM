@@ -458,6 +458,7 @@ Modal Tạo:  Tên, Ưu đãi, Từ ngày, Đến ngày, [Phân khúc] [Kênh]  
 - **Nút ↔ vai trò:** xem trước, tạo cho Admin, Quản lý; ghi phản hồi cho mọi vai trò.
 - **Handler → Service:** `CampaignService.GetSegments`; `OnPostPreview` → `PreviewTargets` (L4); `OnPostCreate` → `Create`; `OnPostRecordResponse` → `RecordResponse`.
 - Cột "Người ghi" lấy tên nhân viên qua `IEmployeeDirectory.GetNames` (chốt 29/11, xem mục 4.3).
+- **Hai bước trong một modal:** mã các khách đã xem trước đi theo form trong ô ẩn, kèm phân khúc và ngày bắt đầu đã dùng; đổi một trong hai thì trang yêu cầu "Xem trước" lại. Khách không còn đủ điều kiện lúc lưu được nêu trong toast (UC10 A4a).
 
 ### 4.9 frm207_bc_customer_360 – Báo cáo khách hàng và dashboard 360
 - **Nút BFD / UC / loại:** F8.2 / UC11 / báo cáo.

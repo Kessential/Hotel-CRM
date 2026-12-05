@@ -247,6 +247,18 @@ builder.Services.AddScoped(sp => new CustomerService(
     sp.GetRequiredService<IClock>()));
 // --- [TV2] end ---
 
+// --- [TV2] Care campaigns (frm206, UC10) ---
+// The Context of the Strategy: it gets the segment table registered above. IEmployeeDirectory as for frm201.
+builder.Services.AddScoped(sp => new CampaignService(
+    sp.GetRequiredService<IReadOnlyList<ISegmentStrategy>>(),
+    sp.GetRequiredService<ICampaignRepository>(),
+    sp.GetRequiredService<ICustomerRepository>(),
+    sp.GetRequiredService<ITicketQuery>(),
+    sp.GetRequiredService<IEmployeeDirectory>(),
+    sp.GetRequiredService<IUnitOfWork>(),
+    sp.GetRequiredService<IClock>()));
+// --- [TV2] end ---
+
 var app = builder.Build();
 
 // --- [TV1] Error page for every environment: no stack trace on screen, details go to logs/error.log ---
