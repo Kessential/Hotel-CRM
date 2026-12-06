@@ -46,6 +46,27 @@ public sealed class StayService
         _clock = clock;
     }
 
+    /// <summary>
+    /// frm001, the stay figures; every role may read:
+    /// 1. reads the bookings that are checked in;
+    /// 2. reads the reserved bookings touching today and keeps those that start today.
+    /// </summary>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
+    public StayHomeStats GetHomeStats()
+    {
+        DateTime today = _clock.Now.Date;
+        // One page of the largest size: a hotel has far fewer rooms than that.
+        var byRoom = new PageRequest(1, 100, nameof(BookingRow.RoomNumber));
+        PagedResult<BookingRow> inHouse = _bookings.SearchPage(new BookingFilter(Status: BookingStatus.CheckedIn), byRoom);
+        List<BookingRow> arriving = _bookings
+            .SearchPage(new BookingFilter(From: today, To: today, Status: BookingStatus.Reserved), byRoom)
+            .Items
+            .Where(booking => booking.CheckInDate.Date == today)
+            .ToList();
+
+        return new StayHomeStats(inHouse.TotalCount, inHouse.Items, arriving);
+    }
+
     /// <summary>frm202: every room type with its rooms; every role may read.</summary>
     /// <exception cref="DataAccessException">The database could not be read.</exception>
     public IReadOnlyList<RoomType> GetRoomTypes()
