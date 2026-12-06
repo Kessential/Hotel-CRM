@@ -4,7 +4,7 @@ Kế hoạch: `docs/PLAN.md` (v2). Việc chi tiết từng giai đoạn: P1 `do
 
 Cách cập nhật: mỗi người sửa dòng/ô của mình trong PR của mình, sau mỗi module (đánh dấu `[x]`, đổi cột trạng thái, thêm một dòng nhật ký). Không sửa dòng của người kia.
 
-Cập nhật lần cuối: 05/12/2026 (nhánh `tv2/p3-seed-goodwill`, TV2).
+Cập nhật lần cuối: 05/12/2026 (nhánh `tv2/readme-data-reports`, TV2).
 
 ## 1. Trạng thái giai đoạn
 | Giai đoạn | Thời gian (plan) | Trạng thái | Mốc kiểm cuối giai đoạn |
@@ -121,7 +121,7 @@ Các dòng dưới chưa sửa theo quyết định chuyển sang web (phần d�
 
 **Ghép (P4, 11–12/12)**
 - [x] Dashboard R5 (frm207) — `DashboardService.GetDashboard` viết 05/12 (nhánh `tv2/p3-dashboard`, xếp chồng trên PR #74), thêm `ICustomerReportQuery.GetCheckedOutBookings` để hỏi điểm khảo sát theo booking (L6); trang `frm207_bc_customer_360` viết 05/12 (nhánh `tv2/p3-frm207`): ba tab R3, R4, R5, biểu đồ R3, xuất Excel; `Program.cs` đăng ký ba phân khúc và hai service báo cáo, thêm khóa `Business:LapsedDays` (180) vào `appsettings.json`
-- [ ] README: dữ liệu mẫu, báo cáo
+- [x] README: dữ liệu mẫu, báo cáo — viết 05/12 (nhánh `tv2/readme-data-reports`); số dòng sổ điểm và tương tác tính cả seed của PR #82
 
 **Vấn đáp (P5)**
 - [ ] Live OCP khi tắt AI: thêm `FrequentGuestSegment`, đăng ký 1 dòng (tập ≥2 lần)
@@ -375,3 +375,4 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 05/12 | TV2 | **Đăng ký ở `Program.cs`** (khối `[TV2]`) trên nhánh `tv2/p3-observers`: repository khách, phòng, booking, sổ điểm, tương tác; `ICustomerDirectory`, `IStayLookup`; hai `ITicketObserver` (điểm trước, tương tác sau). Cùng `UnitOfWork` của request |
 | 05/12 | TV1 | **P3-M6, phần 2** (`EmployeeDirectory`) từ `v2` = `83e2f1e`. `BLL/Queries/EmployeeDirectory` cài `IEmployeeDirectory` (TV2 khai báo, PR #58) trên `IEmployeeRepository`, không qua `EmployeeService` (đọc tên không cần quyền, không mở giao dịch). `IEmployeeRepository` thêm `GetFullNames(ids)`: một truy vấn `SELECT Id, FullName … WHERE Id IN (SELECT value FROM json_each($ids))` (`AddIdList` của TV2, chỉ gọi); không lọc `IsActive` (nhân viên đã khóa vẫn có tên trên dòng cũ); Id không có thì bỏ qua; danh sách rỗng trả rỗng, không truy vấn; `SqliteException` bọc thành `DataAccessException`. `Program.cs` khối `[TV1]` thêm một dòng đăng ký scoped. `FakeEmployeeRepository` (TV1) thêm hàm mới, ghi lại danh sách Id. Test: 1 unit (`EmployeeDirectoryTests`), 2 integration (`EmployeeDirectoryIntegrationTests`: Id 2, 4, 9 khóa, 99 không có, 4 lặp → 3 tên theo `seed.sql`; danh sách rỗng trên CSDL không tồn tại); không tính vào 4 ca PLAN 5.8. Build 0 warning, 419 test xanh. Kiểm thêm: gộp tạm PR #78 (`origin/tv2/p3-frm201`) trong worktree tạm, 461 test xanh, đăng nhập `quanly`, `/frm201_dm_customer?id=5&tab=interactions` cột "Nhân viên" hiện Hoàng Thu Hà, Nguyễn Văn An, khớp `interactions.EmployeeId`. #78 merge được sau PR này |
 | 05/12 | TV2 | **Seed điểm Thiện chí và tương tác Hệ thống** (Q12) trên nhánh `tv2/p3-seed-goodwill` (từ `v2` = `a840c0a`): khối [TV2] của `seed.sql` thêm 28 dòng sổ điểm (Id 68–95, khiếu nại +50, loại khác +10, tổng 640) và 28 tương tác (Id 70–97) cho 28 phiếu đã đóng, thời điểm là lúc đóng phiếu. Tính lại sổ điểm theo thời gian: không khách nào đổi hạng, điểm lưu trú cũ và hạng lúc lập phiếu không đổi. Sửa giá trị kỳ vọng của 16 test của TV2 trong 7 file (đổi tên một test `InteractionRepositoryTests` thành `…FiveRowsNewestFirst`; `TicketObserverIntegrationTests` chuyển sang phiếu 30). Kịch bản demo (`03` mục 6.2): khách An 920 → 1.420 điểm. Build 0 warning, 466 test xanh |
+| 05/12 | TV2 | **README: dữ liệu mẫu, báo cáo khách hàng** trên nhánh `tv2/readme-data-reports` (từ `v2` = `a840c0a`): thêm hai mục "Sample data" và "Customer reports" (frm207: R3, R4, R5, cách tính, xuất Excel). Số liệu đếm từ `schema.sql` + `seed.sql` của PR #82 (791 dòng, 17 bảng), nên PR này merge sau #82. Không sửa phần README đã có, không đổi code |
