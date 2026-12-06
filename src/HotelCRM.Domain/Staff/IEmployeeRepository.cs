@@ -29,6 +29,15 @@ public interface IEmployeeRepository
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
     IReadOnlyList<StaffWorkload> GetWorkloads();
 
+    /// <summary>
+    /// Full names by Id for a whole list, in one query (<c>IEmployeeDirectory</c>, frm201, frm206). Locked
+    /// employees are named too, because old rows still point to them; unknown Ids are left out; an empty list
+    /// gives an empty result without a query.
+    /// </summary>
+    /// <param name="ids">Ids to name; repeats are allowed.</param>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    IReadOnlyDictionary<int, string> GetFullNames(IReadOnlyCollection<int> ids);
+
     /// <summary>Saves a new employee and returns the Id given by SQLite; <paramref name="employee"/> keeps Id 0.</summary>
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database refused the row or could not be written.</exception>
     int Add(Employee employee);
