@@ -11,7 +11,7 @@ namespace HotelCRM.Tests.Integration;
 
 /// <summary>
 /// TC2-14 (Q6): permissions are checked by the services, on the seeded temporary database. Seed accounts: admin (1),
-/// letan (3), an (4, customer care). Hand count from seed.sql: customer 3 has 13600 points, reward 3 costs 1500 with
+/// letan (3), an (4, customer care). Hand count from seed.sql: customer 3 has 13610 points, reward 3 costs 1500 with
 /// 14 left, there are 3 campaigns, and customers 1, 2 and 3 are the VIP customers, all with marketing consent.
 /// Open complaints do not matter here, so the ticket subsystem is the fake with none.
 /// </summary>
@@ -34,7 +34,7 @@ public class RbacIntegrationTests
         Assert.Throws<AuthorizationException>(() => service.Redeem(Account(unitOfWork, AgentId), 3, 3));
 
         // Assert
-        Assert.Equal(13600, service.GetLedger(3).Balance);
+        Assert.Equal(13610, service.GetLedger(3).Balance);
         Assert.Equal(14, new RewardRepository(unitOfWork).FindById(3)!.Quantity);
     }
 
@@ -70,7 +70,7 @@ public class RbacIntegrationTests
         CampaignCreated created = campaigns.Create(admin, Draft(), [1, 2, 3]);
 
         // Assert
-        Assert.Equal(12100, redeemed.BalanceAfter);
+        Assert.Equal(12110, redeemed.BalanceAfter);
         Assert.Equal(3, created.TargetCount);
         Assert.Equal(4, campaigns.GetAll().Count);
         Assert.Equal([1, 2, 3], campaigns.GetDetail(created.Id).Targets.Select(t => t.Target.CustomerId).Order());
