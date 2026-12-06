@@ -75,7 +75,7 @@ Câu báo lỗi lấy đúng bản chuẩn ở `04-quy-tac.md` mục 1.2, 2, 3 (
   | Ô "Đạt SLA" | phiếu giải quyết trong 30 ngày gần nhất: số phiếu có lần giải quyết gần nhất ≤ hạn SLA / số phiếu đã giải quyết, dạng `0%`; dòng phụ "từ n phiếu đã giải quyết" | TV1 | như trên |
   | Ô "Hài lòng trung bình" | trung bình điểm TB của các phiếu khảo sát ghi trong 30 ngày gần nhất, dạng `4,1/5`; chưa có phiếu thì "—" | TV1 | `SurveyService.GetHomeStats(actor)` |
   | Việc cần làm | CSKH: phiếu của tôi đang Mới hoặc Đang xử lý, kèm nhãn SLA. Quản lý, Admin: phiếu Mới chưa phân công, phiếu quá hạn SLA, phiếu Đã giải quyết chờ đóng. Mọi vai trò: "n phiếu khảo sát đang chờ". Mỗi dòng mở `frm104_nv_ticket_process?id=` hoặc `frm105_nv_survey`. Mỗi phiếu một dòng (vừa chưa phân công vừa quá hạn thì ghi "Chưa phân công"), xếp theo nhóm rồi hạn SLA tăng dần | TV1 | `TicketService.GetTodoList(actor)`, `SurveyService` |
-  | Việc cần làm (phần lưu trú) | Lễ tân, Admin: khách nhận phòng hôm nay, khách đang ở | TV2 | service của TV2 |
+  | Việc cần làm (phần lưu trú) | Lễ tân, Quản lý, Admin: khách nhận phòng hôm nay, khách đang ở | TV2 | service của TV2 |
   | Sinh nhật 30 ngày tới | khách có sinh nhật trong 30 ngày tới, nút gọi điện, gửi email | TV2 | service của TV2 |
   | Biểu đồ "Phiếu yêu cầu theo loại" | biểu đồ vành khuyên, số phiếu mỗi loại (mọi trạng thái) | TV1 | `TicketService.GetHomeStats(actor)` |
   | Biểu đồ "Khách theo hạng thành viên" | biểu đồ cột, số khách mỗi hạng | TV2 | service của TV2 |
