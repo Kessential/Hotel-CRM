@@ -75,7 +75,7 @@ Câu báo lỗi lấy đúng bản chuẩn ở `04-quy-tac.md` mục 1.2, 2, 3 (
   | Ô "Đạt SLA" | phiếu giải quyết trong 30 ngày gần nhất: số phiếu có lần giải quyết gần nhất ≤ hạn SLA / số phiếu đã giải quyết, dạng `0%`; dòng phụ "từ n phiếu đã giải quyết" | TV1 | như trên |
   | Ô "Hài lòng trung bình" | trung bình điểm TB của các phiếu khảo sát ghi trong 30 ngày gần nhất, dạng `4,1/5`; chưa có phiếu thì "—" | TV1 | `SurveyService.GetHomeStats(actor)` |
   | Việc cần làm | CSKH: phiếu của tôi đang Mới hoặc Đang xử lý, kèm nhãn SLA. Quản lý, Admin: phiếu Mới chưa phân công, phiếu quá hạn SLA, phiếu Đã giải quyết chờ đóng. Mọi vai trò: "n phiếu khảo sát đang chờ". Mỗi dòng mở `frm104_nv_ticket_process?id=` hoặc `frm105_nv_survey`. Mỗi phiếu một dòng (vừa chưa phân công vừa quá hạn thì ghi "Chưa phân công"), xếp theo nhóm rồi hạn SLA tăng dần | TV1 | `TicketService.GetTodoList(actor)`, `SurveyService` |
-  | Việc cần làm (phần lưu trú) | Lễ tân, Admin: khách nhận phòng hôm nay, khách đang ở | TV2 | service của TV2 |
+  | Việc cần làm (phần lưu trú) | Lễ tân, Quản lý, Admin: khách nhận phòng hôm nay, khách đang ở | TV2 | service của TV2 |
   | Sinh nhật 30 ngày tới | khách có sinh nhật trong 30 ngày tới, nút gọi điện, gửi email | TV2 | service của TV2 |
   | Biểu đồ "Phiếu yêu cầu theo loại" | biểu đồ vành khuyên, số phiếu mỗi loại (mọi trạng thái) | TV1 | `TicketService.GetHomeStats(actor)` |
   | Biểu đồ "Khách theo hạng thành viên" | biểu đồ cột, số khách mỗi hạng | TV2 | service của TV2 |
@@ -355,7 +355,7 @@ Chi tiết ?id=
 - **Lọc:** từ khóa (tên, SĐT, email, giấy tờ), hạng (Tất cả + 4 hạng), quốc tịch, chỉ khách đồng ý ưu đãi.
 - **Bảng khách:** Mã KH (liên kết) · Họ tên · SĐT · Email · Quốc tịch · Hạng · Đồng ý ưu đãi. Mỗi cột ↔ một ô của BM4 (`01-khao-sat.md` mục 4.2).
 - **Modal thêm/sửa (BM4):** `Input.FullName`, `Input.Phone`, `Input.Email`, `Input.IdentityNumber`, `Input.Nationality`, `Input.DateOfBirth` (không bắt buộc), `Input.MarketingConsent`, `Input.Notes`. Modal xóa hỏi "Xóa khách …?".
-- **Modal ghi tương tác (F5.2.5):** `Input.Channel` (Tại quầy, Điện thoại, Email; không có kênh Hệ thống), `Input.Summary` (bắt buộc). Thời điểm lấy từ `IClock`, nhân viên là người đang đăng nhập.
+- **Modal ghi tương tác (F5.2.5):** `InteractionForm.Channel` (Tại quầy, Điện thoại, Email; không có kênh Hệ thống), `InteractionForm.Summary` (bắt buộc). Thời điểm lấy từ `IClock`, nhân viên là người đang đăng nhập.
 - **Kiểm tra ở trang:** ô bắt buộc còn trống; SĐT không đủ 10 số; CCCD không đủ 12 số khi quốc tịch là Việt Nam.
 - **Tab (trang chi tiết):**
   - Lưu trú: Mã ĐP · Phòng · Ngày nhận · Ngày trả · Số đêm · Giá/đêm (đ) · Thành tiền (đ) · Trạng thái.
@@ -458,6 +458,7 @@ Modal Tạo:  Tên, Ưu đãi, Từ ngày, Đến ngày, [Phân khúc] [Kênh]  
 - **Nút ↔ vai trò:** xem trước, tạo cho Admin, Quản lý; ghi phản hồi cho mọi vai trò.
 - **Handler → Service:** `CampaignService.GetSegments`; `OnPostPreview` → `PreviewTargets` (L4); `OnPostCreate` → `Create`; `OnPostRecordResponse` → `RecordResponse`.
 - Cột "Người ghi" lấy tên nhân viên qua `IEmployeeDirectory.GetNames` (chốt 29/11, xem mục 4.3).
+- **Hai bước trong một modal:** mã các khách đã xem trước đi theo form trong ô ẩn, kèm phân khúc và ngày bắt đầu đã dùng; đổi một trong hai thì trang yêu cầu "Xem trước" lại. Khách không còn đủ điều kiện lúc lưu được nêu trong toast (UC10 A4a).
 
 ### 4.9 frm207_bc_customer_360 – Báo cáo khách hàng và dashboard 360
 - **Nút BFD / UC / loại:** F8.2 / UC11 / báo cáo.

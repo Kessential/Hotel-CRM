@@ -1,0 +1,41 @@
+@model IReadOnlyList<HotelCRM.BLL.Services.UpcomingBirthday>
+<div class="card">
+    <div class="card-body pb-2">
+        <h2 class="h6 mb-0">Sinh nhật @HotelCRM.BLL.Services.LoyaltyService.BirthdayDays ngày tới (@Fmt.Number(Model.Count))</h2>
+    </div>
+    <div class="hc-tw">
+        <table class="hc-t">
+            <thead>
+                <tr>
+                    <th>Ngày</th>
+                    <th>Khách</th>
+                    <th><span class="visually-hidden">Liên hệ</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var birthday in Model)
+                {
+                    <tr>
+                        <td class="hc-nw">
+                            @Fmt.Date(birthday.Date)
+                            <div class="form-text m-0">@(birthday.DaysLeft == 0 ? "hôm nay" : $"còn {birthday.DaysLeft} ngày")</div>
+                        </td>
+                        <td><a class="hc-rowlink fw-semibold" asp-page="/frm201_dm_customer" asp-route-id="@birthday.CustomerId">@birthday.FullName</a></td>
+                        <td class="hc-nw text-end">
+                            <a class="btn btn-outline-secondary btn-sm" href="tel:@birthday.Phone" aria-label="Gọi @birthday.FullName">
+                                <i class="bi bi-telephone" aria-hidden="true"></i> Gọi
+                            </a>
+                            <a class="btn btn-outline-secondary btn-sm" href="mailto:@birthday.Email" aria-label="Gửi email cho @birthday.FullName">
+                                <i class="bi bi-envelope" aria-hidden="true"></i> Email
+                            </a>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="3" class="hc-empty">Không có khách nào sắp sinh nhật.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
