@@ -112,12 +112,14 @@ public sealed class TicketService
     }
 
     /// <summary>
-    /// frm102: the kinds of ticket that can be filed, in the order they were registered in <c>Program.cs</c>. The
-    /// page reads each factory's key, name and base hours; adding a kind adds a choice without touching the page.
+    /// frm102, frm103: the kinds of ticket that can be filed, sorted by type key (Complaint, Maintenance,
+    /// ServiceRequest). A <c>Dictionary</c> does not promise to keep the order of <c>Program.cs</c>, so the list
+    /// is sorted here to stay the same on every run. The page reads each factory's key, name and base hours;
+    /// adding a kind adds a choice without touching the page.
     /// </summary>
     public IReadOnlyList<TicketFactory> GetTicketTypes()
     {
-        return _factories.Values.ToList();
+        return _factories.Values.OrderBy(factory => factory.TypeKey, StringComparer.Ordinal).ToList();
     }
 
     /// <summary>frm102: the rooms the customer is staying in now (room Id → number), for the room box (Q4).</summary>

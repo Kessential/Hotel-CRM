@@ -172,4 +172,23 @@ public class TicketRuleTests
         // Assert
         Assert.True(overdue);
     }
+
+    // Q3, first half: the tier boost raises the priority by that many levels and stops at Urgent.
+    [Theory]
+    [Trait("TC", "TC1-08")]
+    [InlineData(TicketPriority.Low, 0, TicketPriority.Low)]
+    [InlineData(TicketPriority.Low, 1, TicketPriority.Medium)]
+    [InlineData(TicketPriority.Medium, 2, TicketPriority.Urgent)]
+    [InlineData(TicketPriority.High, 2, TicketPriority.Urgent)]
+    [InlineData(TicketPriority.Urgent, 1, TicketPriority.Urgent)]
+    [InlineData(TicketPriority.Medium, -1, TicketPriority.Medium)]
+    public void RaisePriority_BoostAroundUrgent_RaisesButNeverPastUrgent(
+        TicketPriority requested, int boost, TicketPriority expected)
+    {
+        // Act
+        TicketPriority raised = SupportTicket.RaisePriority(requested, boost);
+
+        // Assert
+        Assert.Equal(expected, raised);
+    }
 }
