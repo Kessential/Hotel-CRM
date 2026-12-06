@@ -2,6 +2,7 @@ using HotelCRM.BLL.Queries;
 using HotelCRM.BLL.Services;
 using HotelCRM.DAL.Repositories;
 using HotelCRM.DAL.Sqlite;
+using HotelCRM.Domain.Customers;
 using HotelCRM.Domain.Common;
 using HotelCRM.Domain.Staff;
 using HotelCRM.Domain.Tickets;
@@ -144,6 +145,28 @@ public class CustomerCareReportIntegrationTests
         var error = Assert.Throws<AuthorizationException>(
             () => NewService(unitOfWork).GetTicketSla(receptionist, From, To));
         Assert.Equal("Bạn không có quyền xem báo cáo.", error.Message);
+    }
+
+    // TierOrder of CustomerCareReportService copies the tier names of the customer subsystem, since only the name
+    // crosses the boundary. The hand data set has a customer in every tier, so R2 by tier must list exactly the
+    // tier ladder of MembershipTier, lowest first; renaming or adding a tier there makes this fail.
+    [Fact]
+    public void GetTicketSla_EveryTierPresent_ByTierFollowsTheMembershipTierLadder()
+    {
+        // Arrange
+        using var database = NewDatabase();
+        using UnitOfWork unitOfWork = database.CreateUnitOfWork();
+        var ladder = new List<string>();
+        for (MembershipTier? tier = new StandardTier(); tier is not null; tier = tier.Next())
+        {
+            ladder.Add(tier.Name);
+        }
+
+        // Act
+        TicketSlaReport report = NewService(unitOfWork).GetTicketSla(Account(unitOfWork, ManagerId), From, To);
+
+        // Assert
+        Assert.Equal(ladder, report.ByTier.Select(row => row.Label));
     }
 
     private static TestDatabase NewDatabase()
