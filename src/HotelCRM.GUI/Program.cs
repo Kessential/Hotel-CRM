@@ -114,6 +114,7 @@ builder.Services.AddScoped<ITicketQuery>(sp => new TicketQuery(
     sp.GetRequiredService<ITicketRepository>(), ticketFactories));
 builder.Services.AddScoped<ICustomerCareStats>(sp => new CustomerCareStats(
     sp.GetRequiredService<ITicketRepository>(), sp.GetRequiredService<ISurveyRepository>()));
+builder.Services.AddScoped<IEmployeeDirectory>(sp => new EmployeeDirectory(sp.GetRequiredService<IEmployeeRepository>()));
 // --- [TV1] end ---
 
 // --- [TV1] Login cookie and [Authorize] (09-giao-dien.md 2.1; 04-quy-tac.md 1.3) ---
@@ -246,6 +247,32 @@ builder.Services.AddScoped(sp => new CustomerReportService(
 // ICustomerCareStats, the figures of the ticket subsystem (L6), is registered in the TV1 block above.
 builder.Services.AddScoped(sp => new DashboardService(
     sp.GetRequiredService<ICustomerReportQuery>(), sp.GetRequiredService<ICustomerCareStats>()));
+// --- [TV2] end ---
+
+// --- [TV2] Customer records and 360 profile (frm201, UC07) ---
+// Needs IEmployeeDirectory, the employee names of the ticket subsystem; its line belongs to the TV1 block above.
+builder.Services.AddScoped(sp => new CustomerService(
+    sp.GetRequiredService<ICustomerRepository>(),
+    sp.GetRequiredService<IBookingRepository>(),
+    sp.GetRequiredService<ICampaignRepository>(),
+    sp.GetRequiredService<IInteractionRepository>(),
+    sp.GetRequiredService<IPointTransactionRepository>(),
+    sp.GetRequiredService<ITicketQuery>(),
+    sp.GetRequiredService<IEmployeeDirectory>(),
+    sp.GetRequiredService<IUnitOfWork>(),
+    sp.GetRequiredService<IClock>()));
+// --- [TV2] end ---
+
+// --- [TV2] Care campaigns (frm206, UC10) ---
+// The Context of the Strategy: it gets the segment table registered above. IEmployeeDirectory as for frm201.
+builder.Services.AddScoped(sp => new CampaignService(
+    sp.GetRequiredService<IReadOnlyList<ISegmentStrategy>>(),
+    sp.GetRequiredService<ICampaignRepository>(),
+    sp.GetRequiredService<ICustomerRepository>(),
+    sp.GetRequiredService<ITicketQuery>(),
+    sp.GetRequiredService<IEmployeeDirectory>(),
+    sp.GetRequiredService<IUnitOfWork>(),
+    sp.GetRequiredService<IClock>()));
 // --- [TV2] end ---
 
 var app = builder.Build();

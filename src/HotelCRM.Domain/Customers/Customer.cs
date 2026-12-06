@@ -229,6 +229,18 @@ public sealed class Customer : Person
     }
 
     /// <summary>
+    /// The first birthday on or after <paramref name="today"/>. Someone born on 29/02 has it on 28/02 in a year
+    /// without that day.
+    /// </summary>
+    public static DateTime NextBirthday(DateTime dateOfBirth, DateTime today)
+    {
+        int years = today.Year - dateOfBirth.Year;
+        // Always counted from the date of birth, so 29/02 comes back in the next leap year.
+        DateTime thisYear = dateOfBirth.Date.AddYears(years);
+        return thisYear >= today.Date ? thisYear : dateOfBirth.Date.AddYears(years + 1);
+    }
+
+    /// <summary>
     /// Q9: adds points from a stay or goodwill to <see cref="LifetimePoints"/>, then moves up to the highest
     /// tier whose <see cref="MembershipTier.MinPoints"/> is reached. One call can pass several tiers;
     /// the tier never goes down.

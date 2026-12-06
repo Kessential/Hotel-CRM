@@ -1,0 +1,242 @@
+@page
+@model frm206_nv_campaignModel
+@using HotelCRM.Domain.Campaigns
+@using HotelCRM.Domain.Customers
+@{
+    var detail = Model.Detail;
+    ViewData["Title"] = detail is null ? "Chương trình chăm sóc" : detail.Campaign.Name;
+    ViewData["Trace"] = "F8.1 · UC10";
+}
+
+@section PageActions {
+    @if (detail is null)
+    {
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-campaign"
+                disabled="@(!Model.CanCreate)" aria-describedby="@(Model.CanCreate ? null : "campaign-locked")">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> Tạo chương trình
+        </button>
+    }
+}
+
+@if (detail is null && !Model.CanCreate && Model.Campaigns is not null)
+{
+    <p class="hc-locked" id="campaign-locked">
+        <i class="bi bi-lock" aria-hidden="true"></i> @frm206_nv_campaignModel.LockedReason
+    </p>
+}
+
+@* A refused request shows the page without its data. *@
+@if (Model.Campaigns is { } campaigns)
+{
+    <div class="card">
+        <div class="hc-tw">
+            <table class="hc-t">
+                <thead>
+                    <tr>
+                        <th>Tên chương trình</th>
+                        <th>Phân khúc</th>
+                        <th>Từ ngày</th>
+                        <th>Đến ngày</th>
+                        <th class="num">Số khách</th>
+                        <th class="num">Tỷ lệ phản hồi</th>
+                        <th>Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in campaigns)
+                    {
+                        <tr>
+                            <td><a class="hc-rowlink fw-semibold" asp-page="/frm206_nv_campaign" asp-route-id="@row.Id">@row.Name</a></td>
+                            <td>@Model.SegmentName(row.SegmentCode)</td>
+                            <td>@Fmt.Date(row.StartDate)</td>
+                            <td>@Fmt.Date(row.EndDate)</td>
+                            <td class="num">@Fmt.Number(row.TargetCount)</td>
+                            <td class="num">@Fmt.Percent(row.ResponseRate)</td>
+                            <td><partial name="_StatusBadge" model="frm206_nv_campaignModel.StateBadge(row.IsEnded(Model.Now))" /></td>
+                        </tr>
+                    }
+                    @if (campaigns.Count == 0)
+                    {
+                        <tr><td colspan="7" class="hc-empty">Chưa có chương trình nào. Bấm "Tạo chương trình".</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@if (detail is not null)
+{
+    var campaign = detail.Campaign;
+    bool ended = campaign.IsEnded(Model.Now);
+    var tiles = new[]
+    {
+        new StatTile("Số khách", Fmt.Number(campaign.Targets.Count), "people"),
+        new StatTile("Số phản hồi", Fmt.Number(campaign.Targets.Count(t => t.Response is not null)), "chat-left-dots"),
+        new StatTile("Tỷ lệ phản hồi", Fmt.Percent(campaign.ResponseRate), "percent"),
+    };
+
+    <div class="hc-dtop">
+        <a class="hc-back" asp-page="/frm206_nv_campaign" asp-route-id="">‹ Chương trình</a>
+    </div>
+    <div class="hc-dcard">
+        <h2 class="hc-dname">@campaign.Name</h2>
+        <partial name="_StatusBadge" model="frm206_nv_campaignModel.StateBadge(ended)" />
+        <dl class="hc-dinfo">
+            <div><dt>Ưu đãi</dt><dd>@campaign.Offer</dd></div>
+            <div><dt>Phân khúc</dt><dd>@Model.SegmentName(campaign.SegmentCode)</dd></div>
+            <div><dt>Thời gian</dt><dd>@Fmt.Date(campaign.StartDate) – @Fmt.Date(campaign.EndDate)</dd></div>
+        </dl>
+    </div>
+
+    <div class="hc-stats">
+        @foreach (var tile in tiles)
+        {
+            <partial name="_StatTile" model="tile" />
+        }
+    </div>
+
+    @if (ended)
+    {
+        <p class="hc-locked" id="response-locked">
+            <i class="bi bi-lock" aria-hidden="true"></i> Chương trình đã kết thúc ngày @Fmt.Date(campaign.EndDate), không ghi được phản hồi nữa.
+        </p>
+    }
+
+    <div class="card">
+        <div class="hc-tw">
+            <table class="hc-t">
+                <thead>
+                    <tr>
+                        <th>Khách</th>
+                        <th>SĐT</th>
+                        <th>Kênh</th>
+                        <th>Ngày gửi</th>
+                        <th>Phản hồi</th>
+                        <th>Ngày phản hồi</th>
+                        <th>Người ghi</th>
+                        <th><span class="visually-hidden">Thao tác</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var line in detail.Targets)
+                    {
+                        var target = line.Target;
+                        <tr>
+                            <td><a class="hc-rowlink fw-semibold" asp-page="/frm201_dm_customer" asp-route-id="@target.CustomerId">@target.CustomerName</a></td>
+                            <td class="hc-mono">@target.Phone</td>
+                            <td>@frm201_dm_customerModel.ChannelText(target.Channel)</td>
+                            <td>@Fmt.Date(target.SentAt)</td>
+                            <td><partial name="_StatusBadge" model="frm206_nv_campaignModel.ResponseBadge(target.Response)" /></td>
+                            <td>@(target.RespondedAt is { } responded ? Fmt.DateAndTime(responded) : "—")</td>
+                            <td>@(line.RecordedByName ?? "—")</td>
+                            <td class="hc-nw text-end">
+                                <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#m-response"
+                                        data-hc-title="Ghi phản hồi của @target.CustomerName" data-hc-values="@frm206_nv_campaignModel.ResponseValues(target)"
+                                        disabled="@ended" aria-describedby="@(ended ? "response-locked" : null)">Ghi phản hồi</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @if (!ended)
+    {
+        <form method="post" asp-page-handler="RecordResponse" asp-route-id="@campaign.Id"
+              hc-modal="m-response" hc-modal-title="Ghi phản hồi">
+            <input type="hidden" asp-for="ResponseForm.CustomerId" />
+            <label asp-for="ResponseForm.Response" class="form-label">Phản hồi</label>
+            <select asp-for="ResponseForm.Response" class="form-select">
+                <option value="">— Chọn phản hồi —</option>
+                @foreach (var answer in Enum.GetValues<CampaignResponse>())
+                {
+                    <option value="@answer">@frm206_nv_campaignModel.ResponseText(answer)</option>
+                }
+            </select>
+            <hc-error for="ResponseForm.Response" />
+        </form>
+    }
+}
+
+@if (detail is null && Model.CanCreate)
+{
+    <form method="post" asp-page-handler="Create" asp-route-id=""
+          hc-modal="m-campaign" hc-modal-title="Tạo chương trình" hc-modal-submit-disabled="@(Model.Preview is not { Customers.Count: > 0 })">
+        <input type="hidden" asp-for="Input.CustomerIds" />
+        <input type="hidden" asp-for="Input.PreviewedFor" />
+        <div class="row g-3">
+            <div class="col-12">
+                <label asp-for="Input.Name" class="form-label">Tên chương trình</label>
+                <input asp-for="Input.Name" class="form-control" maxlength="100" />
+                <hc-error for="Input.Name" />
+            </div>
+            <div class="col-12">
+                <label asp-for="Input.Offer" class="form-label">Nội dung ưu đãi</label>
+                <textarea asp-for="Input.Offer" class="form-control" rows="2" maxlength="500"></textarea>
+                <hc-error for="Input.Offer" />
+            </div>
+            <div class="col-6">
+                <label asp-for="Input.StartDate" class="form-label">Từ ngày</label>
+                <input asp-for="Input.StartDate" type="date" class="form-control" />
+                <hc-error for="Input.StartDate" />
+            </div>
+            <div class="col-6">
+                <label asp-for="Input.EndDate" class="form-label">Đến ngày</label>
+                <input asp-for="Input.EndDate" type="date" class="form-control" />
+                <hc-error for="Input.EndDate" />
+            </div>
+            <div class="col-7">
+                <label asp-for="Input.SegmentCode" class="form-label">Phân khúc</label>
+                <select asp-for="Input.SegmentCode" class="form-select">
+                    <option value="">— Chọn phân khúc —</option>
+                    @foreach (var segment in Model.Segments)
+                    {
+                        <option value="@segment.Code">@segment.DisplayName</option>
+                    }
+                </select>
+                <hc-error for="Input.SegmentCode" />
+            </div>
+            <div class="col-5">
+                <label asp-for="Input.Channel" class="form-label">Kênh gửi</label>
+                <select asp-for="Input.Channel" class="form-select">
+                    <option value="">— Chọn kênh —</option>
+                    @foreach (var channel in new[] { ContactChannel.Email, ContactChannel.Phone, ContactChannel.FrontDesk })
+                    {
+                        <option value="@channel">@frm201_dm_customerModel.ChannelText(channel)</option>
+                    }
+                </select>
+                <hc-error for="Input.Channel" />
+            </div>
+            <div class="col-12">
+                @* The first button of the form, so Enter previews instead of saving. *@
+                <button type="submit" class="btn btn-outline-primary" asp-page-handler="Preview">
+                    <i class="bi bi-people" aria-hidden="true"></i> Xem trước
+                </button>
+            </div>
+            @if (Model.Preview is { } preview)
+            {
+                <div class="col-12" role="status">
+                    <p class="fw-semibold mb-1">
+                        @Fmt.Number(preview.Customers.Count) khách · loại @Fmt.Number(preview.WithoutConsentCount) không đồng ý
+                        · loại @Fmt.Number(preview.OpenComplaintCount) đang khiếu nại
+                    </p>
+                    @if (preview.Customers.Count == 0)
+                    {
+                        <p class="text-secondary mb-0">Không có khách phù hợp. Đổi phân khúc hoặc ngày rồi xem trước lại.</p>
+                    }
+                    else
+                    {
+                        <ul class="mb-0 overflow-auto" style="max-height: 160px">
+                            @foreach (var customer in preview.Customers)
+                            {
+                                <li>@customer.FullName · @customer.Tier.Name</li>
+                            }
+                        </ul>
+                    }
+                </div>
+            }
+        </div>
+    </form>
+}

@@ -52,7 +52,7 @@ internal sealed class FakeCustomerRepository : ICustomerRepository
 
     public IReadOnlyList<Customer> FindByIds(IReadOnlyCollection<int> ids)
     {
-        throw new NotSupportedException();
+        return _customers.Values.Where(customer => ids.Contains(customer.Id)).OrderBy(customer => customer.Id).ToList();
     }
 
     public IReadOnlyList<Customer> Search(string keyword, int limit)

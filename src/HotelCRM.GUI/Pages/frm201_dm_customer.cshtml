@@ -1,0 +1,403 @@
+@page
+@model frm201_dm_customerModel
+@using HotelCRM.Domain.Customers
+@{
+    var profile = Model.Profile;
+    ViewData["Title"] = profile is null ? "Hồ sơ khách 360" : profile.Customer.FullName;
+    ViewData["Trace"] = "F5.1, F5.2 · UC07";
+    // Id of the customer table for the shared column chooser (table.js).
+    const string CustomerTable = "customers";
+    // Locked buttons point at the line that says why (09-giao-dien.md 1, "Phân quyền trên trang").
+    string? editLockedBy = Model.CanEdit ? null : "customer-locked";
+    string? deleteLockedBy = Model.CanDelete ? null : "customer-locked";
+}
+
+@section PageActions {
+    @if (profile is null)
+    {
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-customer"
+                data-hc-title="Thêm khách" data-hc-values="@frm201_dm_customerModel.NewCustomerValues()"
+                disabled="@(!Model.CanEdit)" aria-describedby="@editLockedBy">
+            <i class="bi bi-person-plus" aria-hidden="true"></i> Thêm khách
+        </button>
+    }
+}
+
+@if (profile is null)
+{
+    <form method="get" class="hc-filter">
+        <div>
+            <label class="form-label" for="keyword">Từ khóa</label>
+            <input class="form-control" id="keyword" name="keyword" value="@Model.Keyword"
+                   placeholder="Tên, SĐT, email, giấy tờ" />
+        </div>
+        <div>
+            <label class="form-label" for="tier">Hạng</label>
+            <select class="form-select" id="tier" name="tier">
+                <option value="">Tất cả</option>
+                @foreach (var name in frm201_dm_customerModel.TierNames)
+                {
+                    <option value="@name" selected="@(Model.TierName == name)">@name</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label class="form-label" for="nationality">Quốc tịch</label>
+            <input class="form-control" id="nationality" name="nationality" value="@Model.Nationality" />
+        </div>
+        <div class="form-check align-self-end mb-2">
+            <input class="form-check-input" type="checkbox" id="consent" name="consent" value="true" checked="@Model.ConsentOnly" />
+            <label class="form-check-label" for="consent">Đồng ý nhận ưu đãi</label>
+        </div>
+        <partial name="_FilterActions" />
+    </form>
+}
+else
+{
+    @* Detail header (09-giao-dien.md 1, "Master-Detail"): back link with the actions on the right, then the card. *@
+    var customer = profile.Customer;
+    <div class="hc-dtop">
+        <a class="hc-back" asp-page="/frm201_dm_customer" asp-route-id="">‹ Danh sách khách</a>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#m-interaction"
+                    disabled="@(!Model.CanEdit)" aria-describedby="@editLockedBy">
+                <i class="bi bi-chat-left-text" aria-hidden="true"></i> Ghi tương tác
+            </button>
+            <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#m-customer"
+                    data-hc-title="Sửa khách @customer.FullName" data-hc-values="@frm201_dm_customerModel.CustomerValues(customer)"
+                    disabled="@(!Model.CanEdit)" aria-describedby="@editLockedBy">
+                <i class="bi bi-pencil" aria-hidden="true"></i> Sửa
+            </button>
+            <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#m-delete"
+                    disabled="@(!Model.CanDelete)" aria-describedby="@deleteLockedBy">
+                <i class="bi bi-trash" aria-hidden="true"></i> Xóa
+            </button>
+        </div>
+    </div>
+    <div class="hc-dcard">
+        <span class="hc-dcode">@customer.Id</span>
+        <h2 class="hc-dname">@customer.FullName</h2>
+        <partial name="_StatusBadge" model="new StatusBadge(customer.Tier.Name, Tone.Accent)" />
+        <partial name="_StatusBadge" model='customer.MarketingConsent ? new StatusBadge("Đồng ý nhận ưu đãi", Tone.Success) : new StatusBadge("Không nhận ưu đãi", Tone.Neutral)' />
+        <dl class="hc-dinfo">
+            <div><dt>SĐT</dt><dd class="hc-mono">@customer.Phone</dd></div>
+            <div><dt>Email</dt><dd>@customer.Email</dd></div>
+            <div><dt>Giấy tờ</dt><dd class="hc-mono">@customer.IdentityNumber</dd></div>
+            <div><dt>Quốc tịch</dt><dd>@customer.Nationality</dd></div>
+            <div><dt>Ngày sinh</dt><dd>@(customer.DateOfBirth is { } born ? Fmt.Date(born) : "—")</dd></div>
+            @if (customer.Notes.Length > 0)
+            {
+                <div><dt>Ghi chú</dt><dd>@customer.Notes</dd></div>
+            }
+        </dl>
+    </div>
+}
+
+@if (Model.LockedReason is { } reason)
+{
+    <p class="hc-locked" id="customer-locked">
+        <i class="bi bi-lock" aria-hidden="true"></i> @reason
+    </p>
+}
+
+@* A refused request shows the page without its data. *@
+@if (profile is null && Model.Customers is { } customers)
+{
+    <div class="card">
+        @* The column menu opens leftwards from its button, so the button sits at the right end of the bar. *@
+        <div class="hc-tb justify-content-end">
+            <partial name="_ColumnChooser" model="CustomerTable" />
+        </div>
+        <div class="hc-tw">
+            <table class="hc-t" data-hc-table="customers">
+                <thead>
+                    <tr>
+                        <partial name="_SortHeader" model='new SortHeader("Id", "Mã KH", customers.Request, Numeric: true)' />
+                        <partial name="_SortHeader" model='new SortHeader("FullName", "Họ tên", customers.Request)' />
+                        <partial name="_SortHeader" model='new SortHeader("Phone", "SĐT", customers.Request)' />
+                        <partial name="_SortHeader" model='new SortHeader("Email", "Email", customers.Request)' />
+                        <partial name="_SortHeader" model='new SortHeader("Nationality", "Quốc tịch", customers.Request)' />
+                        <partial name="_SortHeader" model='new SortHeader("TierName", "Hạng", customers.Request)' />
+                        <partial name="_SortHeader" model='new SortHeader("MarketingConsent", "Đồng ý ưu đãi", customers.Request)' />
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in customers.Items)
+                    {
+                        <tr>
+                            <td data-col="Id" class="num"><a class="hc-rowlink hc-mono fw-semibold" asp-page="/frm201_dm_customer" asp-route-id="@row.Id">@row.Id</a></td>
+                            <td data-col="FullName" class="fw-semibold">@row.FullName</td>
+                            <td data-col="Phone" class="hc-mono">@row.Phone</td>
+                            <td data-col="Email">@row.Email</td>
+                            <td data-col="Nationality">@row.Nationality</td>
+                            <td data-col="TierName">@row.TierName</td>
+                            <td data-col="MarketingConsent">@(row.MarketingConsent ? "Có" : "Không")</td>
+                        </tr>
+                    }
+                    @if (customers.Items.Count == 0)
+                    {
+                        <tr><td colspan="7" class="hc-empty">Không có khách phù hợp. Bấm "Xóa lọc".</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="PagerInfo.From(customers)" />
+    </div>
+}
+
+@if (profile is not null)
+{
+    var tiles = new[]
+    {
+        new StatTile("Số lần ở", Fmt.Number(profile.StayCount), "door-open"),
+        new StatTile("Tổng chi tiêu (đ)", Fmt.Money(profile.TotalSpent), "cash-stack"),
+        new StatTile("Điểm đã tích", Fmt.Number(profile.Customer.LifetimePoints), "graph-up-arrow"),
+        new StatTile("Số dư", Fmt.Number(profile.PointBalance), "star"),
+        new StatTile("Số phiếu yêu cầu", Fmt.Number(profile.Tickets.Count), "ticket-detailed"),
+    };
+    (string Tab, string Label)[] tabs =
+    [
+        (frm201_dm_customerModel.StayTab, $"Lưu trú ({profile.Bookings.Count})"),
+        (frm201_dm_customerModel.InteractionTab, $"Tương tác ({profile.Interactions.Count})"),
+        (frm201_dm_customerModel.LedgerTab, $"Sổ điểm ({profile.Ledger.Count})"),
+        (frm201_dm_customerModel.TicketTab, $"Phiếu yêu cầu ({profile.Tickets.Count})"),
+    ];
+    string Shown(string tab) => Model.Tab == tab ? "show active" : "";
+
+    <div class="hc-stats">
+        @foreach (var tile in tiles)
+        {
+            <partial name="_StatTile" model="tile" />
+        }
+    </div>
+
+    <div class="card">
+        <ul class="nav nav-tabs px-3 pt-2" role="tablist">
+            @foreach (var (tab, label) in tabs)
+            {
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link @(Model.Tab == tab ? "active" : null)" id="tab-@tab" data-bs-toggle="tab" data-bs-target="#pane-@tab"
+                            type="button" role="tab" aria-controls="pane-@tab">@label</button>
+                </li>
+            }
+        </ul>
+        <div class="tab-content">
+            <div class="tab-pane fade @Shown(frm201_dm_customerModel.StayTab)" id="pane-@frm201_dm_customerModel.StayTab" role="tabpanel" aria-labelledby="tab-@frm201_dm_customerModel.StayTab">
+                <div class="hc-tw">
+                    <table class="hc-t">
+                        <thead>
+                            <tr>
+                                <th class="num">Mã ĐP</th>
+                                <th>Phòng</th>
+                                <th>Ngày nhận</th>
+                                <th>Ngày trả</th>
+                                <th class="num">Số đêm</th>
+                                <th class="num">Giá/đêm (đ)</th>
+                                <th class="num">Thành tiền (đ)</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var booking in profile.Bookings)
+                            {
+                                <tr>
+                                    <td class="num">@booking.Id</td>
+                                    <td><span class="hc-mono">@booking.RoomNumber</span> · @booking.RoomTypeName</td>
+                                    <td>@Fmt.Date(booking.CheckInDate)</td>
+                                    <td>@Fmt.Date(booking.CheckOutDate)</td>
+                                    <td class="num">@Fmt.Number(booking.Nights)</td>
+                                    <td class="num">@Fmt.Money(booking.RatePerNight)</td>
+                                    <td class="num">@Fmt.Money(booking.Amount)</td>
+                                    <td><partial name="_StatusBadge" model="frm203_nv_stayModel.Badge(booking.Status)" /></td>
+                                </tr>
+                            }
+                            @if (profile.Bookings.Count == 0)
+                            {
+                                <tr><td colspan="8" class="hc-empty">Khách chưa đặt phòng lần nào.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="tab-pane fade @Shown(frm201_dm_customerModel.InteractionTab)" id="pane-@frm201_dm_customerModel.InteractionTab" role="tabpanel" aria-labelledby="tab-@frm201_dm_customerModel.InteractionTab">
+                <div class="hc-tw">
+                    <table class="hc-t">
+                        <thead>
+                            <tr>
+                                <th>Thời điểm</th>
+                                <th>Kênh</th>
+                                <th>Nội dung</th>
+                                <th>Nhân viên</th>
+                                <th class="num">Phiếu yêu cầu</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var line in profile.Interactions)
+                            {
+                                <tr>
+                                    <td class="hc-nw">@Fmt.DateAndTime(line.Interaction.OccurredAt)</td>
+                                    <td>@frm201_dm_customerModel.ChannelText(line.Interaction.Channel)</td>
+                                    <td>@line.Interaction.Summary</td>
+                                    <td>@(line.EmployeeName ?? "—")</td>
+                                    <td class="num">@(line.Interaction.TicketId?.ToString() ?? "—")</td>
+                                </tr>
+                            }
+                            @if (profile.Interactions.Count == 0)
+                            {
+                                <tr><td colspan="5" class="hc-empty">Chưa có tương tác nào.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="tab-pane fade @Shown(frm201_dm_customerModel.LedgerTab)" id="pane-@frm201_dm_customerModel.LedgerTab" role="tabpanel" aria-labelledby="tab-@frm201_dm_customerModel.LedgerTab">
+                <div class="hc-tw">
+                    <table class="hc-t">
+                        <thead>
+                            <tr>
+                                <th>Ngày</th>
+                                <th>Lý do</th>
+                                <th class="num">Điểm (+/−)</th>
+                                <th>Liên kết</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var line in profile.Ledger)
+                            {
+                                <tr>
+                                    <td class="hc-nw">@Fmt.DateAndTime(line.CreatedAt)</td>
+                                    <td>@frm205_nv_loyaltyModel.ReasonText(line)</td>
+                                    <td class="num">@frm205_nv_loyaltyModel.SignedPoints(line.Points)</td>
+                                    <td>@frm201_dm_customerModel.LedgerLink(line)</td>
+                                </tr>
+                            }
+                            @if (profile.Ledger.Count == 0)
+                            {
+                                <tr><td colspan="4" class="hc-empty">Khách chưa có giao dịch điểm.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="tab-pane fade @Shown(frm201_dm_customerModel.TicketTab)" id="pane-@frm201_dm_customerModel.TicketTab" role="tabpanel" aria-labelledby="tab-@frm201_dm_customerModel.TicketTab">
+                <div class="hc-tw">
+                    <table class="hc-t">
+                        <thead>
+                            <tr>
+                                <th class="num">Mã phiếu</th>
+                                <th>Ngày lập</th>
+                                <th>Loại</th>
+                                <th>Tiêu đề</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var ticket in profile.Tickets)
+                            {
+                                <tr>
+                                    <td class="num">@ticket.TicketId</td>
+                                    <td class="hc-nw">@Fmt.Date(ticket.CreatedAt)</td>
+                                    <td>@ticket.TypeName</td>
+                                    <td>@ticket.Title</td>
+                                    <td>@ticket.StateName</td>
+                                </tr>
+                            }
+                            @if (profile.Tickets.Count == 0)
+                            {
+                                <tr><td colspan="5" class="hc-empty">Khách chưa có phiếu yêu cầu.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (Model.CanEdit)
+{
+    @* One modal for both: "Thêm khách" on the list, "Sửa" on the profile. *@
+    var editing = profile?.Customer;
+    <form method="post" asp-page-handler="@(editing is null ? "Create" : "Update")" asp-route-id="@editing?.Id"
+          asp-all-route-data="@(editing is null ? Model.ListQuery : new Dictionary<string, string>())"
+          hc-modal="m-customer" hc-modal-title="@(editing is null ? "Thêm khách" : "Sửa khách " + editing.FullName)">
+        <div class="row g-3">
+            <div class="col-12">
+                <label asp-for="Input.FullName" class="form-label">Họ tên</label>
+                <input asp-for="Input.FullName" class="form-control" maxlength="100" />
+                <hc-error for="Input.FullName" />
+            </div>
+            <div class="col-5">
+                <label asp-for="Input.Phone" class="form-label">Số điện thoại</label>
+                <input asp-for="Input.Phone" class="form-control hc-mono" maxlength="10" />
+                <hc-error for="Input.Phone" />
+            </div>
+            <div class="col-7">
+                <label asp-for="Input.Email" class="form-label">Email</label>
+                <input asp-for="Input.Email" class="form-control" maxlength="100" />
+                <hc-error for="Input.Email" />
+            </div>
+            <div class="col-6">
+                <label asp-for="Input.Nationality" class="form-label">Quốc tịch</label>
+                <input asp-for="Input.Nationality" class="form-control" maxlength="60" />
+                <hc-error for="Input.Nationality" />
+            </div>
+            <div class="col-6">
+                <label asp-for="Input.IdentityNumber" class="form-label">CCCD hoặc hộ chiếu</label>
+                <input asp-for="Input.IdentityNumber" class="form-control hc-mono" maxlength="12" />
+                <hc-error for="Input.IdentityNumber" />
+            </div>
+            <div class="col-6">
+                <label asp-for="Input.DateOfBirth" class="form-label">Ngày sinh</label>
+                <input asp-for="Input.DateOfBirth" type="date" class="form-control" />
+                <hc-error for="Input.DateOfBirth" />
+            </div>
+            <div class="col-6 d-flex align-items-end">
+                <div class="form-check mb-2">
+                    <input asp-for="Input.MarketingConsent" class="form-check-input" />
+                    <label asp-for="Input.MarketingConsent" class="form-check-label">Đồng ý nhận ưu đãi</label>
+                </div>
+            </div>
+            <div class="col-12">
+                <label asp-for="Input.Notes" class="form-label">Ghi chú (sở thích, yêu cầu)</label>
+                <textarea asp-for="Input.Notes" class="form-control" rows="2" maxlength="500"></textarea>
+            </div>
+        </div>
+    </form>
+}
+
+@if (Model.CanEdit && profile is not null)
+{
+    <form method="post" asp-page-handler="AddInteraction" asp-route-id="@profile.Customer.Id"
+          hc-modal="m-interaction" hc-modal-title="Ghi tương tác">
+        <div class="row g-3">
+            <div class="col-12">
+                <label asp-for="InteractionForm.Channel" class="form-label">Kênh liên hệ</label>
+                <select asp-for="InteractionForm.Channel" class="form-select">
+                    <option value="">— Chọn kênh —</option>
+                    @foreach (var channel in new[] { ContactChannel.FrontDesk, ContactChannel.Phone, ContactChannel.Email })
+                    {
+                        <option value="@channel">@frm201_dm_customerModel.ChannelText(channel)</option>
+                    }
+                </select>
+                <hc-error for="InteractionForm.Channel" />
+            </div>
+            <div class="col-12">
+                <label asp-for="InteractionForm.Summary" class="form-label">Nội dung</label>
+                <textarea asp-for="InteractionForm.Summary" class="form-control" rows="3" maxlength="500"></textarea>
+                <hc-error for="InteractionForm.Summary" />
+            </div>
+        </div>
+    </form>
+}
+
+@if (Model.CanDelete && profile is not null)
+{
+    <form method="post" asp-page-handler="Delete" asp-route-id="@profile.Customer.Id"
+          hc-modal="m-delete" hc-modal-title="Xóa khách @profile.Customer.FullName?" hc-modal-danger="true">
+        <p class="mb-0">Chỉ xóa được khách chưa có đặt phòng, phiếu yêu cầu, tương tác và chưa nằm trong chương trình chăm sóc nào.</p>
+    </form>
+}
