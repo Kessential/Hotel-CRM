@@ -215,12 +215,34 @@ else
     </div>
 }
 
-<form method="post" asp-page-handler="Book" asp-all-route-data="Model.ListQuery" hc-modal="m-book" hc-modal-title="Đặt phòng">
-    <div class="row g-3">
+<form method="post" asp-page-handler="Book" asp-all-route-data="Model.ListQuery" hc-modal="m-book" hc-modal-title="Đặt phòng"
+      data-customers-url="@Url.Page("/frm203_nv_stay", "Customers", new { id = (int?)null })"
+      data-rooms-url="@Url.Page("/frm203_nv_stay", "FreeRooms", new { id = (int?)null })">
+    @{
+        bool picked = Model.Input.CustomerId is not null;
+        bool noCustomer = ViewData.ModelState.TryGetValue("Input.CustomerId", out var entry) && entry.Errors.Count > 0;
+    }
+    <h3 class="h6 fw-semibold">1. Khách</h3>
+    <div class="row g-3 mb-4">
         <div class="col-12">
-            <label asp-for="Input.CustomerKeyword" class="form-label">Tìm khách</label>
-            <input asp-for="Input.CustomerKeyword" class="form-control" placeholder="Tên hoặc SĐT" />
+            <div data-booking="search" class="@(picked ? "d-none" : "")">
+                <label asp-for="Input.CustomerKeyword" class="form-label">Tìm khách theo tên hoặc SĐT</label>
+                <input asp-for="Input.CustomerKeyword" class="form-control @(noCustomer ? "is-invalid" : "")" autocomplete="off"
+                       placeholder="Gõ ít nhất 2 ký tự, không cần dấu" />
+                <div class="list-group mt-1 hc-suggest d-none" data-booking="suggestions" aria-live="polite"></div>
+            </div>
+            <div data-booking="picked" class="d-flex justify-content-between align-items-center border rounded p-2 @(picked ? "" : "d-none")">
+                <span><i class="bi bi-person-check" aria-hidden="true"></i> <span data-booking="picked-name">@Model.Input.CustomerLabel</span></span>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-booking="change">Đổi khách</button>
+            </div>
+            <input type="hidden" asp-for="Input.CustomerId" />
+            <hc-error for="Input.CustomerId" />
+            <input type="hidden" asp-for="Input.CustomerLabel" />
         </div>
+    </div>
+
+    <h3 class="h6 fw-semibold">2. Phòng</h3>
+    <div class="row g-3">
         <div class="col-6">
             <label asp-for="Input.CheckInDate" class="form-label">Ngày nhận</label>
             <input asp-for="Input.CheckInDate" type="date" class="form-control" />
@@ -232,40 +254,24 @@ else
             <hc-error for="Input.CheckOutDate" />
         </div>
         <div class="col-12">
-            @* The first button of the form, so Enter searches instead of booking. *@
-            <button type="submit" class="btn btn-outline-primary" asp-page-handler="FindRooms" asp-all-route-data="Model.ListQuery">
-                <i class="bi bi-search" aria-hidden="true"></i> Tìm phòng
-            </button>
-        </div>
-        <div class="col-12">
-            <label asp-for="Input.CustomerId" class="form-label">Khách</label>
-            <select asp-for="Input.CustomerId" class="form-select">
-                <option value="">— Chọn khách —</option>
-                @foreach (var customer in Model.Customers)
-                {
-                    <option value="@customer.Id">@customer.Id · @customer.FullName · @customer.Phone · @customer.TierName</option>
-                }
-            </select>
-            <hc-error for="Input.CustomerId" />
-            @if (Model.CustomerCount > Model.Customers.Count)
-            {
-                <div class="form-text">Hiện @Model.Customers.Count trong @Fmt.Number(Model.CustomerCount) khách; gõ rõ hơn rồi bấm "Tìm phòng".</div>
-            }
-        </div>
-        <div class="col-12">
             <label asp-for="Input.RoomId" class="form-label">Phòng trống</label>
             <select asp-for="Input.RoomId" class="form-select">
                 <option value="">— Chọn phòng —</option>
                 @foreach (var room in Model.FreeRooms ?? [])
                 {
-                    <option value="@room.Id">@room.Number – @room.RoomType.Name – @Fmt.Money(room.RoomType.PricePerNight)</option>
+                    <option value="@room.Id" data-summary="@room.Summary" selected="@(room.Id == Model.Input.RoomId)">@room.Label</option>
                 }
             </select>
             <hc-error for="Input.RoomId" />
-            @if (Model.FreeRooms is { Count: 0 })
-            {
-                <div class="form-text">Không còn phòng trống trong khoảng ngày này.</div>
-            }
+            <div class="form-text" data-booking="rooms-note" aria-live="polite">
+                @(Model.FreeRooms switch
+                {
+                    null => "Chọn ngày nhận và ngày trả để xem phòng trống.",
+                    { Count: 0 } => "Không còn phòng trống trong khoảng ngày này.",
+                    var rooms => $"{rooms.Count} phòng trống.",
+                })
+            </div>
+            <div class="alert alert-secondary mt-2 mb-0 d-none" data-booking="summary" aria-live="polite"></div>
         </div>
     </div>
 </form>
@@ -285,4 +291,8 @@ else
     <input type="hidden" asp-for="RowForm.BookingId" id="cancel-booking-id" />
     <p class="mb-0">Phòng được trả lại cho các ngày này. Đặt phòng đã hủy không khôi phục được.</p>
 </form>
+}
+
+@section Scripts {
+    <script src="~/js/booking.js" asp-append-version="true"></script>
 }
