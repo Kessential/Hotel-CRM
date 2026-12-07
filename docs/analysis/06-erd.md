@@ -480,4 +480,4 @@ Dòng "Bảng 3NF" của PLAN 5.10 và điều kiện xong M5 (`docs/tasks/v2-p1
 | Ràng buộc trong CSDL | PK, FK, UNIQUE, CHECK, ON DELETE theo UML, index cột khóa ngoại | mục 2 | mục 3.2, 3.3 | `PRAGMA foreign_keys = ON` mỗi kết nối | đạt (trên tài liệu) |
 | ERD một ảnh tổng | có | `erd.puml`, `erd-tv1.iuml` | `erd-tv2.iuml` | `erd.png` (mục 1) | đạt |
 
-Các phần còn lại của CSDL làm ở P2, không thuộc M5: `Database/schema.sql` (mỗi người viết bảng của mình theo mục 2 và 3), `Database/seed.sql` (≥ 150 dòng, 17 bảng, tháng 9–11/2026, PLAN 5.9).
+Các phần còn lại của CSDL làm ở P2, không thuộc M5: `Database/schema.sql` (mỗi người viết bảng của mình theo mục 2 và 3), `Database/seed.sql` (≥ 150 dòng, 19 bảng, tháng 9–11/2026, PLAN 5.9).

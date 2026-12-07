@@ -189,7 +189,7 @@ Chữ ký chốt chung ở M6 (27/11). Bên **dùng** viết file khai báo (vì
 
 ## 5. Thiết kế chi tiết
 
-### 5.1 Trang web (13 trang nghiệp vụ, 7 Master-Detail, 3 danh mục đơn = 23%; thêm đăng nhập và trang chủ)
+### 5.1 Trang web (14 trang nghiệp vụ, 7 Master-Detail, 4 danh mục đơn = 29%; thêm đăng nhập và trang chủ)
 Tên trang chốt 27/11 theo khung slide 24–25 của HuongdanXDHTTTQL, viết bằng tiếng Anh: `frm` + 3 số + `_dm_` (danh mục) / `_nv_` (nghiệp vụ) / `_bc_` (báo cáo) + tên; đánh số theo người (0xx hệ thống, 1xx TV1, 2xx TV2). Trong Razor Pages: file `Pages/frm201_dm_customer.cshtml`, lớp `frm201_dm_customerModel`, đường dẫn `/frm201_dm_customer`; trang chi tiết của Master-Detail là `?id=`. Chữ trên menu và tiêu đề trang tiếng Việt.
 
 | Trang | Nội dung | Loại | Master → Detail (tổng tính động) | Nút BFD | Biểu mẫu | TV |
@@ -224,7 +224,7 @@ Tên trang chốt 27/11 theo khung slide 24–25 của HuongdanXDHTTTQL, viết 
 
 Biểu mẫu thật cần thu thập ở M2: BM1 Phiếu yêu cầu/khiếu nại, BM2 Phiếu theo dõi xử lý, BM3 Phiếu khảo sát hài lòng (TV1); BM4 Phiếu đăng ký thành viên/hồ sơ khách, BM5 Phiếu đặt phòng/nhận–trả phòng, BM6 Phiếu đổi quà, BM7 Danh sách chăm sóc theo chương trình (TV2).
 
-### 5.2 CSDL SQLite (17 bảng; 4 n–n có thuộc tính; 5 khóa ngoại nối hai phân hệ; 4 danh mục = 24%)
+### 5.2 CSDL SQLite (19 bảng; 5 n–n có thuộc tính; 5 khóa ngoại nối hai phân hệ; 5 danh mục = 26%)
 | Bảng | TV | Loại | Cột chính | Ghi chú |
 |---|---|---|---|---|
 | `departments` | 1 | danh mục | Id, Code, Name | |
@@ -244,6 +244,8 @@ Biểu mẫu thật cần thu thập ở M2: BM1 Phiếu yêu cầu/khiếu nạ
 | `reward_redemptions` | 2 | **n–n** khách–quà | Id, CustomerId, RewardId, PointsSpent, RedeemedAt, Status, ProcessedById | **PointsSpent chốt lúc đổi** |
 | `campaigns` | 2 | giao dịch | Id, Name, SegmentCode, Offer, StartDate, EndDate, CreatedById, CreatedAt | |
 | `campaign_targets` | 2 | **n–n** chiến dịch–khách | CampaignId, CustomerId, Channel, SentAt, Response, RespondedAt, RecordedById | PK (CampaignId, CustomerId) = mỗi khách một lần |
+| `hotel_services` | 2 | danh mục | Id, Name (UNIQUE), Category, Price (CHECK > 0), IsActive | dịch vụ khách sạn; thêm 07/12 |
+| `service_usages` | 2 | **n–n** booking–dịch vụ | Id, BookingId, ServiceId, Quantity (CHECK > 0), UnitPrice (giá chốt), UsedAt, RecordedById | thêm 07/12; chỉ thêm dòng, không sửa |
 
 - Khóa ngoại nối hai phân hệ: `tickets.CustomerId → customers`, `tickets.RoomId → rooms`, `surveys.BookingId → bookings`, `interactions.TicketId → tickets`, `point_transactions.TicketId → tickets`. Các cột `…ById` của TV2 trỏ sang `employees` của TV1.
 - Bật `PRAGMA foreign_keys=ON` mỗi kết nối; CHECK cho trạng thái, điểm, số tiền, ngày; ON DELETE khớp quan hệ UML (hợp thành ↔ CASCADE, còn lại RESTRICT); index cho cột khóa ngoại.
@@ -328,7 +330,7 @@ Unit test chạy không cần CSDL, dùng Fake; integration test chạy trên CS
 
 Mỗi người tự thử tiêm lỗi vào phần mình (đổi `>=` thành `>`, bỏ rollback, bỏ kiểm quyền) và chắc chắn có test chuyển đỏ.
 
-### 5.9 Dữ liệu mẫu (≥150 dòng, 17 bảng, tháng 9–11/2026)
+### 5.9 Dữ liệu mẫu (≥150 dòng, 19 bảng, tháng 9–11/2026)
 - Tài khoản: 1 Admin, 2 Quản lý, 3 Lễ tân, 4 CSKH (mật khẩu ghi trong README).
 - Ước lượng: 4 phòng ban, 10 nhân viên, 5 tiêu chí, 4 loại phòng, 20 phòng, 30 khách (đủ 4 hạng), 40 booking, 30 ticket, ~80 dòng nhật ký, 25 phiếu khảo sát, ~100 điểm tiêu chí, ~60 giao dịch điểm, 6 quà, 10 lượt đổi, 3 chiến dịch, 40 khách nhận, ~60 tương tác.
 - Đủ trạng thái: ticket đã đóng/quá hạn SLA/mở lại; booking đã hủy/đang ở/đã trả; phiếu khảo sát chờ/đã làm; lượt đổi đã hủy; chiến dịch đã kết thúc. CRM không có "công nợ"; khi vấn đáp giải thích các trạng thái tương đương.
@@ -349,7 +351,7 @@ Mỗi người tự thử tiêm lỗi vào phần mình (đổi `>=` thành `>`,
 | GoF | ≥3, ≥2 nhóm, mỗi TV ≥1, ≥1 cầu nối | State, Factory Method | Strategy | 4 với Observer cầu nối |
 | Sơ đồ Sequence/State | ≥4, ≥2/TV, ≥1 xuyên PH | tuần tự L2 + trạng thái ticket | tuần tự L3 + trạng thái booking | 4; 2 xuyên PH |
 | Unit / Integration / Tổng test | ≥18 (≥9/TV) / ≥8 / ≥26 | 10 / 4 | 10 / 4 | 20 / 8 / 28 |
-| Seed | ≥120 dòng, ≥11 bảng, 2–3 tháng | | | ≥150, 17 bảng, 3 tháng |
+| Seed | ≥120 dòng, ≥11 bảng, 2–3 tháng | | | ≥150, 19 bảng, 3 tháng |
 | Git | ≥24 commit, ≥3 tuần, ≥2 PR, 40–60%/TV | | | đo theo các mốc ở mục 3.1 |
 
 ## 6. Phân công
@@ -367,8 +369,8 @@ Mỗi người tự thử tiêm lỗi vào phần mình (đổi `>=` thành `>`,
 | Domain | `Common/**`, `Staff/**` (trừ `Receptionist`), `Tickets/**`, `Surveys/**` | `Customers/**`, `Hotel/**`, `Loyalty/**`, `Campaigns/**`, `Staff/Receptionist` |
 | Interface (khai báo) | `ICustomerDirectory`, `IStayLookup`, `ITicketObserver`, `IUnitOfWork`, `IClock` | `ITicketQuery`, `ISurveyScheduler`, `ICustomerCareStats`, `IEmployeeDirectory`, `IReportExporter`, `ISegmentStrategy` |
 | BLL | `AuthService`, `EmployeeService`, `TicketService`, `SurveyService`, `CustomerCareReportService`, `Factories/**`, `TicketQuery`, `SurveyScheduler`, `CustomerCareStats`, `EmployeeDirectory` | `CustomerService`, `StayService`, `LoyaltyService`, `CampaignService`, `CustomerReportService`, `DashboardService`, `CustomerDirectory`, `StayLookup`, `Observers/**`, `Segments/**`, `ExcelReportExporter` |
-| DAL | `Sqlite/**` (kết nối, UnitOfWork, tạo CSDL, nạp seed); repository + truy vấn báo cáo 7 bảng TV1 | repository + truy vấn báo cáo 10 bảng TV2 |
-| Database | `schema.sql`/`seed.sql`: khung file + 7 bảng TV1 | 10 bảng TV2 |
+| DAL | `Sqlite/**` (kết nối, UnitOfWork, tạo CSDL, nạp seed); repository + truy vấn báo cáo 7 bảng TV1 | repository + truy vấn báo cáo 12 bảng TV2 |
+| Database | `schema.sql`/`seed.sql`: khung file + 7 bảng TV1 | 12 bảng TV2 |
 | GUI | dòng đăng ký của mình trong `Program.cs`; đăng nhập cookie, lọc menu theo vai trò, `ErrorHandler` (đẩy lỗi ra toast, trang lỗi chung), frm000, nội dung frm001, frm101–frm106 | khung web: project `HotelCRM.GUI`, khung `Program.cs` (mỗi người thêm dòng đăng ký của mình), `_Layout` (thanh bên, thanh trên), menu `AppMenu.cs`, toast, `site.js` (từ 28/11); frm201–frm207; thành phần dùng chung (bảng, thanh lọc, modal, báo lỗi cạnh ô, nhãn trạng thái, ô số liệu, `site.css`), hàm định dạng tiền/ngày, hàm vẽ Chart.js |
 | Tests | 10 unit + 4 integration TV1; Fake cho interface của TV2 | 10 unit + 4 integration TV2; Fake cho interface của TV1; hạ tầng integration test dùng chung |
 | Tài liệu | phần chung (4W+1H tổng, cây BFD, sơ đồ UC tổng, DFD ngữ cảnh + mức 0, ma trận quyền, kiến trúc/package) + phân hệ TV1 | phân hệ TV2 |
@@ -393,7 +395,7 @@ Mỗi người tự thử tiêm lỗi vào phần mình (đổi `>=` thành `>`,
 | Giai đoạn | Thời gian | Mục tiêu | Mốc kiểm cuối giai đoạn |
 |---|---|---|---|
 | P2 Hạ tầng | 1–4/12 | TV1 làm đăng nhập cookie (đưa lên trước 2/12), nền SQLite và phân quyền trên khung web của TV2 (28/11); TV2 làm Domain mới và phần dùng chung song song | đăng nhập được 4 vai trò trên SQLite qua trình duyệt; bản publish chạy trên máy sạch (4/12); TV2 có 10 unit test xanh |
-| P3 Phân hệ | 5–10/12 | mỗi người làm repository, service, trang, báo cáo, seed của mình; phần dùng chung của TV2 xong 7/12 | đủ 13 trang, R1–R4, seed ≥150 dòng |
+| P3 Phân hệ | 5–10/12 | mỗi người làm repository, service, trang, báo cáo, seed của mình; phần dùng chung của TV2 xong 7/12 | đủ 14 trang, R1–R4, seed ≥150 dòng |
 | P4 Ghép & đóng gói | 11–12/12 | luồng L2/L3, dashboard R5, publish | 28 test xanh; chạy trên máy sạch ≤3 phút theo README (có bước mở trình duyệt); video quay trên trình duyệt |
 | P5 Vấn đáp | 13/12 → 30/12 | ôn, Live OCP, video, báo cáo; tập đặt breakpoint khi app chạy dạng web | buổi vấn đáp; nộp cuối 30/12 |
 
