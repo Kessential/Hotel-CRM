@@ -341,13 +341,13 @@ Mỗi người tự thử tiêm lỗi vào phần mình (đổi `>=` thành `>`,
 |---|---|---|---|---|
 | Nhánh BFD cấp 2 | ≥6, ≥3/TV | 4 | 5 | 10 (3 chung + 7 nghiệp vụ; Báo cáo thống kê có chức năng của cả hai) |
 | Use Case | ≥8, ≥4/TV, ≥4 phức hợp, ≥2 liên PH | 6 | 5 | 11; 5 phức hợp; 8 liên PH |
-| Form nghiệp vụ (trang web) | ≥9, ≥4/TV, ≤40% danh mục | 6 | 7 | 13; danh mục 23% |
+| Form nghiệp vụ (trang web) | ≥9, ≥4/TV, ≤40% danh mục | 6 | 8 | 14; danh mục 29% |
 | Form Master-Detail | ≥4, ≥2/TV | 3 | 4 | 7 |
 | Báo cáo | ≥5, ≥2/TV, ≥1 tổng hợp, ≥1 biểu đồ, xuất file | 2 | 3 | 5; 2 liên PH; 2 biểu đồ |
 | Vai trò | ≥3 | | | 4 |
-| Bảng 3NF | ≥11, ≥3 n–n, ≥2 khóa nối | 7 (2 n–n) | 10 (2 n–n) | 17; 4 n–n; 5 khóa nối |
+| Bảng 3NF | ≥11, ≥3 n–n, ≥2 khóa nối | 7 (2 n–n) | 12 (3 n–n) | 19; 5 n–n; 5 khóa nối |
 | Lớp Domain thực chất / UML | ≥13 / ≥20 | ~20 | ~20 | ~40 |
-| Quy tắc | ≥8, ≥4/TV, ≥2 liên PH | 5 | 7 | 13 (+Q6 chung); 6 liên PH |
+| Quy tắc | ≥8, ≥4/TV, ≥2 liên PH | 5 | 8 | 14 (gồm Q6 chung); 6 liên PH |
 | GoF | ≥3, ≥2 nhóm, mỗi TV ≥1, ≥1 cầu nối | State, Factory Method | Strategy | 4 với Observer cầu nối |
 | Sơ đồ Sequence/State | ≥4, ≥2/TV, ≥1 xuyên PH | tuần tự L2 + trạng thái ticket | tuần tự L3 + trạng thái booking | 4; 2 xuyên PH |
 | Unit / Integration / Tổng test | ≥18 (≥9/TV) / ≥8 / ≥26 | 10 / 4 | 10 / 4 | 20 / 8 / 28 |
