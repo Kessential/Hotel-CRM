@@ -491,8 +491,8 @@ INSERT INTO survey_answers (SurveyId, CriterionId, Score) VALUES
     (37, 1, 3), (37, 2, 4), (37, 3, 4), (37, 4, 3), (37, 5, 3),
     (38, 1, 4), (38, 2, 5), (38, 3, 4), (38, 4, 5), (38, 5, 4);
 
--- ===== [TV2] customers, interactions, room_types, rooms, bookings, point_transactions, rewards,
---             reward_redemptions, campaigns, campaign_targets =====
+-- ===== [TV2] customers, interactions, room_types, rooms, bookings, hotel_services, service_usages,
+--             point_transactions, rewards, reward_redemptions, campaigns, campaign_targets =====
 -- 30 customers, 50 rooms, 67 bookings and their point ledger, from March to November 2026 with the stays in progress
 -- and the bookings ahead on 03/12/2026. The old stays (March-June) let three customers reach VIP and give the LAPSED
 -- segment someone to find. Fixed Ids for TV1's rows are listed in the PR of this block.
@@ -669,6 +669,34 @@ INSERT INTO bookings (Id, CustomerId, RoomId, CheckInDate, CheckOutDate, RatePer
     (65, 16, 10, '2027-01-02', '2027-01-06', 1250000, 'Reserved', 3, '2026-11-26 12:05:00', NULL, NULL),
     (66, 5, 15, '2026-12-28', '2026-12-31', 2500000, 'Reserved', 3, '2026-11-27 13:18:00', NULL, NULL),
     (67, 22, 12, '2026-12-24', '2026-12-26', 1250000, 'Reserved', 3, '2026-11-28 14:31:00', NULL, NULL);
+
+-- Hotel services: 4 groups, 9 services; 9 is no longer offered (IsActive 0). Prices are the current ones; each usage
+-- below keeps its own copy.
+INSERT INTO hotel_services (Id, Name, Category, Price, IsActive) VALUES
+    (1, 'Giặt ủi theo kg', 'Giặt ủi', 50000, 1),
+    (2, 'Giặt khô (mỗi món)', 'Giặt ủi', 60000, 1),
+    (3, 'Massage 60 phút', 'Spa', 600000, 1),
+    (4, 'Xông hơi', 'Spa', 250000, 1),
+    (5, 'Ăn sáng buffet', 'Ăn uống', 180000, 1),
+    (6, 'Ăn tối set menu', 'Ăn uống', 350000, 1),
+    (7, 'Đón sân bay', 'Đưa đón', 400000, 1),
+    (8, 'Thuê xe theo giờ', 'Đưa đón', 200000, 1),
+    (9, 'Tour trong ngày', 'Đưa đón', 1200000, 0);
+
+-- 10 usages recorded by the receptionist (employee 3): 8 in the five stays in progress (bookings 58, 59, 62, 63, 64),
+-- 2 in finished stays (55, 56). Each time is after the guest's check-in. Booking 58: 2 x 600,000 + 2 x 180,000 +
+-- 3 x 50,000 = 1,710,000.
+INSERT INTO service_usages (Id, BookingId, ServiceId, Quantity, UnitPrice, UsedAt, RecordedById) VALUES
+    (1, 58, 3, 2, 600000, '2026-12-01 16:30:00', 3),
+    (2, 58, 5, 2, 180000, '2026-12-02 08:15:00', 3),
+    (3, 58, 1, 3, 50000, '2026-12-03 10:00:00', 3),
+    (4, 59, 7, 1, 400000, '2026-12-01 17:10:00', 3),
+    (5, 59, 5, 2, 180000, '2026-12-03 07:50:00', 3),
+    (6, 62, 1, 2, 50000, '2026-12-02 09:30:00', 3),
+    (7, 63, 6, 3, 350000, '2026-12-03 19:00:00', 3),
+    (8, 64, 5, 2, 180000, '2026-12-03 08:00:00', 3),
+    (9, 56, 4, 1, 250000, '2026-11-25 20:00:00', 3),
+    (10, 55, 3, 1, 600000, '2026-11-22 15:00:00', 3);
 
 -- Quantity is the stock left after the completed redemptions below. 5 is out of stock (Quantity 0), 7 is no longer
 -- offered (IsActive 0). 1 and 2 are the two gifts of the demo (03 section 6.2, step 4).

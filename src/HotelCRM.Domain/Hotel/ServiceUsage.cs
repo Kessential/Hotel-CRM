@@ -9,8 +9,9 @@ namespace HotelCRM.Domain.Hotel;
 /// </summary>
 public sealed class ServiceUsage : IEntity
 {
-    // The one constructor, shared by RecordUsage and Restore: it checks the quantity, which is the only field a
-    // person types. The price and ids come from the catalogue and the booking.
+    // Only HotelService.RecordUsage builds a usage. It checks the quantity, the only field a person types; the
+    // price and the ids come from the catalogue and the booking. The DAL never rebuilds one: it reads
+    // ServiceUsageRow for the stay detail.
     internal ServiceUsage(
         int id, int bookingId, int serviceId, int quantity, decimal unitPrice, DateTime usedAt, int recordedById)
     {
@@ -51,11 +52,4 @@ public sealed class ServiceUsage : IEntity
 
     /// <summary>Amount of this usage in VND: units times the price at the time.</summary>
     public decimal Total => Quantity * UnitPrice;
-
-    /// <summary>Rebuilds a saved usage for the DAL; the stored price is kept as it is.</summary>
-    internal static ServiceUsage Restore(
-        int id, int bookingId, int serviceId, int quantity, decimal unitPrice, DateTime usedAt, int recordedById)
-    {
-        return new ServiceUsage(id, bookingId, serviceId, quantity, unitPrice, usedAt, recordedById);
-    }
 }
