@@ -40,6 +40,10 @@ public sealed class ModalFormTagHelper : TagHelper
     [HtmlAttributeName("hc-modal-danger")]
     public bool Danger { get; set; }
 
+    /// <summary>"Thực hiện" is locked until the form has what it needs, e.g. a preview.</summary>
+    [HtmlAttributeName("hc-modal-submit-disabled")]
+    public bool SubmitDisabled { get; set; }
+
     [ViewContext]
     [HtmlAttributeNotBound]
     public ViewContext ViewContext { get; set; } = null!;
@@ -83,7 +87,7 @@ public sealed class ModalFormTagHelper : TagHelper
 
         string submitClass = Danger ? "btn btn-danger" : "btn btn-primary";
         output.PostContent.AppendHtml("</div><div class=\"modal-footer\">");
-        output.PostContent.AppendHtml($"<button type=\"submit\" class=\"{submitClass}\">Thực hiện</button>");
+        output.PostContent.AppendHtml($"<button type=\"submit\" class=\"{submitClass}\"{(SubmitDisabled ? " disabled" : "")}>Thực hiện</button>");
         output.PostContent.AppendHtml("<button type=\"button\" class=\"btn btn-outline-secondary\" data-bs-dismiss=\"modal\">Hủy bỏ</button></div>");
 
         output.PostElement.AppendHtml("</div></div>");
