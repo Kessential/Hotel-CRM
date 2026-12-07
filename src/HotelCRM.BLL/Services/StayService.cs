@@ -162,6 +162,13 @@ public sealed class StayService
         });
     }
 
+    /// <summary>frm203, stay detail: the booking with this Id as a grid row, or null when there is none; every role may read.</summary>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
+    public BookingRow? FindStay(int bookingId)
+    {
+        return _bookings.FindRow(bookingId);
+    }
+
     /// <summary>frm203, booking grid: one page of the bookings that match <paramref name="filter"/>.</summary>
     /// <exception cref="DataAccessException">The database could not be read.</exception>
     public PagedResult<BookingRow> Search(BookingFilter filter, PageRequest page)

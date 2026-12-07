@@ -30,6 +30,7 @@ public static class AppMenu
         new("/frm203_nv_stay", "Đặt phòng & lưu trú", RelationsGroup, "calendar-check",
             actor => actor.CanManageStays()),
         new("/frm204_dm_reward", "Danh mục quà", RelationsGroup, "gift"),
+        new("/frm208_dm_service", "Dịch vụ khách sạn", RelationsGroup, "cup-hot"),
         new("/frm205_nv_loyalty", "Sổ điểm & đổi quà", RelationsGroup, "star",
             actor => actor.CanRedeemRewards()),
         new("/frm206_nv_campaign", "Chương trình chăm sóc", RelationsGroup, "megaphone"),

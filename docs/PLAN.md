@@ -209,6 +209,7 @@ Tên trang chốt 27/11 theo khung slide 24–25 của HuongdanXDHTTTQL, viết 
 | frm205_nv_loyalty | Sổ điểm & đổi quà | nghiệp vụ | khách → giao dịch điểm (số dư tính ngay) | F7.2 | BM6 | 2 |
 | frm206_nv_campaign | Chương trình chăm sóc | nghiệp vụ | chương trình → khách nhận (đã gửi, phản hồi, tỷ lệ) | F8.1 | BM7 | 2 |
 | frm207_bc_customer_360 | Báo cáo khách hàng & dashboard 360 (R3, R4, R5) | báo cáo | – | F8.2 | – | 2 |
+| frm208_dm_service | Dịch vụ khách sạn (danh mục) | danh mục | dịch vụ (tên, nhóm, giá, còn cung cấp) | F6.3 | – | 2 |
 
 **Quy ước giao diện (chốt 27/11; bản mẫu bấm được do TV1 dựng, link trong bản kế hoạch chuyển đổi):**
 - Bố cục: thanh bên trái nhóm theo phân hệ, thu gọn còn icon (nhớ bằng localStorage); thanh trên có tên trang, ô tìm khách, bộ phận và vai trò người dùng, số phiên bản, Đăng xuất. Chỉ giao diện sáng, chỉ máy tính (từ 1280px), mật độ vừa (cỡ mặc định của Bootstrap), hiệu ứng nhẹ (~150 ms, tắt khi máy đặt giảm chuyển động).

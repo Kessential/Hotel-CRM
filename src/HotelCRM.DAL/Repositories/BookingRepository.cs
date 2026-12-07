@@ -199,6 +199,21 @@ public sealed class BookingRepository : IBookingRepository
     }
 
     /// <inheritdoc />
+    public BookingRow? FindRow(int id)
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand(SelectRows + " WHERE b.Id = $id;");
+        command.AddParameter("$id", id);
+        try
+        {
+            return ReadRows(command).SingleOrDefault();
+        }
+        catch (SqliteException exception)
+        {
+            throw new DataAccessException($"Không đọc được đặt phòng {id}.", exception);
+        }
+    }
+
+    /// <inheritdoc />
     public IReadOnlyList<BookingRow> GetByCustomer(int customerId)
     {
         using SqliteCommand command = _unitOfWork.CreateCommand(
