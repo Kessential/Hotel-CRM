@@ -4,7 +4,7 @@ Kế hoạch: `docs/PLAN.md` (v2). Việc chi tiết từng giai đoạn: P1 `do
 
 Cách cập nhật: mỗi người sửa dòng/ô của mình trong PR của mình, sau mỗi module (đánh dấu `[x]`, đổi cột trạng thái, thêm một dòng nhật ký). Không sửa dòng của người kia.
 
-Cập nhật lần cuối: 05/12/2026 (nhánh `tv2/readme-data-reports`, TV2).
+Cập nhật lần cuối: 07/12/2026 (nhánh `tv2/room-map`, TV2).
 
 ## 1. Trạng thái giai đoạn
 | Giai đoạn | Thời gian (plan) | Trạng thái | Mốc kiểm cuối giai đoạn |
@@ -183,8 +183,8 @@ Các dòng dưới chưa sửa theo quyết định chuyển sang web (phần d�
 | ~~Xác nhận phân công v2 (PLAN mục 6.2)~~ | TV2 | 22/11 | xong 25/11 (review approve PR #4) |
 | ~~File HuongdanXDHTTTQL~~ | ai có | 26/11 | xong 25/11: `docs/slide_checklist/HuongdanXDHTTTQLv1_1.pdf`, file ngoài repo, mỗi người tự giữ bản |
 | ~~File checklist chấm điểm~~ | ai có | — | xong: `docs/slide_checklist/Checklist_BTL_HTTTQL_v2026.xlsx`, sheet "Nhóm 02 người"; file ngoài repo, mỗi người tự giữ bản |
-| Duyệt PR dịch vụ khách sạn (nhánh `tv2/room-map`): mở thêm phạm vi ngoài khung đã chốt (2 bảng `hotel_services`, `service_usages`; frm208; quy tắc Q14; F6.3), đổi `schema.sql`, `PLAN.md` mục 5.3 và 5.1, `06`, `07`, `02`, `03`, `04`, `09`. TV1 đã đồng ý bằng lời 07/12; cần comment approve trong PR | TV1 | 9/12 | chưa mở PR |
-| Quét các chỗ còn ghi số cũ "17 bảng", "10 bảng TV2", "4 bảng danh mục", "15 chức năng lá": `01-khao-sat.md` (mục C dữ liệu, tổng chức năng), `11-tu-danh-gia-l2.md`, `CLAUDE.md` ("10 bảng" ở phần phân công), `.claude/rules`, slide và kịch bản bảo vệ; `CLAUDE.md` và `PLAN.md` sửa qua PR có cả hai duyệt | TV2 (tài liệu), TV1 duyệt | 10/12 | chưa làm |
+| Duyệt PR dịch vụ khách sạn (nhánh `tv2/room-map`): mở thêm phạm vi ngoài khung đã chốt (2 bảng `hotel_services`, `service_usages`; frm208; quy tắc Q14; F6.3), đổi `schema.sql`, `PLAN.md` mục 5.3 và 5.1, `06`, `07`, `02`, `03`, `04`, `09`. TV1 đã đồng ý bằng lời 07/12; cần comment approve trong PR | TV1 | 9/12 | PR #87 mở 07/12 (nhánh `tv2/room-map`, 6 commit; commit `6438025` sửa số liệu trong `CLAUDE.md`, `PLAN.md`); chờ TV1 approve |
+| Quét các chỗ còn ghi số cũ "17 bảng", "10 bảng TV2", "4 bảng danh mục", "15 chức năng lá": `01-khao-sat.md` (mục C dữ liệu, tổng chức năng), `11-tu-danh-gia-l2.md`, `CLAUDE.md` ("10 bảng" ở phần phân công), `.claude/rules`, slide và kịch bản bảo vệ; `CLAUDE.md` và `PLAN.md` sửa qua PR có cả hai duyệt | TV2 (tài liệu), TV1 duyệt | 10/12 | xong 07/12 trong PR #87 (commit `6438025`): `01-khao-sat.md`, `06-erd.md`, `erd.puml`, `package.puml`, `PLAN.md` (5.1, 5.2, 5.9, bảng phân công), `CLAUDE.md`; để nguyên các dòng lịch sử, `11-tu-danh-gia-l2.md`, slide và kịch bản (đã nộp); còn chờ TV1 duyệt `CLAUDE.md`, `PLAN.md` |
 | Vẽ lại ảnh `erd.png`, `class.png` và cây BFD (thêm `hotel_services`, `service_usages`, `HotelService`, `ServiceUsage`, F6.3): chạy `java -jar tools/plantuml.jar -tpng docs/analysis/diagrams/*.puml`; `tools/plantuml.jar` chưa có trong repo, tải khi người dùng đồng ý. Nguồn `.iuml` đã sửa, chưa kiểm cú pháp bằng PlantUML | TV2 | 11/12 | chờ tải `plantuml.jar` |
 
 ## 8. Quyết định lệch khỏi plan
