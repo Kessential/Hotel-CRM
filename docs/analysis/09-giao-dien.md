@@ -305,7 +305,7 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
 - **Tổng tính động:** mọi số tính khi tải trang theo khoảng lọc và `IClock` (phiếu đang mở quá hạn phụ thuộc thời điểm xem).
 - **Khác bản mẫu:** bản mẫu không có bộ lọc khoảng ngày và bảng theo tháng; bảng theo hạng hiện "Đạt SLA %" thay vì "Trễ SLA", "Tỷ lệ trễ". Dòng phụ "không tính phiếu đã hủy" của bản mẫu sai (phiếu yêu cầu không có trạng thái hủy); trang thật ghi "theo ngày lập phiếu trong khoảng lọc".
 
-## 4. Trang phân hệ quan hệ khách hàng (frm201–frm207) [TV2]
+## 4. Trang phân hệ quan hệ khách hàng (frm201–frm208) [TV2]
 
 ### 4.1 Tổng hợp
 
@@ -318,6 +318,7 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
 | `frm205_nv_loyalty` | F7.2 | UC09 | BM6 | nghiệp vụ | khách → giao dịch điểm, lượt đổi | `LoyaltyService` |
 | `frm206_nv_campaign` | F8.1 | UC10 | BM7 | nghiệp vụ | chương trình → khách nhận | `CampaignService` |
 | `frm207_bc_customer_360` | F8.2 | UC11 | – | báo cáo | – | `CustomerReportService`, `DashboardService` |
+| `frm208_dm_service` | F6.3 | UC08 | – | danh mục | – | `HotelServiceService` |
 
 7 trang; 4 trang Master-Detail (frm201, frm202, frm205, frm206); 3 trang danh mục (frm201, frm202, frm204), trong đó chỉ frm204 là danh mục một bảng không có Detail.
 
@@ -372,17 +373,20 @@ Chi tiết ?id=
 - **Đường dẫn:** `/frm202_dm_room` (loại phòng), `/frm202_dm_room?id=…` (phòng của một loại).
 - **Bố cục:**
 ```
-Danh sách:  (Thêm loại phòng)   Bảng loại phòng … mỗi dòng (Sửa)
+Danh sách:  Sơ đồ phòng hôm nay: mỗi tầng một hàng, mỗi phòng một ô (số phòng, trạng thái, "trả dd/MM" hoặc "đến dd/MM")
+            (Thêm loại phòng)   Bảng loại phòng … mỗi dòng (Sửa)
 Chi tiết:   ‹ Loại phòng        Thẻ loại phòng: tên · giá/đêm · sức chứa · số phòng
             (Thêm phòng)        Bảng phòng của loại … mỗi dòng (Sửa)
 ```
+- **Sơ đồ phòng (thêm 07/12):** đầu trang danh sách, cả khách sạn trên một màn hình. Tầng cao nhất ở trên, như tòa nhà. Mỗi ô là một nút: số phòng, trạng thái (Trống, Đang ở, Đã đặt; chữ luôn ghi rõ, màu chỉ nhắc lại) và một dòng ngày ("trả dd/MM" với phòng đang ở, "đến dd/MM" với phòng đã đặt). Bấm vào ô mở cửa sổ chỉ đọc "Phòng 503": loại phòng, trạng thái, khách, ngày nhận/đến, ngày trả/đi. Phần chú thích đếm số phòng theo trạng thái.
+- **Trạng thái một phòng hôm nay:** có booking Đang ở thì Đang ở; nếu không, có booking Đã đặt bắt đầu từ hôm nay trở đi (gần nhất) thì Đã đặt; còn lại Trống. Ô chỉ nêu một booking; chống trùng lịch vẫn do Q8 ở frm203.
 - **Bảng loại phòng:** Tên loại (liên kết) · Giá/đêm (đ) · Sức chứa · Số phòng (tính).
 - **Bảng phòng:** Số phòng · Tầng.
 - **Modal:** loại phòng: `RoomTypeForm.Name`, `RoomTypeForm.PricePerNight`, `RoomTypeForm.Capacity`; phòng: `RoomForm.Number`, `RoomForm.Floor`. Dưới ô giá có dòng nhắc "Đổi giá chỉ áp dụng cho đặt phòng mới".
 - **Kiểm tra ở trang:** tên, số phòng trống; giá/đêm, sức chứa, tầng phải > 0.
 - **Tổng tính động:** số phòng của loại.
 - **Nút ↔ vai trò:** thêm, sửa chỉ Admin; vai trò khác chỉ xem.
-- **Handler → Service:** `OnGet` → `StayService.GetRoomTypes`; `OnPostSaveRoomType` → `SaveRoomType`; `OnPostSaveRoom` → `SaveRoom`.
+- **Handler → Service:** `OnGet` → `StayService.GetRoomTypes`, `GetRoomMap` (một câu JOIN, ngày lấy từ `IClock`); `OnPostSaveRoomType` → `SaveRoomType`; `OnPostSaveRoom` → `SaveRoom`.
 
 ### 4.5 frm203_nv_stay – Đặt phòng, nhận/trả phòng
 - **Nút BFD / UC / loại:** F6.2 / UC08 / nghiệp vụ.
@@ -401,8 +405,9 @@ Modal Đặt phòng: [Khách] [Ngày nhận] [Ngày trả] (Tìm phòng)
 - **Kiểm tra ở trang:** chưa chọn khách hoặc phòng; ngày trả ≤ ngày nhận.
 - **Thao tác theo dòng:** nhận phòng, trả phòng, hủy (modal "Hủy đặt phòng …?"); nút khóa theo trạng thái của dòng (bảng 4.1 của `08-hanh-vi.md`).
 - Trả phòng xong có toast "Đã trả phòng, cộng N điểm", kèm "Khách lên hạng …" nếu có.
+- **Chi tiết lưu trú (thêm 07/12, F6.3):** mã đặt phòng trên bảng là liên kết tới `/frm203_nv_stay?id=…`. Trang chi tiết có `‹ Đặt phòng & lưu trú`, thẻ (khách, phòng, ngày nhận, ngày trả, số đêm, trạng thái), bảng "Dịch vụ đã dùng" (thời điểm, dịch vụ, nhóm, số lượng, đơn giá, thành tiền) có dòng "Tổng dịch vụ", và nút "Ghi nhận dịch vụ". Nút mở modal `ServiceForm.ServiceId` (chỉ dịch vụ còn cung cấp), `ServiceForm.Quantity` (mặc định 1); chỉ bật khi booking "Đang ở", ngược lại khóa kèm dòng "Chỉ ghi nhận dịch vụ khi khách đang ở". Tiền dịch vụ chỉ hiện ở đây, không gộp vào thành tiền phòng hay hóa đơn trả phòng (Q14).
 - **Nút ↔ vai trò:** mọi nút cho Admin, Quản lý, Lễ tân; CSKH không mở trang.
-- **Handler → Service:** `OnGet` → `StayService.Search`; `OnPostFindRooms` → `SearchCustomers`, `FindAvailableRooms`; `OnPostBook`, `OnPostCheckIn`, `OnPostCheckOut` (L3), `OnPostCancel` → `Book`, `CheckIn`, `CheckOut`, `Cancel`.
+- **Handler → Service:** `OnGet` (lưới, hoặc chi tiết khi có `?id=`) → `StayService.Search`, `FindStay`, `HotelServiceService.GetUsages`, `GetCatalog`; `OnPostRecordService` → `HotelServiceService.RecordUsage`; `OnPostFindRooms` → `SearchCustomers`, `FindAvailableRooms`; `OnPostBook`, `OnPostCheckIn`, `OnPostCheckOut` (L3), `OnPostCancel` → `Book`, `CheckIn`, `CheckOut`, `Cancel`.
 
 ### 4.6 frm204_dm_reward – Danh mục quà
 - **Nút BFD / UC / loại:** F7.1 / UC09 (mở rộng) / danh mục một bảng.
@@ -478,6 +483,19 @@ Modal Tạo:  Tên, Ưu đãi, Từ ngày, Đến ngày, [Phân khúc] [Kênh]  
 - Chữ ký `IReportExporter.Export(tables, output)` (`07-thiet-ke-lop.md` mục 6.2; chốt 29/11, biên bản M6 ở PR #15): trang ghi vào `MemoryStream` rồi trả file.
 
 Mọi báo cáo bỏ qua booking Đã hủy; chi tiêu chỉ tính booking Đã trả phòng, theo giá/đêm đã chốt. Định nghĩa đầy đủ và bảng tính tay R5 ở `10-kiem-thu.md` mục 5.
+
+### 4.10 frm208_dm_service – Dịch vụ khách sạn (thêm 07/12)
+- **Nút BFD / UC / loại:** F6.3 / UC08 (mở rộng) / danh mục một bảng.
+- **Bố cục:**
+```
+(Thêm dịch vụ)                               (Cột ▾)
+Bảng dịch vụ                     … mỗi dòng (Sửa)
+```
+- **Bảng:** Tên dịch vụ · Nhóm · Giá (đ) · Còn cung cấp (nhãn). Dịch vụ không xóa, chỉ bỏ chọn "Còn cung cấp", vì lượt dùng cũ còn trỏ tới.
+- **Modal:** `Input.Name`, `Input.Category` (gợi ý các nhóm đang có), `Input.Price`, `Input.IsActive`. Dưới ô giá có dòng nhắc "Đổi giá chỉ áp dụng cho lượt dùng mới".
+- **Kiểm tra ở trang:** tên, nhóm không trống; giá > 0.
+- **Nút ↔ vai trò:** thêm, sửa chỉ Admin; vai trò khác chỉ xem, nút khóa kèm dòng "Chỉ Admin thêm, sửa danh mục dịch vụ.".
+- **Handler → Service:** `OnGet` → `HotelServiceService.GetCatalog`; `OnPostSave` → `SaveService`.
 
 ## 5. Đối chiếu tên Form với HuongdanXDHTTTQL [Chung – TV1]
 Nguồn: slide HuongdanXDHTTTQL (file của giảng viên, không đưa lên repo) và câu trả lời của thầy ngày 26/11 ("tên trang theo HuongdanXDHTTTQL"). Quyết định chốt ngày 27/11 ở `docs/PLAN.md` mục 3.1 và 5.1.
