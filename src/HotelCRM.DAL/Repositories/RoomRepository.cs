@@ -27,8 +27,8 @@ public sealed class RoomRepository : IRoomRepository
         LEFT JOIN rooms r ON r.RoomTypeId = t.Id
         """;
 
-    // The subquery picks one booking per room: checked-in first, then the nearest reserved one that has not started
-    // yet. LEFT JOIN so that a free room still has its row (booking columns NULL).
+    // The subquery picks one booking per room: checked-in first, then the earliest reserved one that still has a night
+    // from today (a late guest keeps the room). LEFT JOIN so that a free room still has its row (booking columns NULL).
     private const string SelectRoomMap = """
         SELECT r.Id, r.Number, r.Floor, t.Name AS RoomTypeName,
                b.Status, c.FullName, b.CheckInDate, b.CheckOutDate
@@ -37,7 +37,7 @@ public sealed class RoomRepository : IRoomRepository
         LEFT JOIN bookings b ON b.Id = (
             SELECT b2.Id FROM bookings b2
             WHERE b2.RoomId = r.Id
-              AND (b2.Status = 'CheckedIn' OR (b2.Status = 'Reserved' AND b2.CheckInDate >= $today))
+              AND (b2.Status = 'CheckedIn' OR (b2.Status = 'Reserved' AND b2.CheckOutDate > $today))
             ORDER BY b2.Status = 'CheckedIn' DESC, b2.CheckInDate
             LIMIT 1)
         LEFT JOIN customers c ON c.Id = b.CustomerId

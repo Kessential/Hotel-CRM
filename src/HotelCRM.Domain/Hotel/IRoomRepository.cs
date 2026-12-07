@@ -36,8 +36,8 @@ public interface IRoomRepository
 
     /// <summary>
     /// The room map (frm202): every room ordered by floor then number, each with the booking that decides its
-    /// state on <paramref name="today"/>, in one JOIN query. A checked-in booking wins; otherwise the nearest
-    /// reserved booking starting on or after <paramref name="today"/>; otherwise the room is free.
+    /// state on <paramref name="today"/>, in one JOIN query. A checked-in booking wins; otherwise the earliest
+    /// reserved booking checking out after <paramref name="today"/> (a late guest keeps the room); otherwise free.
     /// </summary>
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
     IReadOnlyList<RoomMapRow> GetRoomMap(DateTime today);

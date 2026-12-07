@@ -2,7 +2,7 @@ namespace HotelCRM.Domain.Hotel;
 
 /// <summary>
 /// One room on the room map (frm202) with the booking that decides its state today: the checked-in booking if
-/// there is one, otherwise the nearest reserved booking that starts on or after today. Read in one JOIN query.
+/// there is one, otherwise the earliest reserved booking that checks out after today. Read in one JOIN query.
 /// </summary>
 /// <param name="RoomId">Id of the room.</param>
 /// <param name="Number">Room number, for example "305".</param>

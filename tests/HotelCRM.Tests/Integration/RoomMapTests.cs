@@ -99,9 +99,29 @@ public class RoomMapTests
     }
 
     [Fact]
+    public void GetRoomMap_LateGuestWithNightsLeft_StaysReserved()
+    {
+        // Arrange: booking 05/12 to 09/12, not checked in yet on 07/12; room 305 is still held for this guest.
+        using var database = new TestDatabase();
+        Run(database, """
+            INSERT INTO bookings (Id, CustomerId, RoomId, CheckInDate, CheckOutDate, RatePerNight, Status,
+                                  CreatedById, CreatedAt) VALUES
+                (900, 1, 11, '2026-12-05', '2026-12-09', 1250000, 'Reserved', 3, '2026-12-01 08:00:00');
+            """);
+        using UnitOfWork unitOfWork = database.CreateUnitOfWork();
+
+        // Act
+        RoomMapRow room = new RoomRepository(unitOfWork).GetRoomMap(Today).Single(row => row.Number == "305");
+
+        // Assert
+        Assert.Equal(RoomState.Reserved, room.State);
+        Assert.Equal(new DateTime(2026, 12, 5), room.CheckInDate);
+    }
+
+    [Fact]
     public void GetRoomMap_Service_UsesTheDayOfTheClock()
     {
-        // Arrange: on 20/12 booking 60 (room 501) starts today, so it is still reserved, not free.
+        // Arrange: on 21/12 booking 60 (room 501, 20/12 to 23/12) has nights left; booking 61 (room 202) ends today.
         using var database = new TestDatabase();
         using UnitOfWork unitOfWork = database.CreateUnitOfWork();
         var service = new StayService(
@@ -112,12 +132,12 @@ public class RoomMapTests
             new InteractionRepository(unitOfWork),
             new FakeSurveyScheduler(),
             unitOfWork,
-            new FixedClock(new DateTime(2026, 12, 20, 9, 0, 0)));
+            new FixedClock(new DateTime(2026, 12, 21, 9, 0, 0)));
 
         // Act
         IReadOnlyList<RoomMapRow> map = service.GetRoomMap();
 
-        // Assert: 202 (from 18/12) has started without check-in and drops out; 501 still holds.
+        // Assert: 202 (18/12 to 21/12) has no night left and drops out; 501 still holds although the guest is late.
         Assert.Equal(RoomState.Reserved, map.Single(room => room.Number == "501").State);
         Assert.Equal(RoomState.Free, map.Single(room => room.Number == "202").State);
     }

@@ -379,7 +379,7 @@ Chi tiết:   ‹ Loại phòng        Thẻ loại phòng: tên · giá/đêm �
             (Thêm phòng)        Bảng phòng của loại … mỗi dòng (Sửa)
 ```
 - **Sơ đồ phòng (thêm 07/12):** đầu trang danh sách, cả khách sạn trên một màn hình. Tầng cao nhất ở trên, như tòa nhà. Mỗi ô là một nút: số phòng, trạng thái (Trống, Đang ở, Đã đặt; chữ luôn ghi rõ, màu chỉ nhắc lại) và một dòng ngày ("trả dd/MM" với phòng đang ở, "đến dd/MM" với phòng đã đặt). Bấm vào ô mở cửa sổ chỉ đọc "Phòng 503": loại phòng, trạng thái, khách, ngày nhận/đến, ngày trả/đi. Phần chú thích đếm số phòng theo trạng thái.
-- **Trạng thái một phòng hôm nay:** có booking Đang ở thì Đang ở; nếu không, có booking Đã đặt bắt đầu từ hôm nay trở đi (gần nhất) thì Đã đặt; còn lại Trống. Ô chỉ nêu một booking; chống trùng lịch vẫn do Q8 ở frm203.
+- **Trạng thái một phòng hôm nay:** có booking Đang ở thì Đang ở; nếu không, có booking Đã đặt có ngày trả sau hôm nay (ngày đến sớm nhất, gồm cả khách đến muộn chưa nhận phòng) thì Đã đặt; còn lại Trống. Ô chỉ nêu một booking; chống trùng lịch vẫn do Q8 ở frm203.
 - **Bảng loại phòng:** Tên loại (liên kết) · Giá/đêm (đ) · Sức chứa · Số phòng (tính).
 - **Bảng phòng:** Số phòng · Tầng.
 - **Modal:** loại phòng: `RoomTypeForm.Name`, `RoomTypeForm.PricePerNight`, `RoomTypeForm.Capacity`; phòng: `RoomForm.Number`, `RoomForm.Floor`. Dưới ô giá có dòng nhắc "Đổi giá chỉ áp dụng cho đặt phòng mới".
