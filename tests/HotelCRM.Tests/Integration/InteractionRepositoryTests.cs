@@ -12,9 +12,9 @@ namespace HotelCRM.Tests.Integration;
 public class InteractionRepositoryTests
 {
     [Fact]
-    public void GetByCustomer_CustomerTwelve_ThreeRowsNewestFirst()
+    public void GetByCustomer_CustomerTwelve_FiveRowsNewestFirst()
     {
-        // Arrange: customer 12 has rows 21 (14/09), 51 (02/11) and 55 (08/11).
+        // Arrange: customer 12 has rows 71 (10/09), 21 (14/09), 51 (02/11), 90 (06/11) and 55 (08/11).
         using var database = new TestDatabase();
         using UnitOfWork unitOfWork = database.CreateUnitOfWork();
         var repository = new InteractionRepository(unitOfWork);
@@ -23,7 +23,7 @@ public class InteractionRepositoryTests
         IReadOnlyList<Interaction> interactions = repository.GetByCustomer(12);
 
         // Assert
-        Assert.Equal([55, 51, 21], interactions.Select(interaction => interaction.Id));
+        Assert.Equal([55, 90, 51, 21, 71], interactions.Select(interaction => interaction.Id));
         Interaction latest = interactions[0];
         Assert.Equal(ContactChannel.FrontDesk, latest.Channel);
         Assert.Equal("Trả phòng 303, +500 điểm.", latest.Summary);
@@ -52,7 +52,7 @@ public class InteractionRepositoryTests
     [InlineData(999, false)]
     public void HasAnyForCustomer_SeededAndUnknownCustomer_TellsWhetherARowExists(int customerId, bool expected)
     {
-        // Arrange: customer 12 has three rows in the seed; nobody has Id 999.
+        // Arrange: customer 12 has five rows in the seed; nobody has Id 999.
         using var database = new TestDatabase();
         using UnitOfWork unitOfWork = database.CreateUnitOfWork();
         var repository = new InteractionRepository(unitOfWork);
@@ -67,7 +67,7 @@ public class InteractionRepositoryTests
     [Fact]
     public void Add_SystemRowWithoutEmployee_GetsNextIdAndComesFirstForTheCustomer()
     {
-        // Arrange: the seed has interactions 1-69; customer 30 has one row, on 20/11.
+        // Arrange: the seed has interactions 1-97; customer 30 has one row, on 20/11.
         using var database = new TestDatabase();
         using UnitOfWork unitOfWork = database.CreateUnitOfWork();
         var repository = new InteractionRepository(unitOfWork);
@@ -79,9 +79,9 @@ public class InteractionRepositoryTests
         IReadOnlyList<Interaction> saved = repository.GetByCustomer(30);
 
         // Assert
-        Assert.Equal(70, id);
+        Assert.Equal(98, id);
         Assert.Equal(2, saved.Count);
-        Assert.Equal(70, saved[0].Id);
+        Assert.Equal(98, saved[0].Id);
         Assert.Equal(ContactChannel.System, saved[0].Channel);
         Assert.Null(saved[0].EmployeeId);
     }

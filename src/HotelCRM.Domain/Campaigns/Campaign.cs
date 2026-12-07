@@ -26,7 +26,7 @@ public sealed class Campaign : IEntity
     {
         if (string.IsNullOrWhiteSpace(name))
         {
-            throw new ValidationException("Tên chiến dịch không được để trống.");
+            throw new ValidationException("Tên chương trình không được để trống.");
         }
 
         if (string.IsNullOrWhiteSpace(segmentCode))
@@ -151,7 +151,7 @@ public sealed class Campaign : IEntity
 
         if (FindTarget(customerId) is not null)
         {
-            throw new BusinessRuleException($"Khách {customerId} đã có trong danh sách của chiến dịch này.");
+            throw new BusinessRuleException($"Khách {customerId} đã có trong danh sách của chương trình này.");
         }
 
         CampaignTarget target = new(customerId, channel, now);
@@ -166,7 +166,7 @@ public sealed class Campaign : IEntity
         if (_targets.Count == 0)
         {
             throw new BusinessRuleException(
-                $"Chiến dịch \"{Name}\" chưa có khách nào phù hợp; hãy đổi phân khúc hoặc khoảng ngày.");
+                $"Chương trình \"{Name}\" chưa có khách nào phù hợp; hãy đổi phân khúc hoặc khoảng ngày.");
         }
     }
 
@@ -181,7 +181,7 @@ public sealed class Campaign : IEntity
         EnsureNotEnded(now);
 
         CampaignTarget target = FindTarget(customerId)
-            ?? throw new BusinessRuleException($"Khách {customerId} không có trong danh sách của chiến dịch này.");
+            ?? throw new BusinessRuleException($"Khách {customerId} không có trong danh sách của chương trình này.");
         target.Record(response, employeeId, now);
     }
 
@@ -194,7 +194,7 @@ public sealed class Campaign : IEntity
     {
         if (IsEnded(now))
         {
-            throw new BusinessRuleException($"Chiến dịch \"{Name}\" đã kết thúc ngày {EndDate:dd/MM/yyyy}.");
+            throw new BusinessRuleException($"Chương trình \"{Name}\" đã kết thúc ngày {EndDate:dd/MM/yyyy}.");
         }
     }
 }
