@@ -34,6 +34,14 @@ public interface IRoomRepository
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
     RoomType? FindRoomType(int id);
 
+    /// <summary>
+    /// The room map (frm202): every room ordered by floor then number, each with the booking that decides its
+    /// state on <paramref name="today"/>, in one JOIN query. A checked-in booking wins; otherwise the nearest
+    /// reserved booking starting on or after <paramref name="today"/>; otherwise the room is free.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    IReadOnlyList<RoomMapRow> GetRoomMap(DateTime today);
+
     /// <summary>Saves a new room type and returns the Id SQLite gave it; <see cref="RoomType.Id"/> is ignored.</summary>
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The row could not be written, for example the name is already used.</exception>
     int AddRoomType(RoomType roomType);

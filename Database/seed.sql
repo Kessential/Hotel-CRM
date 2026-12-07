@@ -493,7 +493,7 @@ INSERT INTO survey_answers (SurveyId, CriterionId, Score) VALUES
 
 -- ===== [TV2] customers, interactions, room_types, rooms, bookings, point_transactions, rewards,
 --             reward_redemptions, campaigns, campaign_targets =====
--- 30 customers, 20 rooms, 67 bookings and their point ledger, from March to November 2026 with the stays in progress
+-- 30 customers, 50 rooms, 67 bookings and their point ledger, from March to November 2026 with the stays in progress
 -- and the bookings ahead on 03/12/2026. The old stays (March-June) let three customers reach VIP and give the LAPSED
 -- segment someone to find. Fixed Ids for TV1's rows are listed in the PR of this block.
 
@@ -505,8 +505,10 @@ INSERT INTO room_types (Id, Name, PricePerNight, Capacity) VALUES
     (3, 'Gia đình', 2500000, 4),
     (4, 'Suite', 5000000, 2);
 
--- 20 rooms: 201-206 Tiêu chuẩn, 301-306 Deluxe đôi, 401-405 Gia đình, 501-503 Suite. Room 305 is kept free from
--- 03/12/2026 on for the demo (03-use-case.md section 6.2, step 2).
+-- 50 rooms on 6 floors for the room map of frm202. Ids 1-20 are the first rooms the bookings below use; Ids 21-50 have
+-- no booking. Per floor: 1 = 101-110 Tiêu chuẩn; 2 = 201-210 Tiêu chuẩn; 3 = 301-310 Deluxe đôi; 4 = 401-410 Gia đình;
+-- 5 = 501-505 Suite; 6 = 601-605 Deluxe đôi. Room 305 is kept free from 03/12/2026 on for the demo
+-- (03-use-case.md section 6.2, step 2).
 INSERT INTO rooms (Id, Number, Floor, RoomTypeId) VALUES
     (1, '201', 2, 1),
     (2, '202', 2, 1),
@@ -527,7 +529,37 @@ INSERT INTO rooms (Id, Number, Floor, RoomTypeId) VALUES
     (17, '405', 4, 3),
     (18, '501', 5, 4),
     (19, '502', 5, 4),
-    (20, '503', 5, 4);
+    (20, '503', 5, 4),
+    (21, '101', 1, 1),
+    (22, '102', 1, 1),
+    (23, '103', 1, 1),
+    (24, '104', 1, 1),
+    (25, '105', 1, 1),
+    (26, '106', 1, 1),
+    (27, '107', 1, 1),
+    (28, '108', 1, 1),
+    (29, '109', 1, 1),
+    (30, '110', 1, 1),
+    (31, '207', 2, 1),
+    (32, '208', 2, 1),
+    (33, '209', 2, 1),
+    (34, '210', 2, 1),
+    (35, '307', 3, 2),
+    (36, '308', 3, 2),
+    (37, '309', 3, 2),
+    (38, '310', 3, 2),
+    (39, '406', 4, 3),
+    (40, '407', 4, 3),
+    (41, '408', 4, 3),
+    (42, '409', 4, 3),
+    (43, '410', 4, 3),
+    (44, '504', 5, 4),
+    (45, '505', 5, 4),
+    (46, '601', 6, 2),
+    (47, '602', 6, 2),
+    (48, '603', 6, 2),
+    (49, '604', 6, 2),
+    (50, '605', 6, 2);
 
 -- 30 customers, all four tiers: VIP 1-3, Gold 4, 5, 10, 11, 13, Silver 6, 8, 14-19, Standard the rest.
 -- Tier equals the tier reached by the Stay rows of point_transactions below (Q9; tiers are never lowered).

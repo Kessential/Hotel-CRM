@@ -728,6 +728,104 @@ th[aria-sort="descending"] .hc-arr {
     background: currentColor;
 }
 
+/* Room map (frm202): one band per floor, one compact cell per room, so all rooms fit one screen; --tone is set
+   by hc-tone-*. A cell is a button: a click opens the room info modal. */
+.hc-map {
+    padding: 14px 20px 8px;
+}
+
+.hc-map-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 20px;
+    margin-bottom: 6px;
+}
+
+.hc-map-title {
+    margin: 0;
+    font-family: var(--hc-serif);
+    font-size: 22px;
+    font-weight: 600;
+}
+
+.hc-map-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hc-map-legend li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.hc-map-count {
+    color: var(--hc-mut);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.hc-map-floor {
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    gap: 12px;
+    align-items: center;
+    padding: 7px 0;
+    border-top: 1px solid var(--hc-line);
+}
+
+.hc-map-floorname {
+    margin: 0;
+    font-family: var(--hc-serif);
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.hc-map-rooms {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 6px;
+}
+
+.hc-room {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    padding: 5px 8px;
+    border: 1px solid color-mix(in srgb, var(--tone) 28%, #fff);
+    border-left: 4px solid var(--tone);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--tone) 8%, #fff);
+    color: var(--hc-ink);
+    text-align: left;
+    line-height: 1.3;
+    cursor: pointer;
+}
+
+.hc-room:hover {
+    background: color-mix(in srgb, var(--tone) 16%, #fff);
+}
+
+.hc-room-state {
+    color: var(--tone);
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.hc-room-date {
+    min-height: 1.3em; /* a free room keeps the same height as the others */
+    color: var(--hc-ink);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+}
+
 /* Filter bar: a row of labelled fields, then "Lọc" and "Xóa lọc" on the right. */
 .hc-filter {
     display: flex;

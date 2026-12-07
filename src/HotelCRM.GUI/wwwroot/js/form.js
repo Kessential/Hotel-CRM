@@ -27,6 +27,13 @@ document.addEventListener("show.bs.modal", e => {
     }
     const form = modal.querySelector("form");
     if (!form) {
+        // A read-only modal (no form): the same data-hc-values fill the elements marked data-hc-field="Name".
+        if (button.dataset.hcValues) {
+            const values = JSON.parse(button.dataset.hcValues);
+            for (const slot of modal.querySelectorAll("[data-hc-field]")) {
+                slot.textContent = String(values[slot.dataset.hcField] ?? "");
+            }
+        }
         return;
     }
     clearErrors(form);

@@ -38,15 +38,15 @@ public class HotelRepositoryTests
         // and number order are the same, so a room with a higher Id and a lower number is added: sorting by
         // Id would put it last.
         using var database = new TestDatabase();
-        AddRoom(database, id: 21, number: "105", floor: 1, roomTypeId: 1);
+        AddRoom(database, id: 900, number: "100", floor: 1, roomTypeId: 1);
         using UnitOfWork unitOfWork = database.CreateUnitOfWork();
         var repository = new RoomRepository(unitOfWork);
 
         // Act
-        IReadOnlyList<Room> rooms = repository.FindByIds([14, 99, 21, 13]);
+        IReadOnlyList<Room> rooms = repository.FindByIds([14, 99, 900, 13]);
 
         // Assert
-        Assert.Equal(["105", "401", "402"], rooms.Select(room => room.Number));
+        Assert.Equal(["100", "401", "402"], rooms.Select(room => room.Number));
         Assert.Equal("Tiêu chuẩn", rooms[0].RoomType.Name);
         Assert.Same(rooms[1].RoomType, rooms[2].RoomType);
     }

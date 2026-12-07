@@ -27,6 +27,23 @@ public sealed class RoomRepository : IRoomRepository
         LEFT JOIN rooms r ON r.RoomTypeId = t.Id
         """;
 
+    // The subquery picks one booking per room: checked-in first, then the nearest reserved one that has not started
+    // yet. LEFT JOIN so that a free room still has its row (booking columns NULL).
+    private const string SelectRoomMap = """
+        SELECT r.Id, r.Number, r.Floor, t.Name AS RoomTypeName,
+               b.Status, c.FullName, b.CheckInDate, b.CheckOutDate
+        FROM rooms r
+        JOIN room_types t ON t.Id = r.RoomTypeId
+        LEFT JOIN bookings b ON b.Id = (
+            SELECT b2.Id FROM bookings b2
+            WHERE b2.RoomId = r.Id
+              AND (b2.Status = 'CheckedIn' OR (b2.Status = 'Reserved' AND b2.CheckInDate >= $today))
+            ORDER BY b2.Status = 'CheckedIn' DESC, b2.CheckInDate
+            LIMIT 1)
+        LEFT JOIN customers c ON c.Id = b.CustomerId
+        ORDER BY r.Floor, r.Number;
+        """;
+
     private const string InsertRoomType = """
         INSERT INTO room_types (Name, PricePerNight, Capacity) VALUES ($name, $pricePerNight, $capacity)
         RETURNING Id;
@@ -94,6 +111,37 @@ public sealed class RoomRepository : IRoomRepository
         using SqliteCommand command = _unitOfWork.CreateCommand(
             SelectTypesWithRooms + " ORDER BY t.Name, t.Id, r.Number;");
         return ReadTypesWithRooms(command);
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<RoomMapRow> GetRoomMap(DateTime today)
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand(SelectRoomMap);
+        command.AddDateParameter("$today", today);
+        try
+        {
+            var rows = new List<RoomMapRow>();
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                string? status = reader.GetNullableString("Status");
+                rows.Add(new RoomMapRow(
+                    reader.GetInt32("Id"),
+                    reader.GetString("Number"),
+                    reader.GetInt32("Floor"),
+                    reader.GetString("RoomTypeName"),
+                    status is null ? null : Enum.Parse<BookingStatus>(status),
+                    reader.GetNullableString("FullName"),
+                    reader.GetNullableDate("CheckInDate"),
+                    reader.GetNullableDate("CheckOutDate")));
+            }
+
+            return rows;
+        }
+        catch (SqliteException exception)
+        {
+            throw new DataAccessException("Không đọc được sơ đồ phòng.", exception);
+        }
     }
 
     /// <inheritdoc />
