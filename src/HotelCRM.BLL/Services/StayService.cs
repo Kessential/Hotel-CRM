@@ -75,6 +75,16 @@ public sealed class StayService
     }
 
     /// <summary>
+    /// frm202, the room map: every room by floor with its state today (free, occupied, reserved); every role may
+    /// read. "Today" comes from the clock.
+    /// </summary>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
+    public IReadOnlyList<RoomMapRow> GetRoomMap()
+    {
+        return _rooms.GetRoomMap(_clock.Now.Date);
+    }
+
+    /// <summary>
     /// F6.1, adds a room type, or edits one when <paramref name="id"/> is given:
     /// 1. <c>actor.EnsureCanManageCatalogs()</c>;
     /// 2. when editing, finds the room type;
@@ -150,6 +160,13 @@ public sealed class StayService
             _rooms.UpdateRoom(room);
             return room.Id;
         });
+    }
+
+    /// <summary>frm203, stay detail: the booking with this Id as a grid row, or null when there is none; every role may read.</summary>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
+    public BookingRow? FindStay(int bookingId)
+    {
+        return _bookings.FindRow(bookingId);
     }
 
     /// <summary>frm203, booking grid: one page of the bookings that match <paramref name="filter"/>.</summary>

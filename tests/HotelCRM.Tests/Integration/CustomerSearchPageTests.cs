@@ -12,6 +12,25 @@ namespace HotelCRM.Tests.Integration;
 /// </summary>
 public class CustomerSearchPageTests
 {
+    [Theory]
+    [InlineData("do minh khang")]
+    [InlineData("ĐỖ MINH KHANG")]
+    [InlineData("Đỗ Minh Khang")]
+    public void SearchPage_NameTypedWithOrWithoutAccents_FindsTheCustomer(string keyword)
+    {
+        // Arrange: customer 4 of seed.sql is "Đỗ Minh Khang".
+        using var database = new TestDatabase();
+        using UnitOfWork unitOfWork = database.CreateUnitOfWork();
+
+        // Act
+        PagedResult<CustomerRow> result =
+            new CustomerRepository(unitOfWork).SearchPage(new CustomerFilter(keyword), new PageRequest(1));
+
+        // Assert
+        Assert.Equal(4, Assert.Single(result.Items).Id);
+        Assert.Equal(1, result.TotalCount);
+    }
+
     [Fact]
     public void SearchPage_EmptyFilter_FirstPageOfTenInIdOrderAndTotalOfAll()
     {

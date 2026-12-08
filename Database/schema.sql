@@ -281,3 +281,29 @@ CREATE TABLE campaign_targets (
 );
 CREATE INDEX ix_campaign_targets_CustomerId ON campaign_targets (CustomerId);
 CREATE INDEX ix_campaign_targets_RecordedById ON campaign_targets (RecordedById);
+
+-- Hotel service catalogue (laundry, spa, breakfast, pick-up). A service is switched off with IsActive, never
+-- deleted, because service_usages keeps pointing at it.
+CREATE TABLE hotel_services (
+    Id       INTEGER PRIMARY KEY,
+    Name     TEXT    NOT NULL UNIQUE,
+    Category TEXT    NOT NULL,
+    Price    INTEGER NOT NULL CHECK (Price > 0),
+    IsActive INTEGER NOT NULL CHECK (IsActive IN (0, 1))
+);
+
+-- A guest's use of a service during a stay (n-n booking-service with attributes). Own Id: the same service can be
+-- used many times in one stay. UnitPrice is a historical copy of hotel_services.Price, as RatePerNight is for
+-- bookings. Rows are only added.
+CREATE TABLE service_usages (
+    Id           INTEGER PRIMARY KEY,
+    BookingId    INTEGER NOT NULL REFERENCES bookings (Id) ON DELETE RESTRICT,
+    ServiceId    INTEGER NOT NULL REFERENCES hotel_services (Id) ON DELETE RESTRICT,
+    Quantity     INTEGER NOT NULL CHECK (Quantity > 0),
+    UnitPrice    INTEGER NOT NULL CHECK (UnitPrice > 0),
+    UsedAt       TEXT    NOT NULL,
+    RecordedById INTEGER NOT NULL REFERENCES employees (Id) ON DELETE RESTRICT
+);
+CREATE INDEX ix_service_usages_BookingId ON service_usages (BookingId);
+CREATE INDEX ix_service_usages_ServiceId ON service_usages (ServiceId);
+CREATE INDEX ix_service_usages_RecordedById ON service_usages (RecordedById);

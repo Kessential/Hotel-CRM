@@ -91,8 +91,8 @@ Chữ ký chốt ở M6 (27/11). Bên dùng viết file khai báo, bên kia cài
   - Domain: `Customers/**`, `Hotel/**`, `Loyalty/**`, `Campaigns/**`, `Staff/Receptionist`.
   - Interface khai báo: `ITicketQuery`, `ISurveyScheduler`, `ICustomerCareStats`, `IEmployeeDirectory`, `IReportExporter`, `ISegmentStrategy`.
   - BLL: `CustomerService`, `StayService`, `LoyaltyService`, `CampaignService`, `CustomerReportService`, `DashboardService`, `CustomerDirectory`, `StayLookup`, `Observers/**`, `Segments/**`, `ExcelReportExporter`.
-  - DAL: repository và truy vấn báo cáo cho 10 bảng `customers`, `interactions`, `room_types`, `rooms`, `bookings`, `point_transactions`, `rewards`, `reward_redemptions`, `campaigns`, `campaign_targets`.
-  - Database: 10 bảng trên trong `schema.sql`/`seed.sql`.
+  - DAL: repository và truy vấn báo cáo cho 12 bảng `customers`, `interactions`, `room_types`, `rooms`, `bookings`, `point_transactions`, `rewards`, `reward_redemptions`, `campaigns`, `campaign_targets`, `hotel_services`, `service_usages`.
+  - Database: 12 bảng trên trong `schema.sql`/`seed.sql`.
   - GUI: khung web (project `HotelCRM.GUI`, khung `Program.cs`, `_Layout` gồm thanh bên thu gọn và thanh trên, menu `Navigation/AppMenu.cs`, toast, `site.js`; chuyển từ TV1 sang ngày 28/11); frm201–frm207; thành phần giao diện dùng chung (bảng có phân trang, sắp xếp, chọn cột, tiêu đề cố định; thanh lọc có "Xóa lọc"; khung modal; báo lỗi cạnh ô; nhãn trạng thái; ô số liệu; `site.css`); hàm định dạng tiền/ngày; hàm vẽ Chart.js dùng chung. Hạn 7/12.
   - Tests: 10 unit + 4 integration của TV2; `FakeTicketQuery`, `FakeSurveyScheduler`, `FakeCustomerCareStats`; hạ tầng integration test dùng chung (CSDL SQLite tạm từ `schema.sql` + `seed.sql`, `FixedClock`).
   - Tài liệu và slide: phân hệ TV2; biên dịch slide (máy có TeX).

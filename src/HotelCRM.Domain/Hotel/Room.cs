@@ -45,6 +45,19 @@ public sealed class Room : IEntity
     public RoomType RoomType { get; }
 
     /// <summary>
+    /// The room charge of a stay booked now: the booked nights times the current price of the room type, the same
+    /// amount <see cref="Booking.TotalAmount"/> gives once the booking fixes that price. Shown before booking.
+    /// </summary>
+    /// <param name="checkInDate">First night; the time of day is ignored.</param>
+    /// <param name="checkOutDate">Departure day; the time of day is ignored.</param>
+    /// <exception cref="ValidationException">The check-out date is not after the check-in date.</exception>
+    public decimal PriceFor(DateTime checkInDate, DateTime checkOutDate)
+    {
+        Booking.EnsureValidDates(checkInDate, checkOutDate);
+        return (checkOutDate.Date - checkInDate.Date).Days * RoomType.PricePerNight;
+    }
+
+    /// <summary>
     /// Q8: whether the room is free for the nights from <paramref name="checkInDate"/> up to, but not including,
     /// <paramref name="checkOutDate"/>. Only bookings of this room that still block it (Reserved or CheckedIn)
     /// count, so a cancelled booking frees its dates. Ranges are half-open, so a guest may check in on the

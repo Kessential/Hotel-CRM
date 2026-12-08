@@ -7,10 +7,10 @@ Module M5 của P1 (`docs/tasks/v2-p1-analysis.md` mục 3.4). Sơ đồ: `diagr
 
 Xuất lại ảnh sau khi sửa `erd.puml`, `erd-tv1.iuml` hoặc `erd-tv2.iuml`: `java -jar tools/plantuml.jar -tpng docs/analysis/diagrams/erd.puml` (PlantUML 1.2026.10; ảnh 2056 × 1098 px).
 
-- **Nguồn:** `diagrams/erd.puml` (TV1) ghép `erd-tv1.iuml` (7 bảng TV1) và `erd-tv2.iuml` (10 bảng TV2). Mỗi phân hệ là một khung; đường đi qua hai khung là khóa ngoại nối hai phân hệ (mục 4).
+- **Nguồn:** `diagrams/erd.puml` (TV1) ghép `erd-tv1.iuml` (7 bảng TV1) và `erd-tv2.iuml` (12 bảng TV2). Mỗi phân hệ là một khung; đường đi qua hai khung là khóa ngoại nối hai phân hệ (mục 4).
 - **Thứ tự ghép:** cả hai file đều vẽ đường sang bảng của file kia. PlantUML gặp một tên chưa khai báo sẽ tự tạo một lớp thường, nên mọi bảng phải khai báo trước mọi đường. `erd-tv1.iuml` vì vậy chia hai khối: `ENTITIES` (ghép trước file TV2) và `LINKS` (ghép sau cùng).
 - **Ký hiệu (chân chim):** `||` đúng một, `|o` không hoặc một, `o{` không hoặc nhiều, `|{` một hoặc nhiều. Trong bảng: `*` là NOT NULL, `<<PK>>` khóa chính, `<<FK>>` khóa ngoại, `<<UQ>>` UNIQUE. CHECK và ON DELETE không vẽ trên ERD, ghi ở mục 2 và 3.
-- **Số liệu:** 17 bảng (TV1 7, TV2 10); 4 bảng danh mục; 4 bảng n–n có thuộc tính; 5 khóa ngoại nghiệp vụ nối hai phân hệ, cộng 5 cột ghi người làm của TV2 trỏ về `employees`. Đối chiếu định mức ở mục 7.
+- **Số liệu:** 19 bảng (TV1 7, TV2 12); 3 bảng danh mục ở TV2 (`room_types`, `rewards`, `hotel_services`) và 2 ở TV1; 5 bảng n–n có thuộc tính; 5 khóa ngoại nghiệp vụ nối hai phân hệ, cộng 6 cột ghi người làm của TV2 trỏ về `employees`. Đối chiếu định mức ở mục 7.
 
 ## 2. Bảng phân hệ CSKH (7 bảng) [TV1]
 Sơ đồ: `diagrams/erd-tv1.iuml`. Tên, kiểu và ON DELETE theo quy ước ở mục 3.1 (TV1 đồng ý ở PR #3): cột `PascalCase` trùng thuộc tính C#; thời điểm `TEXT 'yyyy-MM-dd HH:mm:ss'`; đúng/sai `INTEGER` 0/1; trạng thái, loại, vai trò là `TEXT` mang tên hằng trong code (`OpenState.StateName`, `ComplaintTicket.TypeKey`, tên enum), giao diện đổi sang tiếng Việt khi hiển thị. Cột "Ô biểu mẫu" nối với bảng trường của BM1–BM3 (`01-khao-sat.md` mục 4.1).
@@ -180,7 +180,7 @@ Code Domain phần TV1 trong repo vẫn là v1 (lưu JSON); các bảng trên vi
 - `SupportTicket` thêm `CreatedById` và bỏ `UpdatedAt` (chốt 29/11, mục 5.4). Chờ chốt ở M6: chuyển `RoomId` từ `MaintenanceTicket` lên `SupportTicket` (kiểu `int?`, vì BM1 cho ghi phòng với mọi loại phiếu).
 - `SatisfactionSurvey` v1 (thư mục `Customers/`, gắn `TicketId`, một điểm) viết lại theo bảng `surveys` + `survey_answers` trong thư mục `Surveys/`; thêm `TicketLog`, `SurveyCriterion`, `SurveyAnswer`.
 
-## 3. Bảng phân hệ quan hệ khách hàng (10 bảng) [TV2]
+## 3. Bảng phân hệ quan hệ khách hàng (12 bảng) [TV2]
 Sơ đồ: `diagrams/erd-tv2.iuml`.
 
 | Bảng | Loại | Lớp Domain | Ghi chú |
@@ -195,6 +195,8 @@ Sơ đồ: `diagrams/erd-tv2.iuml`.
 | `reward_redemptions` | **n–n** khách–quà, có thuộc tính | `RewardRedemption` | |
 | `campaigns` | giao dịch | `Campaign` | |
 | `campaign_targets` | **n–n** chương trình–khách, có thuộc tính | `CampaignTarget` | khóa ghép |
+| `hotel_services` | **danh mục** | `HotelService` | dịch vụ khách sạn (giặt ủi, spa, ăn uống, đưa đón); thêm 07/12 |
+| `service_usages` | **n–n** đặt phòng–dịch vụ, có thuộc tính | `ServiceUsage` | lượt khách dùng dịch vụ khi đang ở; thêm 07/12 |
 
 ### 3.1 Quy ước tên và kiểu (TV2 đề xuất, TV1 chốt khi viết khung `schema.sql`)
 - **Tên:** bảng là danh từ số nhiều, `snake_case` (`room_types`); cột là `PascalCase` trùng tên thuộc tính C# (`RatePerNight`). Khóa chính `Id INTEGER PRIMARY KEY` (tự tăng), trừ bảng n–n mà mỗi cặp chỉ có một dòng (`campaign_targets`, `survey_answers`) thì dùng khóa ghép.
@@ -315,6 +317,22 @@ CREATE UNIQUE INDEX ux_points_goodwill ON point_transactions(TicketId)  WHERE Re
 
 Khóa ghép `(CampaignId, CustomerId)` chính là quy tắc "mỗi khách một lần trong một chương trình" (Q11), lớp chặn thứ hai sau `Campaign.AddTarget`.
 
+**`hotel_services`** (danh mục dịch vụ khách sạn, thêm 07/12): Id PK; Name TEXT NOT NULL UNIQUE; Category TEXT NOT NULL (nhóm: Giặt ủi, Spa, Ăn uống, Đưa đón); Price INTEGER NOT NULL `CHECK (Price > 0)` (VND); IsActive INTEGER NOT NULL `CHECK (IsActive IN (0, 1))`. Dịch vụ cũ được tắt bằng `IsActive`, không xóa, vì `service_usages` còn trỏ tới.
+
+**`service_usages`** (n–n đặt phòng–dịch vụ, có thuộc tính)
+
+| Cột | Kiểu | Ràng buộc |
+|---|---|---|
+| Id | INTEGER | PK (một dịch vụ dùng nhiều lần trong một lần ở nên không dùng khóa ghép) |
+| BookingId | INTEGER | NOT NULL, FK → `bookings` RESTRICT |
+| ServiceId | INTEGER | NOT NULL, FK → `hotel_services` RESTRICT |
+| Quantity | INTEGER | NOT NULL, `CHECK (Quantity > 0)` |
+| UnitPrice | INTEGER | NOT NULL, `CHECK (UnitPrice > 0)`; **thuộc tính lịch sử** |
+| UsedAt | TEXT | NOT NULL |
+| RecordedById | INTEGER | NOT NULL, FK → `employees` RESTRICT |
+
+Chỉ thêm dòng, không sửa, không xóa. Quy tắc "chỉ ghi nhận cho khách đang ở" (Q14, `04-quy-tac.md`) nằm ở `HotelService.RecordUsage`; bảng chỉ giữ các CHECK của chính dòng.
+
 ### 3.3 Quan hệ trong phân hệ
 
 | Quan hệ | Bản số | UML | ON DELETE |
@@ -323,6 +341,8 @@ Khóa ghép `(CampaignId, CustomerId)` chính là quy tắc "mỗi khách một 
 | `room_types` – `rooms` | 1 – 0..n | kết tập ◇ | RESTRICT |
 | `rooms` – `bookings` | 1 – 0..n | kết hợp | RESTRICT |
 | `rewards` – `reward_redemptions` | 1 – 0..n | kết hợp | RESTRICT |
+| `bookings` – `service_usages` | 1 – 0..n | kết hợp | RESTRICT |
+| `hotel_services` – `service_usages` | 1 – 0..n | kết hợp | RESTRICT |
 | `campaigns` – `campaign_targets` | 1 – 1..n | **hợp thành ◆** | **CASCADE** |
 | `bookings` – `point_transactions` (Lưu trú) | 1 – 0..1 | kết hợp | RESTRICT |
 | `reward_redemptions` – `point_transactions` | 1 – 1..2 (trừ, hoàn) | kết hợp | RESTRICT |
@@ -357,7 +377,7 @@ Khóa ghép `(CampaignId, CustomerId)` chính là quy tắc "mỗi khách một 
 |---|---|---|---|---|
 | `interactions.TicketId` | `tickets` | có | RESTRICT | tương tác sinh ra khi đóng phiếu yêu cầu (Q12, L2) |
 | `point_transactions.TicketId` | `tickets` | có | RESTRICT | dòng điểm thiện chí của phiếu yêu cầu (Q12, L2) |
-| `interactions.EmployeeId`, `bookings.CreatedById`, `reward_redemptions.ProcessedById`, `campaigns.CreatedById`, `campaign_targets.RecordedById` | `employees` | theo bảng ở mục 3.2 | RESTRICT | nhân viên đã làm (ghi người làm) |
+| `interactions.EmployeeId`, `bookings.CreatedById`, `reward_redemptions.ProcessedById`, `campaigns.CreatedById`, `campaign_targets.RecordedById`, `service_usages.RecordedById` | `employees` | theo bảng ở mục 3.2 | RESTRICT | nhân viên đã làm (ghi người làm) |
 
 Các khóa này chỉ tồn tại ở CSDL. Trong code, hai phân hệ vẫn chỉ giữ Id và nói chuyện qua interface; repository của TV2 không đọc bảng `tickets`, `employees`.
 
@@ -375,7 +395,7 @@ TV1 vẽ trong `erd-tv1.iuml` (khối `LINKS`).
 - Như các khóa của TV2, ba khóa này chỉ tồn tại ở CSDL. Trong code, phân hệ TV1 chỉ giữ Id (`SupportTicket.CustomerId`, `RoomId`, `SatisfactionSurvey.BookingId`); repository TV1 không đọc bảng `customers`, `rooms`, `bookings`, thông tin của khách và phòng lấy qua interface ranh giới.
 
 ## 5. Chuẩn hóa 3NF [Chung – TV1]
-Mục này nêu cách kiểm 3NF chung cho cả 17 bảng và chi tiết cho 7 bảng TV1. Chi tiết 10 bảng TV2 ở mục 3.4 và mục 6.
+Mục này nêu cách kiểm 3NF chung cho cả 19 bảng và chi tiết cho 7 bảng TV1. Chi tiết 12 bảng TV2 ở mục 3.4 và mục 6.
 
 ### 5.1 Ba dạng chuẩn dùng để kiểm
 - **1NF:** mọi cột chứa một giá trị đơn; không có nhóm lặp.
@@ -442,6 +462,7 @@ Thuộc tính lịch sử là giá trị được **chép** từ bảng khác v�
 | Cột | Chép từ | Lúc | Vì sao không đọc thẳng giá trị gốc |
 |---|---|---|---|
 | `bookings.RatePerNight` | `room_types.PricePerNight` | đặt phòng | Giá phòng đổi theo mùa. Đọc giá hiện tại thì thành tiền, điểm đã cộng (Q9) và báo cáo chi tiêu (R3, R5) của các lần ở cũ đều sai. Biểu mẫu BM5 ghi đơn giá trên phiếu. |
+| `service_usages.UnitPrice` | `hotel_services.Price` | ghi nhận dịch vụ | Giá dịch vụ đổi theo thời gian. Đọc giá hiện tại thì tiền dịch vụ của các lần ở cũ đổi theo, cùng lý do với `bookings.RatePerNight`. |
 | `reward_redemptions.PointsSpent` | `rewards.PointsCost` | đổi quà | Quà có thể tăng hoặc giảm giá điểm. Đọc giá hiện tại thì không giải thích được số dư của khách, và khi hủy lượt đổi sẽ hoàn sai số điểm (Q10). Code chốt trong `Reward.Redeem`. |
 
 **Đây không phải vi phạm 3NF.** 3NF cấm thuộc tính không khóa phụ thuộc bắc cầu vào khóa chính. `RatePerNight` phụ thuộc vào chính booking ("giá đã thỏa thuận cho lần đặt này"), không phụ thuộc vào `RoomId` → `RoomTypeId` → `PricePerNight`. Bằng chứng: cùng một phòng, hai booking ở hai thời điểm có thể có hai giá khác nhau. Phụ thuộc bắc cầu thì không thể như vậy.
@@ -451,12 +472,12 @@ Dòng "Bảng 3NF" của PLAN 5.10 và điều kiện xong M5 (`docs/tasks/v2-p1
 
 | Hạng mục | Định mức N2 | TV1 | TV2 | Tổng | Đạt |
 |---|---|---|---|---|---|
-| Số bảng đạt 3NF | ≥ 11 | 7 | 10 | 17 | đạt |
-| Bảng n–n có thuộc tính | ≥ 3 | 2: `ticket_logs`, `survey_answers` | 2: `reward_redemptions`, `campaign_targets` | 4 | đạt |
+| Số bảng đạt 3NF | ≥ 11 | 7 | 12 | 19 | đạt |
+| Bảng n–n có thuộc tính | ≥ 3 | 2: `ticket_logs`, `survey_answers` | 3: `reward_redemptions`, `campaign_targets`, `service_usages` | 5 | đạt |
 | Khóa ngoại nối hai phân hệ | ≥ 2 | 3: `tickets.CustomerId`, `tickets.RoomId`, `surveys.BookingId` | 2: `interactions.TicketId`, `point_transactions.TicketId` | 5 (chưa tính 5 cột ghi người làm của TV2 trỏ về `employees`) | đạt |
-| Tỷ lệ bảng danh mục | ≤ 40% | 2: `departments`, `survey_criteria` | 2: `room_types`, `rewards` | 4/17 ≈ 24% | đạt |
-| Giá trị chốt lúc giao dịch | có giải thích | `tickets.DueAt`, `tickets.Priority` (mục 5.7) | `bookings.RatePerNight`, `reward_redemptions.PointsSpent` (thuộc tính lịch sử, mục 6) | 4 cột | đạt |
+| Tỷ lệ bảng danh mục | ≤ 40% | 2: `departments`, `survey_criteria` | 3: `room_types`, `rewards`, `hotel_services` | 5/19 ≈ 26% | đạt |
+| Giá trị chốt lúc giao dịch | có giải thích | `tickets.DueAt`, `tickets.Priority` (mục 5.7) | `bookings.RatePerNight`, `reward_redemptions.PointsSpent`, `service_usages.UnitPrice` (thuộc tính lịch sử, mục 6) | 5 cột | đạt |
 | Ràng buộc trong CSDL | PK, FK, UNIQUE, CHECK, ON DELETE theo UML, index cột khóa ngoại | mục 2 | mục 3.2, 3.3 | `PRAGMA foreign_keys = ON` mỗi kết nối | đạt (trên tài liệu) |
 | ERD một ảnh tổng | có | `erd.puml`, `erd-tv1.iuml` | `erd-tv2.iuml` | `erd.png` (mục 1) | đạt |
 
-Các phần còn lại của CSDL làm ở P2, không thuộc M5: `Database/schema.sql` (mỗi người viết bảng của mình theo mục 2 và 3), `Database/seed.sql` (≥ 150 dòng, 17 bảng, tháng 9–11/2026, PLAN 5.9).
+Các phần còn lại của CSDL làm ở P2, không thuộc M5: `Database/schema.sql` (mỗi người viết bảng của mình theo mục 2 và 3), `Database/seed.sql` (≥ 150 dòng, 19 bảng, tháng 9–11/2026, PLAN 5.9).

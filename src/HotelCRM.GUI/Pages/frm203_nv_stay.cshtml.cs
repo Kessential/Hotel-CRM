@@ -17,21 +17,25 @@ namespace HotelCRM.GUI.Pages;
 /// agent may not open it.
 /// </summary>
 /// <remarks>
-/// A booking is made in two steps in one modal: "Tìm phòng" sends the dates and the customer keyword and reopens
-/// the modal with the matching customers and the free rooms; "Thực hiện" books. The filters of the grid travel in
-/// the address, also on a POST, so a row action keeps them.
+/// A booking is made in one modal: booking.js asks <see cref="OnGetCustomers"/> for suggestions while the guest's
+/// name is typed and <see cref="OnGetFreeRooms"/> when both dates are set; "Thực hiện" books. The filters of the grid
+/// travel in the address, also on a POST, so a row action keeps them. With <c>?id=</c> the page shows one stay and the hotel
+/// services the guest used (F6.3): the grid links each booking to it, and a guest in the house can have a service
+/// recorded there.
 /// </remarks>
 public sealed class frm203_nv_stayModel : PageModel
 {
-    /// <summary>Customers offered at once in the booking modal; a longer list asks for a more exact keyword.</summary>
-    public const int CustomerChoices = 20;
+    /// <summary>Customers suggested at once in the booking modal; a longer list asks for a more exact keyword.</summary>
+    public const int CustomerChoices = 8;
 
     private readonly StayService _stays;
+    private readonly HotelServiceService _hotelServices;
 
-    /// <summary>Creates the page with the request's StayService.</summary>
-    public frm203_nv_stayModel(StayService stays)
+    /// <summary>Creates the page with the request's StayService and HotelServiceService.</summary>
+    public frm203_nv_stayModel(StayService stays, HotelServiceService hotelServices)
     {
         _stays = stays;
+        _hotelServices = hotelServices;
     }
 
     /// <summary>Filter: the stay has a night on or after this day.</summary>
@@ -53,14 +57,20 @@ public sealed class frm203_nv_stayModel : PageModel
     /// <summary>One page of the bookings; null when the request was refused before loading.</summary>
     public PagedResult<BookingRow>? Bookings { get; private set; }
 
-    /// <summary>Customers offered in the booking modal after "Tìm phòng"; empty before.</summary>
-    public IReadOnlyList<CustomerRow> Customers { get; private set; } = [];
+    /// <summary>Free rooms of the dates, for the modal shown again after a refused POST; null otherwise.</summary>
+    public IReadOnlyList<RoomChoice>? FreeRooms { get; private set; }
 
-    /// <summary>How many customers match the keyword, listed or not.</summary>
-    public int CustomerCount { get; private set; }
+    /// <summary>The stay shown on the detail page (<c>?id=</c>), or null on the grid.</summary>
+    public BookingRow? Detail { get; private set; }
 
-    /// <summary>Free rooms of the chosen dates; null until they have been searched.</summary>
-    public IReadOnlyList<Room>? FreeRooms { get; private set; }
+    /// <summary>The services the guest of <see cref="Detail"/> used, in time order.</summary>
+    public IReadOnlyList<ServiceUsageRow> Usages { get; private set; } = [];
+
+    /// <summary>The services offered now: the list of the "Ghi nhận dịch vụ" modal.</summary>
+    public IReadOnlyList<HotelService> OfferedServices { get; private set; } = [];
+
+    /// <summary>Fields of the "Ghi nhận dịch vụ" modal.</summary>
+    public ServiceInput ServiceForm { get; set; } = new();
 
     /// <summary>Fields of the booking modal.</summary>
     public BookingInput Input { get; set; } = new();
@@ -73,22 +83,72 @@ public sealed class frm203_nv_stayModel : PageModel
         .Where(pair => pair.Key != "handler")
         .ToDictionary(pair => pair.Key, pair => pair.Value.ToString());
 
-    /// <summary>The booking grid. A refusal goes back to the home page with the toast.</summary>
-    public IActionResult OnGet()
+    /// <summary>
+    /// The booking grid, or one stay when <paramref name="id"/> is given. An <c>?id=</c> no booking has (a hand-edited
+    /// address) shows the grid. A refusal goes back to the home page with the toast.
+    /// </summary>
+    public IActionResult OnGet(int? id)
     {
-        return ErrorHandler.Run(this, ShowPage, () => RedirectToPage("/frm001_main"));
+        return ErrorHandler.Run(
+            this, () => id is null ? ShowPage() : ShowDetail(id.Value), () => RedirectToPage("/frm001_main"));
     }
 
-    /// <summary>"Tìm phòng": the matching customers and <see cref="StayService.FindAvailableRooms"/> for the dates.</summary>
-    public IActionResult OnPostFindRooms([Bind(Prefix = nameof(Input))] BookingInput input)
+    /// <summary>
+    /// "Thực hiện" of the "Ghi nhận dịch vụ" modal → <see cref="HotelServiceService.RecordUsage"/> for the stay
+    /// <paramref name="id"/>; back to that stay.
+    /// </summary>
+    public IActionResult OnPostRecordService(int id, [Bind(Prefix = nameof(ServiceForm))] ServiceInput serviceForm)
     {
-        Input = input;
+        ServiceForm = serviceForm;
         return ErrorHandler.Run(this, () =>
         {
-            CheckDates(input);
-            LoadChoices();
-            return ShowPage();
-        }, ShowPageAfterRefusal);
+            if (!ModelState.IsValid)
+            {
+                return ShowDetail(id);
+            }
+
+            _hotelServices.RecordUsage(
+                HttpContext.GetActor(), id, serviceForm.ServiceId!.Value, serviceForm.Quantity!.Value);
+            TempData[ToastKeys.Success] = $"Đã ghi nhận dịch vụ cho đặt phòng {id}.";
+            return RedirectToPage("/frm203_nv_stay", new { id });
+        }, () => ErrorHandler.Run(this, () => ShowDetail(id), () => RedirectToPage("/frm001_main")));
+    }
+
+    /// <summary>
+    /// Suggestions of the booking modal (JSON): at most <see cref="CustomerChoices"/> customers matching
+    /// <paramref name="keyword"/> and how many match in all. Fewer than two characters suggest nobody.
+    /// </summary>
+    public IActionResult OnGetCustomers(string? keyword)
+    {
+        return ErrorHandler.Run(this, () =>
+        {
+            // The search below checks no permission, and the answer holds guests' phone numbers.
+            HttpContext.GetActor().EnsureCanManageStays();
+            if (keyword is null || keyword.Trim().Length < 2)
+            {
+                return new JsonResult(new { items = Array.Empty<object>(), total = 0 });
+            }
+
+            PagedResult<CustomerRow> found = _stays.SearchCustomers(
+                keyword, new PageRequest(1, CustomerChoices, nameof(CustomerRow.FullName)));
+            return new JsonResult(new
+            {
+                items = found.Items.Select(row => new { id = row.Id, label = $"{row.FullName} · {row.Phone} · {row.TierName}" }),
+                total = found.TotalCount,
+            });
+        }, RefusedJson);
+    }
+
+    /// <summary>The rooms free for the two dates (JSON), each with its price for those nights.</summary>
+    public IActionResult OnGetFreeRooms(DateTime? checkIn, DateTime? checkOut)
+    {
+        return ErrorHandler.Run(this, () =>
+        {
+            HttpContext.GetActor().EnsureCanManageStays();
+            return checkIn is { } from && checkOut is { } to
+                ? new JsonResult(new { rooms = RoomChoices(from, to) })
+                : new JsonResult(new { rooms = Array.Empty<RoomChoice>() });
+        }, RefusedJson);
     }
 
     /// <summary>"Thực hiện" of the booking modal → <see cref="StayService.Book"/>.</summary>
@@ -100,12 +160,12 @@ public sealed class frm203_nv_stayModel : PageModel
             CheckDates(input);
             if (input.CustomerId is null)
             {
-                ModelState.AddModelError($"{nameof(Input)}.{nameof(input.CustomerId)}", "Bấm \"Tìm phòng\" rồi chọn khách.");
+                ModelState.AddModelError($"{nameof(Input)}.{nameof(input.CustomerId)}", "Chọn một khách trong danh sách gợi ý.");
             }
 
             if (input.RoomId is null)
             {
-                ModelState.AddModelError($"{nameof(Input)}.{nameof(input.RoomId)}", "Bấm \"Tìm phòng\" rồi chọn phòng.");
+                ModelState.AddModelError($"{nameof(Input)}.{nameof(input.RoomId)}", "Chọn phòng.");
             }
 
             if (!ModelState.IsValid)
@@ -125,7 +185,7 @@ public sealed class frm203_nv_stayModel : PageModel
             return RedirectToPage("/frm203_nv_stay");
         }, () =>
         {
-            // The room may have been taken since the search, so the modal offers the rooms free now.
+            // The room may have been taken since it was listed, so the modal offers the rooms free now.
             return ErrorHandler.Run(this, () =>
             {
                 LoadChoices();
@@ -190,6 +250,12 @@ public sealed class frm203_nv_stayModel : PageModel
         return new StatusBadge(StatusText(status), tone);
     }
 
+    /// <summary>Values "Ghi nhận dịch vụ" puts in the empty modal: one unit.</summary>
+    public static string ServiceDefaults()
+    {
+        return JsonSerializer.Serialize(new Dictionary<string, string> { ["ServiceForm.Quantity"] = "1" });
+    }
+
     /// <summary>Values a row button puts in its modal (form.js).</summary>
     public static string RowValues(BookingRow row)
     {
@@ -230,22 +296,54 @@ public sealed class frm203_nv_stayModel : PageModel
         }
     }
 
-    // The lists of the booking modal. Rooms are searched only for two good dates.
+    // The room list of the modal shown again. Rooms are searched only for two good dates.
     private void LoadChoices()
     {
-        PagedResult<CustomerRow> found = _stays.SearchCustomers(
-            Input.CustomerKeyword, new PageRequest(1, CustomerChoices, nameof(CustomerRow.FullName)));
-        Customers = found.Items;
-        CustomerCount = found.TotalCount;
-
         bool datesAreGood = ModelState.GetFieldValidationState($"{nameof(Input)}.{nameof(Input.CheckInDate)}")
                 != Microsoft.AspNetCore.Mvc.ModelBinding.ModelValidationState.Invalid
             && ModelState.GetFieldValidationState($"{nameof(Input)}.{nameof(Input.CheckOutDate)}")
                 != Microsoft.AspNetCore.Mvc.ModelBinding.ModelValidationState.Invalid;
         if (datesAreGood && Input.CheckInDate is { } checkIn && Input.CheckOutDate is { } checkOut)
         {
-            FreeRooms = _stays.FindAvailableRooms(checkIn, checkOut);
+            FreeRooms = RoomChoices(checkIn, checkOut);
         }
+    }
+
+    // One place for the texts of a free room, used by the page and by the JSON answer.
+    private IReadOnlyList<RoomChoice> RoomChoices(DateTime checkIn, DateTime checkOut)
+    {
+        return _stays.FindAvailableRooms(checkIn, checkOut)
+            .Select(room => new RoomChoice(
+                room.Id,
+                $"{room.Number} – {room.RoomType.Name} – {Fmt.Money(room.RoomType.PricePerNight)}",
+                $"{Fmt.Date(checkIn)} → {Fmt.Date(checkOut)}: {(checkOut.Date - checkIn.Date).Days} đêm × "
+                    + $"{Fmt.Money(room.RoomType.PricePerNight)} = {Fmt.Money(room.PriceFor(checkIn, checkOut))} đ "
+                    + "(tiền phòng dự kiến)"))
+            .ToList();
+    }
+
+    // A refused JSON request: the sentence goes into the answer. Reading TempData also removes it, so the toast
+    // does not show up later on another page.
+    private IActionResult RefusedJson()
+    {
+        return new JsonResult(new { error = TempData[ToastKeys.Error] }) { StatusCode = StatusCodes.Status400BadRequest };
+    }
+
+    private IActionResult ShowDetail(int id)
+    {
+        Employee actor = HttpContext.GetActor();
+        // As the grid: this page is closed to the agent (09-giao-dien.md 4.2).
+        actor.EnsureCanManageStays();
+
+        Detail = _stays.FindStay(id);
+        if (Detail is null)
+        {
+            return RedirectToPage("/frm203_nv_stay", new { id = (int?)null });
+        }
+
+        Usages = _hotelServices.GetUsages(id);
+        OfferedServices = _hotelServices.GetCatalog().Where(service => service.IsActive).ToList();
+        return Page();
     }
 
     private IActionResult ShowPage()
@@ -272,14 +370,20 @@ public sealed class frm203_nv_stayModel : PageModel
         return ErrorHandler.Run(this, ShowPage, () => RedirectToPage("/frm001_main"));
     }
 
+    /// <summary>A free room in the modal: the option text and the line shown when it is chosen.</summary>
+    public sealed record RoomChoice(int Id, string Label, string Summary);
+
     /// <summary>Booking form fields (BM5).</summary>
     public sealed class BookingInput
     {
-        /// <summary>Part of the name or phone of the guest, to fill the customer list.</summary>
+        /// <summary>Text typed to find the guest.</summary>
         public string? CustomerKeyword { get; set; }
 
-        /// <summary>Guest chosen in the list; required to book.</summary>
+        /// <summary>Guest chosen among the suggestions; required to book.</summary>
         public int? CustomerId { get; set; }
+
+        /// <summary>Text of the chosen suggestion, only to show it again; booking uses the Id.</summary>
+        public string? CustomerLabel { get; set; }
 
         /// <summary>Arrival day.</summary>
         [Required(ErrorMessage = "Chọn ngày nhận phòng.")]
@@ -291,6 +395,19 @@ public sealed class frm203_nv_stayModel : PageModel
 
         /// <summary>Free room chosen in the list; required to book.</summary>
         public int? RoomId { get; set; }
+    }
+
+    /// <summary>Form of the "Ghi nhận dịch vụ" modal.</summary>
+    public sealed class ServiceInput
+    {
+        /// <summary>Service chosen in the list.</summary>
+        [Required(ErrorMessage = "Chọn dịch vụ.")]
+        public int? ServiceId { get; set; }
+
+        /// <summary>Units used.</summary>
+        [Required(ErrorMessage = "Nhập số lượng.")]
+        [Range(1, 1000, ErrorMessage = "Số lượng phải từ 1 đến 1.000.")]
+        public int? Quantity { get; set; }
     }
 
     /// <summary>Form of the row modals.</summary>

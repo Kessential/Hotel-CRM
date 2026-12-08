@@ -1,4 +1,5 @@
 @page
+@using HotelCRM.Domain.Hotel
 @model frm202_dm_roomModel
 @{
     var detail = Model.Detail;
@@ -47,8 +48,69 @@
 
 @if (detail is null)
 {
-    @* Master: the room types (a handful of rows, no filter, no paging). *@
-    <div class="card">
+    @* Master, one page: the room map of today on top (all rooms in one view), then the room types. *@
+    <div class="card hc-map">
+        <div class="hc-map-head">
+            <h2 class="hc-map-title">Sơ đồ phòng hôm nay</h2>
+            <ul class="hc-map-legend" aria-label="Chú thích">
+                @foreach (RoomState state in Enum.GetValues<RoomState>())
+                {
+                    <li><partial name="_StatusBadge" model="frm202_dm_roomModel.StateBadge(state)" />
+                        <span class="hc-map-count">@Fmt.Number(Model.RoomMap.Count(room => room.State == state))</span></li>
+                }
+            </ul>
+        </div>
+        @* One row per floor, the top floor first, like the building. The text of each cell says the state; the colour
+           only repeats it (09-giao-dien.md 1, "Tiếp cận"). A click shows the guest and the dates in one shared modal. *@
+        @foreach (var floor in Model.RoomMap.GroupBy(room => room.Floor).OrderByDescending(group => group.Key))
+        {
+            <section class="hc-map-floor" aria-label="Tầng @floor.Key">
+                <h3 class="hc-map-floorname">Tầng @floor.Key</h3>
+                <div class="hc-map-rooms">
+                    @foreach (var room in floor)
+                    {
+                        <button type="button" class="hc-room @ToneCss.Class(frm202_dm_roomModel.StateBadge(room.State).Tone)"
+                                data-bs-toggle="modal" data-bs-target="#m-room-info"
+                                data-hc-title="Phòng @room.Number" data-hc-values="@frm202_dm_roomModel.RoomInfoValues(room)">
+                            <span class="hc-mono fw-semibold">@room.Number</span>
+                            <span class="hc-room-state">@frm202_dm_roomModel.StateBadge(room.State).Text</span>
+                            <span class="hc-room-date">@frm202_dm_roomModel.ShortDate(room)</span>
+                        </button>
+                    }
+                </div>
+            </section>
+        }
+        @if (Model.RoomMap.Count == 0)
+        {
+            <p class="hc-empty">Chưa có phòng. Mở một loại phòng bên dưới rồi bấm "Thêm phòng".</p>
+        }
+    </div>
+
+    <div class="modal fade" id="m-room-info" tabindex="-1" aria-labelledby="m-room-info-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="m-room-info-title">Phòng</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <dl class="hc-dinfo">
+                        <div><dt>Loại phòng</dt><dd data-hc-field="Type"></dd></div>
+                        <div><dt>Trạng thái</dt><dd data-hc-field="State"></dd></div>
+                        <div><dt>Khách</dt><dd data-hc-field="Guest"></dd></div>
+                        <div><dt data-hc-field="FromLabel"></dt><dd data-hc-field="From"></dd></div>
+                        <div><dt data-hc-field="ToLabel"></dt><dd data-hc-field="To"></dd></div>
+                    </dl>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mt-3">
+        <h2 class="hc-map-title px-3 pt-3">Loại phòng</h2>
         <div class="hc-tw">
             <table class="hc-t">
                 <thead>

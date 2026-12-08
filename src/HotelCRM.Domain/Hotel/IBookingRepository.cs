@@ -41,6 +41,13 @@ public interface IBookingRepository
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
     PagedResult<BookingRow> SearchPage(BookingFilter filter, PageRequest page);
 
+    /// <summary>
+    /// One booking as a grid row (guest name, room number, type, nights, amount), in one JOIN query: the header of
+    /// the stay detail of frm203. Null when there is no booking with this Id.
+    /// </summary>
+    /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
+    BookingRow? FindRow(int id);
+
     /// <summary>Every booking of one customer, latest check-in first ("Lưu trú" tab of frm201).</summary>
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
     IReadOnlyList<BookingRow> GetByCustomer(int customerId);
