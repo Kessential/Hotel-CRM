@@ -75,7 +75,7 @@ Theo HuongdanXDHTTTQL (slide 5), khảo sát cho ra bốn thứ làm đầu vào
 | R4 | Hiệu quả chương trình chăm sóc: số khách nhận, số phản hồi, tỷ lệ quan tâm/đặt phòng | `frm207_bc_customer_360` | – | D11 | không có (mục 3.2) |
 | R5 | Dashboard 360 theo khách: số lần ở, chi tiêu, số khiếu nại, điểm hài lòng trung bình | `frm207_bc_customer_360` | – | D5, D8; D2, D4 qua `ICustomerCareStats` | không có; thông tin nằm rải rác (mục 3.2) |
 
-**C. Dữ liệu (11 kho, 17 bảng)** – dùng chung tên cho DFD của hai người.
+**C. Dữ liệu (11 kho, 19 bảng)** – dùng chung tên cho DFD của hai người.
 
 | Mã | Kho | Bảng | Nguồn ghi | Chủ |
 |---|---|---|---|---|
@@ -85,8 +85,8 @@ Theo HuongdanXDHTTTQL (slide 5), khảo sát cho ra bốn thứ làm đầu vào
 | D4 | Khảo sát | `survey_criteria`, `surveys`, `survey_answers` | BM3; phiếu Chờ tạo tự động khi trả phòng (L3) | TV1 |
 | D5 | Khách hàng | `customers` | BM4 | TV2 |
 | D6 | Tương tác | `interactions` | tự ghi khi trả phòng (L3) và khi đóng phiếu yêu cầu (L2) | TV2 |
-| D7 | Phòng | `room_types`, `rooms` | Admin nhập ở `frm202_dm_room` | TV2 |
-| D8 | Lưu trú | `bookings` | BM5 | TV2 |
+| D7 | Phòng & dịch vụ | `room_types`, `rooms`, `hotel_services` | Admin nhập ở `frm202_dm_room`, `frm208_dm_service` | TV2 |
+| D8 | Lưu trú | `bookings`, `service_usages` | BM5; ghi nhận dịch vụ ở chi tiết `frm203_nv_stay` | TV2 |
 | D9 | Sổ điểm | `point_transactions` | BM5 (trả phòng), BM6, điểm thiện chí (L2) | TV2 |
 | D10 | Quà tặng & lượt đổi | `rewards`, `reward_redemptions` | Admin nhập quà ở `frm204_dm_reward`; BM6 | TV2 |
 | D11 | Chương trình chăm sóc | `campaigns`, `campaign_targets` | BM7 | TV2 |
@@ -517,12 +517,13 @@ Ví dụ tính tay (Q3): phiếu khiếu nại lập lúc 10:00 ngày 27/11/2026
 | F5.2 | Tra cứu hồ sơ 360 của khách | Xem lưu trú, tương tác, giao dịch điểm, phiếu yêu cầu của khách đang chọn; tổng chi tiêu, số lần ở, số dư điểm tính ngay; ghi tương tác (Lễ tân, Quản lý, Admin) | xem: mọi vai trò | `frm201_dm_customer` (trang chi tiết) | UC07 | – |
 | F6.1 | Cập nhật danh mục loại phòng và phòng | Loại phòng (tên, giá/đêm, sức chứa) và phòng (số, tầng, loại); xem phòng theo loại | Admin; vai trò khác xem | `frm202_dm_room` | UC08 | – |
 | F6.2 | Đặt phòng, nhận phòng, trả phòng | Đặt, nhận, trả, hủy; lọc theo khoảng ngày, trạng thái, khách. Trả phòng: cộng điểm, nâng hạng, ghi tương tác, tạo phiếu khảo sát chờ, trong một giao dịch | Lễ tân, Quản lý, Admin | `frm203_nv_stay` | UC08 | Q8, Q9; L3 |
+| F6.3 | Quản lý dịch vụ khách sạn | Danh mục dịch vụ (tên, nhóm, giá, còn cung cấp); ghi nhận khách đang ở dùng dịch vụ, xem dịch vụ đã dùng và tổng tiền | Lễ tân, Quản lý, Admin (danh mục: Admin) | `frm208_dm_service`, `frm203_nv_stay` (chi tiết) | UC08 | Q14 |
 | F7.1 | Cập nhật danh mục quà tặng | Tên quà, điểm quy đổi, hạng tối thiểu, số lượng, còn áp dụng | Admin; vai trò khác xem | `frm204_dm_reward` | UC09 | – |
 | F7.2 | Theo dõi sổ điểm và đổi quà | Xem sổ điểm của khách; đổi quà; hủy lượt đổi (trả quà về kho, hoàn điểm) | Lễ tân, Quản lý, Admin | `frm205_nv_loyalty` | UC09 | Q10 |
 | F8.1 | Lập và theo dõi chương trình chăm sóc | Tạo chương trình, chọn phân khúc (VIP, lâu chưa quay lại, sinh nhật trong tháng), lập danh sách khách, ghi phản hồi | tạo: Quản lý, Admin; ghi phản hồi: mọi vai trò | `frm206_nv_campaign` | UC10 | Q11; L4 |
 | F8.2 | Lập báo cáo khách hàng và dashboard 360 | Báo cáo khách theo hạng (có biểu đồ), hiệu quả chương trình chăm sóc, dashboard 360; xuất Excel | Quản lý, Admin | `frm207_bc_customer_360` | UC11 | R3, R4, R5; L6 |
 
-Ngoài 8 chức năng trên, phân hệ còn một việc tự động không có trang: khi phiếu yêu cầu của khách chuyển sang Đã đóng (UC04 của TV1), cộng điểm thiện chí và ghi một tương tác, cùng giao dịch với việc đóng phiếu (Q12, L2).
+Ngoài 9 chức năng trên, phân hệ còn một việc tự động không có trang: khi phiếu yêu cầu của khách chuyển sang Đã đóng (UC04 của TV1), cộng điểm thiện chí và ghi một tương tác, cùng giao dịch với việc đóng phiếu (Q12, L2).
 
 #### Số liệu nghiệp vụ dùng trong phân hệ
 
@@ -548,7 +549,7 @@ Viết theo bản web chốt 27/11 (`docs/PLAN.md` mục 3.1, 5.1, 5.6). Cột c
 | 1 | Cài đặt, chạy | Ứng dụng web chạy tại máy, mở bằng trình duyệt (Chrome, Edge) ở `http://localhost:5080`; chỉ nghe localhost, dùng HTTP nên không cần chứng chỉ HTTPS | Cổng đặt ở khóa `Urls` của `appsettings.json`; mở từ máy khác thì không vào được |
 | 2 | Cài đặt, chạy | Máy chấm không cần cài .NET hay máy chủ CSDL; từ lúc giải nén tới lúc đăng nhập không quá 3 phút theo README | `dotnet publish -c Release -r win-x64 --self-contained` (thêm `linux-x64` khi cần); thử trên máy sạch ngày 4/12 và lại ở P4 |
 | 3 | Cài đặt, chạy | Lần chạy đầu tự tạo CSDL có dữ liệu mẫu; xóa file CSDL rồi chạy lại là có lại dữ liệu mẫu | Tạo `hotel.db` từ `Database/schema.sql` + `Database/seed.sql` khi chưa có file |
-| 4 | Dữ liệu | Toàn bộ dữ liệu trong một file SQLite nằm cạnh ứng dụng; toàn vẹn do CSDL giữ | `Microsoft.Data.Sqlite`; `PRAGMA foreign_keys=ON` mỗi kết nối; CHECK cho trạng thái, điểm, số tiền, ngày; UNIQUE cho SĐT, email, giấy tờ, tên đăng nhập; 17 bảng đạt 3NF |
+| 4 | Dữ liệu | Toàn bộ dữ liệu trong một file SQLite nằm cạnh ứng dụng; toàn vẹn do CSDL giữ | `Microsoft.Data.Sqlite`; `PRAGMA foreign_keys=ON` mỗi kết nối; CHECK cho trạng thái, điểm, số tiền, ngày; UNIQUE cho SĐT, email, giấy tờ, tên đăng nhập; 19 bảng đạt 3NF |
 | 5 | Dữ liệu | Không mất hay lệch dữ liệu khi lỗi giữa chừng: thao tác ghi nhiều bảng hoặc thành công trọn vẹn, hoặc không để lại gì | Một `IUnitOfWork.Execute(...)` = một connection + một transaction; lời gọi lồng nhau tham gia transaction ngoài. L2 (đóng phiếu yêu cầu) và L3 (trả phòng) chạy trọn trong một transaction; integration test L2 rollback, L3 rollback |
 | 6 | Dữ liệu | Nhiều thao tác cùng lúc (nhiều tab, nhiều người dùng chung máy) không làm khóa hay hỏng CSDL | Mỗi request một `UnitOfWork`; SQLite bật `journal_mode=WAL` và `busy_timeout` |
 | 7 | Dữ liệu | Số liệu đã chốt không bị tính lại khi dữ liệu gốc đổi | Giá/đêm (`bookings.RatePerNight`), điểm quy đổi (`reward_redemptions.PointsSpent`), hạn SLA (`tickets.DueAt`) ghi một lần lúc lập |
@@ -581,7 +582,7 @@ Viết theo bản web chốt 27/11 (`docs/PLAN.md` mục 3.1, 5.1, 5.6). Cột c
 | F7 Khách hàng thân thiết | F7.1, F7.2 | `frm204_dm_reward`, `frm205_nv_loyalty` | TV2 |
 | F8 Chương trình chăm sóc & báo cáo khách hàng | F8.1, F8.2 | `frm206_nv_campaign`, `frm207_bc_customer_360` | TV2 |
 
-Tổng: 15 chức năng lá; 13 trang nghiệp vụ, thêm `frm000_login` và trang chủ `frm001_main`; 11 use case (UC01–UC11); 13 quy tắc (Q1–Q13); 5 báo cáo (R1–R5); 17 bảng trong 11 kho (D1–D11); 6 luồng liên phân hệ (L1–L6); 4 vai trò.
+Tổng: 16 chức năng lá; 14 trang nghiệp vụ, thêm `frm000_login` và trang chủ `frm001_main`; 11 use case (UC01–UC11); 14 quy tắc (Q1–Q14); 5 báo cáo (R1–R5); 19 bảng trong 11 kho (D1–D11); 6 luồng liên phân hệ (L1–L6); 4 vai trò.
 
 Giả định: một khách sạn khoảng 20 phòng, khoảng 10 nhân viên; người dùng là nhân viên khách sạn, khách hàng không đăng nhập; hệ thống chạy trên một máy, mở bằng trình duyệt tại máy đó; dữ liệu mẫu tháng 9–11/2026 (`docs/PLAN.md` mục 5.9).
 

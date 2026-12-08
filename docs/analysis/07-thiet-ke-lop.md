@@ -155,6 +155,7 @@ Sơ đồ: `diagrams/class-tv2.iuml`. Cột "Trạng thái": «đã có» là l�
 | `RoomType`, `Room` | danh mục phòng (kết tập ◇) | `Room.EnsureAvailable` (Q8, nêu ngày của booking đang giữ phòng); `RoomType.EnsureNameUnique`, `Room.EnsureNumberUnique` (không trùng tên loại, số phòng) | đã có |
 | `Booking` | một lần đặt/ở | constructor chốt `RatePerNight` (Q8); `EnsureValidDates(from, to)` (static, constructor và tìm phòng trống dùng chung); `CheckIn(now)`, `CheckOut(now)`, `Cancel()`; `Nights`, `TotalAmount` | đã có |
 | `PointTransaction` | một dòng sổ điểm | 4 hàm `For…` bảo đảm đúng liên kết theo lý do | đã có |
+| `HotelService`, `ServiceUsage` | danh mục dịch vụ khách sạn, lượt khách dùng (thêm 07/12) | `HotelService.RecordUsage(booking, quantity, now, recordedById)` (Q14: booking Đang ở, dịch vụ còn cung cấp, số lượng > 0, chép giá lúc dùng); `HotelService.EnsureNameUnique`; `ServiceUsage.Total`; `ServiceUsage` chỉ tạo qua `RecordUsage`, DAL không dựng lại, đọc dạng `ServiceUsageRow` | đã có |
 | `Reward`, `RewardRedemption` | quà, lượt đổi | `EnsureCanRedeem`, `Redeem`, `CancelRedemption` (Q10); `Reward.EnsureNameUnique` (không trùng tên quà) | đã có |
 | `Campaign`, `CampaignTarget` (hợp thành ◆) | chương trình chăm sóc, khách nhận | `IsEligible`, `AddTarget`, `EnsureHasTargets`, `RecordResponse` (Q11) | đã có |
 | `Receptionist` : `Employee` | vai trò Lễ tân | override các hàm quyền mà TV1 khai báo ở `Employee` | đợt 2, sau khi TV1 viết lại `Employee` |
@@ -171,6 +172,7 @@ Một chỗ lệch so với PLAN 5.3 (ghi ở `docs/PROGRESS.md` mục 8, TV1 + 
 | `ISegmentStrategy` + `VipSegment`, `LapsedGuestSegment`, `BirthdayMonthSegment`, `SegmentCandidate` | Strategy chọn khách (đã có) | – |
 | `CustomerService` | UC07 | repository khách, booking, chương trình (Q13), tương tác (`AddInteraction`, F5.2.5; Q13), sổ điểm (tab Sổ điểm, số dư); `ITicketQuery` (L5; danh sách phiếu cho hồ sơ 360, mục 6.2); `IEmployeeDirectory` (tên nhân viên ở tab Tương tác) |
 | `StayService` | UC08 | repository phòng, booking, khách, sổ điểm, tương tác; `ISurveyScheduler` (L3); `IUnitOfWork`; `IClock` |
+| `HotelServiceService` | UC08 (mở rộng, F6.3) | repository dịch vụ, booking; `IUnitOfWork`; `IClock`. `GetCatalog`, `GetUsages` mọi vai trò đọc; `SaveService` cần `CanManageCatalogs`; `RecordUsage` cần `CanManageStays` |
 | `LoyaltyService` | UC09 | repository quà, lượt đổi, sổ điểm, khách; `IUnitOfWork`; `IClock` |
 | `CampaignService` | UC10, Context của Strategy | danh sách `ISegmentStrategy`; repository chương trình, khách; `ITicketQuery` (L4); `IEmployeeDirectory` (cột "Người ghi"); `IUnitOfWork`; `IClock` |
 | `CustomerReportService` | R3, R4 | `ICustomerReportQuery` (R3), repository chương trình (R4, `GetReport`); cài ở DAL |

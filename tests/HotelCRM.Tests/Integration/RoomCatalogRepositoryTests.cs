@@ -7,7 +7,7 @@ namespace HotelCRM.Tests.Integration;
 
 /// <summary>
 /// Checks the room catalogue part of <see cref="RoomRepository"/> (frm202) on the seeded temporary database
-/// (P3, TV2); not one of the four integration cases of PLAN 5.8. Seed: 4 room types, 20 rooms 201-503.
+/// (P3, TV2); not one of the four integration cases of PLAN 5.8. Seed: 4 room types, 50 rooms 101-605 on 6 floors.
 /// </summary>
 public class RoomCatalogRepositoryTests
 {
@@ -24,11 +24,13 @@ public class RoomCatalogRepositoryTests
 
         // Assert
         Assert.Equal(["Deluxe đôi", "Gia đình", "Suite", "Tiêu chuẩn"], types.Select(type => type.Name));
-        Assert.Equal([6, 5, 3, 6], types.Select(type => type.Rooms.Count));
+        Assert.Equal([15, 10, 5, 20], types.Select(type => type.Rooms.Count));
         RoomType deluxe = types[0];
         Assert.Equal(1250000m, deluxe.PricePerNight);
         Assert.Equal(2, deluxe.Capacity);
-        Assert.Equal(["301", "302", "303", "304", "305", "306"], deluxe.Rooms.Select(room => room.Number));
+        Assert.Equal(
+            ["301", "302", "303", "304", "305", "306", "307", "308", "309", "310", "601", "602", "603", "604", "605"],
+            deluxe.Rooms.Select(room => room.Number));
         Assert.All(deluxe.Rooms, room => Assert.Same(deluxe, room.RoomType));
     }
 
@@ -69,7 +71,7 @@ public class RoomCatalogRepositoryTests
         Assert.NotNull(saved);
         Assert.Equal(1400000m, saved.PricePerNight);
         Assert.Equal(3, saved.Capacity);
-        Assert.Equal(6, saved.Rooms.Count);
+        Assert.Equal(15, saved.Rooms.Count);
         Assert.Equal(1150000m, bookings.FindById(8)!.RatePerNight);
     }
 
@@ -83,15 +85,15 @@ public class RoomCatalogRepositoryTests
         RoomType suite = repository.FindRoomType(4)!;
 
         // Act
-        int id = repository.AddRoom(new Room(0, "504", 5, suite));
+        int id = repository.AddRoom(new Room(0, "506", 5, suite));
         Room? saved = repository.FindById(id);
 
         // Assert
-        Assert.Equal(21, id);
+        Assert.Equal(51, id);
         Assert.NotNull(saved);
-        Assert.Equal("504", saved.Number);
+        Assert.Equal("506", saved.Number);
         Assert.Equal("Suite", saved.RoomType.Name);
-        Assert.Equal(4, repository.FindRoomType(4)!.Rooms.Count);
+        Assert.Equal(6, repository.FindRoomType(4)!.Rooms.Count);
     }
 
     [Fact]
@@ -104,11 +106,11 @@ public class RoomCatalogRepositoryTests
         RoomType family = repository.FindRoomType(3)!;
 
         // Act
-        repository.UpdateRoom(new Room(6, "406", 4, family));
+        repository.UpdateRoom(new Room(6, "411", 4, family));
         Room saved = repository.FindById(6)!;
 
         // Assert
-        Assert.Equal("406", saved.Number);
+        Assert.Equal("411", saved.Number);
         Assert.Equal(4, saved.Floor);
         Assert.Equal("Gia đình", saved.RoomType.Name);
     }

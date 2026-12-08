@@ -101,6 +101,22 @@ package "Domain.Loyalty" <<đã có>> {
     Goodwill
     Redemption
   }
+  class HotelService {
+    + Name : string
+    + Category : string
+    + Price : decimal
+    + IsActive : bool
+    + EnsureNameUnique(nameTaken) : void
+    + RecordUsage(booking, quantity, now, recordedById) : ServiceUsage
+  }
+  class ServiceUsage {
+    + BookingId : int
+    + ServiceId : int
+    + Quantity : int
+    + UnitPrice : decimal
+    + UsedAt : DateTime
+    + Total : decimal
+  }
   class Reward {
     + PointsCost : int
     + MinTier : MembershipTier
@@ -173,6 +189,7 @@ package "BLL.Segments" <<đã có>> {
 package "BLL.Services (TV2)" {
   class CustomerService
   class StayService
+  class HotelServiceService
   class LoyaltyService
   class CampaignService
   class CustomerReportService
@@ -227,6 +244,8 @@ Campaign "1" *-- "1..*" CampaignTarget
 Reward ..> RewardRedemption : <<create>>
 PointTransaction ..> RewardRedemption
 Booking ..> Room : giá chốt lúc tạo
+HotelService ..> ServiceUsage : <<create>>
+HotelService ..> Booking : chỉ khi Đang ở
 
 ' Services
 CampaignService --> "*" ISegmentStrategy : Strategy

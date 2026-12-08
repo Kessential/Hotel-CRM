@@ -30,12 +30,12 @@ public class RoomCatalogServiceTests
 
         // Act
         int typeId = service.SaveRoomType(admin, null, "Tổng thống", 9_000_000m, 4);
-        int roomId = service.SaveRoom(admin, null, typeId, "601", 6);
+        int roomId = service.SaveRoom(admin, null, typeId, "701", 7);
 
         // Assert
         Room room = new RoomRepository(unitOfWork).FindById(roomId)!;
-        Assert.Equal("601", room.Number);
-        Assert.Equal(6, room.Floor);
+        Assert.Equal("701", room.Number);
+        Assert.Equal(7, room.Floor);
         Assert.Equal("Tổng thống", room.RoomType.Name);
         Assert.Equal(9_000_000m, room.RoomType.PricePerNight);
     }

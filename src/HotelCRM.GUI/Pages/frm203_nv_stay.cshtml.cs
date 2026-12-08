@@ -19,7 +19,9 @@ namespace HotelCRM.GUI.Pages;
 /// <remarks>
 /// A booking is made in two steps in one modal: "Tìm phòng" sends the dates and the customer keyword and reopens
 /// the modal with the matching customers and the free rooms; "Thực hiện" books. The filters of the grid travel in
-/// the address, also on a POST, so a row action keeps them.
+/// the address, also on a POST, so a row action keeps them. With <c>?id=</c> the page shows one stay and the hotel
+/// services the guest used (F6.3): the grid links each booking to it, and a guest in the house can have a service
+/// recorded there.
 /// </remarks>
 public sealed class frm203_nv_stayModel : PageModel
 {
@@ -27,11 +29,13 @@ public sealed class frm203_nv_stayModel : PageModel
     public const int CustomerChoices = 20;
 
     private readonly StayService _stays;
+    private readonly HotelServiceService _hotelServices;
 
-    /// <summary>Creates the page with the request's StayService.</summary>
-    public frm203_nv_stayModel(StayService stays)
+    /// <summary>Creates the page with the request's StayService and HotelServiceService.</summary>
+    public frm203_nv_stayModel(StayService stays, HotelServiceService hotelServices)
     {
         _stays = stays;
+        _hotelServices = hotelServices;
     }
 
     /// <summary>Filter: the stay has a night on or after this day.</summary>
@@ -62,6 +66,18 @@ public sealed class frm203_nv_stayModel : PageModel
     /// <summary>Free rooms of the chosen dates; null until they have been searched.</summary>
     public IReadOnlyList<Room>? FreeRooms { get; private set; }
 
+    /// <summary>The stay shown on the detail page (<c>?id=</c>), or null on the grid.</summary>
+    public BookingRow? Detail { get; private set; }
+
+    /// <summary>The services the guest of <see cref="Detail"/> used, in time order.</summary>
+    public IReadOnlyList<ServiceUsageRow> Usages { get; private set; } = [];
+
+    /// <summary>The services offered now: the list of the "Ghi nhận dịch vụ" modal.</summary>
+    public IReadOnlyList<HotelService> OfferedServices { get; private set; } = [];
+
+    /// <summary>Fields of the "Ghi nhận dịch vụ" modal.</summary>
+    public ServiceInput ServiceForm { get; set; } = new();
+
     /// <summary>Fields of the booking modal.</summary>
     public BookingInput Input { get; set; } = new();
 
@@ -73,10 +89,35 @@ public sealed class frm203_nv_stayModel : PageModel
         .Where(pair => pair.Key != "handler")
         .ToDictionary(pair => pair.Key, pair => pair.Value.ToString());
 
-    /// <summary>The booking grid. A refusal goes back to the home page with the toast.</summary>
-    public IActionResult OnGet()
+    /// <summary>
+    /// The booking grid, or one stay when <paramref name="id"/> is given. An <c>?id=</c> no booking has (a hand-edited
+    /// address) shows the grid. A refusal goes back to the home page with the toast.
+    /// </summary>
+    public IActionResult OnGet(int? id)
     {
-        return ErrorHandler.Run(this, ShowPage, () => RedirectToPage("/frm001_main"));
+        return ErrorHandler.Run(
+            this, () => id is null ? ShowPage() : ShowDetail(id.Value), () => RedirectToPage("/frm001_main"));
+    }
+
+    /// <summary>
+    /// "Thực hiện" of the "Ghi nhận dịch vụ" modal → <see cref="HotelServiceService.RecordUsage"/> for the stay
+    /// <paramref name="id"/>; back to that stay.
+    /// </summary>
+    public IActionResult OnPostRecordService(int id, [Bind(Prefix = nameof(ServiceForm))] ServiceInput serviceForm)
+    {
+        ServiceForm = serviceForm;
+        return ErrorHandler.Run(this, () =>
+        {
+            if (!ModelState.IsValid)
+            {
+                return ShowDetail(id);
+            }
+
+            _hotelServices.RecordUsage(
+                HttpContext.GetActor(), id, serviceForm.ServiceId!.Value, serviceForm.Quantity!.Value);
+            TempData[ToastKeys.Success] = $"Đã ghi nhận dịch vụ cho đặt phòng {id}.";
+            return RedirectToPage("/frm203_nv_stay", new { id });
+        }, () => ErrorHandler.Run(this, () => ShowDetail(id), () => RedirectToPage("/frm001_main")));
     }
 
     /// <summary>"Tìm phòng": the matching customers and <see cref="StayService.FindAvailableRooms"/> for the dates.</summary>
@@ -190,6 +231,12 @@ public sealed class frm203_nv_stayModel : PageModel
         return new StatusBadge(StatusText(status), tone);
     }
 
+    /// <summary>Values "Ghi nhận dịch vụ" puts in the empty modal: one unit.</summary>
+    public static string ServiceDefaults()
+    {
+        return JsonSerializer.Serialize(new Dictionary<string, string> { ["ServiceForm.Quantity"] = "1" });
+    }
+
     /// <summary>Values a row button puts in its modal (form.js).</summary>
     public static string RowValues(BookingRow row)
     {
@@ -248,6 +295,23 @@ public sealed class frm203_nv_stayModel : PageModel
         }
     }
 
+    private IActionResult ShowDetail(int id)
+    {
+        Employee actor = HttpContext.GetActor();
+        // As the grid: this page is closed to the agent (09-giao-dien.md 4.2).
+        actor.EnsureCanManageStays();
+
+        Detail = _stays.FindStay(id);
+        if (Detail is null)
+        {
+            return RedirectToPage("/frm203_nv_stay", new { id = (int?)null });
+        }
+
+        Usages = _hotelServices.GetUsages(id);
+        OfferedServices = _hotelServices.GetCatalog().Where(service => service.IsActive).ToList();
+        return Page();
+    }
+
     private IActionResult ShowPage()
     {
         Employee actor = HttpContext.GetActor();
@@ -291,6 +355,19 @@ public sealed class frm203_nv_stayModel : PageModel
 
         /// <summary>Free room chosen in the list; required to book.</summary>
         public int? RoomId { get; set; }
+    }
+
+    /// <summary>Form of the "Ghi nhận dịch vụ" modal.</summary>
+    public sealed class ServiceInput
+    {
+        /// <summary>Service chosen in the list.</summary>
+        [Required(ErrorMessage = "Chọn dịch vụ.")]
+        public int? ServiceId { get; set; }
+
+        /// <summary>Units used.</summary>
+        [Required(ErrorMessage = "Nhập số lượng.")]
+        [Range(1, 1000, ErrorMessage = "Số lượng phải từ 1 đến 1.000.")]
+        public int? Quantity { get; set; }
     }
 
     /// <summary>Form of the row modals.</summary>
