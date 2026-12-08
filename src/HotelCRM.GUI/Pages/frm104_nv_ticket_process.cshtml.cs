@@ -75,15 +75,19 @@ public sealed class frm104_nv_ticket_processModel : PageModel
     /// </summary>
     public IActionResult OnGet(int? id)
     {
-        if (id is null)
+        return ErrorHandler.Run(this, () =>
         {
-            Employee actor = HttpContext.GetActor();
-            return actor.CanClose()
-                ? RedirectToPage("/frm103_nv_ticket_search", new { state = ResolvedState.StateName })
-                : RedirectToPage("/frm103_nv_ticket_search", new { agent = actor.Id, active = true });
-        }
+            if (id is null)
+            {
+                Employee actor = HttpContext.GetActor();
+                return actor.CanClose()
+                    ? RedirectToPage("/frm103_nv_ticket_search", new { state = ResolvedState.StateName })
+                    : RedirectToPage("/frm103_nv_ticket_search",
+                        new { agent = actor.Id, state = frm103_nv_ticket_searchModel.ActiveStates });
+            }
 
-        return ErrorHandler.Run(this, () => ShowPage(id.Value), () => RedirectToPage("/frm103_nv_ticket_search"));
+            return ShowPage(id.Value);
+        }, () => RedirectToPage("/frm103_nv_ticket_search"));
     }
 
     /// <summary>"Bắt đầu xử lý" → <see cref="TicketService.Start"/>.</summary>

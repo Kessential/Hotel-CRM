@@ -22,7 +22,7 @@ Cây dựng theo góp ý của thầy (chốt 29/11, thay cách chia 8 nhánh th
 | F3 Điều phối và xử lý phiếu yêu cầu | nghiệp vụ CSKH | F3.1 Tra cứu và phân công phiếu yêu cầu · F3.2 Xử lý phiếu yêu cầu và ghi nhật ký | `frm103_nv_ticket_search`, `frm104_nv_ticket_process` | TV1 |
 | F4 Đánh giá hài lòng | nghiệp vụ CSKH | F4.1 Ghi phiếu khảo sát | `frm105_nv_survey` | TV1 |
 | F5 Quản lý hồ sơ khách hàng | nghiệp vụ quan hệ KH | F5.1 Cập nhật hồ sơ khách · F5.2 Tra cứu hồ sơ 360 của khách | `frm201_dm_customer` | TV2 |
-| F6 Quản lý lưu trú | nghiệp vụ quan hệ KH | F6.2 Đặt phòng, nhận phòng, trả phòng | `frm203_nv_stay` | TV2 |
+| F6 Quản lý lưu trú | nghiệp vụ quan hệ KH | F6.2 Đặt phòng, nhận phòng, trả phòng · F6.3 Quản lý dịch vụ khách sạn | `frm203_nv_stay`, `frm208_dm_service` | TV2 |
 | F7 Quản lý khách hàng thân thiết | nghiệp vụ quan hệ KH | F7.2 Theo dõi sổ điểm và đổi quà · F7.3 Cộng điểm thiện chí (tự động) | `frm205_nv_loyalty`; F7.3 không có trang | TV2 |
 | F8 Chăm sóc khách hàng theo chương trình | nghiệp vụ quan hệ KH | F8.1 Lập và theo dõi chương trình chăm sóc | `frm206_nv_campaign` | TV2 |
 | Báo cáo thống kê | chung | F4.2 Lập báo cáo CSKH (R1, R2) · F8.2 Lập báo cáo khách hàng và dashboard 360 (R3, R4, R5) | `frm106_bc_customer_care`, `frm207_bc_customer_360` | TV1 + TV2 |
@@ -74,6 +74,7 @@ File sơ đồ: `diagrams/bfd-tv2.iuml` (nhánh cấp 2 F5–F8, chức năng c�
 | | F5.2 Tra cứu hồ sơ 360 của khách | Xem lưu trú, tương tác, giao dịch điểm, phiếu yêu cầu của khách đang chọn; tổng chi tiêu, số lần ở, số dư; ghi tương tác (khách gọi, gửi email) | `frm201_dm_customer` (trang chi tiết) | UC07 | `CustomerService` | `GetProfile`, `AddInteraction` | `Interaction` (khi ghi); còn lại chỉ đọc |
 | F6 Quản lý lưu trú | F6.1 Cập nhật danh mục loại phòng và phòng | Loại phòng (giá/đêm, sức chứa) và các phòng thuộc loại đó; xem phòng theo loại | `frm202_dm_room` | UC08 | `StayService` | `GetRoomTypes`, `SaveRoomType`, `SaveRoom` | `RoomType`, `Room` |
 | | F6.2 Đặt phòng, nhận phòng, trả phòng | Đặt, nhận, trả, hủy; trả phòng cộng điểm và sinh phiếu khảo sát chờ | `frm203_nv_stay` | UC08 | `StayService` | `FindAvailableRooms`, `Book`, `CheckIn`, `CheckOut`, `Cancel`, `Search` | `Booking`, `Room` (Q8), `MembershipTier`, `Customer` (Q9) |
+| | F6.3 Quản lý dịch vụ khách sạn | Danh mục dịch vụ (tên, nhóm, giá, còn cung cấp); ghi nhận khách đang ở dùng dịch vụ, xem dịch vụ đã dùng và tổng tiền | `frm208_dm_service`, `frm203_nv_stay` (chi tiết) | UC08 | `HotelServiceService` | `GetCatalog`, `SaveService`, `RecordUsage`, `GetUsages` | `HotelService`, `ServiceUsage` (Q14) |
 | F7 Quản lý khách hàng thân thiết | F7.1 Cập nhật danh mục quà tặng | Quà, điểm quy đổi, hạng tối thiểu, số lượng | `frm204_dm_reward` | UC09 | `LoyaltyService` | `GetRewards`, `SaveReward` | `Reward` |
 | | F7.2 Theo dõi sổ điểm và đổi quà | Xem sổ điểm, đổi quà, hủy lượt đổi | `frm205_nv_loyalty` | UC09 | `LoyaltyService` | `GetLedger`, `Redeem`, `CancelRedemption` | `Reward`, `RewardRedemption`, `PointTransaction` (Q10) |
 | F8 Chăm sóc khách hàng theo chương trình | F8.1 Lập và theo dõi chương trình chăm sóc | Chọn phân khúc, lập danh sách, ghi phản hồi | `frm206_nv_campaign` | UC10 | `CampaignService` | `GetSegments`, `PreviewTargets`, `Create`, `RecordResponse` | `Campaign` (Q11), `ISegmentStrategy` |
@@ -92,6 +93,7 @@ Theo góp ý của thầy: sơ đồ phân rã thể hiện **tất cả** chứ
 | | F5.2 Tra cứu hồ sơ 360 của khách | F5.2.1 Xem lịch sử lưu trú · F5.2.2 Xem lịch sử tương tác · F5.2.3 Xem sổ điểm · F5.2.4 Tính tổng chi tiêu, số lần ở, số dư điểm · F5.2.5 Ghi tương tác với khách · F5.2.6 Xem phiếu yêu cầu của khách |
 | F6 Quản lý lưu trú | F6.1 Cập nhật danh mục loại phòng và phòng | F6.1.1 Thêm, sửa loại phòng · F6.1.2 Thêm, sửa phòng · F6.1.3 Xem phòng theo loại phòng |
 | | F6.2 Đặt phòng, nhận phòng, trả phòng | F6.2.1 Tìm phòng trống · F6.2.2 Đặt phòng · F6.2.3 Nhận phòng · F6.2.4 Trả phòng (cộng điểm, xét hạng, tạo phiếu khảo sát chờ) · F6.2.5 Hủy đặt phòng · F6.2.6 Tìm và lọc đặt phòng |
+| | F6.3 Quản lý dịch vụ khách sạn | F6.3.1 Thêm, sửa dịch vụ trong danh mục · F6.3.2 Ngừng cung cấp dịch vụ · F6.3.3 Ghi nhận khách dùng dịch vụ · F6.3.4 Xem dịch vụ đã dùng và tổng tiền |
 | F7 Quản lý khách hàng thân thiết | F7.1 Cập nhật danh mục quà tặng | F7.1.1 Thêm, sửa quà · F7.1.2 Ngừng áp dụng quà |
 | | F7.2 Theo dõi sổ điểm và đổi quà | F7.2.1 Tra cứu sổ điểm và số dư · F7.2.2 Kiểm tra điều kiện đổi quà · F7.2.3 Ghi nhận đổi quà · F7.2.4 Hủy lượt đổi, hoàn điểm |
 | | F7.3 Cộng điểm thiện chí (tự động khi phiếu yêu cầu của khách đóng, Q12, L2) | – (không có trang; chạy trong giao dịch đóng phiếu của TV1) |
@@ -109,7 +111,7 @@ Thầy yêu cầu hệ thống nào cũng có nhánh **Quản trị hệ thống
 |---|---|---|
 | Quản trị hệ thống (chung) | – | – (đăng nhập, nhân viên, phân quyền thuộc TV1) |
 | Quản lý danh mục (chung) | `DANHMUC` | F6.1, F7.1 |
-| Bốn nhánh nghiệp vụ F5, F6, F7, F8 | `NGHIEPVU` | F5.1, F5.2; F6.2; F7.2, F7.3; F8.1 |
+| Bốn nhánh nghiệp vụ F5, F6, F7, F8 | `NGHIEPVU` | F5.1, F5.2; F6.2, F6.3; F7.2, F7.3; F8.1 |
 | Báo cáo thống kê (chung) | `BAOCAO` | F8.2 (F8.2.1–F8.2.4) |
 
 Không gom F5–F8 vào một nhánh "Nghiệp vụ quan hệ khách hàng": cây khi đó chỉ còn 5 nhánh cấp 2, không đạt định mức ≥ 6 nhánh của checklist.

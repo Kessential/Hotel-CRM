@@ -20,7 +20,7 @@ skinparam nodesep 60
 skinparam ranksep 70
 set separator none
 
-title Sơ đồ thực thể liên kết - Hotel CRM v2 (17 bảng)
+title Sơ đồ thực thể liên kết - Hotel CRM v2 (19 bảng)
 
 !includesub erd-tv1.iuml!ENTITIES
 !include erd-tv2.iuml

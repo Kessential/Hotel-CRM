@@ -1,3 +1,4 @@
+using HotelCRM.BLL.Factories;
 using HotelCRM.BLL.Services;
 using HotelCRM.Domain.Common;
 using HotelCRM.Domain.Interfaces;
@@ -192,13 +193,73 @@ public class TicketServiceTests
         Assert.Equal("Không tìm thấy phiếu yêu cầu 99.", exception.Message);
     }
 
-    private TicketService Service()
+    // Q3 card of frm102, filed 20/11/2026 08:00. Hand table: hours = base hours × multiplier of the raised
+    // priority × tier factor. Maintenance 12 h, VIP (+2, × 0.5), Medium → Urgent (× 0.25): 12 × 0.25 × 0.5 = 1.5 h.
+    // Complaint 24 h, Gold (+1, × 0.75), Medium → High (× 0.5): 24 × 0.5 × 0.75 = 9 h.
+    // ServiceRequest 8 h, Standard, Low (× 2): 8 × 2 × 1 = 16 h.
+    [Theory]
+    [Trait("TC", "TC1-08")]
+    [InlineData(MaintenanceTicket.TypeKey, VipId, TicketPriority.Medium, TicketPriority.Urgent, 1.5, 20, 9, 30)]
+    [InlineData(ComplaintTicket.TypeKey, GoldId, TicketPriority.Medium, TicketPriority.High, 9.0, 20, 17, 0)]
+    [InlineData(ServiceRequestTicket.TypeKey, StandardId, TicketPriority.Low, TicketPriority.Low, 16.0, 21, 0, 0)]
+    public void PreviewDueAt_TypeTierAndPriority_RaisesPriorityAndGivesDueTime(
+        string typeKey, int customerId, TicketPriority chosen, TicketPriority raised,
+        double hours, int day, int hour, int minute)
+    {
+        // Act
+        DueAtPreview preview = Service().PreviewDueAt(typeKey, customerId, chosen);
+
+        // Assert
+        Assert.Equal(chosen, preview.RequestedPriority);
+        Assert.Equal(raised, preview.Priority);
+        Assert.Equal(hours, preview.Hours, precision: 6);
+        Assert.Equal(new DateTime(2026, 11, day, hour, minute, 0), preview.DueAt);
+    }
+
+    [Fact]
+    [Trait("TC", "TC1-08")]
+    public void PreviewDueAt_ThenCreateSameTicket_CardMatchesSavedTicket()
+    {
+        // Arrange
+        TicketService service = Service();
+        DueAtPreview preview = service.PreviewDueAt(ComplaintTicket.TypeKey, VipId, TicketPriority.Medium);
+
+        // Act
+        service.CreateTicket(Manager(), Complaint(VipId, TicketPriority.Medium));
+
+        // Assert
+        SupportTicket saved = Assert.Single(_tickets.Added);
+        Assert.Equal(preview.Priority, saved.Priority);
+        Assert.Equal(preview.DueAt, saved.DueAt);
+    }
+
+    [Fact]
+    public void GetTicketTypes_FactoriesRegisteredInAnyOrder_SortedByTypeKey()
+    {
+        // Arrange
+        var factories = new TicketFactory[]
+        {
+            new ServiceRequestTicketFactory(),
+            new MaintenanceTicketFactory(),
+            new ComplaintTicketFactory(),
+        }.ToDictionary(factory => factory.TypeKey);
+
+        // Act
+        IReadOnlyList<TicketFactory> types = Service(factories).GetTicketTypes();
+
+        // Assert
+        Assert.Equal(
+            new[] { ComplaintTicket.TypeKey, MaintenanceTicket.TypeKey, ServiceRequestTicket.TypeKey },
+            types.Select(type => type.TypeKey));
+    }
+
+    private TicketService Service(IReadOnlyDictionary<string, TicketFactory>? factories = null)
     {
         return new TicketService(
             _tickets,
             _employees,
             new FakeDepartmentRepository(),
-            TicketTestData.Factories(),
+            factories ?? TicketTestData.Factories(),
             new ITicketObserver[] { _observer },
             _customers,
             _stays,
