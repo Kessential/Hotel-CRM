@@ -24,7 +24,7 @@ public sealed class ModalFormTagHelper : TagHelper
     /// <summary>
     /// Hidden field that tells the page which modal a POST came from. Success redirects to a GET (the toast
     /// says what was done), so a POST from this modal that renders the page again has failed or needs more
-    /// input (a field error, a refused rule, "Tìm phòng"): the modal opens again with what the user typed.
+    /// input (a field error, a refused rule): the modal opens again with what the user typed.
     /// </summary>
     public const string SourceField = "_modal";
 

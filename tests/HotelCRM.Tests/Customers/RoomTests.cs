@@ -61,4 +61,27 @@ public class RoomTests
         // Act + Assert
         room305.EnsureAvailable(Dec10, Dec12, new[] { other });
     }
+
+    [Fact]
+    public void PriceFor_ThreeNights_ThreeTimesThePricePerNight()
+    {
+        // Arrange: room 305 is 1.250.000đ per night.
+        Room room = CustomerTestData.NewRoom();
+
+        // Act: nights of the 10th, 11th and 12th; the hours do not count.
+        decimal price = room.PriceFor(Dec10.AddHours(14), Dec13.AddHours(9));
+
+        // Assert
+        Assert.Equal(3_750_000m, price);
+    }
+
+    [Fact]
+    public void PriceFor_CheckOutOnCheckInDay_ThrowsValidation()
+    {
+        // Arrange
+        Room room = CustomerTestData.NewRoom();
+
+        // Act + Assert
+        Assert.Throws<ValidationException>(() => room.PriceFor(Dec10, Dec10));
+    }
 }
