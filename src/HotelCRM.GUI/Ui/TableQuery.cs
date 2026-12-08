@@ -4,13 +4,16 @@ using HotelCRM.Domain.Paging;
 namespace HotelCRM.GUI.Ui;
 
 /// <summary>
-/// The query string keys of the shared table (PLAN 5.1: <c>?page=&amp;sort=</c>, plus <c>desc</c> for the
-/// direction) and the one place that reads them, so every list page understands the same links.
+/// The query string keys of the shared table (<c>?p=&amp;sort=</c>, plus <c>desc</c> for the direction) and
+/// the one place that reads them, so every list page understands the same links.
 /// </summary>
 public static class TableQuery
 {
-    /// <summary>1-based page number.</summary>
-    public const string PageKey = "page";
+    /// <summary>
+    /// 1-based page number. Not "page": Razor Pages uses that route value for the page's own path, so a form or
+    /// redirect that carries the list's query string would overwrite it and lose its address.
+    /// </summary>
+    public const string PageKey = "p";
 
     /// <summary>Sort key of a column, e.g. "name".</summary>
     public const string SortKey = "sort";
