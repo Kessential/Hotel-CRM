@@ -106,6 +106,7 @@ public class RoomTests
     }
 
     [Fact]
+    [Trait("TC", "TC2-03")]
     public void EnsureAvailable_GuestPastCheckOutDayStillInTheRoom_ThrowsBusinessRuleNamingTheStay()
     {
         // Arrange
@@ -121,6 +122,7 @@ public class RoomTests
     }
 
     [Fact]
+    [Trait("TC", "TC2-03")]
     public void IsAvailable_GuestPastCheckOutDay_HoldsTheRoomOnlyThroughTonight()
     {
         // Arrange
@@ -131,6 +133,7 @@ public class RoomTests
     }
 
     [Fact]
+    [Trait("TC", "TC2-03")]
     public void IsAvailable_GuestDueOutToday_RoomFreeForAGuestComingToday()
     {
         // Arrange
@@ -142,6 +145,7 @@ public class RoomTests
     }
 
     [Fact]
+    [Trait("TC", "TC2-03")]
     public void IsAvailable_ReservationNeverCheckedIn_DoesNotHoldTheRoomAfterItsDates()
     {
         // Arrange: booked 02–04, the guest never came; only a guest in the room is held past the dates.
