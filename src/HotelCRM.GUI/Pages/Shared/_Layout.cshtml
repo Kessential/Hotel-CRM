@@ -97,7 +97,7 @@
                 <div class="hc-ph">
                     <div>
                         <h1>@ViewData["Title"]</h1>
-                        <div class="hc-map">@pagePath.TrimStart('/')@(ViewData["Trace"] is string trace ? " · " + trace : "")</div>
+                        <div class="hc-trace">@pagePath.TrimStart('/')@(ViewData["Trace"] is string trace ? " · " + trace : "")</div>
                     </div>
                     <div class="hc-phr">@await RenderSectionAsync("PageActions", required: false)</div>
                 </div>
