@@ -62,7 +62,7 @@ Phần TV2 của sơ đồ: `diagrams/use-case-tv2.iuml`. Sơ đồ dùng alias 
 | UC | Tên | Tác nhân | Trang | Phức hợp | Liên phân hệ |
 |---|---|---|---|---|---|
 | UC07 | Quản lý hồ sơ khách 360 | Lễ tân, Quản lý; CSKH chỉ xem | `frm201_dm_customer` | | L5: hỏi `ITicketQuery` trước khi xóa |
-| UC08 | Đặt phòng & lưu trú (mở rộng: danh mục phòng; bao gồm: trả phòng) | Lễ tân, Quản lý | `frm202_dm_room`, `frm203_nv_stay` | ✓ | L3: trả phòng gọi `ISurveyScheduler` |
+| UC08 | Đặt phòng & lưu trú (mở rộng: danh mục phòng, dịch vụ khách sạn; bao gồm: trả phòng) | Lễ tân, Quản lý | `frm202_dm_room`, `frm203_nv_stay`, `frm208_dm_service` | ✓ | L3: trả phòng gọi `ISurveyScheduler` |
 | UC09 | Đổi quà (mở rộng: danh mục quà) | Lễ tân, Quản lý | `frm204_dm_reward`, `frm205_nv_loyalty` | ✓ | |
 | UC10 | Chương trình chăm sóc (mở rộng: ghi phản hồi) | tạo: Quản lý; ghi phản hồi: Lễ tân, CSKH, Quản lý | `frm206_nv_campaign` | ✓ | L4: hỏi `ITicketQuery` khiếu nại chưa đóng |
 | UC11 | Báo cáo khách hàng & dashboard 360 | Quản lý | `frm207_bc_customer_360` | | L6: hỏi `ICustomerCareStats` |
@@ -221,12 +221,12 @@ Lỗi E2–E4 cũng được kiểm ở trang (báo lỗi cạnh ô, con trỏ n
 | Mô tả ngắn | Giữ phòng cho khách theo khoảng ngày với giá chốt; ghi nhận khách nhận phòng và trả phòng; khi trả phòng thì tích điểm cho khách và chuyển lần ở sang khảo sát hài lòng |
 | Tiền điều kiện | Người dùng đã đăng nhập với vai trò Lễ tân, Quản lý hoặc Admin; khách đã có hồ sơ (UC07) |
 | Hậu điều kiện | Đặt phòng: có booking "Đã đặt" với giá/đêm đã chốt. Nhận phòng: booking "Đang ở". Trả phòng: booking "Đã trả phòng", sổ điểm có thêm một dòng Lưu trú, hạng khách đã xét lại, có một tương tác và một phiếu khảo sát "Chờ". Hủy: booking "Đã hủy" |
-| Quy tắc | Q6 (quyền), Q8 (ngày, trùng lịch, giá chốt, trạng thái), Q9 (tích điểm, nâng hạng) |
-| Bảng dữ liệu | đọc `customers`, `rooms`, `room_types`; ghi `bookings`, `point_transactions`, `customers.Tier`, `interactions`; qua TV1: `surveys` |
-| Trang | `frm203_nv_stay` (mở rộng: `frm202_dm_room`) |
+| Quy tắc | Q6 (quyền), Q8 (ngày, trùng lịch, giá chốt, trạng thái), Q9 (tích điểm, nâng hạng), Q14 (ghi nhận dịch vụ khách sạn) |
+| Bảng dữ liệu | đọc `customers`, `rooms`, `room_types`, `hotel_services`; ghi `bookings`, `point_transactions`, `customers.Tier`, `interactions`, `service_usages`; qua TV1: `surveys` |
+| Trang | `frm203_nv_stay` (mở rộng: `frm202_dm_room`, `frm208_dm_service`) |
 | Biểu mẫu | BM5 Phiếu đặt phòng / nhận–trả phòng |
 | Liên phân hệ | L3: `ISurveyScheduler.ScheduleFor` (TV1 cài), chạy trong giao dịch của `StayService.CheckOut` |
-| Service | `StayService` |
+| Service | `StayService`; `HotelServiceService` (dịch vụ khách sạn) |
 
 **Luồng chính A – Đặt phòng**
 1. Lễ tân chọn khách (tìm theo tên hoặc SĐT), chọn ngày nhận, ngày trả.
@@ -254,6 +254,7 @@ Lỗi E2–E4 cũng được kiểm ở trang (báo lỗi cạnh ô, con trỏ n
 **Luồng phụ**
 - A2a. Không còn phòng trống trong khoảng ngày: hệ thống báo, lễ tân đổi ngày hoặc phòng.
 - D. Hủy: lễ tân chọn booking "Đã đặt", bấm Hủy; hệ thống chuyển sang "Đã hủy". Booking đã hủy không chặn phòng và không tính vào báo cáo.
+- F. Ghi nhận dịch vụ khách sạn (mở rộng, F6.3, Q14): ở chi tiết lưu trú của frm203, lễ tân chọn booking "Đang ở", bấm Ghi nhận dịch vụ, chọn dịch vụ còn cung cấp và nhập số lượng; hệ thống kiểm tra quyền và Q14, chép giá hiện tại của dịch vụ vào lượt dùng, rồi hiện lượt dùng cùng tổng tiền dịch vụ của lần ở. Admin thêm, sửa danh mục dịch vụ ở `frm208_dm_service`. Tiền dịch vụ không gộp vào hóa đơn trả phòng (L3 không đổi).
 - E. Danh mục phòng (mở rộng, frm202, Admin): thêm/sửa loại phòng (tên, giá/đêm > 0, sức chứa > 0) và phòng (số phòng, tầng > 0, loại). Đổi giá/đêm của loại phòng không làm đổi giá của các booking đã đặt.
 
 **Luồng ngoại lệ** (loại ngoại lệ → thông báo tiếng Việt; dữ liệu giữ nguyên)

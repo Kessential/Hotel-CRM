@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using HotelCRM.DAL.Sqlite;
 using HotelCRM.Domain.Common;
@@ -35,9 +37,10 @@ public sealed class CustomerRepository : ICustomerRepository
 
     // Filter bar of frm201. Each condition is switched off by a NULL (or 0) parameter, so the text of the
     // statement is the same for every filter and no value is written into it. The keyword also matches the
-    // identity number here: the receptionist often has only the ID card in hand.
+    // identity number here: the receptionist often has only the ID card in hand. The name is compared without
+    // accents or case (hc_fold, registered by SearchPage), so "do minh" finds "Đỗ Minh".
     private const string WhereFilter = """
-         WHERE ($pattern IS NULL OR c.FullName LIKE $pattern ESCAPE '\' OR c.Phone LIKE $pattern ESCAPE '\'
+         WHERE ($pattern IS NULL OR hc_fold(c.FullName) LIKE hc_fold($pattern) ESCAPE '\' OR c.Phone LIKE $pattern ESCAPE '\'
                 OR c.Email LIKE $pattern ESCAPE '\' OR c.IdentityNumber LIKE $pattern ESCAPE '\')
            AND ($tier IS NULL OR c.Tier = $tier)
            AND ($nationality IS NULL OR c.Nationality = $nationality)
@@ -157,6 +160,8 @@ public sealed class CustomerRepository : ICustomerRepository
         // COUNT(*) OVER () in the page query would be lost when the page is past the end.
         using SqliteCommand count = _unitOfWork.CreateCommand("SELECT COUNT(*) FROM customers c" + WhereFilter + ";");
         AddFilter(count, filter);
+        // The function belongs to the connection, which both statements share; registering it again replaces it.
+        count.Connection!.CreateFunction<string?, string?>("hc_fold", Fold, isDeterministic: true);
 
         string sortColumn = page.Sort is not null && SortColumns.TryGetValue(page.Sort, out string? column)
             ? column
@@ -313,6 +318,20 @@ public sealed class CustomerRepository : ICustomerRepository
             // Normally a RESTRICT foreign key: Q13 in Customer should have stopped the delete before this.
             throw new DataAccessException($"Không xóa được khách hàng {id}.", exception);
         }
+    }
+
+    // "Đỗ Minh" -> "do minh". Decomposing (FormD) splits an accented letter into the letter and its marks, which are
+    // then dropped; "đ" is a letter of its own and does not split, so it is replaced by hand.
+    private static string? Fold(string? text)
+    {
+        if (text is null)
+        {
+            return null;
+        }
+
+        IEnumerable<char> letters = text.Normalize(NormalizationForm.FormD)
+            .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark);
+        return string.Concat(letters).ToLowerInvariant().Replace('đ', 'd');
     }
 
     // Blank text means "no condition" (NULL), so the page does not have to tell empty boxes from missing ones.

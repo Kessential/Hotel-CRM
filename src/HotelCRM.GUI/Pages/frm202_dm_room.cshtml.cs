@@ -35,6 +35,9 @@ public sealed class frm202_dm_roomModel : PageModel
     /// <summary>Every room type with its rooms: the Master table.</summary>
     public IReadOnlyList<RoomType> RoomTypes { get; private set; } = [];
 
+    /// <summary>Every room by floor with its state today: the "Sơ đồ phòng" tab; empty on the detail page.</summary>
+    public IReadOnlyList<RoomMapRow> RoomMap { get; private set; } = [];
+
     /// <summary>The type shown on the detail page (<c>?id=</c>), or null on the list.</summary>
     public RoomType? Detail { get; private set; }
 
@@ -107,6 +110,51 @@ public sealed class frm202_dm_roomModel : PageModel
         }, () => ShowPageAfterRefusal(id));
     }
 
+    /// <summary>Badge of a room state; the same tones as the booking badges of frm203.</summary>
+    public static StatusBadge StateBadge(RoomState state)
+    {
+        return state switch
+        {
+            RoomState.Occupied => new StatusBadge("Đang ở", Tone.Warning),
+            RoomState.Reserved => new StatusBadge("Đã đặt", Tone.Info),
+            _ => new StatusBadge("Trống", Tone.Success),
+        };
+    }
+
+    /// <summary>
+    /// Last line of a room cell, so the desk sees the dates without opening it: "trả dd/MM" for a guest in the
+    /// room, "đến dd/MM" for a coming guest; empty for a free room. The year is left out; the modal has it.
+    /// </summary>
+    public static string ShortDate(RoomMapRow room)
+    {
+        return room.State switch
+        {
+            RoomState.Occupied => "trả " + room.CheckOutDate!.Value.ToString("dd/MM", CultureInfo.InvariantCulture),
+            RoomState.Reserved => "đến " + room.CheckInDate!.Value.ToString("dd/MM", CultureInfo.InvariantCulture),
+            _ => string.Empty,
+        };
+    }
+
+    /// <summary>
+    /// Values a room cell puts in the room info modal (form.js fills the elements marked <c>data-hc-field</c>): the
+    /// guest and the dates of the deciding booking, "—" when the room is free.
+    /// </summary>
+    public static string RoomInfoValues(RoomMapRow room)
+    {
+        bool occupied = room.State == RoomState.Occupied;
+        bool free = room.State == RoomState.Free;
+        return JsonSerializer.Serialize(new Dictionary<string, string>
+        {
+            ["Type"] = room.RoomTypeName,
+            ["State"] = StateBadge(room.State).Text,
+            ["Guest"] = room.CustomerName ?? "—",
+            ["FromLabel"] = occupied ? "Nhận phòng" : "Ngày đến",
+            ["From"] = free ? "—" : Fmt.Date(room.CheckInDate!.Value),
+            ["ToLabel"] = occupied ? "Trả phòng (dự kiến)" : "Ngày đi",
+            ["To"] = free ? "—" : Fmt.Date(room.CheckOutDate!.Value),
+        });
+    }
+
     /// <summary>Values the "Sửa" button of a room type puts in its modal (form.js).</summary>
     public static string RoomTypeValues(RoomType type)
     {
@@ -142,6 +190,11 @@ public sealed class frm202_dm_roomModel : PageModel
         }
 
         CanManage = actor.CanManageCatalogs();
+        if (Detail is null)
+        {
+            RoomMap = _stays.GetRoomMap();
+        }
+
         return Page();
     }
 
