@@ -13,6 +13,7 @@ public class RoomTests
     private static readonly DateTime Dec14 = new(2026, 12, 14);
 
     [Fact]
+    [Trait("TC", "TC2-03")]
     public void EnsureAvailable_OverlappingDates_ThrowsBusinessRule()
     {
         // Arrange: room 305 is booked 10–12.
@@ -24,6 +25,7 @@ public class RoomTests
     }
 
     [Fact]
+    [Trait("TC", "TC2-03")]
     public void EnsureAvailable_StartingOnCheckOutDay_DoesNotThrow()
     {
         // Arrange: room 305 is booked 10–12.
@@ -38,6 +40,7 @@ public class RoomTests
     }
 
     [Fact]
+    [Trait("TC", "TC2-03")]
     public void EnsureAvailable_SameDatesAfterCancellation_DoesNotThrow()
     {
         // Arrange: the 10–12 booking was cancelled, so it no longer holds the room.
