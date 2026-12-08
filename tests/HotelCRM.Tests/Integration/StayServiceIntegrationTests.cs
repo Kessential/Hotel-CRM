@@ -28,6 +28,7 @@ public class StayServiceIntegrationTests
     private static readonly DateTime Now = new(2026, 12, 10, 11, 0, 0);
 
     [Fact]
+    [Trait("TC", "TC2-11")]
     public void CheckOut_CheckedInBooking_AddsPointsUpgradesAndSchedulesSurvey()
     {
         // Arrange
@@ -64,6 +65,7 @@ public class StayServiceIntegrationTests
     }
 
     [Fact]
+    [Trait("TC", "TC2-12")]
     public void CheckOut_SurveySchedulerFails_RollsBackEverything()
     {
         // Arrange

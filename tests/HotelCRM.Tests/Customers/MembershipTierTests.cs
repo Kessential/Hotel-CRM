@@ -17,6 +17,7 @@ public class MembershipTierTests
     [InlineData(SilverTier.TierName, 1_000_000, 120)]
     [InlineData(GoldTier.TierName, 1_000_000, 150)]
     [InlineData(VipTier.TierName, 1_500_000, 300)]
+    [Trait("TC", "TC2-05")]
     public void PointsFor_RoomCharges_AppliesEarnRateAndRoundsDown(string tierName, int amountVnd, int expected)
     {
         // Arrange
