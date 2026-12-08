@@ -14,6 +14,11 @@ internal sealed class FakeBookingRepository : IBookingRepository
         return Rows.Any(row => row.CustomerId == customerId);
     }
 
+    public BookingRow? FindRow(int id)
+    {
+        return Rows.FirstOrDefault(row => row.Id == id);
+    }
+
     public IReadOnlyList<BookingRow> GetByCustomer(int customerId)
     {
         return Rows.Where(row => row.CustomerId == customerId).ToList();

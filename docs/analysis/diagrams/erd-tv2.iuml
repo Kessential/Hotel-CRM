@@ -95,6 +95,26 @@ entity reward_redemptions {
   * ProcessedById : INTEGER <<FK>>
 }
 
+entity hotel_services {
+  * Id : INTEGER <<PK>>
+  --
+  * Name : TEXT <<UQ>>
+  * Category : TEXT
+  * Price : INTEGER
+  * IsActive : INTEGER
+}
+
+entity service_usages {
+  * Id : INTEGER <<PK>>
+  --
+  * BookingId : INTEGER <<FK>>
+  * ServiceId : INTEGER <<FK>>
+  * Quantity : INTEGER
+  * UnitPrice : INTEGER
+  * UsedAt : TEXT
+  * RecordedById : INTEGER <<FK>>
+}
+
 entity campaigns {
   * Id : INTEGER <<PK>>
   --
@@ -130,6 +150,8 @@ bookings |o--o| point_transactions : "điểm lưu trú"
 reward_redemptions |o--|{ point_transactions : "trừ / hoàn điểm"
 customers ||--o{ reward_redemptions
 rewards ||--o{ reward_redemptions
+bookings ||--o{ service_usages
+hotel_services ||--o{ service_usages
 campaigns ||--|{ campaign_targets
 customers ||--o{ campaign_targets
 
