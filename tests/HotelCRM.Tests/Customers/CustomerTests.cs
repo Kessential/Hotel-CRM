@@ -15,12 +15,14 @@ public class CustomerTests
     [InlineData("091234567")]   // 9 digits
     [InlineData("09123456789")] // 11 digits
     [InlineData("1912345678")]  // 10 digits, not starting with 0
+    [Trait("TC", "TC2-01")]
     public void Constructor_InvalidPhone_ThrowsValidation(string phone)
     {
         Assert.Throws<ValidationException>(() => CustomerTestData.NewCustomer(phone: phone));
     }
 
     [Fact]
+    [Trait("TC", "TC2-01")]
     public void Constructor_EmailWithoutAt_ThrowsValidation()
     {
         Assert.Throws<ValidationException>(() => CustomerTestData.NewCustomer(email: "nguyen.an.example.com"));
@@ -30,12 +32,14 @@ public class CustomerTests
     [InlineData("00120300456")]   // 11 digits
     [InlineData("0012030045678")] // 13 digits
     [InlineData("00120300456A")]  // 12 characters, one is a letter
+    [Trait("TC", "TC2-01")]
     public void Constructor_VietnameseWithInvalidCitizenId_ThrowsValidation(string identityNumber)
     {
         Assert.Throws<ValidationException>(() => CustomerTestData.NewCustomer(identityNumber: identityNumber));
     }
 
     [Fact]
+    [Trait("TC", "TC2-01")]
     public void Constructor_VietnameseWithTwelveDigits_IsCreated()
     {
         Customer customer = CustomerTestData.NewCustomer(identityNumber: "001203004567");
@@ -46,6 +50,7 @@ public class CustomerTests
     [Theory]
     [InlineData("TK1234")]    // 6 characters: lower bound
     [InlineData("TK1234567")] // 9 characters: upper bound
+    [Trait("TC", "TC2-01")]
     public void Constructor_ForeignerWithPassportAtBounds_IsCreated(string passport)
     {
         Customer customer = CustomerTestData.NewCustomer(identityNumber: passport, nationality: "Nhật Bản");
@@ -57,6 +62,7 @@ public class CustomerTests
     [InlineData("TK123")]      // 5 characters
     [InlineData("TK12345678")] // 10 characters
     [InlineData("TK-12345")]   // 8 characters with a symbol
+    [Trait("TC", "TC2-01")]
     public void Constructor_ForeignerWithInvalidPassport_ThrowsValidation(string passport)
     {
         Assert.Throws<ValidationException>(
@@ -121,6 +127,7 @@ public class CustomerTests
     [InlineData(true, false, false)]
     [InlineData(false, true, false)]
     [InlineData(false, false, true)]
+    [Trait("TC", "TC2-02")]
     public void EnsureUnique_AnyFieldTaken_ThrowsBusinessRule(bool phoneTaken, bool emailTaken, bool identityTaken)
     {
         Customer customer = CustomerTestData.NewCustomer();
@@ -129,6 +136,7 @@ public class CustomerTests
     }
 
     [Fact]
+    [Trait("TC", "TC2-02")]
     public void EnsureUnique_NothingTaken_DoesNotThrow()
     {
         Customer customer = CustomerTestData.NewCustomer();
@@ -139,6 +147,7 @@ public class CustomerTests
     // ---- TC2-05: Q9 tier upgrade (thresholds Silver 1.000, Gold 5.000, VIP 15.000) ----
 
     [Fact]
+    [Trait("TC", "TC2-05")]
     public void EarnPoints_From900To5100_SkipsSilverAndBecomesGold()
     {
         // Arrange: Standard customer with 900 lifetime points.
@@ -155,6 +164,7 @@ public class CustomerTests
     }
 
     [Fact]
+    [Trait("TC", "TC2-05")]
     public void EarnPoints_ReachingExactly999_StaysStandard()
     {
         Customer customer = CustomerTestData.NewCustomer();
@@ -166,6 +176,7 @@ public class CustomerTests
     }
 
     [Fact]
+    [Trait("TC", "TC2-05")]
     public void EarnPoints_ReachingExactly1000_BecomesSilver()
     {
         Customer customer = CustomerTestData.NewCustomer();
@@ -194,6 +205,7 @@ public class CustomerTests
     [InlineData(false, true, false, false)]  // one ticket, even a closed one
     [InlineData(false, false, true, false)]  // only a campaign target: no stay, no ticket
     [InlineData(false, false, false, true)]  // only an interaction recorded by hand
+    [Trait("TC", "TC2-10")]
     public void EnsureCanBeDeleted_AnyHistory_ThrowsBusinessRule(
         bool hasStays, bool hasTickets, bool inCampaigns, bool hasInteractions)
     {
@@ -204,6 +216,7 @@ public class CustomerTests
     }
 
     [Fact]
+    [Trait("TC", "TC2-10")]
     public void EnsureCanBeDeleted_NoHistory_DoesNotThrow()
     {
         Customer customer = CustomerTestData.NewCustomer();

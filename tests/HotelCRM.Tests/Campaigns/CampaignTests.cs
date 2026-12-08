@@ -35,6 +35,7 @@ public class CampaignTests
     }
 
     [Fact]
+    [Trait("TC", "TC2-09")]
     public void AddTarget_NoMarketingConsent_ThrowsBusinessRule()
     {
         // Arrange
@@ -46,6 +47,7 @@ public class CampaignTests
     }
 
     [Fact]
+    [Trait("TC", "TC2-09")]
     public void AddTarget_OpenComplaint_ThrowsBusinessRule()
     {
         // Arrange
@@ -97,6 +99,7 @@ public class CampaignTests
     }
 
     [Fact]
+    [Trait("TC", "TC2-09")]
     public void EnsureHasTargets_EmptyList_ThrowsBusinessRule()
     {
         // Arrange
