@@ -61,6 +61,7 @@ package "Domain.Hotel" {
     + Number : string
     + Floor : int
     + EnsureAvailable(from, to, bookings) : void
+    + PriceFor(from, to) : decimal
     + EnsureNumberUnique(numberTaken) : void
   }
   class Booking {

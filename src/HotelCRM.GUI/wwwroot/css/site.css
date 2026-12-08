@@ -1078,3 +1078,9 @@ th[aria-sort="descending"] .hc-arr {
         animation: none !important;
     }
 }
+
+/* Customer suggestions of the booking modal (frm203): scroll instead of growing the modal. */
+.hc-suggest {
+    max-height: 15rem;
+    overflow-y: auto;
+}
