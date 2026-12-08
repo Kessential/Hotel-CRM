@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using HotelCRM.BLL.Services;
 using HotelCRM.Domain.Hotel;
+using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Staff;
 using HotelCRM.GUI.Ui;
 using Microsoft.AspNetCore.Mvc;
@@ -25,12 +26,26 @@ public sealed class frm202_dm_roomModel : PageModel
     public const string LockedReason = "Chỉ Admin thêm, sửa loại phòng và phòng.";
 
     private readonly StayService _stays;
+    private readonly IClock _clock;
 
-    /// <summary>Creates the page with the request's StayService.</summary>
-    public frm202_dm_roomModel(StayService stays)
+    /// <summary>Creates the page with the request's StayService and the app clock.</summary>
+    public frm202_dm_roomModel(StayService stays, IClock clock)
     {
         _stays = stays;
+        _clock = clock;
     }
+
+    /// <summary>The day of the room map, from the clock: decides "Quá hạn trả" and which guests can come in.</summary>
+    public DateTime Today { get; private set; }
+
+    /// <summary>
+    /// Whether a room cell checks the guest in or out (Admin, Manager, Receptionist). Asked from the employee's own
+    /// permission (Q6); only the second barrier, StayService checks again. Others get the read-only room info.
+    /// </summary>
+    public bool CanStay { get; private set; }
+
+    /// <summary>Field of the check-in and check-out modals opened from a room cell.</summary>
+    public RowInput RowForm { get; set; } = new();
 
     /// <summary>Every room type with its rooms: the Master table.</summary>
     public IReadOnlyList<RoomType> RoomTypes { get; private set; } = [];
@@ -108,6 +123,105 @@ public sealed class frm202_dm_roomModel : PageModel
                 : $"Đã lưu phòng {roomForm.Number!.Trim()}.";
             return RedirectToPage("/frm202_dm_room", new { id });
         }, () => ShowPageAfterRefusal(id));
+    }
+
+    /// <summary>
+    /// A room cell → <see cref="StayService.CheckIn"/> for the guest due in; back to the map with a toast.
+    /// </summary>
+    public IActionResult OnPostCheckIn([Bind(Prefix = nameof(RowForm))] RowInput rowForm)
+    {
+        return RunStayAction(rowForm, bookingId =>
+        {
+            _stays.CheckIn(HttpContext.GetActor(), bookingId);
+            return $"Đã nhận phòng cho đặt phòng {bookingId}.";
+        });
+    }
+
+    /// <summary>
+    /// A room cell → <see cref="StayService.CheckOut"/> (flow L3) for the guest in the room; back to the map with a
+    /// toast, as on frm203.
+    /// </summary>
+    public IActionResult OnPostCheckOut([Bind(Prefix = nameof(RowForm))] RowInput rowForm)
+    {
+        return RunStayAction(rowForm, bookingId =>
+        {
+            CheckOutResult result = _stays.CheckOut(HttpContext.GetActor(), bookingId);
+            string upgrade = result.Upgraded ? $" Khách lên hạng {result.TierName}." : "";
+            return $"Đã trả phòng, cộng {Fmt.Number(result.Points)} điểm.{upgrade}";
+        });
+    }
+
+    /// <summary>
+    /// Badge of a room cell: the state of the room, or "Quá hạn" in red when the guest is past the check-out day
+    /// (<see cref="RoomMapRow.IsOverdue"/>), so the overdue rooms stand out of the occupied ones.
+    /// </summary>
+    public static StatusBadge CellBadge(RoomMapRow room, DateTime today)
+    {
+        return room.IsOverdue(today) ? OverdueBadge : StateBadge(room.State);
+    }
+
+    /// <summary>
+    /// Badge of a guest past the check-out day, on the room map and the booking grid of frm203. "Quá hạn" alone fits
+    /// one line of a room cell; the cell's "trả dd/MM" and the grid's "Ngày trả" column say what is overdue.
+    /// </summary>
+    public static readonly StatusBadge OverdueBadge = new("Quá hạn", Tone.Danger);
+
+    /// <summary>
+    /// The legend of the map: every cell badge with its count, also when the count is 0. An overdue room is counted
+    /// once, under "Quá hạn", so the counts add up to the rooms.
+    /// </summary>
+    public IReadOnlyList<(StatusBadge Badge, int Count)> Legend()
+    {
+        StatusBadge[] badges =
+        [
+            StateBadge(RoomState.Free),
+            StateBadge(RoomState.Occupied),
+            OverdueBadge,
+            StateBadge(RoomState.Reserved),
+        ];
+        return badges.Select(badge => (badge, RoomMap.Count(room => CellBadge(room, Today) == badge))).ToList();
+    }
+
+    /// <summary>
+    /// The modal a room cell opens: check-out for a guest in the room, check-in for a guest whose day has come, the
+    /// read-only room info otherwise or for an employee who may not handle stays.
+    /// </summary>
+    public string CellTarget(RoomMapRow room)
+    {
+        if (CanStay && room.State == RoomState.Occupied)
+        {
+            return "#m-checkout";
+        }
+
+        return CanStay && room.IsArrivalDue(Today) ? "#m-checkin" : "#m-room-info";
+    }
+
+    /// <summary>
+    /// Title of the modal a room cell opens: the question with the room, the guest and the dates for an action, the
+    /// room number for the info.
+    /// </summary>
+    public string CellTitle(RoomMapRow room)
+    {
+        string dates = room.CheckInDate is { } from && room.CheckOutDate is { } to
+            ? $" ({from.ToString("dd/MM", CultureInfo.InvariantCulture)} → {to.ToString("dd/MM", CultureInfo.InvariantCulture)})"
+            : "";
+        return CellTarget(room) switch
+        {
+            "#m-checkout" => $"Trả phòng {room.Number} · {room.CustomerName}{dates}?",
+            "#m-checkin" => $"Nhận phòng {room.Number} · {room.CustomerName}{dates}?",
+            _ => $"Phòng {room.Number}",
+        };
+    }
+
+    /// <summary>Values a room cell puts in its modal: the booking for an action, the room info otherwise.</summary>
+    public string CellValues(RoomMapRow room)
+    {
+        return CellTarget(room) == "#m-room-info"
+            ? RoomInfoValues(room)
+            : JsonSerializer.Serialize(new Dictionary<string, string>
+            {
+                ["RowForm.BookingId"] = room.BookingId!.Value.ToString(CultureInfo.InvariantCulture),
+            });
     }
 
     /// <summary>Badge of a room state; the same tones as the booking badges of frm203.</summary>
@@ -190,12 +304,32 @@ public sealed class frm202_dm_roomModel : PageModel
         }
 
         CanManage = actor.CanManageCatalogs();
+        CanStay = actor.CanManageStays();
+        Today = _clock.Now.Date;
         if (Detail is null)
         {
             RoomMap = _stays.GetRoomMap();
         }
 
         return Page();
+    }
+
+    // Check-in or check-out from a room cell; any outcome goes back to the map, where the toast tells it. A refusal
+    // (the guest was checked out at the desk meanwhile) shows the map again with the error toast.
+    private IActionResult RunStayAction(RowInput rowForm, Func<int, string> action)
+    {
+        RowForm = rowForm;
+        return ErrorHandler.Run(this, () =>
+        {
+            if (rowForm.BookingId is not int bookingId)
+            {
+                TempData[ToastKeys.Error] = "Yêu cầu thiếu mã đặt phòng.";
+                return RedirectToPage("/frm202_dm_room", new { id = (int?)null });
+            }
+
+            TempData[ToastKeys.Success] = action(bookingId);
+            return RedirectToPage("/frm202_dm_room", new { id = (int?)null });
+        }, () => ShowPageAfterRefusal(null));
     }
 
     // After a refused POST the modal opens again over the page, so the page's data is loaded again. If that load
@@ -224,6 +358,13 @@ public sealed class frm202_dm_roomModel : PageModel
         [Required(ErrorMessage = "Nhập sức chứa.")]
         [Range(1, int.MaxValue, ErrorMessage = "Sức chứa phải lớn hơn 0.")]
         public int? Capacity { get; set; }
+    }
+
+    /// <summary>Form of the check-in and check-out modals of a room cell.</summary>
+    public sealed class RowInput
+    {
+        /// <summary>The booking that decides the room's state.</summary>
+        public int? BookingId { get; set; }
     }
 
     /// <summary>Room form fields (InputModel of the GUI, not the Room entity). The type is the page's <c>?id=</c>.</summary>

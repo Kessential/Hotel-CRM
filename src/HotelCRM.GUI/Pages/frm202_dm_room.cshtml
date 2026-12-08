@@ -53,15 +53,16 @@
         <div class="hc-map-head">
             <h2 class="hc-map-title">Sơ đồ phòng hôm nay</h2>
             <ul class="hc-map-legend" aria-label="Chú thích">
-                @foreach (RoomState state in Enum.GetValues<RoomState>())
+                @foreach (var (badge, count) in Model.Legend())
                 {
-                    <li><partial name="_StatusBadge" model="frm202_dm_roomModel.StateBadge(state)" />
-                        <span class="hc-map-count">@Fmt.Number(Model.RoomMap.Count(room => room.State == state))</span></li>
+                    <li><partial name="_StatusBadge" model="badge" />
+                        <span class="hc-map-count">@Fmt.Number(count)</span></li>
                 }
             </ul>
         </div>
         @* One row per floor, the top floor first, like the building. The text of each cell says the state; the colour
-           only repeats it (09-giao-dien.md 1, "Tiếp cận"). A click shows the guest and the dates in one shared modal. *@
+           only repeats it (09-giao-dien.md 1, "Tiếp cận"). A click checks the guest out, checks a guest due today in,
+           or shows the room info (CellTarget). *@
         @foreach (var floor in Model.RoomMap.GroupBy(room => room.Floor).OrderByDescending(group => group.Key))
         {
             <section class="hc-map-floor" aria-label="Tầng @floor.Key">
@@ -69,11 +70,12 @@
                 <div class="hc-map-rooms">
                     @foreach (var room in floor)
                     {
-                        <button type="button" class="hc-room @ToneCss.Class(frm202_dm_roomModel.StateBadge(room.State).Tone)"
-                                data-bs-toggle="modal" data-bs-target="#m-room-info"
-                                data-hc-title="Phòng @room.Number" data-hc-values="@frm202_dm_roomModel.RoomInfoValues(room)">
+                        var cell = frm202_dm_roomModel.CellBadge(room, Model.Today);
+                        <button type="button" class="hc-room @ToneCss.Class(cell.Tone)"
+                                data-bs-toggle="modal" data-bs-target="@Model.CellTarget(room)"
+                                data-hc-title="@Model.CellTitle(room)" data-hc-values="@Model.CellValues(room)">
                             <span class="hc-mono fw-semibold">@room.Number</span>
-                            <span class="hc-room-state">@frm202_dm_roomModel.StateBadge(room.State).Text</span>
+                            <span class="hc-room-state">@cell.Text</span>
                             <span class="hc-room-date">@frm202_dm_roomModel.ShortDate(room)</span>
                         </button>
                     }
@@ -179,6 +181,21 @@ else
             </table>
         </div>
     </div>
+}
+
+@if (Model.CanStay && detail is null)
+{
+    @* The same confirmations as the rows of frm203; the room cell gives the booking and the title. *@
+    <form method="post" asp-page-handler="CheckIn" asp-route-id=""
+          hc-modal="m-checkin" hc-modal-title="Nhận phòng?">
+        <input type="hidden" asp-for="RowForm.BookingId" id="checkin-booking-id" />
+        <p class="mb-0">Đặt phòng chuyển sang "Đang ở".</p>
+    </form>
+    <form method="post" asp-page-handler="CheckOut" asp-route-id=""
+          hc-modal="m-checkout" hc-modal-title="Trả phòng?">
+        <input type="hidden" asp-for="RowForm.BookingId" id="checkout-booking-id" />
+        <p class="mb-0">Khách được cộng điểm lưu trú và có thêm một phiếu khảo sát chờ ghi.</p>
+    </form>
 }
 
 @if (Model.CanManage && detail is null)

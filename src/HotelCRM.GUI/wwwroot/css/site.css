@@ -786,7 +786,7 @@ th[aria-sort="descending"] .hc-arr {
 }
 
 /* Room map (frm202): one band per floor, one compact cell per room, so all rooms fit one screen; --tone is set
-   by hc-tone-*. A cell is a button: a click opens the room info modal. */
+   by hc-tone-*. A cell is a button: a click opens check-out, check-in or the room info modal. */
 .hc-map {
     padding: 14px 20px 8px;
 }

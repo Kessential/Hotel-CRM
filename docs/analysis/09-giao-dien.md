@@ -75,7 +75,7 @@ Câu báo lỗi lấy đúng bản chuẩn ở `04-quy-tac.md` mục 1.2, 2, 3 (
   | Ô "Đạt SLA" | phiếu giải quyết trong 30 ngày gần nhất: số phiếu có lần giải quyết gần nhất ≤ hạn SLA / số phiếu đã giải quyết, dạng `0%`; dòng phụ "từ n phiếu đã giải quyết" | TV1 | như trên |
   | Ô "Hài lòng trung bình" | trung bình điểm TB của các phiếu khảo sát ghi trong 30 ngày gần nhất, dạng `4,1/5`; chưa có phiếu thì "—" | TV1 | `SurveyService.GetHomeStats(actor)` |
   | Việc cần làm | CSKH: phiếu của tôi đang Mới hoặc Đang xử lý, kèm nhãn SLA. Quản lý, Admin: phiếu Mới chưa phân công, phiếu quá hạn SLA, phiếu Đã giải quyết chờ đóng. Mọi vai trò: "n phiếu khảo sát đang chờ". Mỗi dòng mở `frm104_nv_ticket_process?id=` hoặc `frm105_nv_survey`. Mỗi phiếu một dòng (vừa chưa phân công vừa quá hạn thì ghi "Chưa phân công"), xếp theo nhóm rồi hạn SLA tăng dần | TV1 | `TicketService.GetTodoList(actor)`, `SurveyService` |
-  | Việc cần làm (phần lưu trú) | Lễ tân, Quản lý, Admin: khách nhận phòng hôm nay, khách đang ở | TV2 | service của TV2 |
+  | Việc cần làm (phần lưu trú) | Lễ tân, Quản lý, Admin: khách cần trả phòng (trả hôm nay hoặc quá hạn, ngày trả sớm nhất trước; thêm 08/12), khách nhận phòng hôm nay, khách đang ở | TV2 | service của TV2 |
   | Sinh nhật 30 ngày tới | khách có sinh nhật trong 30 ngày tới, nút gọi điện, gửi email | TV2 | service của TV2 |
   | Biểu đồ "Phiếu yêu cầu theo loại" | biểu đồ vành khuyên, số phiếu mỗi loại (mọi trạng thái) | TV1 | `TicketService.GetHomeStats(actor)` |
   | Biểu đồ "Khách theo hạng thành viên" | biểu đồ cột, số khách mỗi hạng | TV2 | service của TV2 |
@@ -379,6 +379,7 @@ Chi tiết:   ‹ Loại phòng        Thẻ loại phòng: tên · giá/đêm �
             (Thêm phòng)        Bảng phòng của loại … mỗi dòng (Sửa)
 ```
 - **Sơ đồ phòng (thêm 07/12):** đầu trang danh sách, cả khách sạn trên một màn hình. Tầng cao nhất ở trên, như tòa nhà. Mỗi ô là một nút: số phòng, trạng thái (Trống, Đang ở, Đã đặt; chữ luôn ghi rõ, màu chỉ nhắc lại) và một dòng ngày ("trả dd/MM" với phòng đang ở, "đến dd/MM" với phòng đã đặt). Bấm vào ô mở cửa sổ chỉ đọc "Phòng 503": loại phòng, trạng thái, khách, ngày nhận/đến, ngày trả/đi. Phần chú thích đếm số phòng theo trạng thái.
+- **Quá hạn và thao tác trên ô (sửa 08/12):** khách Đang ở mà ngày trả trước hôm nay thì ô ghi "Quá hạn", tô đỏ (`RoomMapRow.IsOverdue`); chú thích đếm riêng, nên tổng các mục bằng số phòng. Với người được thao tác đặt phòng (Admin, Quản lý, Lễ tân): ô Đang ở hay Quá hạn mở modal "Trả phòng 402 · khách (02/12 → 04/12)?", ô Đã đặt đã tới ngày nhận (`IsArrivalDue`) mở "Nhận phòng …?"; "Thực hiện" gọi `StayService.CheckOut`/`CheckIn` như frm203 rồi quay về sơ đồ kèm toast. Các ô khác, và mọi ô với CSKH, mở cửa sổ chỉ đọc như trên.
 - **Trạng thái một phòng hôm nay:** có booking Đang ở thì Đang ở; nếu không, có booking Đã đặt có ngày trả sau hôm nay (ngày đến sớm nhất, gồm cả khách đến muộn chưa nhận phòng) thì Đã đặt; còn lại Trống. Ô chỉ nêu một booking; chống trùng lịch vẫn do Q8 ở frm203.
 - **Bảng loại phòng:** Tên loại (liên kết) · Giá/đêm (đ) · Sức chứa · Số phòng (tính).
 - **Bảng phòng:** Số phòng · Tầng.
@@ -386,7 +387,7 @@ Chi tiết:   ‹ Loại phòng        Thẻ loại phòng: tên · giá/đêm �
 - **Kiểm tra ở trang:** tên, số phòng trống; giá/đêm, sức chứa, tầng phải > 0.
 - **Tổng tính động:** số phòng của loại.
 - **Nút ↔ vai trò:** thêm, sửa chỉ Admin; vai trò khác chỉ xem.
-- **Handler → Service:** `OnGet` → `StayService.GetRoomTypes`, `GetRoomMap` (một câu JOIN, ngày lấy từ `IClock`); `OnPostSaveRoomType` → `SaveRoomType`; `OnPostSaveRoom` → `SaveRoom`.
+- **Handler → Service:** `OnGet` → `StayService.GetRoomTypes`, `GetRoomMap` (một câu JOIN, ngày lấy từ `IClock`); `OnPostSaveRoomType` → `SaveRoomType`; `OnPostSaveRoom` → `SaveRoom`; `OnPostCheckIn`, `OnPostCheckOut` (L3) → `CheckIn`, `CheckOut`.
 
 ### 4.5 frm203_nv_stay – Đặt phòng, nhận/trả phòng
 - **Nút BFD / UC / loại:** F6.2 / UC08 / nghiệp vụ.
@@ -403,7 +404,7 @@ Modal Đặt phòng: 1. Khách  [Tìm theo tên/SĐT, gợi ý khi gõ] → th�
                            Số đêm × giá = tiền phòng dự kiến         (Thực hiện) (Hủy bỏ)
 ```
 - **Lọc:** từ ngày, đến ngày (khoảng ngày lưu trú giao nhau), trạng thái, từ khóa khách.
-- **Xem nhanh (thêm 08/12):** hai liên kết trên bảng đặt sẵn bộ lọc. "Cần nhận phòng hôm nay" = trạng thái "Đã đặt", từ ngày = đến ngày = hôm nay (gồm cả khách đến trễ chưa nhận). "Đang ở" = trạng thái "Đang ở". Liên kết đang xem tô nền navy; xem nhanh không có dòng nào thì báo "Không có đặt phòng nào ở mục …", không bảo xóa lọc.
+- **Xem nhanh (thêm 08/12):** hai liên kết trên bảng đặt sẵn bộ lọc. "Cần nhận phòng hôm nay" = trạng thái "Đã đặt", từ ngày = đến ngày = hôm nay (gồm cả khách đến trễ chưa nhận). "Đang ở" = trạng thái "Đang ở", sắp theo ngày trả tăng dần (khách quá hạn lên đầu). Khách Đang ở đã quá ngày trả có nhãn đỏ "Quá hạn" cạnh ngày trả (`BookingRow.IsOverdue`). Liên kết đang xem tô nền navy; xem nhanh không có dòng nào thì báo "Không có đặt phòng nào ở mục …", không bảo xóa lọc.
 - **Bảng:** Mã ĐP · Khách · Phòng · Loại phòng · Ngày nhận · Ngày trả · Số đêm · Giá/đêm (đ) · Thành tiền (đ) · Trạng thái. Cột ↔ ô của BM5 (`01-khao-sat.md` mục 4.2); "Giá/đêm" là giá đã chốt. "Loại phòng" và "Giá/đêm" ẩn mặc định (bật lại ở "Cột") để bảng vừa 1366px. Sắp xếp mặc định giữ mã mới nhất trước, để sau khi đặt phòng dòng đầu là đặt phòng vừa tạo.
 - **Modal đặt phòng (BM5, sửa 07/12):** `Input.CustomerKeyword` gợi ý tối đa 8 khách khi gõ từ 2 ký tự (theo tên không cần dấu, SĐT, email, CCCD); không có ai thì báo "Không tìm thấy khách …" kèm liên kết sang hồ sơ khách. Chọn một gợi ý đặt `Input.CustomerId` và hiện thẻ khách có nút "Đổi khách". Đặt đủ `Input.CheckInDate`, `Input.CheckOutDate` thì ô `Input.RoomId` tự nạp phòng trống; chọn phòng hiện dòng "ngày → ngày: số đêm × giá = tiền phòng dự kiến" (`Room.PriceFor`, tính ở server). "Thực hiện" đặt phòng. Script `wwwroot/js/booking.js` chỉ hiển thị câu trả lời của server.
 - **Kiểm tra ở trang:** chưa chọn khách hoặc phòng; ngày trả ≤ ngày nhận.

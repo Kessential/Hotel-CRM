@@ -63,6 +63,9 @@ public sealed class frm203_nv_stayModel : PageModel
     /// </summary>
     public IReadOnlyList<QuickView> QuickViews { get; private set; } = [];
 
+    /// <summary>The day of the grid, from the clock: marks the guests past their check-out day.</summary>
+    public DateTime Today { get; private set; }
+
     /// <summary>One page of the bookings; null when the request was refused before loading.</summary>
     public PagedResult<BookingRow>? Bookings { get; private set; }
 
@@ -369,12 +372,14 @@ public sealed class frm203_nv_stayModel : PageModel
         }
 
         Bookings = _stays.Search(new BookingFilter(From, To, Status, Customer), page);
-        QuickViews = BuildQuickViews(_clock.Now.Date);
+        Today = _clock.Now.Date;
+        QuickViews = BuildQuickViews(Today);
         return Page();
     }
 
     // "Cần nhận phòng hôm nay": booked stays that include today, so a guest due yesterday who has not come yet is
-    // listed too. "Đang ở": every guest in the house. A view is shown as chosen when the filters are exactly its own.
+    // listed too. "Đang ở": every guest in the house, the earliest check-out day first, so the overdue guests and
+    // those leaving today are on top. A view is shown as chosen when the filters are exactly its own.
     private List<QuickView> BuildQuickViews(DateTime today)
     {
         string day = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -386,7 +391,11 @@ public sealed class frm203_nv_stayModel : PageModel
                 Status == BookingStatus.Reserved && From == today && To == today && string.IsNullOrEmpty(Customer)),
             new QuickView(
                 "Đang ở",
-                new Dictionary<string, string> { ["status"] = nameof(BookingStatus.CheckedIn) },
+                new Dictionary<string, string>
+                {
+                    ["status"] = nameof(BookingStatus.CheckedIn),
+                    [TableQuery.SortKey] = nameof(BookingRow.CheckOutDate),
+                },
                 Status == BookingStatus.CheckedIn && From is null && To is null && string.IsNullOrEmpty(Customer)),
         ];
     }

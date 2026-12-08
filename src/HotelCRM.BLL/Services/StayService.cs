@@ -49,7 +49,8 @@ public sealed class StayService
     /// <summary>
     /// frm001, the stay figures; every role may read:
     /// 1. reads the bookings that are checked in;
-    /// 2. reads the reserved bookings touching today and keeps those that start today.
+    /// 2. reads the reserved bookings touching today and keeps those that start today;
+    /// 3. keeps, among the checked-in bookings, those the booking marks as leaving today or overdue.
     /// </summary>
     /// <exception cref="DataAccessException">The database could not be read.</exception>
     public StayHomeStats GetHomeStats()
@@ -64,7 +65,13 @@ public sealed class StayService
             .Where(booking => booking.CheckInDate.Date == today)
             .ToList();
 
-        return new StayHomeStats(inHouse.TotalCount, inHouse.Items, arriving);
+        List<BookingRow> dueOut = inHouse.Items
+            .Where(booking => booking.IsDueOut(today))
+            .OrderBy(booking => booking.CheckOutDate)
+            .ThenBy(booking => booking.RoomNumber)
+            .ToList();
+
+        return new StayHomeStats(inHouse.TotalCount, inHouse.Items, arriving, dueOut);
     }
 
     /// <summary>frm202: every room type with its rooms; every role may read.</summary>

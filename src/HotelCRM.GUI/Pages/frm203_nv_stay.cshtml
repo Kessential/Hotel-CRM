@@ -190,7 +190,13 @@ else
                             <td data-col="RoomNumber" class="hc-mono">@row.RoomNumber</td>
                             <td data-col="RoomTypeName">@row.RoomTypeName</td>
                             <td data-col="CheckInDate">@Fmt.Date(row.CheckInDate)</td>
-                            <td data-col="CheckOutDate">@Fmt.Date(row.CheckOutDate)</td>
+                            <td data-col="CheckOutDate">
+                                @Fmt.Date(row.CheckOutDate)
+                                @if (row.IsOverdue(Model.Today))
+                                {
+                                    <partial name="_StatusBadge" model="frm202_dm_roomModel.OverdueBadge" />
+                                }
+                            </td>
                             <td data-col="Nights" class="num">@Fmt.Number(row.Nights)</td>
                             <td data-col="RatePerNight" class="num">@Fmt.Money(row.RatePerNight)</td>
                             <td data-col="Amount" class="num">@Fmt.Money(row.Amount)</td>

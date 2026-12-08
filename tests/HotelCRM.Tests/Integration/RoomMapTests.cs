@@ -142,6 +142,24 @@ public class RoomMapTests
         Assert.Equal(RoomState.Free, map.Single(room => room.Number == "202").State);
     }
 
+    [Fact]
+    public void GetRoomMap_Seed_CarriesTheBookingAndMarksTheOverdueGuests()
+    {
+        // Arrange
+        using var database = new TestDatabase();
+        using UnitOfWork unitOfWork = database.CreateUnitOfWork();
+
+        // Act
+        IReadOnlyList<RoomMapRow> map = new RoomRepository(unitOfWork).GetRoomMap(Today);
+
+        // Assert: 503 holds booking 58, 304 booking 65, 305 none. On 07/12 the guests of 402 (out 04/12), 302 (05/12),
+        // 201 and 401 (06/12) are overdue; 503 leaves today, so it is not.
+        Assert.Equal(58, map.Single(room => room.Number == "503").BookingId);
+        Assert.Equal(65, map.Single(room => room.Number == "304").BookingId);
+        Assert.Null(map.Single(room => room.Number == "305").BookingId);
+        Assert.Equal(["201", "302", "401", "402"], map.Where(room => room.IsOverdue(Today)).Select(room => room.Number).Order());
+    }
+
     private static void Run(TestDatabase database, string sql)
     {
         using var connection = new SqliteConnection(database.ConnectionString);
