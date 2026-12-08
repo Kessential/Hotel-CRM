@@ -393,8 +393,9 @@ Chi tiết:   ‹ Loại phòng        Thẻ loại phòng: tên · giá/đêm �
 - **Bố cục:**
 ```
 ┌ Lọc: [Từ ngày]–[Đến ngày] [Trạng thái] [Khách]                  (Lọc) (Xóa lọc) ┐
-│ (Đặt phòng)                                                           (Cột ▾)   │
-│ Bảng đặt phòng            … mỗi dòng (Nhận phòng) (Trả phòng) (Hủy)             │
+│ (Đặt phòng)                                                                     │
+│ [Cần nhận phòng hôm nay] [Đang ở]                                     (Cột ▾)   │
+│ Bảng đặt phòng            … mỗi dòng chỉ các nút trạng thái cho phép            │
 └ ‹ 1 2 3 ›                                                                       ┘
 Modal Đặt phòng: 1. Khách  [Tìm theo tên/SĐT, gợi ý khi gõ] → thẻ khách (Đổi khách)
                  2. Phòng  [Ngày nhận] [Ngày trả]
@@ -402,10 +403,11 @@ Modal Đặt phòng: 1. Khách  [Tìm theo tên/SĐT, gợi ý khi gõ] → th�
                            Số đêm × giá = tiền phòng dự kiến         (Thực hiện) (Hủy bỏ)
 ```
 - **Lọc:** từ ngày, đến ngày (khoảng ngày lưu trú giao nhau), trạng thái, từ khóa khách.
-- **Bảng:** Mã ĐP · Khách · Phòng · Loại phòng · Ngày nhận · Ngày trả · Số đêm · Giá/đêm (đ) · Thành tiền (đ) · Trạng thái. Cột ↔ ô của BM5 (`01-khao-sat.md` mục 4.2); "Giá/đêm" là giá đã chốt.
+- **Xem nhanh (thêm 08/12):** hai liên kết trên bảng đặt sẵn bộ lọc. "Cần nhận phòng hôm nay" = trạng thái "Đã đặt", từ ngày = đến ngày = hôm nay (gồm cả khách đến trễ chưa nhận). "Đang ở" = trạng thái "Đang ở". Liên kết đang xem tô nền navy; xem nhanh không có dòng nào thì báo "Không có đặt phòng nào ở mục …", không bảo xóa lọc.
+- **Bảng:** Mã ĐP · Khách · Phòng · Loại phòng · Ngày nhận · Ngày trả · Số đêm · Giá/đêm (đ) · Thành tiền (đ) · Trạng thái. Cột ↔ ô của BM5 (`01-khao-sat.md` mục 4.2); "Giá/đêm" là giá đã chốt. "Loại phòng" và "Giá/đêm" ẩn mặc định (bật lại ở "Cột") để bảng vừa 1366px. Sắp xếp mặc định giữ mã mới nhất trước, để sau khi đặt phòng dòng đầu là đặt phòng vừa tạo.
 - **Modal đặt phòng (BM5, sửa 07/12):** `Input.CustomerKeyword` gợi ý tối đa 8 khách khi gõ từ 2 ký tự (theo tên không cần dấu, SĐT, email, CCCD); không có ai thì báo "Không tìm thấy khách …" kèm liên kết sang hồ sơ khách. Chọn một gợi ý đặt `Input.CustomerId` và hiện thẻ khách có nút "Đổi khách". Đặt đủ `Input.CheckInDate`, `Input.CheckOutDate` thì ô `Input.RoomId` tự nạp phòng trống; chọn phòng hiện dòng "ngày → ngày: số đêm × giá = tiền phòng dự kiến" (`Room.PriceFor`, tính ở server). "Thực hiện" đặt phòng. Script `wwwroot/js/booking.js` chỉ hiển thị câu trả lời của server.
 - **Kiểm tra ở trang:** chưa chọn khách hoặc phòng; ngày trả ≤ ngày nhận.
-- **Thao tác theo dòng:** nhận phòng, trả phòng, hủy (modal "Hủy đặt phòng …?"); nút khóa theo trạng thái của dòng (bảng 4.1 của `08-hanh-vi.md`).
+- **Thao tác theo dòng (sửa 08/12):** mỗi dòng chỉ hiện nút trạng thái cho phép (bảng 4.1 của `08-hanh-vi.md`): "Đã đặt" → "Nhận phòng", "Hủy" (modal "Hủy đặt phòng …?"); "Đang ở" → "Trả phòng"; "Đã trả phòng", "Đã hủy" không có nút. Không dùng nút khóa và dòng lý do ở bảng này: ba nút mỗi dòng, hai nút luôn khóa, làm bảng tràn 1366px. Service vẫn kiểm trạng thái.
 - Trả phòng xong có toast "Đã trả phòng, cộng N điểm", kèm "Khách lên hạng …" nếu có.
 - **Chi tiết lưu trú (thêm 07/12, F6.3):** mã đặt phòng trên bảng là liên kết tới `/frm203_nv_stay?id=…`. Trang chi tiết có `‹ Đặt phòng & lưu trú`, thẻ (khách, phòng, ngày nhận, ngày trả, số đêm, trạng thái), bảng "Dịch vụ đã dùng" (thời điểm, dịch vụ, nhóm, số lượng, đơn giá, thành tiền) có dòng "Tổng dịch vụ", và nút "Ghi nhận dịch vụ". Nút mở modal `ServiceForm.ServiceId` (chỉ dịch vụ còn cung cấp), `ServiceForm.Quantity` (mặc định 1); chỉ bật khi booking "Đang ở", ngược lại khóa kèm dòng "Chỉ ghi nhận dịch vụ khi khách đang ở". Tiền dịch vụ chỉ hiện ở đây, không gộp vào thành tiền phòng hay hóa đơn trả phòng (Q14).
 - **Nút ↔ vai trò:** mọi nút cho Admin, Quản lý, Lễ tân; CSKH không mở trang.
