@@ -4,7 +4,7 @@ Kế hoạch: `docs/PLAN.md` (v2). Việc chi tiết từng giai đoạn: P1 `do
 
 Cách cập nhật: mỗi người sửa dòng/ô của mình trong PR của mình, sau mỗi module (đánh dấu `[x]`, đổi cột trạng thái, thêm một dòng nhật ký). Không sửa dòng của người kia.
 
-Cập nhật lần cuối: 07/12/2026 (nhánh `tv2/room-map`, TV2).
+Cập nhật lần cuối: 08/12/2026 (nhánh `tv1/p4-task`, TV1).
 
 ## 1. Trạng thái giai đoạn
 | Giai đoạn | Thời gian (plan) | Trạng thái | Mốc kiểm cuối giai đoạn |
@@ -389,3 +389,4 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 07/12 | TV2 | **Dịch vụ khách sạn, module 5 (tài liệu)** trên nhánh `tv2/room-map`: `06-erd.md` (12 bảng TV2, 19 bảng, `hotel_services`, `service_usages`, quan hệ, thuộc tính lịch sử `UnitPrice`, bảng đối chiếu định mức) và `erd-tv2.iuml`; `07-thiet-ke-lop.md` (lớp `HotelService`, `ServiceUsage`, `HotelServiceService`) và `class-tv2.iuml`; `04-quy-tac.md` quy tắc **Q14** và `PLAN.md` mục 5.3 (14 quy tắc); `02-bfd.md` + `bfd-tv2.iuml` chức năng **F6.3** (4 nút lá); `03-use-case.md` UC08 luồng phụ F; `09-giao-dien.md` frm208, sơ đồ phòng ở frm202, chi tiết lưu trú ở frm203. Chưa vẽ lại ảnh (thiếu `plantuml.jar`) và chưa quét các chỗ còn ghi "17 bảng" (mục 7). Chưa có thay đổi code ở module này |
 | 07/12 | TV2 | **Sửa sơ đồ phòng** theo review PR #87: booking Đã đặt giữ phòng khi ngày trả sau hôm nay (trước đó lọc theo ngày đến, khách đến muộn làm phòng hiện "Trống"). Thêm test `GetRoomMap_LateGuestWithNightsLeft_StaysReserved`. Test có sẵn `GetRoomMap_Service_UsesTheDayOfTheClock` đỏ vì đòi phòng 202 (booking 61, 18–21/12) "Trống" ngày 20/12, tức đúng hành vi lỗi; người dùng đồng ý đổi đồng hồ của test sang 21/12 (ngày trả của booking 61), hai `Assert` giữ nguyên. Build 0 warning, 520 test xanh |
 | 07/12 | TV2 | **Cải thiện cửa sổ "Đặt phòng" (frm203)** trên nhánh `tv2/booking-modal` (từ `tv2/room-map`): gợi ý khách khi gõ, báo không tìm thấy, phòng trống tự nạp theo ngày, dòng tiền phòng dự kiến. Handler `OnGetCustomers`, `OnGetFreeRooms` thay `OnPostFindRooms`; script `booking.js`. `CustomerRepository.SearchPage` so tên không dấu bằng hàm SQLite `hc_fold` đăng ký trên kết nối (áp dụng cả lưới frm201; `Search`, `FindIds` của `CustomerDirectory` giữ nguyên). Thêm `Room.PriceFor`. Build 0 warning, 525 test xanh |
+| 08/12 | TV1 | File task P4, sửa theo review PR #89 của TV2: #86, #87, #90 đã merge; thêm #91 vào M1, M6 (phân công thử ở trang 2 của frm103); L3 (TC2-11, TC2-12) và R5 (TC2-13) đã có trên `v2`; blame đo lại: `v2` `28537fd` TV1 37,8%, `v2` + #84, #85, #88 TV1 43,9%; ghi câu trả lời của TV2 cho 7.3–7.7 |

@@ -8,6 +8,8 @@ File này viết theo khuôn `docs/tasks/v2-p3-cskh.md`. Chỉ có phần TV1; v
 
 Viết ngày 07/12 (TV1), trên `origin/v2` `802cccf` (sau PR #83). Lúc viết, P3 của TV1 chưa xong: PR #84, #85, #88 của TV1 đang mở, chưa có review. Mọi chỗ ghi "cần kiểm" là việc chưa đo hoặc chưa chạy lúc viết.
 
+**Cập nhật 08/12 theo review PR #89 của TV2:** #86, #87, #90 đã merge (08/12); #91 (tham số số trang `page` → `p`) đã được TV1 approve; L3 (TC2-11, TC2-12) và dashboard R5 (TC2-13) đã có trên `v2`; số blame đo lại (mục 4); câu trả lời của TV2 cho 7.3–7.7 ghi ở mục 7.
+
 ## 0. Điểm xuất phát (ngày 07/12)
 
 ### 0.1 Code trên `origin/v2` (`802cccf`)
@@ -29,10 +31,12 @@ Viết ngày 07/12 (TV1), trên `origin/v2` `802cccf` (sau PR #83). Lúc viết,
 | #84 `tv1/p3-m9-ticket-pages` | TV1 | frm102–frm104, TC1-11, TC1-12 (L2 với observer thật, phiếu 30) | mở 05/12, chưa review | P4-M1, M2 cần #84 trên `v2` |
 | #85 `tv1/p3-m10-survey-report` | TV1 | frm105, frm106, R1, R2, Excel, 3 ô frm001, TC1-13; xếp chồng trên #84 | mở 05/12, chưa review | P4-M2, M4 (xuất Excel), M7 cần #85 |
 | #88 `tv1/p3-m10-frm001` | TV1 | frm001 hoàn thiện ("Việc cần làm", biểu đồ loại phiếu, gắn 4 khối khách của TV2); base là nhánh #85 | mở 07/12, chưa review | P4-M6, M7 |
-| #86 `tv2/progress-update` | TV2 | cập nhật PROGRESS phần TV2 | TV1 đã approve | không |
-| #87 `tv2/room-map` | TV2 | sơ đồ 50 phòng (frm202), danh mục dịch vụ frm208, 2 bảng mới | TV1 đã comment, chờ TV2 sửa | thêm bảng và trang: P4-M4 phải chạy máy sạch **sau** khi #87 vào `v2` (hoặc ghi rõ chạy trên commit nào); P4-M6 rà cả frm208 |
+| #86 `tv2/progress-update` | TV2 | cập nhật PROGRESS phần TV2 | **đã merge 08/12** | không |
+| #87 `tv2/room-map` | TV2 | sơ đồ 50 phòng (frm202), danh mục dịch vụ frm208, 2 bảng mới | **đã merge 08/12** | thêm bảng và trang: P4-M4 chạy máy sạch trên `v2` đã có #87; P4-M6 rà cả frm208 |
+| #90 `tv2/booking-modal` | TV2 | cửa sổ "Đặt phòng" frm203 (gợi ý khách, phòng trống theo ngày, giá) | **đã merge 08/12** | P4-M6 rà frm203 |
+| #91 `tv2/fix-page-key` | TV2 | tham số số trang của bảng dùng chung `page` → `p` (form ở trang 2 mất địa chỉ) | TV1 approve 08/12 | P4-M1, M6: phân công thử một phiếu ở trang 2 của frm103 |
 
-Ước tính blame sau khi #84, #85, #88 merge (phiên trước): TV1 khoảng 44–47%. **Cần kiểm** lại bằng lệnh ở mục 4 khi các PR đã vào `v2`.
+Ước tính blame sau khi #84, #85, #88 merge: số đo lại ngày 08/12 ở mục 4.
 
 ### 0.3 Việc dời sang P4 và việc còn treo
 | Việc | Nguồn | Xử lý ở P4 |
@@ -72,12 +76,12 @@ Nếu P3 xong sớm (các PR P3 merge trước 10/12) thì M1–M3 làm từ 10/
 ### 2.2 Bảng module TV1
 | Module | Hạn mở PR | Phụ thuộc | Nhánh dự kiến | Sản phẩm | Cách kiểm tra |
 |---|---|---|---|---|---|
-| P4-M1 Rà L2 đầu–cuối với observer thật | 11/12 (sáng) | #84, #85, #88 merge; observer TV2 (đã trên `v2`) | `tv1/p4-m1-l2` (chỉ mở PR nếu phải sửa code) | TC1-11, TC1-12 xanh trên `v2`; bấm L2 trên trình duyệt (mục 3.1); bảng Call Stack L2 cho vấn đáp; sửa lỗi ghép nếu có | tiêm 4 lỗi của `10` mục 6 dòng TC1-11, TC1-12 thấy đỏ rồi bỏ; bấm thử theo mục 3.1 |
+| P4-M1 Rà L2 đầu–cuối với observer thật | 11/12 (sáng) | #84, #85, #88, #91 merge; observer TV2 (đã trên `v2`) | `tv1/p4-m1-l2` (chỉ mở PR nếu phải sửa code) | TC1-11, TC1-12 xanh trên `v2`; bấm L2 trên trình duyệt (mục 3.1); bảng Call Stack L2 cho vấn đáp; sửa lỗi ghép nếu có | tiêm 4 lỗi của `10` mục 6 dòng TC1-11, TC1-12 thấy đỏ rồi bỏ; bấm thử theo mục 3.1 |
 | P4-M2 Rà test TV1 và bảng 5.10 phần TV1 | 11/12 | P4-M1 | gộp vào PR của M3 | đủ 10 unit + 4 integration có trait `TC1-xx`; `10` mục 2.3 cập nhật trạng thái so với code; bảng 5.10 phần TV1 đếm từ code thật (mục 3.2) | `dotnet test --filter "TC~TC1"` liệt kê đủ 14 mã; tiêm lỗi theo `10` mục 6 cho từng TC1 (PLAN 8) |
 | P4-M3 Dọn code v1 còn lại của TV1 | 11/12 | – | `tv1/p4-m3-cleanup` | xóa `IRepository.cs`, `RepositoryExtensions.cs`, sửa comment `IEntity`; rà câu hiện cho người dùng còn tiếng Anh trong file TV1 (cần kiểm) | build 0 warning; test xanh; `git grep IRepository` rỗng |
 | P4-M4 Publish `linux-x64` + `win-x64`, máy sạch ≤ 3 phút | 11/12 (tối) | M1–M3 merge; #87 vào `v2` (hoặc chốt commit, câu 7.4) | `tv1/p4-m4-publish` (chỉ ghi kết quả; sửa code nếu máy sạch lộ lỗi) | hai thư mục publish dựng từ cùng một commit `v2`; kết quả bài kiểm PLAN 8 dòng P4 trên container sạch, có thời gian đo | mục 3.4 |
 | P4-M5 README phần TV1 | 12/12 (sáng) | M4 | cùng PR M4 | mục "Tests", "Customer care pages and reports (R1, R2)", dòng dùng Claude (câu 7.5); bước chạy khớp lần đo M4 | người đọc README làm lại được trên máy sạch trong ≤ 3 phút |
-| P4-M6 Đồng bộ giao diện hai phân hệ | 12/12 | M1; đủ trang hai bên trên `v2` | `tv1/p4-m6-ui` (chỉ trang TV1) | bảng rà theo PLAN 5.1 (mục 3.6) cho frm000, frm001, frm101–frm106; sửa trang TV1; lệch ở trang TV2 → comment PR / PROGRESS | rà ở màn 1280px với 4 vai trò |
+| P4-M6 Đồng bộ giao diện hai phân hệ | 12/12 | M1; đủ trang hai bên trên `v2`; #91 | `tv1/p4-m6-ui` (chỉ trang TV1) | bảng rà theo PLAN 5.1 (mục 3.6) cho frm000, frm001, frm101–frm106; sửa trang TV1; lệch ở trang TV2 → comment PR / PROGRESS | rà ở màn 1280px với 4 vai trò; thao tác ở trang 2 của mỗi lưới (#91) |
 | P4-M7 Kịch bản demo + quay thử phần TV1 | 12/12 | M1, M6 | cùng PR M6 | kịch bản phần TV1 (mục 3.7), quay thử một lần trên trình duyệt, ghi thời lượng | quay thử chạy hết kịch bản không lỗi trên CSDL seed mới |
 | P4-M8 Đo `git blame` mốc 13/12, cập nhật PROGRESS mốc P4 | 12/12 (tối) / 13/12 | mọi PR P4 merge | gộp vào PR cuối của TV1 | số dòng, % mỗi người; số commit, PR, tuần (dòng Git của bảng 5.10) | lệnh mục 4, cùng lệnh với TV2 |
 
@@ -85,7 +89,7 @@ Nếu P3 xong sớm (các PR P3 merge trước 10/12) thì M1–M3 làm từ 10/
 | Ngày | Việc |
 |---|---|
 | 7/12 | file task này (duyệt) |
-| 8–10/12 | P3 (file task P3): sửa #84, #85, #88 theo review TV2; review #87 khi TV2 sửa xong |
+| 8–10/12 | P3 (file task P3): sửa #84, #85, #88 theo review TV2 (lần 2 đã push 08/12); #87, #90 đã merge 08/12 |
 | 10/12 (tối) | nếu P3 đã merge: bắt đầu P4-M1, M3 |
 | 11/12 | M1 (sáng), M2, M3 (PR trong ngày); M4 khi M1–M3 và #87 đã vào `v2` |
 | 12/12 | M5 (sáng), M6, M7 (cùng TV2 rà giao diện); M8 tối 12/12 sau khi PR cuối merge |
@@ -99,11 +103,12 @@ Phần TV2 chỉ ghi là việc TV1 chờ hoặc cần biết; TV2 tự chia vi�
 | Cần gì | Ai → ai | Hạn | Nếu chưa có |
 |---|---|---|---|
 | Review, merge #84, #85, #88 | TV2 → TV1 | 10/12 (quy ước 24 giờ: #84, #85 đã quá) | M1, M2 chạy trên nhánh #85/#88 thay cho `v2`; M4 dời; báo TV2 ngay sáng 8/12 |
-| Sửa #87 theo comment, merge | TV2 | 10/12 | M4 chạy trên `v2` không có #87, ghi commit; chạy lại khi #87 vào (câu 7.4) |
-| Merge #86 (đã approve) | TV2 | khi tiện | không ảnh hưởng P4 TV1 |
-| L3 trả phòng với `SurveyScheduler` thật, TC2-11, TC2-12 | TV2 | 11/12 | M1 phía L3 (frm105 có phiếu Chờ sau trả phòng) chưa rà được |
-| Dashboard R5 (frm207), TC2-13 | TV2 | 11/12 | M6, M7 không có trang R5 để rà/quay |
-| Trait `TC2-xx` cho đủ 14 ca (để `dotnet test --filter` đếm được 28) | TV2 | 11/12 | đếm 28 bằng tay theo `10` mục 3; câu 7.6 |
+| Sửa #87 theo comment, merge | TV2 | xong (merge 08/12) | – |
+| Merge #86 (đã approve) | TV2 | xong (merge 08/12) | – |
+| Merge #91 (TV1 đã approve) | TV2 | trước #84 | tài liệu (`p`) ở #84 lệch với code (`page`) tới khi #91 vào |
+| L3 trả phòng với `SurveyScheduler` thật, TC2-11, TC2-12 | TV2 | xong (đã trên `v2`) | – |
+| Dashboard R5 (frm207), TC2-13 | TV2 | xong (đã trên `v2`) | – |
+| Trait `TC2-xx` cho đủ 14 ca (để `dotnet test --filter` đếm được 28) | TV2 | 11/12 (PR #93 mở 08/12) | đếm 28 bằng tay theo `10` mục 3; câu 7.6 |
 | Thử bản `win-x64` mới trong Windows Sandbox (máy TV1 không có Windows) | TV2 | 12/12 | máy sạch chỉ kiểm `linux-x64`; ghi rõ trong PROGRESS |
 | Rà giao diện chung (PLAN 6.6: cả hai, 12/12) | TV1 + TV2 | 12/12 | mỗi người rà trang mình theo bảng mục 3.6 |
 | Cùng lệnh đo blame mốc 13/12 | TV1 + TV2 | 13/12 | – |
@@ -116,7 +121,8 @@ Căn cứ: `08-hanh-vi.md` (tuần tự L2), `10` TC1-11, TC1-12 và mục 6; PL
 
 - **Chạy test:** sau khi #84, #85, #88 vào `v2`: `dotnet test --filter "TC=TC1-11|TC=TC1-12"` xanh. Tiêm 4 lỗi của `10` mục 6: bỏ vòng phát sự kiện, bỏ ghi `ticket_logs` khi đóng, bỏ `IUnitOfWork.Execute`, `UnitOfWork.Execute` bắt lỗi mà không rollback → đỏ; bỏ hết.
 - **Bấm L2 trên trình duyệt** (xóa `hotel.db`, chạy lại): `quanly` mở frm104 phiếu 30 (Đã giải quyết, khách 5) → "Đóng" → toast thành công, nhật ký thêm dòng Đóng. `admin` mở frm201 khách 5: sổ điểm có dòng Thiện chí +50 gắn phiếu 30, tương tác kênh Hệ thống. Số liệu frm001 (phiếu chưa đóng) giảm đúng.
-- **Phía L1 và L3 (TV1 là bên dùng/bên cài):** frm102 lập phiếu Sửa chữa cho khách không ở phòng đó → bị chặn (Q4, `StayLookup` thật); TV2 trả phòng ở frm203 → frm105 có phiếu khảo sát Chờ mới (`SurveyScheduler` thật). Phía L3 chờ TV2 (mục 2.4); lỗi thấy ở phía TV2 thì comment, không sửa.
+- **Phía L1 và L3 (TV1 là bên dùng/bên cài):** frm102 lập phiếu Sửa chữa cho khách không ở phòng đó → bị chặn (Q4, `StayLookup` thật); TV2 trả phòng ở frm203 → frm105 có phiếu khảo sát Chờ mới (`SurveyScheduler` thật; L3 đã có trên `v2`). Lỗi thấy ở phía TV2 thì comment, không sửa.
+- **Trang 2 của lưới (#91):** frm103 chuyển sang trang 2, phân công một phiếu → toast thành công, quay về đúng trang 2 với bộ lọc cũ.
 - **Call Stack cho vấn đáp** (PLAN 6.4 P5): ghi một bảng breakpoint L2: `frm104_nv_ticket_processModel.OnPostClose` → `TicketService.Close` → `SupportTicket.Close` → `TicketState`/`MoveTo` → `GoodwillPointsObserver`, `InteractionLogger` → `UnitOfWork.Execute` (commit/rollback). Tên hàm chép từ code khi rà, không ghi theo trí nhớ. Để ở `08-hanh-vi.md` cạnh sơ đồ L2 (câu 7.2).
 - Không có lỗi thì M1 không có PR code; kết quả ghi vào PR của M3.
 
@@ -188,8 +194,11 @@ Lệnh như file task P2 mục 4.1, đổi ngày:
 ```bash
 git fetch origin && rev=$(git rev-list -1 --first-parent --before="2026-12-13 23:59" origin/v2) && git ls-tree -r --name-only "$rev" -- src tests | grep -E '\.(cs|cshtml|js|css)$' | grep -v '/wwwroot/lib/' | grep -v '\.Designer\.cs$' | while read -r f; do git blame -w --line-porcelain "$rev" -- "$f"; done | sed -n 's/^author //p' | sort | uniq -c
 ```
-- Mốc 9/12 (P3) và 13/12 (P4). Số đã có: 07/12, `802cccf`: TV1 40,8% (12.214 / 29.952 dòng).
-- Rủi ro lúc này ngược với PLAN 3.1 (PLAN lo TV2 dưới 43%): **TV1 sát 40%**. #84, #85, #88 chưa merge là phần lớn code TV1 còn lại; ưu tiên số 1 là các PR này vào `v2` trước 10/12. Sau khi merge, đo lại; nếu TV1 vẫn dưới 42%: không thêm code để lấy dòng (PLAN 3.1), báo TV2 và hỏi cách xử lý (câu 7.7).
+- Mốc 9/12 (P3) và 13/12 (P4). Số đã có:
+  - 07/12, `802cccf`: TV1 40,8% (12.214 / 29.952 dòng).
+  - 08/12, `v2` = `28537fd` (sau #86, #87, #90): **TV1 37,8%** (12.214 / 32.306), dưới ngưỡng 40%.
+  - 08/12, đầu nhánh #88 `0dd1430` (= `v2` + #84, #85, #88): TV1 43,9% (15.750 / 35.842); TV2 đo 43,8% (review PR #89).
+- Rủi ro lúc này ngược với PLAN 3.1 (PLAN lo TV2 dưới 43%): **TV1 dưới 40% trên `v2`**. #84, #85, #88 là phần lớn code TV1 còn lại; ưu tiên số 1 là các PR này vào `v2` **trước mốc đo 9/12** (TV2 góp ý ở review PR #89). Sau khi merge, đo lại; nếu TV1 vẫn dưới 42%: không thêm code để lấy dòng (PLAN 3.1), báo TV2 và hỏi cách xử lý (câu 7.7).
 - P4-M3 làm TV1 giảm 56 dòng; không vì blame mà giữ code chết.
 
 ## 5. Kiểm tra cuối P4 (phần TV1)
@@ -214,9 +223,9 @@ git fetch origin && rev=$(git rev-list -1 --first-parent --before="2026-12-13 23
 |---|---|---|---|
 | 7.1 | Bảng đối chiếu 5.10 phần TV1 (đếm từ code) ghi ở đâu | TV1 | mô tả PR M3 + một dòng nhật ký PROGRESS; không tạo file mới. Bảng chung đủ hai cột để TV2 điền: `11-tu-danh-gia-l2.md` nếu cả hai muốn dùng lại cho tự đánh giá cuối |
 | 7.2 | Kịch bản demo và bảng Call Stack L2 để ở đâu | TV1 (+ TV2 nếu chung file) | Call Stack: `08-hanh-vi.md`, mục L2 [TV1]. Kịch bản: `03-use-case.md` mục 6 thêm tiểu mục [TV1] cạnh kịch bản 8 bước của TV2 (file chung, chỉ thêm phần mình) |
-| 7.3 | Xóa `IRepository.cs`, `RepositoryExtensions.cs` ở P4-M3 (file task P3 ghi "khi TV2 báo"), và sửa đoạn "Giai đoạn chuyển tiếp" của `CLAUDE.md` cho hết nhắc code v1 | TV1 (xóa); TV1 + TV2 (`CLAUDE.md`) | đồng ý xóa: `v2` không còn chỗ dùng, code chết trái `CLAUDE.md`; `CLAUDE.md` sửa trong cùng PR, TV2 duyệt |
-| 7.4 | Máy sạch chạy trên commit nào nếu #87 chưa vào `v2` ngày 11/12; bản nộp có nén thư mục publish không | TV1 + TV2 | chạy trên `v2` lúc đó, ghi commit; chạy lại một lần khi #87 vào. Nén: hỏi khi có mẫu nộp của thầy; P4 chỉ ghi kích thước |
-| 7.5 | Đoạn "dùng Claude" trong README: ai viết, mức chi tiết | TV1 + TV2 | TV1 viết một đoạn chung ngắn (dùng để hỏi, nháp, review; code ai commit người đó giải thích được, PLAN 7), TV2 duyệt trong PR M5 |
-| 7.6 | TC2-07, TC2-08 không thấy trên `v2` theo chuỗi `TC2-`; trait `TC` chỉ có ở 5 ca TV2 | TV2 | TV1 chỉ hỏi để đếm 28 ở mốc P4; TV2 tự quyết cách gắn |
-| 7.7 | `git blame`: (a) hỏi thầy có tính `.cshtml` không (treo từ 4/12); (b) nếu sau khi #84, #85, #88 merge TV1 vẫn dưới 42% thì làm gì | TV1 (a); TV1 + TV2 (b) | (a) hỏi trước 13/12; (b) không thêm code để lấy dòng; xét lại phần việc còn lại của P4–P5 cùng TV2 |
+| 7.3 | Xóa `IRepository.cs`, `RepositoryExtensions.cs` ở P4-M3 (file task P3 ghi "khi TV2 báo"), và sửa đoạn "Giai đoạn chuyển tiếp" của `CLAUDE.md` cho hết nhắc code v1 | TV1 (xóa); TV1 + TV2 (`CLAUDE.md`) | đồng ý xóa: `v2` không còn chỗ dùng, code chết trái `CLAUDE.md`; `CLAUDE.md` sửa trong cùng PR, TV2 duyệt. **TV2 (08/12): đồng ý**, sửa `CLAUDE.md` trong cùng PR |
+| 7.4 | Máy sạch chạy trên commit nào nếu #87 chưa vào `v2` ngày 11/12; bản nộp có nén thư mục publish không | TV1 + TV2 | chạy trên `v2` lúc đó, ghi commit; chạy lại một lần khi #87 vào. Nén: hỏi khi có mẫu nộp của thầy; P4 chỉ ghi kích thước. **TV2 (08/12):** #87 đã vào; chạy trên `v2` sau khi #84, #85, #88, #91 vào, ghi mã commit; TV2 chạy `win-x64` trên cùng commit; nén để khi có mẫu nộp |
+| 7.5 | Đoạn "dùng Claude" trong README: ai viết, mức chi tiết | TV1 + TV2 | TV1 viết một đoạn chung ngắn (dùng để hỏi, nháp, review; code ai commit người đó giải thích được, PLAN 7), TV2 duyệt trong PR M5. **TV2 (08/12): đồng ý** |
+| 7.6 | TC2-07, TC2-08 không thấy trên `v2` theo chuỗi `TC2-`; trait `TC` chỉ có ở 5 ca TV2 | TV2 | TV1 chỉ hỏi để đếm 28 ở mốc P4; TV2 tự quyết cách gắn. **TV2 (08/12):** gắn `[Trait("TC", …)]` đủ TC2-01…14 trước 11/12 (PR #93) |
+| 7.7 | `git blame`: (a) hỏi thầy có tính `.cshtml` không (treo từ 4/12); (b) nếu sau khi #84, #85, #88 merge TV1 vẫn dưới 42% thì làm gì | TV1 (a); TV1 + TV2 (b) | (a) hỏi trước 13/12; (b) không thêm code để lấy dòng; xét lại phần việc còn lại của P4–P5 cùng TV2. **TV2 (08/12): đồng ý** không thêm code để lấy dòng; TV1 hỏi thầy về `.cshtml` trước 13/12 |
 | 7.8 | Ảnh biểu mẫu thật BM1–BM3 (quá hạn từ 23/11): làm trong P4 hay bỏ và ghi rõ là bản dựng lại | TV1 | ghi rõ trong báo cáo là bản dựng lại từ tài liệu công bố (`01` mục 4.1); làm bản thật chỉ khi còn thời gian ở P5 |
