@@ -4,6 +4,9 @@
     // "Lọc" keeps the current sort of the table but not the page number: the new result starts from page 1.
     string? sort = Context.Request.Query[TableQuery.SortKey];
     string? descending = Context.Request.Query[TableQuery.DescendingKey];
+    // "Xóa lọc" only when a filter is set: any key of the address with a value, except the table's page and order.
+    string[] tableKeys = [TableQuery.PageKey, TableQuery.SortKey, TableQuery.DescendingKey];
+    bool filtered = Context.Request.Query.Any(pair => !tableKeys.Contains(pair.Key) && !string.IsNullOrWhiteSpace(pair.Value));
 }
 <div class="hc-filter-act">
     @if (!string.IsNullOrEmpty(sort))
@@ -16,5 +19,8 @@
     }
     <button type="submit" class="btn btn-primary"><i class="bi bi-funnel" aria-hidden="true"></i> Lọc</button>
     @* The page with no query: every filter back to the page's default, page 1, default order. *@
-    <a class="btn btn-outline-secondary" href="@Context.Request.Path">Xóa lọc</a>
+    @if (filtered)
+    {
+        <a class="btn btn-outline-secondary" href="@Context.Request.Path">Xóa lọc</a>
+    }
 </div>

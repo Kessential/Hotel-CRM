@@ -10,7 +10,7 @@ Module M8 của P1 (`docs/tasks/v2-p1-analysis.md` mục 3.7). Giao diện là w
 - **Chữ trên giao diện:** tiêu đề trang, nhãn, tiêu đề cột, thông báo đều bằng tiếng Việt; dùng "phiếu yêu cầu", "chương trình chăm sóc". Trang có `lang="vi"`.
 - **Tên:** file `Pages/frm201_dm_customer.cshtml`, lớp `frm201_dm_customerModel`, đường dẫn `/frm201_dm_customer`, trang chi tiết thêm `?id=`. Ô nhập là thuộc tính của lớp InputModel (`Input.FullName`), không gắn thẳng vào Entity; handler tên `OnGet…`, `OnPost…`. Không dùng tiền tố control kiểu `txt`, `m_txt_`; bảng đối chiếu quy ước đặt tên ở `07-thiet-ke-lop.md` (TV1).
 - **Bảng dùng chung:** phân trang và sắp xếp ở server (`?page=&sort=`, `LIMIT/OFFSET`; cột sắp xếp chỉ lấy từ danh sách cho phép, không ghép chuỗi SQL), chọn cột (JS + localStorage), tiêu đề đứng yên khi cuộn (`position: sticky`), tiêu đề cột có `aria-sort`. Trang có trang chi tiết thì cột đầu là liên kết tới đó. Bảng rỗng có câu hướng dẫn "Bấm Xóa lọc".
-- **Thanh lọc:** nút "Lọc" và "Xóa lọc" (đưa mọi ô lọc về mặc định rồi nạp lại).
+- **Thanh lọc:** nút "Lọc" và "Xóa lọc" (đưa mọi ô lọc về mặc định rồi nạp lại). [TV2, 08/12] Phần nút dùng chung `_FilterActions` (frm201, frm203, frm205) chỉ hiện "Xóa lọc" khi địa chỉ có ít nhất một ô lọc (không tính trang và thứ tự sắp xếp).
 - **Thêm, sửa, xóa:** Bootstrap modal chứa form gửi về handler của trang; nút "Thực hiện" / "Hủy bỏ". Modal xóa hoặc hủy có tiêu đề dạng câu hỏi, nút "Thực hiện" màu đỏ. Server báo lỗi thì mở lại modal kèm lỗi. Modal giữ focus bên trong; đóng thì focus về nút đã mở.
 - **Master-Detail:** trang danh sách → trang chi tiết `?id=` có tab (`nav-tabs`). Đầu trang chi tiết cùng một kiểu: link quay lại (nút thao tác bên phải), thẻ có tên, nhãn, thông tin. Ô số liệu tổng tính khi tải trang, không lưu CSDL.
 - **Định dạng:**
@@ -354,7 +354,7 @@ Chi tiết ?id=
 └ Bảng của tab đang chọn                                                          ┘
 ```
 - **Lọc:** từ khóa (tên, SĐT, email, giấy tờ), hạng (Tất cả + 4 hạng), quốc tịch, chỉ khách đồng ý ưu đãi.
-- **Bảng khách:** Mã KH (liên kết) · Họ tên · SĐT · Email · Quốc tịch · Hạng · Đồng ý ưu đãi. Mỗi cột ↔ một ô của BM4 (`01-khao-sat.md` mục 4.2).
+- **Bảng khách:** Mã KH · Họ tên (liên kết, sửa 08/12: mắt tìm theo tên, và cột mã có thể ẩn) · SĐT · Email · Quốc tịch · Hạng · Đồng ý ưu đãi. Mỗi cột ↔ một ô của BM4 (`01-khao-sat.md` mục 4.2).
 - **Modal thêm/sửa (BM4):** `Input.FullName`, `Input.Phone`, `Input.Email`, `Input.IdentityNumber`, `Input.Nationality`, `Input.DateOfBirth` (không bắt buộc), `Input.MarketingConsent`, `Input.Notes`. Modal xóa hỏi "Xóa khách …?".
 - **Modal ghi tương tác (F5.2.5):** `InteractionForm.Channel` (Tại quầy, Điện thoại, Email; không có kênh Hệ thống), `InteractionForm.Summary` (bắt buộc). Thời điểm lấy từ `IClock`, nhân viên là người đang đăng nhập.
 - **Kiểm tra ở trang:** ô bắt buộc còn trống; SĐT không đủ 10 số; CCCD không đủ 12 số khi quốc tịch là Việt Nam.
@@ -421,7 +421,7 @@ Modal Đặt phòng: 1. Khách  [Tìm theo tên/SĐT, gợi ý khi gõ] → th�
 (Thêm quà)                                   (Cột ▾)
 Bảng quà                         … mỗi dòng (Sửa)
 ```
-- **Bảng:** Tên quà · Điểm quy đổi · Hạng tối thiểu · Số lượng còn · Còn áp dụng.
+- **Bảng:** Tên quà · Điểm quy đổi · Hạng tối thiểu · Số lượng còn · Trạng thái (nhãn "Còn áp dụng", "Hết quà" khi còn áp dụng mà số lượng 0, "Ngừng áp dụng"; sửa 08/12).
 - **Modal thêm/sửa:** `Input.Name`, `Input.PointsCost`, `Input.MinTier`, `Input.Quantity`, `Input.IsActive`.
 - **Kiểm tra ở trang:** tên trống; điểm quy đổi ≤ 0; số lượng < 0.
 - **Nút ↔ vai trò:** thêm, sửa chỉ Admin.
@@ -462,7 +462,7 @@ Modal Tạo:  Tên, Ưu đãi, Từ ngày, Đến ngày, [Phân khúc] [Kênh]  
 - **Bảng chương trình:** Tên (liên kết) · Phân khúc · Từ ngày · Đến ngày · Số khách · Tỷ lệ phản hồi · Trạng thái (Đang chạy / Đã kết thúc).
 - **Modal tạo (BM7 phần đầu):** `Input.Name`, `Input.Offer`, `Input.StartDate`, `Input.EndDate`, `Input.SegmentCode` (nạp từ các Strategy đã đăng ký), `Input.Channel`. "Xem trước" mở lại modal kèm "N khách · loại X không đồng ý · loại Y đang khiếu nại"; nút "Thực hiện" chỉ bật sau khi đã xem trước.
 - **Bảng khách nhận:** Khách · SĐT · Kênh · Ngày gửi · Phản hồi · Ngày phản hồi · Người ghi. Cột ↔ dòng của BM7.
-- **Ghi phản hồi:** modal chọn `Input.Response`; nút khóa khi chương trình đã kết thúc, kèm lý do.
+- **Ghi phản hồi:** modal chọn `Input.Response`. Chương trình đã kết thúc thì không hiện nút "Ghi phản hồi" (sửa 08/12, như frm203 chỉ hiện nút được phép); dòng "Chương trình đã kết thúc ngày …, không ghi được phản hồi nữa" nêu lý do.
 - **Kiểm tra ở trang:** tên, ưu đãi trống; chưa chọn phân khúc; ngày kết thúc trước ngày bắt đầu.
 - **Tổng tính động:** số khách, số phản hồi, tỷ lệ phản hồi.
 - **Nút ↔ vai trò:** xem trước, tạo cho Admin, Quản lý; ghi phản hồi cho mọi vai trò.
@@ -496,7 +496,7 @@ Mọi báo cáo bỏ qua booking Đã hủy; chi tiêu chỉ tính booking Đã 
 (Thêm dịch vụ)                               (Cột ▾)
 Bảng dịch vụ                     … mỗi dòng (Sửa)
 ```
-- **Bảng:** Tên dịch vụ · Nhóm · Giá (đ) · Còn cung cấp (nhãn). Dịch vụ không xóa, chỉ bỏ chọn "Còn cung cấp", vì lượt dùng cũ còn trỏ tới.
+- **Bảng:** Tên dịch vụ · Nhóm · Giá (đ) · Trạng thái (sửa 08/12: chữ mờ "Đang cung cấp"; chỉ dịch vụ ngừng có nhãn "Ngừng cung cấp", để vài dòng ngoại lệ nổi lên). Dịch vụ không xóa, chỉ bỏ chọn "Còn cung cấp", vì lượt dùng cũ còn trỏ tới.
 - **Modal:** `Input.Name`, `Input.Category` (gợi ý các nhóm đang có), `Input.Price`, `Input.IsActive`. Dưới ô giá có dòng nhắc "Đổi giá chỉ áp dụng cho lượt dùng mới".
 - **Kiểm tra ở trang:** tên, nhóm không trống; giá > 0.
 - **Nút ↔ vai trò:** thêm, sửa chỉ Admin; vai trò khác chỉ xem, nút khóa kèm dòng "Chỉ Admin thêm, sửa danh mục dịch vụ.".

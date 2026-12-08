@@ -857,10 +857,9 @@ th[aria-sort="descending"] .hc-arr {
     align-items: flex-start;
     gap: 0;
     padding: 5px 8px;
-    border: 1px solid color-mix(in srgb, var(--tone) 28%, #fff);
-    border-left: 4px solid var(--tone);
+    border: 1px solid color-mix(in srgb, var(--tone) 45%, #fff);
     border-radius: 6px;
-    background: color-mix(in srgb, var(--tone) 8%, #fff);
+    background: color-mix(in srgb, var(--tone) 10%, #fff);
     color: var(--hc-ink);
     text-align: left;
     line-height: 1.3;
@@ -868,7 +867,19 @@ th[aria-sort="descending"] .hc-arr {
 }
 
 .hc-room:hover {
-    background: color-mix(in srgb, var(--tone) 16%, #fff);
+    background: color-mix(in srgb, var(--tone) 18%, #fff);
+}
+
+/* Free rooms are most of the map and need nothing from the desk: white with a plain border, so the colour goes to
+   the rooms with a guest. The state still reads "Trống" in green text. */
+.hc-room.hc-tone-success {
+    border-color: var(--hc-line);
+    background: var(--hc-card);
+}
+
+.hc-room.hc-tone-success:hover {
+    border-color: var(--hc-field-line);
+    background: var(--hc-hover);
 }
 
 .hc-room-state {
