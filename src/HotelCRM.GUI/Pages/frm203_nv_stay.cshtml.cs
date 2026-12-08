@@ -29,6 +29,9 @@ public sealed class frm203_nv_stayModel : PageModel
     /// <summary>Customers suggested at once in the booking modal; a longer list asks for a more exact keyword.</summary>
     public const int CustomerChoices = 8;
 
+    // TempData key of the room clicked on the room map, read once by the next GET.
+    private const string BookRoomKey = "frm203.bookRoom";
+
     private readonly StayService _stays;
     private readonly HotelServiceService _hotelServices;
     private readonly IClock _clock;
@@ -72,6 +75,9 @@ public sealed class frm203_nv_stayModel : PageModel
     /// <summary>Free rooms of the dates, for the modal shown again after a refused POST; null otherwise.</summary>
     public IReadOnlyList<RoomChoice>? FreeRooms { get; private set; }
 
+    /// <summary>The booking modal opens with the page: a free room was clicked on the room map of frm202.</summary>
+    public bool OpenBooking { get; private set; }
+
     /// <summary>The stay shown on the detail page (<c>?id=</c>), or null on the grid.</summary>
     public BookingRow? Detail { get; private set; }
 
@@ -99,8 +105,20 @@ public sealed class frm203_nv_stayModel : PageModel
     /// The booking grid, or one stay when <paramref name="id"/> is given. An <c>?id=</c> no booking has (a hand-edited
     /// address) shows the grid. A refusal goes back to the home page with the toast.
     /// </summary>
-    public IActionResult OnGet(int? id)
+    /// <param name="id">The stay to show, or null for the grid.</param>
+    /// <param name="room">
+    /// A free room clicked on the room map of frm202: the grid opens with the booking modal, that room chosen for
+    /// tonight. The room goes through TempData and the page redirects to its plain address, so a refresh does not
+    /// open the modal again and the sort, page and "Xóa lọc" links of the grid do not carry the room along.
+    /// </param>
+    public IActionResult OnGet(int? id, int? room)
     {
+        if (room is not null)
+        {
+            TempData[BookRoomKey] = room.Value;
+            return RedirectToPage("/frm203_nv_stay", new { id = (int?)null, room = (int?)null });
+        }
+
         return ErrorHandler.Run(
             this, () => id is null ? ShowPage() : ShowDetail(id.Value), () => RedirectToPage("/frm001_main"));
     }
@@ -360,6 +378,8 @@ public sealed class frm203_nv_stayModel : PageModel
 
     private IActionResult ShowPage()
     {
+        // Read before the permission check, so a refused room does not stay in the TempData cookie.
+        object? offeredRoom = TempData[BookRoomKey];
         Employee actor = HttpContext.GetActor();
         // The reads below check no permission; this page is closed to the agent (09-giao-dien.md 4.2).
         actor.EnsureCanManageStays();
@@ -374,7 +394,22 @@ public sealed class frm203_nv_stayModel : PageModel
         Bookings = _stays.Search(new BookingFilter(From, To, Status, Customer), page);
         Today = _clock.Now.Date;
         QuickViews = BuildQuickViews(Today);
+        if (offeredRoom is int room)
+        {
+            OfferRoom(room);
+        }
+
         return Page();
+    }
+
+    // The booking modal as the room map's free cell asks for it: that room, tonight; the guest is still to be found.
+    // The room was free when the map was drawn; if it has been booked since, it is not in the list and the modal
+    // asks for a room like any other refused choice. StayService.Book checks again.
+    private void OfferRoom(int roomId)
+    {
+        Input = new BookingInput { RoomId = roomId, CheckInDate = Today, CheckOutDate = Today.AddDays(1) };
+        FreeRooms = RoomChoices(Today, Today.AddDays(1));
+        OpenBooking = true;
     }
 
     // "Cần nhận phòng hôm nay": booked stays that include today, so a guest due yesterday who has not come yet is

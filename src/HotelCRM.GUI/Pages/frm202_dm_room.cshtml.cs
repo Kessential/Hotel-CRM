@@ -183,8 +183,18 @@ public sealed class frm202_dm_roomModel : PageModel
     }
 
     /// <summary>
+    /// Whether a room cell links to the booking modal of frm203 with the room chosen: a free room, for an employee who
+    /// handles stays. Free today means no booking holds the room tonight, so tonight is offered first.
+    /// </summary>
+    public bool CanBook(RoomMapRow room)
+    {
+        return CanStay && room.State == RoomState.Free;
+    }
+
+    /// <summary>
     /// The modal a room cell opens: check-out for a guest in the room, check-in for a guest whose day has come, the
-    /// read-only room info otherwise or for an employee who may not handle stays.
+    /// read-only room info otherwise or for an employee who may not handle stays. A cell that books (<see cref="CanBook"/>)
+    /// is a link instead.
     /// </summary>
     public string CellTarget(RoomMapRow room)
     {

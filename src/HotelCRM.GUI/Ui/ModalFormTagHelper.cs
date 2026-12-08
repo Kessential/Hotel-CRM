@@ -44,6 +44,13 @@ public sealed class ModalFormTagHelper : TagHelper
     [HtmlAttributeName("hc-modal-submit-disabled")]
     public bool SubmitDisabled { get; set; }
 
+    /// <summary>
+    /// The modal opens with the page, filled by the server, as after a refused POST: e.g. frm203 opened from a free
+    /// room of the room map.
+    /// </summary>
+    [HtmlAttributeName("hc-modal-open")]
+    public bool Open { get; set; }
+
     [ViewContext]
     [HtmlAttributeNotBound]
     public ViewContext ViewContext { get; set; } = null!;
@@ -60,7 +67,7 @@ public sealed class ModalFormTagHelper : TagHelper
         modal.Attributes["tabindex"] = "-1";
         modal.Attributes["aria-labelledby"] = Id + "-title";
         modal.Attributes["aria-hidden"] = "true";
-        if (CameFromThisModal())
+        if (Open || CameFromThisModal())
         {
             modal.Attributes["data-hc-reopen"] = "true"; // form.js shows it again on load
         }

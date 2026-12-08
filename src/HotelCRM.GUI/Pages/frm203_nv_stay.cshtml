@@ -235,6 +235,7 @@ else
 }
 
 <form method="post" asp-page-handler="Book" asp-all-route-data="Model.ListQuery" hc-modal="m-book" hc-modal-title="Đặt phòng"
+      hc-modal-open="@Model.OpenBooking"
       data-customers-url="@Url.Page("/frm203_nv_stay", "Customers", new { id = (int?)null })"
       data-rooms-url="@Url.Page("/frm203_nv_stay", "FreeRooms", new { id = (int?)null })">
     @{

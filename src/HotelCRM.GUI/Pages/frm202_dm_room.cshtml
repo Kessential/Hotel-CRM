@@ -62,7 +62,7 @@
         </div>
         @* One row per floor, the top floor first, like the building. The text of each cell says the state; the colour
            only repeats it (09-giao-dien.md 1, "Tiếp cận"). A click checks the guest out, checks a guest due today in,
-           or shows the room info (CellTarget). *@
+           books a free room on frm203, or shows the room info (CellTarget). *@
         @foreach (var floor in Model.RoomMap.GroupBy(room => room.Floor).OrderByDescending(group => group.Key))
         {
             <section class="hc-map-floor" aria-label="Tầng @floor.Key">
@@ -71,6 +71,17 @@
                     @foreach (var room in floor)
                     {
                         var cell = frm202_dm_roomModel.CellBadge(room, Model.Today);
+                        if (Model.CanBook(room))
+                        {
+                            @* A link, not a modal: the booking modal with its guest search lives on frm203. *@
+                            <a class="hc-room @ToneCss.Class(cell.Tone)" asp-page="/frm203_nv_stay" asp-route-id=""
+                               asp-route-room="@room.RoomId">
+                                <span class="hc-mono fw-semibold">@room.Number</span>
+                                <span class="hc-room-state">@cell.Text<span class="visually-hidden">, đặt phòng</span></span>
+                                <span class="hc-room-date"></span>
+                            </a>
+                            continue;
+                        }
                         <button type="button" class="hc-room @ToneCss.Class(cell.Tone)"
                                 data-bs-toggle="modal" data-bs-target="@Model.CellTarget(room)"
                                 data-hc-title="@Model.CellTitle(room)" data-hc-values="@Model.CellValues(room)">

@@ -870,6 +870,11 @@ th[aria-sort="descending"] .hc-arr {
     background: color-mix(in srgb, var(--tone) 18%, #fff);
 }
 
+/* A free cell of an employee who books is a link to frm203: keep the look of the other cells. */
+a.hc-room {
+    text-decoration: none;
+}
+
 /* Free rooms are most of the map and need nothing from the desk: white with a plain border, so the colour goes to
    the rooms with a guest. The state still reads "Trống" in green text. */
 .hc-room.hc-tone-success {
