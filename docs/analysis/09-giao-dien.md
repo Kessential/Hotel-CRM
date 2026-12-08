@@ -178,7 +178,7 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
 
 ### 3.5 frm103_nv_ticket_search – Tra cứu và phân công phiếu yêu cầu
 - **Nút BFD / UC / loại:** F3.1 (F3.1.1–F3.1.3) / UC03 / nghiệp vụ, không Master-Detail (bấm dòng mở `frm104`).
-- **Đường dẫn:** `/frm103_nv_ticket_search?state=&priority=&type=&agent=&from=&to=&q=&late=&page=&sort=`. Bộ lọc nằm trên đường dẫn (GET) nên quay lại hay gửi link vẫn giữ kết quả.
+- **Đường dẫn:** `/frm103_nv_ticket_search?state=&priority=&type=&agent=&from=&to=&q=&late=&p=&sort=`. Bộ lọc nằm trên đường dẫn (GET) nên quay lại hay gửi link vẫn giữ kết quả.
 
 ![frm103, vai trò Lễ tân: nút phân công bị khóa kèm lý do](giao-dien/frm103.png)
 
@@ -213,7 +213,7 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
 
 ### 3.6 frm104_nv_ticket_process – Xử lý phiếu yêu cầu (Master-Detail)
 - **Nút BFD / UC / loại:** F3.2 (F3.2.1–F3.2.5) / UC04 (đặc tả `03-use-case.md` mục 5.1) / nghiệp vụ, Master-Detail: phiếu (Master) → nhật ký xử lý (Detail). Biểu mẫu BM2.
-- **Đường dẫn:** `/frm104_nv_ticket_process?id=12`. Không có `?id=` (bấm menu) thì chuyển sang `frm103` với bộ lọc sẵn theo vai trò: CSKH "Nhân viên = tôi" + chưa xong; Quản lý, Admin "Trạng thái = Đã giải quyết" (phiếu chờ đóng).
+- **Đường dẫn:** `/frm104_nv_ticket_process?id=12`. Không có `?id=` (bấm menu) thì chuyển sang `frm103` với bộ lọc sẵn theo vai trò: CSKH "Nhân viên = tôi" + "Trạng thái = Chưa xong" (một lựa chọn của ô Trạng thái, gồm Mới và Đang xử lý; chọn trạng thái khác là bỏ nó); Quản lý, Admin "Trạng thái = Đã giải quyết" (phiếu chờ đóng).
 
 | CSKH được giao, phiếu Đang xử lý | Quản lý, phiếu Đã giải quyết | Tab Nhật ký |
 |---|---|---|

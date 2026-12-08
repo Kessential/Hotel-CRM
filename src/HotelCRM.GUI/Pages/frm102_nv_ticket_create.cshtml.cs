@@ -142,7 +142,13 @@ public sealed class frm102_nv_ticket_createModel : PageModel
             Customers = _tickets.FindCustomers(Input.CustomerKeyword);
         }
 
-        // A customer chosen before a new search that no longer lists them is dropped, with their room.
+        // A customer chosen before a new search that no longer lists them is dropped, with their room. With the
+        // search box emptied there was no new search: the chosen customer stays, alone in the list.
+        if (Input.CustomerId is int chosen && string.IsNullOrWhiteSpace(Input.CustomerKeyword))
+        {
+            Customers = [_tickets.GetCustomer(chosen)];
+        }
+
         if (Input.CustomerId is int customerId && Customers.Any(customer => customer.Id == customerId))
         {
             Rooms = _tickets.GetActiveRooms(customerId);

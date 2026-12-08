@@ -111,6 +111,15 @@ public sealed class TicketService
         return _customers.Search(keyword);
     }
 
+    /// <summary>frm102: the chosen customer, kept on the page when the search box was emptied before a refusal.</summary>
+    /// <param name="customerId">Chosen customer.</param>
+    /// <exception cref="BusinessRuleException">No customer has this id.</exception>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
+    public CustomerSummary GetCustomer(int customerId)
+    {
+        return _customers.GetSummary(customerId);
+    }
+
     /// <summary>
     /// frm102, frm103: the kinds of ticket that can be filed, sorted by type key (Complaint, Maintenance,
     /// ServiceRequest). A <c>Dictionary</c> does not promise to keep the order of <c>Program.cs</c>, so the list

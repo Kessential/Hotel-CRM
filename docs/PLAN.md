@@ -73,7 +73,7 @@ Ngày 26/11 thầy yêu cầu đổi giao diện từ WinForms sang web. TV1 so�
 7. SQLite bật `journal_mode=WAL` và `busy_timeout`.
 8. Chạy HTTP tại `http://localhost:5080`, chỉ nghe localhost; ContentRoot đặt là thư mục chứa file chạy (`AppContext.BaseDirectory`), để chạy bản publish từ thư mục khác vẫn tìm thấy `wwwroot`, `Database/`, `Resource/`; publish self-contained (`win-x64`, thêm `linux-x64` khi cần). Thử trên máy sạch ngày **4/12** và lại ở P4.
 9. Ô nhập gắn vào lớp InputModel ở GUI, không gắn thẳng vào Entity (giữ bất biến, tiêu chí 4.4).
-10. Phân trang và sắp xếp ở server (`?page=&sort=`, `LIMIT/OFFSET`); cột sắp xếp lấy từ danh sách cho phép, không ghép chuỗi SQL.
+10. Phân trang và sắp xếp ở server (`?p=&sort=`, `LIMIT/OFFSET`; `p` vì `page` là route value của Razor Pages, PR #91); cột sắp xếp lấy từ danh sách cho phép, không ghép chuỗi SQL.
 11. Bảo mật: giữ antiforgery mặc định; không dùng `Html.Raw` với dữ liệu nhập; `[Authorize]` trên trang chỉ là lớp chặn thứ hai, service vẫn gọi `actor.EnsureCan…()`.
 12. `.editorconfig` thêm khối tắt quy tắc tên lớp cho `Pages/` (lớp `frm…Model`); thêm `.gitattributes` (`* text=auto eol=lf`).
 

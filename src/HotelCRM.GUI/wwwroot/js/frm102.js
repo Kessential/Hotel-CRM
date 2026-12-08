@@ -11,8 +11,15 @@ const defaultRoomHint = "Chỉ gồm phòng khách đang ở; phiếu Sửa ch�
 
 async function getJson(handler, params) {
     const url = `${location.pathname}?handler=${handler}&${new URLSearchParams(params)}`;
-    const response = await fetch(url, { headers: { Accept: "application/json" } });
-    const body = await response.json();
+    let response;
+    let body;
+    try {
+        response = await fetch(url, { headers: { Accept: "application/json" } });
+        body = await response.json();
+    } catch {
+        // No connection, or a page instead of JSON (the login has expired): no English browser message on screen.
+        throw new Error("Không tải được dữ liệu. Tải lại trang rồi thử lại.");
+    }
     if (!response.ok) {
         throw new Error(body.error ?? "Không đọc được dữ liệu.");
     }
@@ -33,47 +40,78 @@ function showMessage(text) {
     preview.replaceChildren(p);
 }
 
+// Answers can come back out of order when the customer changes quickly: each refresh takes a number, and an
+// answer is shown only if no later refresh has started (review of PR #84).
 let searchTimer;
-keyword.addEventListener("input", () => {
+let searchAsk = 0;
+let refreshAsk = 0;
+
+async function search() {
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(async () => {
-        if (keyword.value.trim().length < 2) {
+    const asked = ++searchAsk;
+    if (keyword.value.trim().length < 2) {
+        return;
+    }
+    try {
+        const customers = await getJson("Customers", { keyword: keyword.value });
+        if (asked !== searchAsk) {
             return;
         }
-        try {
-            const customers = await getJson("Customers", { keyword: keyword.value });
-            customer.replaceChildren(...customers.map(c => option(c.id, c.text)));
-            await refresh();
-        } catch (e) {
-            showMessage(e.message);
-        }
-    }, 300);
+        customer.replaceChildren(...customers.map(c => option(c.id, c.text)));
+        await refresh();
+    } catch (e) {
+        showMessage(e.message);
+    }
+}
+
+keyword.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(search, 300);
+});
+
+// Enter in the search box searches at once. Left alone it would press the form's default button, "Lập phiếu",
+// and file the ticket for the customer chosen before the new search (review of PR #84).
+keyword.addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+        e.preventDefault();
+        search();
+    }
 });
 
 // The rooms belong to the customer, the card to the kind, customer and priority.
 customer.addEventListener("change", refresh);
 form.querySelectorAll("[data-hc-preview]:not(select[name='Input.CustomerId'])")
-    .forEach(f => f.addEventListener("change", refreshPreview));
+    .forEach(f => f.addEventListener("change", () => refreshPreview(++refreshAsk)));
 
 async function refresh() {
-    await refreshRooms();
-    await refreshPreview();
+    const asked = ++refreshAsk;
+    try {
+        await refreshRooms(asked);
+    } catch (e) {
+        if (asked === refreshAsk) {
+            roomHint.textContent = e.message;
+        }
+    }
+    await refreshPreview(asked);
 }
 
-async function refreshRooms() {
+async function refreshRooms(asked) {
     room.replaceChildren(option("", "— Không chọn phòng —"));
     roomHint.textContent = defaultRoomHint;
     if (!customer.value) {
         return;
     }
     const rooms = await getJson("ActiveRooms", { customerId: customer.value });
+    if (asked !== refreshAsk) {
+        return;
+    }
     room.append(...rooms.map(r => option(r.id, r.number)));
     if (rooms.length === 0) {
         roomHint.textContent = "Khách hiện không lưu trú.";
     }
 }
 
-async function refreshPreview() {
+async function refreshPreview(asked) {
     if (!customer.value) {
         showMessage("Chọn khách để xem hạn xử lý.");
         return;
@@ -84,6 +122,9 @@ async function refreshPreview() {
             customerId: customer.value,
             priority: form.elements.namedItem("Input.Priority").value,
         });
+        if (asked !== refreshAsk) {
+            return;
+        }
         const dl = document.createElement("dl");
         dl.className = "row mb-0";
         for (const line of lines) {
@@ -97,6 +138,8 @@ async function refreshPreview() {
         }
         preview.replaceChildren(dl);
     } catch (e) {
-        showMessage(e.message);
+        if (asked === refreshAsk) {
+            showMessage(e.message);
+        }
     }
 }
