@@ -66,20 +66,18 @@
                             }
                         </tbody>
                     }
-                    <tbody>
-                        @if (Model.TodoGroups.Count == 0)
-                        {
+                    @if (Model.TodoGroups.Count == 0)
+                    {
+                        <tbody>
                             <tr><td colspan="3" class="hc-empty">Không có phiếu yêu cầu nào cần làm.</td></tr>
-                        }
-                        <tr>
-                            <td colspan="3">
-                                <a class="hc-rowlink" asp-page="/frm105_nv_survey">
-                                    @Fmt.Number(Model.PendingSurveyCount) phiếu khảo sát đang chờ ›
-                                </a>
-                            </td>
-                        </tr>
-                    </tbody>
+                        </tbody>
+                    }
                 </table>
+            </div>
+            @* Outside the table, which scrolls inside the card when the list is long: this line stays in sight
+               (review of PR #88). *@
+            <div class="card-footer">
+                <a asp-page="/frm105_nv_survey">@Fmt.Number(Model.PendingSurveyCount) phiếu khảo sát đang chờ ›</a>
             </div>
         </div>
         @await Component.InvokeAsync("CustomerHome", new { block = CustomerHomeBlock.StayWork })
