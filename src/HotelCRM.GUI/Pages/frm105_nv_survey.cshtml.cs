@@ -136,7 +136,15 @@ public sealed class frm105_nv_surveyModel : PageModel
             decimal? average = _surveys.GetDetail(actor, id).Survey.AverageScore;
             TempData[ToastKeys.Success] = $"Đã ghi phiếu khảo sát {id}, điểm trung bình {Average(average)}.";
             return RedirectToPage("/frm105_nv_survey");
-        }, () => ShowDetail(id));
+        }, () => ShowDetailAfterRefusal(id));
+    }
+
+    // After a refused POST the form is drawn again with the toast. If the survey itself cannot be read (unknown
+    // number, database down), drawing it would throw again past ErrorHandler, so go back to the list instead
+    // (review of PR #85, as frm104 does).
+    private IActionResult ShowDetailAfterRefusal(int id)
+    {
+        return ErrorHandler.Run(this, () => ShowDetail(id), () => RedirectToPage("/frm105_nv_survey"));
     }
 
     private IActionResult ShowDetail(int id)
