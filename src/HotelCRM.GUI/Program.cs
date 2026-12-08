@@ -231,7 +231,7 @@ builder.Services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(options =>
         (value, _) => $"Giá trị \"{value}\" không hợp lệ."));
 // --- [TV2] end ---
 
-// --- [TV2] Room catalogue and stays (frm202, UC08) ---
+// --- [TV2] Room catalogue, stays and hotel services (frm202, UC08) ---
 builder.Services.AddScoped<IRoomRepository>(sp => new RoomRepository(sp.GetRequiredService<UnitOfWork>()));
 builder.Services.AddScoped<IBookingRepository>(sp => new BookingRepository(sp.GetRequiredService<UnitOfWork>()));
 builder.Services.AddScoped<IInteractionRepository>(sp =>
@@ -243,6 +243,13 @@ builder.Services.AddScoped(sp => new StayService(
     sp.GetRequiredService<IPointTransactionRepository>(),
     sp.GetRequiredService<IInteractionRepository>(),
     sp.GetRequiredService<ISurveyScheduler>(),
+    sp.GetRequiredService<IUnitOfWork>(),
+    sp.GetRequiredService<IClock>()));
+builder.Services.AddScoped<IHotelServiceRepository>(sp =>
+    new HotelServiceRepository(sp.GetRequiredService<UnitOfWork>()));
+builder.Services.AddScoped(sp => new HotelServiceService(
+    sp.GetRequiredService<IHotelServiceRepository>(),
+    sp.GetRequiredService<IBookingRepository>(),
     sp.GetRequiredService<IUnitOfWork>(),
     sp.GetRequiredService<IClock>()));
 // --- [TV2] end ---

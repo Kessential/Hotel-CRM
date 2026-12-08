@@ -15,7 +15,8 @@
 
 <form method="post" asp-page-handler="Create" id="ticket-form" novalidate>
     @* Enter in any field files the ticket: the first submit button of a form is its default, and "Tìm" comes
-       earlier in the form, so this copy of "Lập phiếu" goes first. *@
+       earlier in the form, so this copy of "Lập phiếu" goes first. In the customer search box frm102.js turns
+       Enter into a search instead (review of PR #84). *@
     <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">Lập phiếu</button>
     <div class="row g-3">
         <div class="col-8">
@@ -69,7 +70,8 @@
                                 }
                             </select>
                             <div class="form-text" id="room-hint">
-                                @(input.CustomerId is not null && Model.Rooms.Count == 0
+                                @* Preview is set only when the chosen customer is still listed. *@
+                                @(Model.Preview is not null && Model.Rooms.Count == 0
                                     ? "Khách hiện không lưu trú."
                                     : "Chỉ gồm phòng khách đang ở; phiếu Sửa chữa bắt buộc chọn.")
                             </div>

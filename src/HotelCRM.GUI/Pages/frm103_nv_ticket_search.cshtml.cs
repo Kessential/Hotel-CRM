@@ -69,9 +69,12 @@ public sealed class frm103_nv_ticket_searchModel : PageModel
     [BindProperty(SupportsGet = true, Name = "late")]
     public bool Late { get; set; }
 
-    /// <summary>Only Open and InProgress tickets: the list of an agent's own work, opened from the frm104 menu entry.</summary>
-    [BindProperty(SupportsGet = true, Name = "active")]
-    public bool ActiveOnly { get; set; }
+    /// <summary>
+    /// Value of the "Trạng thái" filter for Open and InProgress tickets together: the list of an agent's own work,
+    /// opened from the frm104 menu entry. A choice of the same box, so picking another state replaces it (review
+    /// of PR #84: a hidden "active" field used to stay and leave the grid empty).
+    /// </summary>
+    public const string ActiveStates = "active";
 
     /// <summary>One page of tickets and the counts; null when the dates are wrong or the request was refused.</summary>
     public TicketSearchResult<TicketRow>? Result { get; private set; }
@@ -182,8 +185,8 @@ public sealed class frm103_nv_ticket_searchModel : PageModel
 
         int? agentId = int.TryParse(Agent, NumberStyles.None, CultureInfo.InvariantCulture, out int id) ? id : null;
         var filter = new TicketFilter(
-            StateName: string.IsNullOrEmpty(State) ? null : State,
-            ActiveOnly: ActiveOnly,
+            StateName: string.IsNullOrEmpty(State) || State == ActiveStates ? null : State,
+            ActiveOnly: State == ActiveStates,
             Priority: Priority,
             TypeKey: string.IsNullOrEmpty(Type) ? null : Type,
             AgentId: agentId,

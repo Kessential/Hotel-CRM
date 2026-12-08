@@ -296,7 +296,7 @@ Code v1 đánh số quy tắc theo bản cũ trong comment (`rule 1`…`rule 11`
 - **Ca test:** TC1-14 (Lễ tân phân công bị chặn; CSKH bắt đầu phiếu của người khác bị chặn; Admin làm được cả hai). Phía TV2: TC2-14.
 - **Giá trị biên:** nhân viên CSKH An bắt đầu phiếu giao cho An → được; phiếu giao cho Bình → `AuthorizationException`; phiếu chưa giao cho ai → `AuthorizationException` (An không phải người được giao). Admin bắt đầu phiếu chưa giao cho ai → qua Q6 nhưng bị Q1 chặn (`BusinessRuleException` "chưa được phân công"): ví dụ rõ nhất cho thứ tự "quyền trước, quy tắc sau".
 
-## 4. Quy tắc phân hệ quan hệ khách hàng Q7–Q13 [TV2]
+## 4. Quy tắc phân hệ quan hệ khách hàng Q7–Q14 [TV2]
 Thông báo lỗi lấy đúng từ code: `Reward`, `Campaign`, `MembershipTier` (PR #2); `Customer`, `Interaction`, `Booking`, `Room` (đợt 2, PR #5). Thông báo chép từ code còn chữ "chiến dịch", "ticket" được giữ nguyên tới khi code đổi sang "chương trình chăm sóc", "phiếu yêu cầu".
 
 Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quyết định và ném ngoại lệ. Quy tắc cần dữ liệu của nhiều đối tượng được viết thành hàm Domain nhận kết quả tra cứu làm tham số (ví dụ `Reward.EnsureCanRedeem(tier, balance)`). Mã ca test TC2-xx khớp ma trận ở `10-kiem-thu.md` mục 3. Cột "Code" cho biết lớp/hàm Domain đã có (PR #2 hoặc đợt 2) hay sẽ viết ở P3.
@@ -310,6 +310,7 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
 | Q11 | Chọn khách cho chương trình chăm sóc, ghi phản hồi đúng hạn | ✓ L4 (`ITicketQuery`) | `Campaign`, `ISegmentStrategy` | có | TC2-08, TC2-09, TC2-14 |
 | Q12 | Đóng phiếu yêu cầu → điểm thiện chí, cùng giao dịch | ✓ L2 (`ITicketObserver`) | `GoodwillPointsObserver`, `PointTransaction` | `ForGoodwill` có; observer P3 | integration L2 của TV1 |
 | Q13 | Không xóa khách đã có lưu trú, phiếu yêu cầu, tương tác hoặc đã nằm trong chương trình chăm sóc | ✓ L5 (`ITicketQuery`) | `Customer` | có | TC2-10 |
+| Q14 | Ghi nhận dịch vụ khách sạn chỉ cho khách đang ở, dịch vụ còn cung cấp, giá chốt lúc dùng | | `HotelService`, `ServiceUsage` | có | ngoài 14 ca của PLAN 5.8 (`HotelServiceTests`) |
 
 ### Q7 – Hồ sơ khách hợp lệ và không trùng
 - **Phát biểu:**
@@ -435,6 +436,24 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
 - **Liên phân hệ (L5):** "khách có phiếu yêu cầu không" hỏi phân hệ TV1 qua `ITicketQuery.HasAnyTicket`.
 - **Ca test:** TC2-10.
 - **Giá trị biên:** không có booking, phiếu yêu cầu, chương trình (xóa được) / 1 booking Đã hủy (lỗi) / 1 phiếu Đã đóng (lỗi) / chỉ nằm trong 1 chương trình, chưa phản hồi (lỗi) / chỉ có 1 tương tác ghi tay (lỗi).
+
+### Q14 – Ghi nhận dịch vụ khách sạn (thêm 07/12)
+- **Phát biểu:**
+  - Nhân viên ghi nhận khách đã dùng một dịch vụ của khách sạn (giặt ủi, spa, ăn uống, đưa đón) trong lần ở của họ. Chỉ ghi nhận khi booking đang ở trạng thái Đang ở, dịch vụ còn cung cấp và số lượng lớn hơn 0.
+  - Giá một đơn vị được chép từ danh mục vào lượt dùng (`service_usages.UnitPrice`) và giữ nguyên, nên đổi giá danh mục không làm đổi tiền dịch vụ của các lần ở cũ (`06-erd.md` mục 6).
+  - Phạm vi: chỉ ghi nhận và hiện tổng tiền dịch vụ ở chi tiết lưu trú. Không gộp vào hóa đơn trả phòng, không đụng luồng L3 (việc thu tiền vẫn ngoài phạm vi, `01-khao-sat.md` mục 7).
+- **Tiền điều kiện:** ghi nhận do Admin, Quản lý hoặc Lễ tân (`CanManageStays`); thêm, sửa danh mục dịch vụ do Admin (`CanManageCatalogs`), cùng quyền với danh mục phòng và quà (Q6). Dùng lại hai quyền sẵn có nên không thêm hàm quyền cho `Employee`.
+- **Hậu điều kiện:** có thêm một dòng `service_usages`, hoặc không có gì thay đổi. Lượt dùng chỉ được thêm, không sửa, không xóa.
+- **Vi phạm:**
+  - Booking chưa nhận phòng hoặc đã trả phòng → `BusinessRuleException` "Chỉ ghi nhận dịch vụ cho khách đang ở khách sạn."
+  - Dịch vụ đã ngừng cung cấp → `BusinessRuleException` "Dịch vụ {tên} đã ngừng cung cấp."
+  - Số lượng không dương → `ValidationException` "Số lượng dịch vụ phải lớn hơn 0."
+  - Không có booking hoặc dịch vụ với mã này → `BusinessRuleException` "Không tìm thấy đặt phòng {mã}." / "Không tìm thấy dịch vụ {mã}."
+  - Trùng tên dịch vụ khi lưu danh mục → `BusinessRuleException` "Tên dịch vụ {tên} đã được dùng."
+- **Lớp/hàm:** `HotelService.RecordUsage(booking, quantity, now, recordedById)` quyết định và tạo `ServiceUsage`; `HotelService.EnsureNameUnique(nameTaken)`. `HotelServiceService.RecordUsage` kiểm quyền, tra cứu booking và dịch vụ rồi gọi hàm Domain, trong một transaction (`IUnitOfWork.Execute`).
+- **Liên phân hệ:** không. Booking và dịch vụ cùng của phân hệ TV2.
+- **Ca test:** ngoài 14 ca của PLAN 5.8: `HotelServiceTests` (unit, 15 test), `HotelServiceRepositoryTests`, `HotelServiceServiceTests` (integration, 20 test).
+- **Giá trị biên:** số lượng 0 / 1 (hợp lệ); booking Đã đặt / Đang ở / Đã trả; dịch vụ còn / ngừng; giá danh mục đổi sau khi ghi nhận (lượt cũ giữ giá cũ).
 
 ### Việc phát sinh cho code [TV2]
 - ~~Đợt 2 (`Customer`, `Booking`): cài Q7 theo quốc tịch, Q9 `EarnPoints`, Q13 theo `hasStays`/`hasTickets`/`inCampaigns`, `Booking.CheckOut(now)`.~~ Xong 26/11 (nhánh `tv2/domain-2`); còn `Receptionist`, chờ TV1 viết lại `Employee`.

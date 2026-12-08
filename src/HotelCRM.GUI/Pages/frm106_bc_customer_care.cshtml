@@ -146,8 +146,10 @@
             </div>
         </div>
 
+        @* Three columns only from 1400px: at 1280px a third of the content is too narrow for the four columns of
+           a table (review of PR #85), so the chart takes a row and the two tables share the next one. *@
         <div class="row g-3">
-            <div class="col-xl-4">
+            <div class="col-12 col-xxl-4">
                 <partial name="_Chart" model="Model.SlaChart" />
             </div>
             @foreach (var (caption, header, rows) in new (string, string, IReadOnlyList<SlaGroupRow>)[]
@@ -157,7 +159,7 @@
             })
             {
                 bool byTier = header == "Hạng";
-                <div class="col-xl-4">
+                <div class="col-6 col-xxl-4">
                     <div class="card">
                         <div class="hc-tw">
                             <table class="hc-t">

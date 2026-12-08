@@ -26,15 +26,12 @@
 }
 
 <form method="get" class="hc-filter">
-    @if (Model.ActiveOnly)
-    {
-        @* From the frm104 menu entry: the agent's unfinished tickets; "Xóa lọc" drops it. *@
-        <input type="hidden" name="active" value="true" />
-    }
     <div>
         <label class="form-label" for="state">Trạng thái</label>
         <select class="form-select" id="state" name="state">
             <option value="">Tất cả</option>
+            @* From the frm104 menu entry: the agent's unfinished tickets. *@
+            <option value="@frm103_nv_ticket_searchModel.ActiveStates" selected="@(Model.State == frm103_nv_ticket_searchModel.ActiveStates)">Chưa xong (Mới, Đang xử lý)</option>
             @foreach (var s in states)
             {
                 <option value="@s.Name" selected="@(Model.State == s.Name)">@s.Text</option>
