@@ -84,6 +84,7 @@ public class SurveyListTests
     private SurveyService Service()
     {
         return new SurveyService(
-            _surveys, new FakeSurveyCriterionRepository(), _stays, new FakeUnitOfWork(), new FixedClock(_now));
+            _surveys, new FakeSurveyCriterionRepository(), _stays, new FakeCustomerDirectory(), new FakeEmployeeRepository(),
+            new FakeUnitOfWork(), new FixedClock(_now));
     }
 }

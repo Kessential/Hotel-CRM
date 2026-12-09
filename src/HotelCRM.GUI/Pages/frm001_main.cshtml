@@ -13,3 +13,11 @@
         <p class="text-secondary mb-0">Chọn một chức năng ở thanh bên trái để bắt đầu.</p>
     </div>
 </div>
+
+@* [TV1] Customer care tiles (09-giao-dien.md 2.2), counted when the page loads. *@
+<div class="hc-stats mt-3">
+    @foreach (var tile in Model.CareTiles)
+    {
+        <partial name="_StatTile" model="tile" />
+    }
+</div>
