@@ -65,16 +65,17 @@ dotnet run tools/HashPassword.cs -- <password>
 
 ## Sample data
 
-`Database/seed.sql` has 791 rows in 17 tables, written as a hotel would look around 03/12/2026. The app uses the
+`Database/seed.sql` has 840 rows in 19 tables, written as a hotel would look around 03/12/2026. The app uses the
 real clock, so on a later day the stays in progress show as overdue and the future bookings come closer.
 
-Customers, stays, points and care campaigns:
+Customers, stays, hotel services, points and care campaigns:
 
 | Data | Rows | What is in it |
 |---|---|---|
 | Customers | 30 | all four tiers: 3 VIP, 5 Gold, 8 Silver, 14 Standard; some refuse marketing messages |
-| Room types and rooms | 4 and 20 | rooms 201-503; the price of "Deluxe đôi" went up on 01/11/2026, older bookings keep the old price |
-| Bookings | 67 | March to November 2026 and later: 53 checked out, 5 checked in, 5 reserved, 4 cancelled |
+| Room types and rooms | 4 and 50 | rooms 101-605 on six floors; the price of "Deluxe đôi" went up on 01/11/2026, older bookings keep the old price |
+| Bookings | 67 | check-in dates from April 2026 to January 2027: 53 checked out, 5 checked in, 5 reserved, 4 cancelled |
+| Hotel services and usages | 9 and 10 | four categories, one service is no longer offered; usages recorded on 7 stays |
 | Point ledger | 95 | 53 stay lines, 28 goodwill lines (one per closed ticket), 14 redemption and refund lines |
 | Interactions | 97 | 69 front desk, phone and email entries, 28 written by the system when a ticket was closed |
 | Rewards and redemptions | 7 and 12 | one reward is out of stock, one is no longer offered; 2 redemptions are cancelled |
@@ -89,6 +90,7 @@ Rows that are handy to try:
 - Customer "Nguyễn Văn An" (id 12): Standard with 920 points. A stay worth 500 points moves this customer to Silver.
 - Customer "Kiều Thị Thảo" (id 23): Standard with 960 points, checked in to room 402; checking out adds 500 points.
 - Room 305 has no booking from 03/12/2026 on, so it can be booked and checked in at once.
+- Booking 58 is checked in and has three service lines (1,710,000 đ), to see on the stay detail.
 
 ## Customer reports
 

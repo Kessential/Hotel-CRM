@@ -37,6 +37,7 @@ public class BookingTests
     // ---- TC2-04: check-in allowed only in [check-in day, check-out day) ----
 
     [Fact]
+    [Trait("TC", "TC2-04")]
     public void CheckIn_AtMidnightOfCheckInDay_BecomesCheckedIn()
     {
         Booking booking = CustomerTestData.NewBooking(CustomerTestData.NewRoom(), Dec10, Dec12);
@@ -51,6 +52,7 @@ public class BookingTests
     [Theory]
     [InlineData(2026, 12, 9, 23, 59)] // one minute before the check-in day
     [InlineData(2026, 12, 12, 0, 0)]  // the check-out day itself
+    [Trait("TC", "TC2-04")]
     public void CheckIn_OutsideStay_ThrowsBusinessRuleAndKeepsReserved(int year, int month, int day, int hour, int minute)
     {
         Booking booking = CustomerTestData.NewBooking(CustomerTestData.NewRoom(), Dec10, Dec12);

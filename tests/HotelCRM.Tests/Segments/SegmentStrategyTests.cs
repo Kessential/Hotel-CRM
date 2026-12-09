@@ -4,6 +4,7 @@ using HotelCRM.Domain.Customers;
 namespace HotelCRM.Tests.Segments;
 
 /// <summary>Q11: the three segment strategies choose the right customers, checked on the date boundaries.</summary>
+[Trait("TC", "TC2-08")]
 public class SegmentStrategyTests
 {
     private const int LapsedDays = 180;
