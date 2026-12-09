@@ -1,4 +1,5 @@
 using System.Globalization;
+using HotelCRM.BLL.Factories;
 using HotelCRM.BLL.Services;
 using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Staff;
@@ -11,9 +12,10 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace HotelCRM.GUI.Pages;
 
 /// <summary>
-/// Home page (09-giao-dien.md 2.2). It only puts the blocks of the two subsystems together: the greeting line and
-/// the three customer care tiles (TV1); the customer blocks (TV2) come later. Every role sees the tiles: they are
-/// counts for the day's work, not reports (no filter, no Excel), so Q6 does not restrict them.
+/// Home page (09-giao-dien.md 2.2). It only puts the blocks of the two subsystems together: the greeting line, the
+/// three customer care tiles, "Việc cần làm" and the chart of tickets by type (TV1); the customer blocks are the
+/// view component <c>CustomerHome</c> of TV2, placed by the .cshtml. Every role sees the figures: they are counts
+/// for the day's work, not reports (no filter, no Excel), so Q6 does not restrict them.
 /// </summary>
 public sealed class frm001_mainModel : PageModel
 {
@@ -40,8 +42,20 @@ public sealed class frm001_mainModel : PageModel
     /// <summary>The customer care tiles: tickets not closed, SLA met, mean satisfaction (last 30 days).</summary>
     public IReadOnlyList<StatTile> CareTiles { get; private set; } = [];
 
+    /// <summary>"Việc cần làm": the tickets to act on, grouped by why they are listed, in the order of <see cref="TodoReason"/>.</summary>
+    public IReadOnlyList<IGrouping<TodoReason, TodoTicketRow>> TodoGroups { get; private set; } = [];
+
+    /// <summary>Surveys waiting for the customer's answers, the last line of "Việc cần làm" (every role).</summary>
+    public int PendingSurveyCount { get; private set; }
+
+    /// <summary>Doughnut "Phiếu yêu cầu theo loại": tickets of each kind, in every state.</summary>
+    public Chart? TypeChart { get; private set; }
+
+    /// <summary>Time the page was loaded, for the SLA labels of the to-do list.</summary>
+    public DateTime Now { get; private set; }
+
     /// <summary>
-    /// Builds the greeting and the customer care tiles for the logged-in employee. The home page has no parent
+    /// Builds the greeting and the customer care blocks for the logged-in employee. The home page has no parent
     /// page, so a refusal shows the page itself with the toast.
     /// </summary>
     public IActionResult OnGet()
@@ -52,8 +66,15 @@ public sealed class frm001_mainModel : PageModel
     private IActionResult BuildGreeting()
     {
         Employee actor = HttpContext.GetActor();
-        CareTiles = CareTilesOf(_tickets.GetHomeStats(actor), _surveys.GetHomeStats(actor));
+        TicketHomeStats tickets = _tickets.GetHomeStats(actor);
+        SurveyHomeStats surveys = _surveys.GetHomeStats(actor);
+        CareTiles = CareTilesOf(tickets, surveys);
+        // GetTodoList already orders by reason (stable), so GroupBy keeps that order and the deadline order inside.
+        TodoGroups = _tickets.GetTodoList(actor).GroupBy(row => row.Reason).ToList();
+        PendingSurveyCount = surveys.PendingCount;
+        TypeChart = TypeChartOf(tickets);
         DateTime now = _clock.Now;
+        Now = now;
         Greeting = $"Chào buổi {PartOfDay(now.Hour)}, {actor.FullName}";
         // Invariant culture: "/" in a format is the culture's date separator, "." on some machines.
         DateAndRole = $"{now.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} · vai trò {RoleNames.Of(actor.Role)}";
@@ -77,6 +98,26 @@ public sealed class frm001_mainModel : PageModel
             new StatTile("Hài lòng trung bình (30 ngày)", satisfaction, "emoji-smile",
                 $"từ {Fmt.Number(surveys.SurveyCount)} phiếu · {Fmt.Number(surveys.PendingCount)} phiếu chờ khảo sát"),
         ];
+    }
+
+    /// <summary>Heading of a group of "Việc cần làm".</summary>
+    public static string ReasonName(TodoReason reason) => reason switch
+    {
+        TodoReason.Assigned => "Phiếu của tôi chưa xong",
+        TodoReason.Unassigned => "Chưa phân công",
+        TodoReason.Overdue => "Quá hạn SLA",
+        _ => "Đã giải quyết, chờ đóng",
+    };
+
+    // One slice per registered ticket kind, in the order of the factories, so a kind without tickets shows 0
+    // (the query leaves it out). The display name comes from the factory, never from a switch on the type key.
+    private Chart TypeChartOf(TicketHomeStats stats)
+    {
+        IReadOnlyList<TicketFactory> types = _tickets.GetTicketTypes();
+        return new Chart(
+            "Phiếu yêu cầu theo loại", "Loại phiếu", ChartKind.Doughnut,
+            types.Select(type => type.DisplayName).ToList(),
+            [new ChartSeries("Số phiếu", types.Select(type => (decimal)stats.CountByType.GetValueOrDefault(type.TypeKey)).ToList())]);
     }
 
     // Morning until 11:59, afternoon until 17:59, evening after that.
