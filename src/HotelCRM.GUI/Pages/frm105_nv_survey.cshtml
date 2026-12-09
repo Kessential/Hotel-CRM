@@ -1,0 +1,232 @@
+@page
+@model frm105_nv_surveyModel
+@using HotelCRM.Domain.Surveys
+@using HotelCRM.GUI.Tickets
+@{
+    ViewData["Title"] = "Phiếu khảo sát";
+    ViewData["Trace"] = "F4.1 · UC05 · BM3";
+    var detail = Model.Detail;
+    string? Day(DateTime? value) => value?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    string? Error(string key) => ModelState.TryGetValue(key, out var entry) ? entry.Errors.FirstOrDefault()?.ErrorMessage : null;
+    var statuses = new (string Value, string Text)[]
+    {
+        (frm105_nv_surveyModel.AllStatus, "Tất cả"),
+        (frm105_nv_surveyModel.PendingStatus, "Chờ"),
+        (frm105_nv_surveyModel.CompletedStatus, "Đã khảo sát"),
+    };
+}
+
+@if (detail is null)
+{
+    <form method="get" class="hc-filter">
+        <div>
+            <span class="form-label d-block" id="status-label">Trạng thái</span>
+            <div class="btn-group" role="group" aria-labelledby="status-label">
+                @foreach (var s in statuses)
+                {
+                    <input type="radio" class="btn-check" name="status" id="status-@s.Value" value="@s.Value"
+                           checked="@(Model.StatusChoice == s.Value)" />
+                    <label class="btn btn-outline-primary" for="status-@s.Value">@s.Text</label>
+                }
+            </div>
+        </div>
+        <div>
+            <label class="form-label" for="q">Tên khách</label>
+            <input class="form-control" id="q" name="q" value="@Model.CustomerName" />
+        </div>
+        <div>
+            <label class="form-label" for="from">Trả phòng từ ngày</label>
+            <input type="date" class="form-control" id="from" name="from" value="@Day(Model.From)" />
+        </div>
+        <div>
+            <label class="form-label" for="To">Đến ngày</label>
+            <input asp-for="To" type="date" class="form-control" name="to" value="@Day(Model.To)" />
+            <hc-error for="To" />
+        </div>
+        <partial name="_FilterActions" />
+    </form>
+    <p class="form-text">Phiếu Chờ được tạo tự động khi khách trả phòng. "Đã khảo sát" và "Tất cả" mặc định lấy 30 ngày trả phòng gần nhất.</p>
+
+    @if (Model.Rows is { } rows)
+    {
+        <div class="card">
+            <div class="hc-tb">
+                <span>@Fmt.Number(rows.Count) phiếu</span>
+            </div>
+            <div class="hc-tw">
+                <table class="hc-t">
+                    <thead>
+                        <tr>
+                            <th class="num">Mã phiếu</th>
+                            <th>Khách</th>
+                            <th>Phòng</th>
+                            <th>Ngày trả phòng</th>
+                            <th class="num">Số ngày đã chờ</th>
+                            <th>Trạng thái</th>
+                            <th class="num">Điểm TB</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in rows)
+                        {
+                            var s = row.Survey;
+                            <tr>
+                                <td class="num"><a class="hc-rowlink fw-semibold" asp-page="/frm105_nv_survey" asp-route-id="@s.Id">@s.Id</a></td>
+                                <td>@row.Stay.CustomerName</td>
+                                <td class="hc-mono">@row.Stay.RoomNumber</td>
+                                <td>@Fmt.Date(s.CreatedAt)</td>
+                                <td class="num">@(row.WaitingDays is int days ? Fmt.Number(days) : "—")</td>
+                                <td><partial name="_StatusBadge" model="frm105_nv_surveyModel.StatusBadge(s.Status)" /></td>
+                                <td class="num">@frm105_nv_surveyModel.Average(s.AverageScore)</td>
+                            </tr>
+                        }
+                        @if (rows.Count == 0)
+                        {
+                            <tr><td colspan="7" class="hc-empty">Chưa có phiếu khảo sát khớp bộ lọc. Phiếu được tạo tự động khi khách trả phòng; bấm "Xóa lọc" để xem phiếu Chờ.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+}
+else
+{
+    var s = detail.Survey;
+    var stay = detail.Stay;
+    bool pending = s.Status == SurveyStatus.Pending;
+    var names = detail.Criteria.ToDictionary(c => c.Id, c => c.Name);
+    int scored = pending ? Model.Input.Scores.Count(pair => pair.Value is not null) : s.Answers.Count;
+    int total = pending ? detail.Criteria.Count : s.Answers.Count;
+    var tiles = new[]
+    {
+        new StatTile("Mã đặt phòng", stay.BookingId.ToString(), "journal-text"),
+        new StatTile("Ngày trả phòng", Fmt.Date(s.CreatedAt), "box-arrow-right"),
+        new StatTile("Số tiêu chí", Fmt.Number(total), "list-check"),
+        new StatTile("Đã chấm", $"{scored}/{total}", "star-half"),
+    };
+
+    <div class="hc-dtop">
+        <a class="hc-back" asp-page="/frm105_nv_survey">‹ Phiếu khảo sát</a>
+    </div>
+    <div class="hc-dcard">
+        <span class="hc-dcode">Phiếu khảo sát @s.Id</span>
+        <h2 class="hc-dname">@stay.CustomerName</h2>
+        <partial name="_StatusBadge" model="frm105_nv_surveyModel.StatusBadge(s.Status)" />
+        <partial name="_StatusBadge" model="TicketBadges.Tier(detail.TierName)" />
+    </div>
+
+    <div class="hc-stats">
+        @foreach (var tile in tiles)
+        {
+            <partial name="_StatTile" model="tile" />
+        }
+    </div>
+
+    <div class="card">
+        <ul class="nav nav-tabs px-3 pt-2" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="tab-scores" data-bs-toggle="tab" data-bs-target="#pane-scores"
+                        type="button" role="tab" aria-controls="pane-scores" aria-selected="true">Điểm tiêu chí</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-stay" data-bs-toggle="tab" data-bs-target="#pane-stay"
+                        type="button" role="tab" aria-controls="pane-stay" aria-selected="false">Thông tin lưu trú</button>
+            </li>
+        </ul>
+        <div class="tab-content">
+            <div class="tab-pane fade show active p-3" id="pane-scores" role="tabpanel" aria-labelledby="tab-scores">
+                @if (pending)
+                {
+                    <form method="post" asp-page-handler="Complete" asp-route-id="@s.Id" id="survey-form">
+                        @foreach (var c in detail.Criteria)
+                        {
+                            string key = frm105_nv_surveyModel.ScoreKey(c.Id);
+                            string? error = Error(key);
+                            int? chosen = Model.Input.Scores.GetValueOrDefault(c.Id);
+                            <fieldset class="row align-items-center py-2 border-bottom" aria-describedby="@(error is null ? null : $"err-{c.Id}")">
+                                <legend class="col-4 col-form-label fs-6 mb-0">@c.Name</legend>
+                                <div class="col-auto">
+                                    <div class="btn-group" role="group">
+                                        @for (int score = SatisfactionSurvey.MinScore; score <= SatisfactionSurvey.MaxScore; score++)
+                                        {
+                                            string id = $"score-{c.Id}-{score}";
+                                            <input type="radio" class="btn-check @(error is not null && score == SatisfactionSurvey.MinScore ? "is-invalid" : null)"
+                                                   name="@key" id="@id" value="@score" checked="@(chosen == score)" data-hc-score />
+                                            <label class="btn btn-outline-primary" for="@id">@score</label>
+                                        }
+                                    </div>
+                                </div>
+                                @if (error is not null)
+                                {
+                                    <div class="col-12 invalid-feedback d-block" id="err-@c.Id">@error</div>
+                                }
+                            </fieldset>
+                        }
+                        <p class="mt-3 mb-2">
+                            Điểm trung bình (tính ngay, không lưu):
+                            <strong id="survey-average">—</strong> /5 · đã chấm <span id="survey-scored">@scored</span>/@total
+                        </p>
+                        <div class="mb-3">
+                            <label asp-for="Input.Comment" class="form-label">Ý kiến khác</label>
+                            <textarea asp-for="Input.Comment" class="form-control" rows="3"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-save" aria-hidden="true"></i> Lưu khảo sát</button>
+                    </form>
+                }
+                else
+                {
+                    <table class="hc-t">
+                        <thead>
+                            <tr><th>Tiêu chí</th><th>Điểm</th><th class="num">/5</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var a in s.Answers)
+                            {
+                                string name = names.GetValueOrDefault(a.CriterionId) ?? $"Tiêu chí {a.CriterionId}";
+                                int percent = a.Score * 100 / SatisfactionSurvey.MaxScore;
+                                <tr>
+                                    <td>@name</td>
+                                    <td style="width: 40%">
+                                        <div class="progress" role="progressbar" aria-label="@name" aria-valuenow="@a.Score"
+                                             aria-valuemin="0" aria-valuemax="@SatisfactionSurvey.MaxScore">
+                                            <div class="progress-bar" style="width: @percent%"></div>
+                                        </div>
+                                    </td>
+                                    <td class="num">@a.Score</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr><td>Điểm trung bình</td><td></td><td class="num">@frm105_nv_surveyModel.Average(s.AverageScore)</td></tr>
+                        </tfoot>
+                    </table>
+                    <dl class="row mt-3 mb-0">
+                        <dt class="col-2 fw-normal text-body-secondary">Người ghi</dt>
+                        <dd class="col-10">@(detail.RecorderName ?? "—")</dd>
+                        <dt class="col-2 fw-normal text-body-secondary">Ghi lúc</dt>
+                        <dd class="col-10">@(s.CompletedAt is DateTime at ? Fmt.DateAndTime(at) : "—")</dd>
+                        <dt class="col-2 fw-normal text-body-secondary">Ý kiến khác</dt>
+                        <dd class="col-10" style="white-space: pre-line">@(string.IsNullOrEmpty(s.Comment) ? "—" : s.Comment)</dd>
+                    </dl>
+                }
+            </div>
+            <div class="tab-pane fade p-3" id="pane-stay" role="tabpanel" aria-labelledby="tab-stay">
+                <dl class="row mb-0">
+                    <dt class="col-2 fw-normal text-body-secondary">Mã đặt phòng</dt>
+                    <dd class="col-10">@stay.BookingId</dd>
+                    <dt class="col-2 fw-normal text-body-secondary">Phòng</dt>
+                    <dd class="col-10 hc-mono">@stay.RoomNumber</dd>
+                    <dt class="col-2 fw-normal text-body-secondary">Ngày đặt ở</dt>
+                    <dd class="col-10">@Fmt.Date(stay.CheckInDate) – @Fmt.Date(stay.CheckOutDate) (@((stay.CheckOutDate - stay.CheckInDate).Days) đêm)</dd>
+                    <dt class="col-2 fw-normal text-body-secondary">Khách</dt>
+                    <dd class="col-10">@stay.CustomerName <partial name="_StatusBadge" model="TicketBadges.Tier(detail.TierName)" /></dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="~/js/frm105.js" asp-append-version="true"></script>
+}
