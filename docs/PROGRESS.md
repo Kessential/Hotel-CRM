@@ -4,7 +4,7 @@ Kế hoạch: `docs/PLAN.md` (v2). Việc chi tiết từng giai đoạn: P1 `do
 
 Cách cập nhật: mỗi người sửa dòng/ô của mình trong PR của mình, sau mỗi module (đánh dấu `[x]`, đổi cột trạng thái, thêm một dòng nhật ký). Không sửa dòng của người kia.
 
-Cập nhật lần cuối: 08/12/2026 (nhánh `tv1/p3-m10-frm001`, TV1).
+Cập nhật lần cuối: 09/12/2026 (nhánh `tv1/modal-labels`, TV1).
 
 ## 1. Trạng thái giai đoạn
 | Giai đoạn | Thời gian (plan) | Trạng thái | Mốc kiểm cuối giai đoạn |
@@ -401,3 +401,4 @@ Khi lệch: ghi ngày, ai đề xuất, lệch gì so với mục nào của `do
 | 08/12 | TV1 | **P3-M9, sửa theo review lần 2 PR #84 của TV2**: frm102 Enter trong ô "Tìm khách" thành tìm ngay (trước đó bấm nút mặc định "Lập phiếu" và lập phiếu cho khách chọn trước); `frm102.js` bỏ câu trả lời đến muộn (đánh số yêu cầu), bắt lỗi nạp phòng, báo tiếng Việt khi không đọc được JSON; khách đã chọn được giữ khi ô tìm bị xóa rồi bị từ chối (`TicketService.GetCustomer`, bọc `ICustomerDirectory.GetSummary`; `07` mục 3.2). frm103 "Chưa xong (Mới, Đang xử lý)" thành một lựa chọn của ô Trạng thái (`state=active`) thay cho ô ẩn `active=true` (chọn "Đã giải quyết" trước đó ra lưới rỗng); frm104 `OnGet` không `id` bọc trong `ErrorHandler.Run`. `09` mục 3.5 và `PLAN` 5.1 đổi `page` thành `p` theo PR #91. Đã bấm thử (CSDL mới, `an`): menu frm104 → frm103 "Chưa xong", lọc "Đã giải quyết" ra phiếu 30; Enter khi tìm khách khác không lập phiếu; bị từ chối (Sửa chữa thiếu phòng) khi ô tìm đã xóa vẫn giữ khách. Build 0 warning, 490 test xanh |
 | 08/12 | TV1 | **P3-M10, sửa theo review lần 2 PR #85 của TV2**: frm105 `OnPostComplete` với mã phiếu không tồn tại về danh sách kèm toast (trước đó vẽ lại phiếu, ném lần hai, ra trang lỗi chung); frm106 R2 ba cột chỉ từ 1400px, ở 1280px biểu đồ một hàng, hai bảng "Theo tháng", "Theo hạng" chia đôi hàng dưới (trước đó cắt cột "Tỷ lệ trễ"). Đã bấm thử ở 1280px (`quanly`): hai bảng 473px không tràn; gửi phiếu 99999 ra toast "Không tìm thấy phiếu khảo sát 99999.". Build 0 warning, 483 test xanh |
 | 08/12 | TV1 | **P3-M10, sửa theo review PR #88 của TV2**: dòng "… phiếu khảo sát đang chờ" ra chân thẻ "Việc cần làm", ngoài bảng cuộn, nên không bị khuất khi danh sách dài. Đã bấm thử ở 1280px (`quanly`). Build 0 warning, 483 test xanh |
+| 09/12 | TV1 | **Quy ước modal xác nhận và Q8** trên nhánh `tv1/modal-labels` (từ `v2` = `8974702`), theo review PR #95, #96: `CLAUDE.md`, PLAN 5.1, `09` mục 1, 4.x frm101 và bảng đối chiếu slide 18: modal xóa, hủy, khóa ghi đúng hành động trên nút đỏ ("Khóa tài khoản") và "Quay lại"; thao tác theo trạng thái của dòng chỉ hiện nút được phép (PR #95). PLAN 5.3 Q8 thêm khách Quá hạn giữ phòng hết đêm nay (PR #96). Chỉ tài liệu; frm101 đổi nhãn khi `ModalFormTagHelper` (TV2) cho đặt nhãn nút |

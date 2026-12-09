@@ -11,7 +11,7 @@ Module M8 của P1 (`docs/tasks/v2-p1-analysis.md` mục 3.7). Giao diện là w
 - **Tên:** file `Pages/frm201_dm_customer.cshtml`, lớp `frm201_dm_customerModel`, đường dẫn `/frm201_dm_customer`, trang chi tiết thêm `?id=`. Ô nhập là thuộc tính của lớp InputModel (`Input.FullName`), không gắn thẳng vào Entity; handler tên `OnGet…`, `OnPost…`. Không dùng tiền tố control kiểu `txt`, `m_txt_`; bảng đối chiếu quy ước đặt tên ở `07-thiet-ke-lop.md` (TV1).
 - **Bảng dùng chung:** phân trang và sắp xếp ở server (`?p=&sort=`, `LIMIT/OFFSET`; tham số số trang là `p` vì `page` là tên Razor Pages dành cho đường dẫn của trang; cột sắp xếp chỉ lấy từ danh sách cho phép, không ghép chuỗi SQL), chọn cột (JS + localStorage), tiêu đề đứng yên khi cuộn (`position: sticky`), tiêu đề cột có `aria-sort`. Trang có trang chi tiết thì cột đầu là liên kết tới đó. Bảng rỗng có câu hướng dẫn "Bấm Xóa lọc".
 - **Thanh lọc:** nút "Lọc" và "Xóa lọc" (đưa mọi ô lọc về mặc định rồi nạp lại).
-- **Thêm, sửa, xóa:** Bootstrap modal chứa form gửi về handler của trang; nút "Thực hiện" / "Hủy bỏ". Modal xóa hoặc hủy có tiêu đề dạng câu hỏi, nút "Thực hiện" màu đỏ. Server báo lỗi thì mở lại modal kèm lỗi. Modal giữ focus bên trong; đóng thì focus về nút đã mở.
+- **Thêm, sửa, xóa:** Bootstrap modal chứa form gửi về handler của trang; nút "Thực hiện" / "Hủy bỏ". Modal xác nhận xóa, hủy hoặc khóa có tiêu đề dạng câu hỏi; nút xác nhận màu đỏ ghi đúng hành động ("Hủy đặt phòng", "Khóa tài khoản"), nút đóng ghi "Quay lại" (sửa 09/12, PLAN 5.1). Server báo lỗi thì mở lại modal kèm lỗi. Modal giữ focus bên trong; đóng thì focus về nút đã mở.
 - **Master-Detail:** trang danh sách → trang chi tiết `?id=` có tab (`nav-tabs`). Đầu trang chi tiết cùng một kiểu: link quay lại (nút thao tác bên phải), thẻ có tên, nhãn, thông tin. Ô số liệu tổng tính khi tải trang, không lưu CSDL.
 - **Định dạng:**
   - Tiền VND: `#,##0`, căn phải, không có chữ "đ" trong ô (tiêu đề cột ghi "(đ)").
@@ -139,7 +139,7 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
   - **Phiếu đang giữ (n):** Mã · Tiêu đề · Người xử lý · Trạng thái · Hạn SLA (nhãn); bấm dòng mở `frm104_nv_ticket_process?id=`.
 - **Modal "Thêm phòng ban" / "Sửa phòng ban":** `Input.Code`, `Input.Name`.
 - **Modal "Thêm nhân viên" / "Sửa nhân viên":** `Input.FullName`, `Input.Username`, `Input.Phone`, `Input.Email`, `Input.Role` (Admin, Quản lý, Lễ tân, Nhân viên CSKH), `Input.DepartmentId`, `Input.Password` (bắt buộc khi thêm; khi sửa để trống là giữ mật khẩu cũ).
-- **Modal "Khóa tài khoản {họ tên}?":** nút "Thực hiện" màu đỏ; câu phụ "Phiếu đang giao cho người này giữ nguyên; Quản lý phân công lại ở trang Tra cứu & phân công." Mở khóa dùng modal thường.
+- **Modal "Khóa tài khoản {họ tên}?":** nút "Khóa tài khoản" màu đỏ, nút "Quay lại" (sửa 09/12; chờ tag helper modal cho đặt nhãn nút); câu phụ "Phiếu đang giao cho người này giữ nguyên; Quản lý phân công lại ở trang Tra cứu & phân công." Mở khóa dùng modal thường.
 - **Kiểm tra ở trang:** mã, tên phòng ban; họ tên, tên đăng nhập, vai trò, bộ phận bắt buộc; mật khẩu bắt buộc khi thêm; SĐT 10 chữ số bắt đầu bằng 0, email đúng dạng (cùng quy tắc của lớp `Person`, Q7). Domain kiểm lại; trùng tên đăng nhập: "Tên đăng nhập {tên} đã được dùng.".
 - **Nút ↔ vai trò:** "Thêm phòng ban", "Sửa", "Thêm nhân viên", "Khóa"/"Mở khóa": chỉ Admin. Quản lý thấy nút khóa với dòng lý do "Chỉ Admin thêm, sửa phòng ban, nhân viên và tài khoản."; service vẫn chặn bằng "Bạn không có quyền thêm, sửa tài khoản, phòng ban, nhân viên.". Lễ tân, CSKH không mở trang.
 - **Handler → Service:** `OnGet` → `EmployeeService.GetDepartments(actor)` (danh sách) hoặc `GetEmployees(actor, departmentId)` (chi tiết); `OnPostSaveDepartment` → `SaveDepartment`; `OnPostSaveEmployee` → `SaveEmployee`; `OnPostSetActive` → `SetActive(actor, employeeId, isActive)`.
@@ -521,7 +521,7 @@ Checklist mục 2.4 chỉ nêu tên `Database`, `Resource`, `frm_dm_`, `frm_nv_`
 | trang hệ thống không ghi loại | giữ: `frm000_login`, `frm001_main` | như `frm000_dang_nhap` của slide 24 |
 | tên tiếng Việt không dấu (ví dụ slide 24) | tên **tiếng Anh** | slide 25 cho phép; tên trang là tên file, tên lớp C# và đường dẫn, mà code toàn tiếng Anh |
 | tiêu đề Form tiếng Việt đầy đủ (slide 18) | giữ: tiêu đề trang, menu tiếng Việt | chữ trên giao diện tiếng Việt |
-| Detail có "Thực hiện" / "Hủy bỏ" (slide 18) | giữ: modal thêm/sửa/xóa dùng đúng hai nút này | mục 1 |
+| Detail có "Thực hiện" / "Hủy bỏ" (slide 18) | giữ cho modal thêm/sửa (Detail); modal xác nhận xóa, hủy, khóa ghi đúng hành động và "Quay lại" (sửa 09/12) | mục 1; nút đỏ "Thực hiện" cạnh "Hủy bỏ" trong modal "Hủy đặt phòng …?" dễ bấm nhầm |
 | thanh trạng thái có bộ phận, người dùng, phiên bản (slide 20) | thanh trên có bộ phận, vai trò, họ tên, số phiên bản | mục 1 |
 | `Database`, `Resource` | giữ | checklist 2.4 |
 | `Dlllib`, tên solution kèm phiên bản, tên bảng viết hoa, tiền tố `m_txt_`, `m_dc_` | **không làm** | thư viện lấy qua NuGet và `wwwroot/lib`; phiên bản ghi trong `.csproj`; tên bảng, biến theo chuẩn .NET và SQLite (bảng đối chiếu ở `07-thiet-ke-lop.md`) |
