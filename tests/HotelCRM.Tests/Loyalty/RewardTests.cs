@@ -5,6 +5,7 @@ using HotelCRM.Domain.Loyalty;
 namespace HotelCRM.Tests.Loyalty;
 
 /// <summary>Q10: redeeming a reward needs an active gift in stock, a high enough tier and enough points.</summary>
+[Trait("TC", "TC2-07")]
 public class RewardTests
 {
     private const int CustomerId = 7;
