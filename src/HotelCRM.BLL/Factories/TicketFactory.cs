@@ -25,6 +25,12 @@ public abstract class TicketFactory
     /// </summary>
     public abstract string HandlingDepartmentCode { get; }
 
+    /// <summary>
+    /// Handling time in hours before the multipliers (Q3), the same constant as the ticket's
+    /// <see cref="SupportTicket.BaseSlaHours"/>: frm102 previews the deadline before any ticket exists.
+    /// </summary>
+    public abstract int BaseSlaHours { get; }
+
     /// <summary>Creates a new ticket of this kind: Open, unassigned, with boosted priority and due time (Q3).</summary>
     /// <param name="customerId">Customer the ticket belongs to.</param>
     /// <param name="title">Short title; required.</param>
