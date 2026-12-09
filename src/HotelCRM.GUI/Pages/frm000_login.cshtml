@@ -65,7 +65,7 @@
                         <div class="mb-3">
                             <label asp-for="Input.Username" class="form-label">Tên đăng nhập</label>
                             <input asp-for="Input.Username" class="form-control @(usernameInvalid ? "is-invalid" : null)"
-                                   autocomplete="username" placeholder="ví dụ: mai.bn" autofocus="@(!focusPassword)"
+                                   autocomplete="username" placeholder="ví dụ: quanly" autofocus="@(!focusPassword)"
                                    aria-invalid="@(usernameInvalid ? "true" : null)"
                                    aria-describedby="@(usernameInvalid ? "username-error" : null)" />
                             <span asp-validation-for="Input.Username" id="username-error" class="invalid-feedback"></span>

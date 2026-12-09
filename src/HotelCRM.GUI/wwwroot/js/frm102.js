@@ -6,6 +6,7 @@ const keyword = form.elements.namedItem("Input.CustomerKeyword");
 const customer = form.elements.namedItem("Input.CustomerId");
 const room = form.elements.namedItem("Input.RoomId");
 const roomHint = document.getElementById("room-hint");
+const customerHint = document.getElementById("customer-hint");
 const preview = document.getElementById("sla-preview");
 const defaultRoomHint = "Chỉ gồm phòng khách đang ở; phiếu Sửa chữa bắt buộc chọn.";
 
@@ -58,6 +59,9 @@ async function search() {
             return;
         }
         customer.replaceChildren(...customers.map(c => option(c.id, c.text)));
+        customerHint.textContent = customers.length > 0
+            ? `${customers.length} khách; chọn một dòng.`
+            : "Không có khách nào khớp từ khóa.";
         await refresh();
     } catch (e) {
         showMessage(e.message);
