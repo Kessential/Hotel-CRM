@@ -45,6 +45,11 @@
         </div>
         <partial name="_FilterActions" />
     </form>
+    @if (Model.From is not null || Model.To is not null)
+    {
+        @* The date boxes follow the browser's language (mm/dd on an English browser): the range is repeated in dd/MM/yyyy. *@
+        <p class="form-text mb-1"><strong>Trả phòng@(Model.From is { } from ? $" từ {Fmt.Date(from)}" : "")@(Model.To is { } to ? $" đến {Fmt.Date(to)}" : "")</strong></p>
+    }
     <p class="form-text">Phiếu Chờ được tạo tự động khi khách trả phòng. "Đã khảo sát" và "Tất cả" mặc định lấy 30 ngày trả phòng gần nhất.</p>
 
     @if (Model.Rows is { } rows)

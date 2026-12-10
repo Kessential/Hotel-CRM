@@ -87,6 +87,11 @@
     </div>
     <partial name="_FilterActions" />
 </form>
+@* The date boxes follow the browser's language (mm/dd on an English browser): the range is repeated in dd/MM/yyyy. *@
+@if (Model.From is not null || Model.To is not null)
+{
+    <p class="form-text"><strong>Ngày lập@(Model.From is { } from ? $" từ {Fmt.Date(from)}" : "")@(Model.To is { } to ? $" đến {Fmt.Date(to)}" : "")</strong></p>
+}
 
 @if (Model.ShowsOwnTickets)
 {
@@ -101,7 +106,8 @@
     var rows = result.Rows;
     <div class="card">
         <div class="hc-tb justify-content-between">
-            <span>@Fmt.Number(rows.TotalCount) dòng · @Fmt.Number(result.OverdueCount) trễ hoặc quá hạn</span>
+            @* "Trễ SLA" as the checkbox of the filter: overdue while open, or resolved after the deadline. *@
+            <span>@Fmt.Number(rows.TotalCount) dòng · @Fmt.Number(result.OverdueCount) trễ SLA (đang quá hạn hoặc giải quyết muộn)</span>
             <partial name="_ColumnChooser" model="TicketTable" />
         </div>
         <div class="hc-tw">
@@ -188,7 +194,7 @@
             }
         </select>
         <div class="form-text" id="assign-hint">
-            Tự động (Q2): bộ phận xử lý theo loại phiếu, người đang giữ ít phiếu nhất, bằng nhau thì mã nhân viên nhỏ hơn.
+            Tự động: bộ phận xử lý theo loại phiếu, người đang giữ ít phiếu nhất, bằng nhau thì mã nhân viên nhỏ hơn.
             Mỗi nhân viên giữ tối đa @Model.MaxActiveTickets phiếu chưa xong.
         </div>
     </form>

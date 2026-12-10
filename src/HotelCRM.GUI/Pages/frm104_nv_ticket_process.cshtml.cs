@@ -36,7 +36,7 @@ public sealed class frm104_nv_ticket_processModel : PageModel
     public const string NotAssigneeReason = "Chỉ nhân viên được giao mới bắt đầu, giải quyết được phiếu yêu cầu này.";
 
     /// <summary>Lock line of "Đóng phiếu" and "Mở lại" for the agent and the front desk.</summary>
-    public const string CloseReason = "Chỉ Quản lý và Admin đóng, mở lại phiếu yêu cầu.";
+    public const string CloseReason = "Chỉ Quản lý và Quản trị hệ thống đóng, mở lại phiếu yêu cầu.";
 
     private readonly TicketService _tickets;
     private readonly IClock _clock;

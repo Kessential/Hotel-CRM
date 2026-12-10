@@ -140,7 +140,7 @@ else
                                 <th data-col="phone" data-label="SĐT" data-hc-default-hidden>SĐT</th>
                                 <th data-col="email" data-label="Email" data-hc-default-hidden>Email</th>
                                 <th data-col="status" data-label="Trạng thái">Trạng thái</th>
-                                <th data-col="held" data-label="Phiếu đang giữ" class="num">Phiếu đang giữ</th>
+                                <th data-col="held" data-label="Đang giữ / tối đa" class="num">Đang giữ / tối đa</th>
                                 <th><span class="visually-hidden">Thao tác</span></th>
                             </tr>
                         </thead>
@@ -205,7 +205,8 @@ else
                                     <td>@ticket.Title</td>
                                     <td>@ticket.AgentName</td>
                                     <td><partial name="_StatusBadge" model="frm101_dm_staffModel.StateBadge(ticket)" /></td>
-                                    <td><partial name="_StatusBadge" model="frm101_dm_staffModel.SlaBadge(ticket)" /></td>
+                                    <td><partial name="_StatusBadge" model="Model.SlaBadge(ticket)" />
+                                        <div class="small text-body-secondary">@Fmt.DateAndTime(ticket.DueAt)</div></td>
                                 </tr>
                             }
                             @if (detail.Tickets.Count == 0)

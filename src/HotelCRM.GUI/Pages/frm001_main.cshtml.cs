@@ -36,6 +36,12 @@ public sealed class frm001_mainModel : PageModel
     /// <summary>"Chào buổi sáng, Nguyễn Văn A": the part of the day by the clock, then the full name.</summary>
     public string Greeting { get; private set; } = "";
 
+    /// <summary>
+    /// The line under the greeting: what "Việc cần làm" holds for this employee, in words ("3 phiếu chưa phân
+    /// công · 6 phiếu quá hạn SLA · 5 phiếu khảo sát chờ"), so the card says something the employee can act on.
+    /// </summary>
+    public string WorkSummary { get; private set; } = "";
+
     /// <summary>Today and the role, e.g. "30/11/2026 · vai trò Quản lý".</summary>
     public string DateAndRole { get; private set; } = "";
 
@@ -72,6 +78,7 @@ public sealed class frm001_mainModel : PageModel
         // GetTodoList already orders by reason (stable), so GroupBy keeps that order and the deadline order inside.
         TodoGroups = _tickets.GetTodoList(actor).GroupBy(row => row.Reason).ToList();
         PendingSurveyCount = surveys.PendingCount;
+        WorkSummary = WorkSummaryOf(TodoGroups, PendingSurveyCount);
         TypeChart = TypeChartOf(tickets);
         DateTime now = _clock.Now;
         Now = now;
@@ -90,8 +97,9 @@ public sealed class frm001_mainModel : PageModel
         string satisfaction = surveys.AverageScore is { } average ? average.ToString("0.0", Vietnamese) + "/5" : "—";
         return
         [
+            // Every role sees the hotel's figures, while "Việc cần làm" is the employee's own: the hint says so.
             new StatTile("Phiếu yêu cầu chưa đóng", Fmt.Number(tickets.NotClosedCount), "inbox",
-                $"{Fmt.Number(tickets.OverdueCount)} phiếu quá hạn SLA",
+                $"{Fmt.Number(tickets.OverdueCount)} quá hạn SLA · cả khách sạn",
                 tickets.OverdueCount > 0 ? Tone.Danger : Tone.Neutral),
             new StatTile("Đạt SLA (30 ngày)", onTime, "stopwatch",
                 $"từ {Fmt.Number(tickets.ResolvedCount)} phiếu đã giải quyết"),
@@ -105,8 +113,31 @@ public sealed class frm001_mainModel : PageModel
     {
         TodoReason.Assigned => "Phiếu của tôi chưa xong",
         TodoReason.Unassigned => "Chưa phân công",
-        TodoReason.Overdue => "Quá hạn SLA",
+        // Overdue tickets of the two groups above stay there, so this heading says which ones it holds.
+        TodoReason.Overdue => "Quá hạn SLA, người khác đang giữ",
         _ => "Đã giải quyết, chờ đóng",
+    };
+
+    // "Việc cần làm" counted in words, one part per group, then the surveys waiting.
+    private static string WorkSummaryOf(IReadOnlyList<IGrouping<TodoReason, TodoTicketRow>> groups, int pendingSurveys)
+    {
+        var parts = groups.Select(group => $"{Fmt.Number(group.Count())} {SummaryName(group.Key)}").ToList();
+        if (pendingSurveys > 0)
+        {
+            parts.Add($"{Fmt.Number(pendingSurveys)} phiếu khảo sát chờ");
+        }
+
+        return parts.Count == 0
+            ? "Hôm nay không có phiếu yêu cầu nào cần bạn làm."
+            : "Việc cần làm: " + string.Join(" · ", parts) + ".";
+    }
+
+    private static string SummaryName(TodoReason reason) => reason switch
+    {
+        TodoReason.Assigned => "phiếu của bạn chưa xong",
+        TodoReason.Unassigned => "phiếu chưa phân công",
+        TodoReason.Overdue => "phiếu quá hạn SLA",
+        _ => "phiếu chờ đóng",
     };
 
     // One slice per registered ticket kind, in the order of the factories, so a kind without tickets shows 0

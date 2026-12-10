@@ -90,12 +90,21 @@ public static class TicketBadges
                 : new StatusBadge("Đạt SLA", Tone.Success);
         }
 
-        if (late)
+        return Due(ticket.DueAt, now);
+    }
+
+    /// <summary>
+    /// Badge of an unfinished ticket's deadline: "Còn 3 giờ" (amber under 4 hours) or "Quá hạn 2 giờ" (red). For
+    /// lists that only carry the deadline (frm101), so they read like the ticket pages.
+    /// </summary>
+    public static StatusBadge Due(DateTime dueAt, DateTime now)
+    {
+        if (now > dueAt)
         {
-            return new StatusBadge($"Quá hạn {Duration(now - ticket.DueAt)}", Tone.Danger);
+            return new StatusBadge($"Quá hạn {Duration(now - dueAt)}", Tone.Danger);
         }
 
-        TimeSpan left = ticket.DueAt - now;
+        TimeSpan left = dueAt - now;
         return new StatusBadge($"Còn {Duration(left)}", left < SoonThreshold ? Tone.Warning : Tone.Neutral);
     }
 

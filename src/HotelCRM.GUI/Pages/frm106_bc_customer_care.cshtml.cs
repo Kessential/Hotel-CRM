@@ -7,6 +7,7 @@ using HotelCRM.Domain.Tickets;
 using HotelCRM.GUI.Ui;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.WebUtilities;
 
 namespace HotelCRM.GUI.Pages;
 
@@ -65,6 +66,20 @@ public sealed class frm106_bc_customer_careModel : PageModel
                 resolved == 0 ? null : hours / resolved,
                 Agents!.Sum(row => row.LateCount));
         }
+    }
+
+    /// <summary>
+    /// R1 drill-down: frm103 filtered on the agent and the report's dates, the tickets behind the row's figures.
+    /// </summary>
+    public static string TicketsOf(int agentId, DateTime? from, DateTime? to)
+    {
+        var query = new Dictionary<string, string?>
+        {
+            ["agent"] = agentId.ToString(CultureInfo.InvariantCulture),
+            ["from"] = from?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ["to"] = to?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        };
+        return QueryHelpers.AddQueryString("/frm103_nv_ticket_search", query);
     }
 
     /// <summary>
