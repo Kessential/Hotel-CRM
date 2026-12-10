@@ -307,7 +307,7 @@ else
     <p class="mb-0">Khách được cộng điểm lưu trú và có thêm một phiếu khảo sát chờ ghi.</p>
 </form>
 <form method="post" asp-page-handler="Cancel" asp-all-route-data="Model.ListQuery"
-      hc-modal="m-cancel" hc-modal-title="@Model.RowTitle("Hủy đặt phòng")" hc-modal-danger="true">
+      hc-modal="m-cancel" hc-modal-title="@Model.RowTitle("Hủy đặt phòng")" hc-modal-danger="true" hc-modal-submit-text="Hủy đặt phòng">
     <input type="hidden" asp-for="RowForm.BookingId" id="cancel-booking-id" />
     <p class="mb-0">Phòng được trả lại cho các ngày này. Đặt phòng đã hủy không khôi phục được.</p>
 </form>

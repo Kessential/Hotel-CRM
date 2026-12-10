@@ -229,7 +229,7 @@ else
     }
 
     <form method="post" asp-page-handler="CancelRedemption" asp-route-id="@account.Customer.Id"
-          hc-modal="m-cancel" hc-modal-title="Hủy lượt đổi?" hc-modal-danger="true">
+          hc-modal="m-cancel" hc-modal-title="Hủy lượt đổi?" hc-modal-danger="true" hc-modal-submit-text="Hủy lượt đổi">
         <input type="hidden" asp-for="CancelForm.RedemptionId" />
         <p class="mb-0">Điểm được hoàn lại cho khách và quà trả về kho. Lượt đổi đã hủy không khôi phục được.</p>
     </form>
