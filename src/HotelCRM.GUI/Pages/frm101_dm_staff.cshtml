@@ -6,8 +6,8 @@
     // The detail page names its department in the card below, so the page heading stays the same on both.
     ViewData["Title"] = "Phòng ban & nhân viên";
     ViewData["Trace"] = "F1.2 · UC01";
-    // Locked buttons point at the line that says why (09-giao-dien.md 1, "Phân quyền trên trang").
-    string? lockedBy = Model.CanManage ? null : "staff-locked";
+    // Only the administrator changes this page: other roles see it read-only, without a column of locked
+    // buttons, and one line says why.
     int? departmentId = detail?.Summary.Department.Id;
     // Id of the employee table for the shared column chooser (table.js).
     const string StaffTable = "staff";
@@ -15,10 +15,10 @@
 }
 
 @section PageActions {
-    @if (detail is null)
+    @if (detail is null && Model.CanManage)
     {
         <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-dept"
-                data-hc-title="Thêm phòng ban" disabled="@(!Model.CanManage)" aria-describedby="@lockedBy">
+                data-hc-title="Thêm phòng ban">
             <i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm phòng ban
         </button>
     }
@@ -30,18 +30,19 @@
        card with the code and the name. *@
     <div class="hc-dtop">
         <a class="hc-back" asp-page="/frm101_dm_staff">‹ Phòng ban &amp; nhân viên</a>
-        <div class="d-flex gap-2">
-            <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#m-dept"
-                    data-hc-title="Sửa phòng ban" data-hc-values="@frm101_dm_staffModel.DepartmentValues(detail.Summary.Department)"
-                    disabled="@(!Model.CanManage)" aria-describedby="@lockedBy">
-                <i class="bi bi-pencil" aria-hidden="true"></i> Sửa phòng ban
-            </button>
-            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-emp"
-                    data-hc-title="Thêm nhân viên" data-hc-values="@Model.NewEmployeeValues()"
-                    disabled="@(!Model.CanManage)" aria-describedby="@lockedBy">
-                <i class="bi bi-person-plus" aria-hidden="true"></i> Thêm nhân viên
-            </button>
-        </div>
+        @if (Model.CanManage)
+        {
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#m-dept"
+                        data-hc-title="Sửa phòng ban" data-hc-values="@frm101_dm_staffModel.DepartmentValues(detail.Summary.Department)">
+                    <i class="bi bi-pencil" aria-hidden="true"></i> Sửa phòng ban
+                </button>
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-emp"
+                        data-hc-title="Thêm nhân viên" data-hc-values="@Model.NewEmployeeValues()">
+                    <i class="bi bi-person-plus" aria-hidden="true"></i> Thêm nhân viên
+                </button>
+            </div>
+        }
     </div>
     <div class="hc-dcard">
         <span class="hc-dcode">@detail.Summary.Department.Code</span>
@@ -141,7 +142,10 @@ else
                                 <th data-col="email" data-label="Email" data-hc-default-hidden>Email</th>
                                 <th data-col="status" data-label="Trạng thái">Trạng thái</th>
                                 <th data-col="held" data-label="Đang giữ / tối đa" class="num">Đang giữ / tối đa</th>
-                                <th><span class="visually-hidden">Thao tác</span></th>
+                                @if (Model.CanManage)
+                                {
+                                    <th><span class="visually-hidden">Thao tác</span></th>
+                                }
                             </tr>
                         </thead>
                         <tbody>
@@ -157,23 +161,30 @@ else
                                     <td data-col="email">@e.Email</td>
                                     <td data-col="status"><partial name="_StatusBadge" model="frm101_dm_staffModel.AccountBadge(e)" /></td>
                                     <td data-col="held" class="num">@Model.HeldText(row)</td>
-                                    <td class="hc-nw text-end">
-                                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#m-emp"
-                                                data-hc-title="Sửa nhân viên @e.FullName" data-hc-values="@frm101_dm_staffModel.EditValues(e)"
-                                                disabled="@(!Model.CanManage)" aria-describedby="@lockedBy">Sửa</button>
-                                        @if (e.IsActive)
-                                        {
-                                            <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#m-lock"
-                                                    data-hc-title="Khóa tài khoản @e.FullName?" data-hc-values="@frm101_dm_staffModel.ActiveValues(e, false)"
-                                                    disabled="@(!Model.CanManage)" aria-describedby="@lockedBy">Khóa</button>
-                                        }
-                                        else
-                                        {
-                                            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#m-unlock"
-                                                    data-hc-title="Mở khóa tài khoản @e.FullName?" data-hc-values="@frm101_dm_staffModel.ActiveValues(e, true)"
-                                                    disabled="@(!Model.CanManage)" aria-describedby="@lockedBy">Mở khóa</button>
-                                        }
-                                    </td>
+                                    @if (Model.CanManage)
+                                    {
+                                        <td class="hc-nw text-end">
+                                            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#m-emp"
+                                                    data-hc-title="Sửa nhân viên @e.FullName" data-hc-values="@frm101_dm_staffModel.EditValues(e)">Sửa</button>
+                                            @if (e.Id == Model.ActorId)
+                                            {
+                                                @* The Domain refuses to lock one's own account; the button says so before the click. *@
+                                                <button type="button" class="btn btn-outline-danger btn-sm" disabled
+                                                        title="Không tự khóa tài khoản của mình" aria-describedby="self-lock-@e.Id">Khóa</button>
+                                                <span class="visually-hidden" id="self-lock-@e.Id">Không tự khóa tài khoản của mình.</span>
+                                            }
+                                            else if (e.IsActive)
+                                            {
+                                                <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#m-lock"
+                                                        data-hc-title="Khóa tài khoản @e.FullName?" data-hc-values="@frm101_dm_staffModel.ActiveValues(e, false)">Khóa</button>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#m-unlock"
+                                                        data-hc-title="Mở khóa tài khoản @e.FullName?" data-hc-values="@frm101_dm_staffModel.ActiveValues(e, true)">Mở khóa</button>
+                                            }
+                                        </td>
+                                    }
                                 </tr>
                             }
                             @if (detail.Employees.Count == 0)
@@ -266,7 +277,7 @@ else
                     <input asp-for="EmployeeForm.Password" class="form-control" autocomplete="new-password"
                            aria-describedby="emp-password-hint" />
                     <hc-error for="EmployeeForm.Password" />
-                    <div class="form-text" id="emp-password-hint">Bắt buộc khi thêm; khi sửa để trống là giữ mật khẩu cũ.</div>
+                    <div class="form-text" id="emp-password-hint">Ít nhất @HotelCRM.Domain.Staff.Employee.MinPasswordLength ký tự; bắt buộc khi thêm, khi sửa để trống là giữ mật khẩu cũ.</div>
                 </div>
                 <div class="col-6">
                     <label asp-for="EmployeeForm.Phone" class="form-label">Số điện thoại</label>

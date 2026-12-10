@@ -48,6 +48,9 @@ public sealed class frm101_dm_staffModel : PageModel
     /// </summary>
     public bool CanManage { get; private set; }
 
+    /// <summary>The logged-in employee, whose own row has no "Khóa" (the Domain refuses to lock oneself).</summary>
+    public int ActorId { get; private set; }
+
     /// <summary>Fields of the add/edit department modal.</summary>
     public DepartmentInput DepartmentForm { get; set; } = new();
 
@@ -242,6 +245,7 @@ public sealed class frm101_dm_staffModel : PageModel
         Departments = _staff.GetDepartments(actor);
         Detail = id is int departmentId ? _staff.GetEmployees(actor, departmentId) : null;
         CanManage = actor.CanManageStaff();
+        ActorId = actor.Id;
         return Page();
     }
 

@@ -5,6 +5,11 @@
     ViewData["Title"] = "Lập phiếu yêu cầu";
     ViewData["Trace"] = "F2.1 · UC02 · BM1";
     var input = Model.Input;
+    var chosenType = Model.Types.FirstOrDefault(t => t.TypeKey == input.TypeKey);
+    string? typeError = ViewData.ModelState.TryGetValue("Input.TypeKey", out var typeState)
+        ? typeState.Errors.FirstOrDefault()?.ErrorMessage : null;
+    // A single room is the one the ticket is about: chosen for the user (also by frm102.js).
+    int? roomChoice = input.RoomId ?? (Model.Rooms.Count == 1 ? Model.Rooms.Keys.First() : null);
 }
 
 @section PageActions {
@@ -29,14 +34,22 @@
                             @foreach (var type in Model.Types)
                             {
                                 string id = $"type-{type.TypeKey}";
+                                @* Each kind carries its own required fields (from its factory), for the "(bắt buộc)" marks of frm102.js. *@
                                 <input type="radio" class="btn-check" name="Input.TypeKey" id="@id" value="@type.TypeKey"
-                                       checked="@(input.TypeKey == type.TypeKey)" data-hc-preview />
+                                       checked="@(input.TypeKey == type.TypeKey)" data-hc-preview
+                                       data-needs-description="@(type.RequiresDescription ? "true" : "false")"
+                                       data-needs-room="@(type.RequiresRoom ? "true" : "false")" />
                                 <label class="btn btn-outline-primary flex-fill text-start" for="@id">
                                     <span class="d-block fw-semibold">@type.DisplayName</span>
                                     <small>Giờ chuẩn @type.BaseSlaHours giờ</small>
                                 </label>
                             }
                         </div>
+                        @if (typeError is not null)
+                        {
+                            @* The radios have no asp-for, so the message is shown without the is-invalid sibling. *@
+                            <div class="invalid-feedback d-block">@typeError</div>
+                        }
                     </fieldset>
 
                     <div class="row g-3">
@@ -67,20 +80,21 @@
                             </div>
                         </div>
                         <div class="col-6">
-                            <label asp-for="Input.RoomId" class="form-label">Phòng</label>
+                            <label asp-for="Input.RoomId" class="form-label">Phòng <span class="text-body-secondary" id="room-required" hidden="@(chosenType is not { RequiresRoom: true })">(bắt buộc)</span></label>
                             <select asp-for="Input.RoomId" class="form-select" aria-describedby="room-hint">
                                 <option value="">— Không chọn phòng —</option>
                                 @foreach (var room in Model.Rooms.OrderBy(r => r.Value))
                                 {
-                                    <option value="@room.Key">@room.Value</option>
+                                    <option value="@room.Key" selected="@(room.Key == roomChoice)">@room.Value</option>
                                 }
                             </select>
                             <div class="form-text" id="room-hint">
                                 @* Preview is set only when the chosen customer is still listed. *@
                                 @(Model.Preview is not null && Model.Rooms.Count == 0
                                     ? "Khách hiện không lưu trú."
-                                    : "Chỉ gồm phòng khách đang ở; phiếu Sửa chữa bắt buộc chọn.")
+                                    : "Chỉ gồm phòng khách đang ở.")
                             </div>
+                            <hc-error for="Input.RoomId" />
                         </div>
                         <div class="col-6">
                             <label asp-for="Input.Priority" class="form-label">Mức độ ưu tiên</label>
@@ -98,9 +112,9 @@
                             <hc-error for="Input.Title" />
                         </div>
                         <div class="col-12">
-                            <label asp-for="Input.Description" class="form-label">Nội dung</label>
+                            <label asp-for="Input.Description" class="form-label">Nội dung <span class="text-body-secondary" id="description-required" hidden="@(chosenType is not { RequiresDescription: true })">(bắt buộc)</span></label>
                             <textarea asp-for="Input.Description" class="form-control" rows="4" maxlength="2000"></textarea>
-                            <div class="form-text">Bắt buộc với phiếu Khiếu nại.</div>
+                            <hc-error for="Input.Description" />
                         </div>
                         <div class="col-6">
                             <label class="form-label" for="created-by">Người lập</label>
@@ -119,12 +133,14 @@
 
         <div class="col-4">
             @* Q3, computed by the Domain functions the ticket's constructor uses; nothing is stored until "Lập phiếu". *@
-            <div class="card" aria-live="polite">
+            @* Only the deadline is read out when it changes (frm102.js), not the five lines of the card. *@
+            <div class="card">
                 <div class="card-header fw-semibold">Hạn SLA dự kiến</div>
+                <span class="visually-hidden" id="sla-live" aria-live="polite"></span>
                 <div class="card-body" id="sla-preview">
                     @if (Model.Preview is null)
                     {
-                        <p class="text-body-secondary mb-0">Chọn khách để xem hạn xử lý.</p>
+                        <p class="text-body-secondary mb-0">Chọn loại phiếu và khách để xem hạn xử lý.</p>
                     }
                     else
                     {

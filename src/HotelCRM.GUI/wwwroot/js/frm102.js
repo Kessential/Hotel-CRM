@@ -8,7 +8,8 @@ const room = form.elements.namedItem("Input.RoomId");
 const roomHint = document.getElementById("room-hint");
 const customerHint = document.getElementById("customer-hint");
 const preview = document.getElementById("sla-preview");
-const defaultRoomHint = "Chỉ gồm phòng khách đang ở; phiếu Sửa chữa bắt buộc chọn.";
+const defaultRoomHint = "Chỉ gồm phòng khách đang ở.";
+const slaLive = document.getElementById("sla-live");
 
 async function getJson(handler, params) {
     const url = `${location.pathname}?handler=${handler}&${new URLSearchParams(params)}`;
@@ -34,6 +35,25 @@ function option(value, text) {
     return o;
 }
 
+// A field the user has just changed loses the error the server put next to it, so a fixed field stops saying
+// it is wrong (the server checks again on "Lập phiếu").
+function clearError(field) {
+    field.classList.remove("is-invalid");
+    field.removeAttribute("aria-invalid");
+    document.getElementById(`${field.id}-error`)?.remove();
+}
+
+for (const field of [customer, room, form.elements.namedItem("Input.Title"), form.elements.namedItem("Input.Description")]) {
+    field.addEventListener(field.tagName === "SELECT" ? "change" : "input", () => clearError(field));
+}
+
+// "(bắt buộc)" next to Phòng and Nội dung follows the chosen kind (data-needs-* from its factory).
+form.querySelectorAll("input[name='Input.TypeKey']").forEach(radio => radio.addEventListener("change", () => {
+    document.getElementById("description-required").hidden = radio.dataset.needsDescription !== "true";
+    document.getElementById("room-required").hidden = radio.dataset.needsRoom !== "true";
+    form.querySelector("fieldset .invalid-feedback")?.remove();
+}));
+
 function showMessage(text) {
     const p = document.createElement("p");
     p.className = "text-body-secondary mb-0";
@@ -51,6 +71,10 @@ async function search() {
     clearTimeout(searchTimer);
     const asked = ++searchAsk;
     if (keyword.value.trim().length < 2) {
+        // An empty box keeps the chosen customer (as the server does); one letter is too little to search.
+        if (keyword.value.trim().length === 1) {
+            customerHint.textContent = "Gõ ít nhất 2 ký tự để tìm.";
+        }
         return;
     }
     try {
@@ -110,19 +134,24 @@ async function refreshRooms(asked) {
         return;
     }
     room.append(...rooms.map(r => option(r.id, r.number)));
+    if (rooms.length === 1) {
+        // A customer in one room: the ticket is about that room.
+        room.value = rooms[0].id;
+    }
     if (rooms.length === 0) {
         roomHint.textContent = "Khách hiện không lưu trú.";
     }
 }
 
 async function refreshPreview(asked) {
-    if (!customer.value) {
-        showMessage("Chọn khách để xem hạn xử lý.");
+    const type = form.querySelector("input[name='Input.TypeKey']:checked");
+    if (!customer.value || !type) {
+        showMessage("Chọn loại phiếu và khách để xem hạn xử lý.");
         return;
     }
     try {
         const lines = await getJson("Preview", {
-            type: form.querySelector("input[name='Input.TypeKey']:checked").value,
+            type: type.value,
             customerId: customer.value,
             priority: form.elements.namedItem("Input.Priority").value,
         });
@@ -141,6 +170,8 @@ async function refreshPreview(asked) {
             dl.append(dt, dd);
         }
         preview.replaceChildren(dl);
+        const due = lines.find(line => line.key === "Hạn SLA");
+        slaLive.textContent = due ? `Hạn SLA ${due.value}` : "";
     } catch (e) {
         if (asked === refreshAsk) {
             showMessage(e.message);

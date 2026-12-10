@@ -48,7 +48,10 @@ public sealed class frm102_nv_ticket_createModel : PageModel
     /// <summary>The SLA card; null until a customer is chosen.</summary>
     public DueAtPreview? Preview { get; private set; }
 
-    /// <summary>An empty form: Khiếu nại, Trung bình. A refusal (database error) goes back home.</summary>
+    /// <summary>
+    /// An empty form, priority Trung bình and no kind chosen, so a complaint (the strictest kind) is never filed
+    /// by leaving the default. A refusal (database error) goes back home.
+    /// </summary>
     public IActionResult OnGet()
     {
         return ErrorHandler.Run(this, ShowPage, () => RedirectToPage("/frm001_main"));
@@ -70,6 +73,21 @@ public sealed class frm102_nv_ticket_createModel : PageModel
     {
         return ErrorHandler.Run(this, () =>
         {
+            // The kind's own required fields, asked from its factory (no switch on the kind): the Domain checks
+            // them again, but here the message goes next to the field, together with the other fields' errors.
+            TicketFactory? type = _tickets.GetTicketTypes().FirstOrDefault(t => t.TypeKey == Input.TypeKey);
+            if (type is { RequiresDescription: true } && string.IsNullOrWhiteSpace(Input.Description))
+            {
+                ModelState.AddModelError($"{nameof(Input)}.{nameof(TicketInput.Description)}",
+                    $"Phiếu {type.DisplayName.ToLowerInvariant()} phải mô tả sự việc.");
+            }
+
+            if (type is { RequiresRoom: true } && Input.RoomId is null)
+            {
+                ModelState.AddModelError($"{nameof(Input)}.{nameof(TicketInput.RoomId)}",
+                    $"Phiếu {type.DisplayName.ToLowerInvariant()} phải chọn phòng.");
+            }
+
             if (!ModelState.IsValid)
             {
                 return ShowPage();
@@ -111,10 +129,10 @@ public sealed class frm102_nv_ticket_createModel : PageModel
             new JsonResult(PreviewLines(_tickets.PreviewDueAt(type ?? "", customerId, priority))), JsonRefusal);
     }
 
-    /// <summary>A line of the customer box: "KH 5 · Trần Minh Đức · 0901234567 · Vàng".</summary>
+    /// <summary>A line of the customer box: "Trần Minh Đức · 0901234567 · Gold" (the Id meant nothing to users and cut the line).</summary>
     public static string CustomerText(CustomerSummary customer)
     {
-        return $"{customer.Id} · {customer.FullName} · {customer.Phone} · {customer.TierName}";
+        return $"{customer.FullName} · {customer.Phone} · {customer.TierName}";
     }
 
     /// <summary>The rows of the SLA card, label → value, the same for the page and the JSON handler.</summary>
@@ -136,7 +154,6 @@ public sealed class frm102_nv_ticket_createModel : PageModel
     private IActionResult ShowPage()
     {
         Types = _tickets.GetTicketTypes();
-        Input.TypeKey ??= Types[0].TypeKey;
         if (!string.IsNullOrWhiteSpace(Input.CustomerKeyword))
         {
             Customers = _tickets.FindCustomers(Input.CustomerKeyword);
@@ -152,7 +169,8 @@ public sealed class frm102_nv_ticket_createModel : PageModel
         if (Input.CustomerId is int customerId && Customers.Any(customer => customer.Id == customerId))
         {
             Rooms = _tickets.GetActiveRooms(customerId);
-            Preview = _tickets.PreviewDueAt(Input.TypeKey, customerId, Input.Priority);
+            // The deadline depends on the kind: none chosen yet, no card.
+            Preview = Input.TypeKey is null ? null : _tickets.PreviewDueAt(Input.TypeKey, customerId, Input.Priority);
         }
 
         return Page();
@@ -177,6 +195,7 @@ public sealed class frm102_nv_ticket_createModel : PageModel
     public sealed class TicketInput
     {
         /// <summary>Chosen kind: a key of the factory table.</summary>
+        [Required(ErrorMessage = "Chọn loại phiếu.")]
         public string? TypeKey { get; set; }
 
         /// <summary>Text typed in the customer search box; not saved.</summary>

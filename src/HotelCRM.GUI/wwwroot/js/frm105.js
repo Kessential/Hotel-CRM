@@ -2,6 +2,11 @@
 // (09-giao-dien.md 3.7, "tính ngay, không lưu"). Only display: the server computes the stored figures itself.
 "use strict";
 
+// The status buttons of the list filter at once, as a select would after a click on "Lọc": a chosen button
+// that has not filtered yet looked as if it had.
+document.querySelectorAll(".hc-filter input[name='status']").forEach(radio =>
+    radio.addEventListener("change", () => radio.form.requestSubmit()));
+
 (() => {
     const form = document.getElementById("survey-form");
     if (!form) {
