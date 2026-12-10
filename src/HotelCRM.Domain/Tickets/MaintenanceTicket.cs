@@ -15,6 +15,9 @@ public sealed class MaintenanceTicket : SupportTicket
     /// <summary>Code of the department that handles maintenance tickets (Q2): <c>ENG</c> (Engineering).</summary>
     public const string DepartmentCode = "ENG";
 
+    /// <summary>Handling time in hours before the multipliers (Q3); the factory reads it for the SLA preview of frm102.</summary>
+    public const int SlaHours = 12;
+
     /// <summary>Creates a new maintenance ticket; see the base constructor for the creation rules (Q3).</summary>
     /// <param name="roomId">Room that needs repair; required.</param>
     /// <exception cref="ValidationException">The title is empty, or <paramref name="roomId"/> is null.</exception>
@@ -44,7 +47,7 @@ public sealed class MaintenanceTicket : SupportTicket
     public override string TypeName => TypeKey;
 
     /// <summary>12 hours.</summary>
-    public override int BaseSlaHours => 12;
+    public override int BaseSlaHours => SlaHours;
 
     /// <summary><c>ENG</c> (Engineering).</summary>
     public override string HandlingDepartmentCode => DepartmentCode;

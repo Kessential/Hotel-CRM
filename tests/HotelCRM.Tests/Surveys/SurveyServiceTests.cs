@@ -85,7 +85,9 @@ public class SurveyServiceTests
             new SurveyCriterion(3, "Tiện nghi phòng", isActive: true),
             new SurveyCriterion(4, "Ăn uống", isActive: true),
             new SurveyCriterion(5, "Giá trị so với giá tiền", isActive: true));
-        return new SurveyService(_surveys, criteria, new FakeStayLookup(), new FakeUnitOfWork(), new FixedClock(_now));
+        return new SurveyService(
+            _surveys, criteria, new FakeStayLookup(), new FakeCustomerDirectory(), new FakeEmployeeRepository(),
+            new FakeUnitOfWork(), new FixedClock(_now));
     }
 
     private void PutPendingSurvey()

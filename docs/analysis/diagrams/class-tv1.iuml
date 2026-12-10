@@ -65,6 +65,10 @@ package "Domain.Tickets" {
     High
     Urgent
   }
+  interface ICustomerCareReportQuery <<P3>> {
+    + GetAgentPerformance(from, to, now) : IReadOnlyList<AgentPerformanceRow>
+    + GetSlaCounts(from, to, now) : IReadOnlyList<TicketSlaCount>
+  }
   enum TicketAction <<P2>> {
     Create
     Assign
@@ -121,6 +125,9 @@ package "Domain.Surveys" {
     + Id : int
     + Name : string
     + IsActive : bool
+  }
+  class SurveyDetail <<record, P3>> {
+    Survey, Stay, TierName, Criteria, RecorderName
   }
   enum SurveyStatus <<P2>> {
     Pending
@@ -192,9 +199,14 @@ package "BLL (TV1)" {
   }
   class SurveyService <<P2>> {
     + GetPending(actor, filter) : IReadOnlyList<SurveyRow>
+    + GetDetail(actor, surveyId) : SurveyDetail
     + GetCriteria() : IReadOnlyList<SurveyCriterion>
     + GetHomeStats(actor)
     + Complete(actor, surveyId, answers, comment) : void
+  }
+  class CustomerCareReportService <<P3>> {
+    + GetAgentPerformance(actor, from, to) : IReadOnlyList<AgentPerformanceRow>
+    + GetTicketSla(actor, from, to) : TicketSlaReport
   }
   class TicketQuery <<sửa P2>>
   class SurveyScheduler <<P2>>
@@ -232,6 +244,10 @@ TicketService --> "1..*" TicketFactory : bảng đăng ký theo TypeKey
 TicketService --> ICustomerDirectory : L1, Q3
 TicketService --> IStayLookup : L1, Q4
 SurveyService --> IStayLookup : frm105 (theo lô)
+SurveyService --> ICustomerDirectory : hạng (frm105 chi tiết)
+CustomerCareReportService --> ICustomerCareReportQuery : R1, R2
+CustomerCareReportService --> ICustomerDirectory : hạng theo lô (R2)
+CustomerCareReportService --> "1..*" TicketFactory : tên, thứ tự loại (R2)
 
 ' Aggregation
 SupportTicket "0..*" o-- "0..*" ITicketObserver : observers (L2)
@@ -249,4 +265,7 @@ MaintenanceTicketFactory ..> MaintenanceTicket : <<create>>
 SurveyScheduler ..> SatisfactionSurvey : <<create>> CreatePending
 TicketService ..> IUnitOfWork
 TicketService ..> IClock
+SurveyService ..> SurveyDetail : <<create>>
+SurveyDetail --> SatisfactionSurvey
+CustomerCareReportService ..> IClock
 !endsub

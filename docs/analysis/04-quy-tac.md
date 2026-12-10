@@ -42,7 +42,7 @@ Thông báo khi bị chặn (`AuthorizationException`) theo một mẫu: "Bạn 
 |---|---|
 | `EnsureCanManageStaff` | "Bạn không có quyền thêm, sửa tài khoản, phòng ban, nhân viên." |
 | `EnsureCanViewStaff` | "Bạn không có quyền xem danh sách nhân viên." |
-| `EnsureCanManageCatalogs` | "Bạn không có quyền sửa danh mục phòng, quà tặng." |
+| `EnsureCanManageCatalogs` | "Bạn không có quyền sửa danh mục phòng, quà tặng, dịch vụ." |
 | `EnsureCanEditCustomers` | "Bạn không có quyền thêm, sửa hồ sơ khách." |
 | `EnsureCanDeleteCustomers` | "Bạn không có quyền xóa khách." |
 | `EnsureCanManageStays` | "Bạn không có quyền thao tác đặt phòng, nhận phòng, trả phòng." |
