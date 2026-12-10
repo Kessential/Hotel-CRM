@@ -123,7 +123,7 @@ public abstract class Employee : Person
     /// <exception cref="AuthorizationException"><see cref="CanManageCatalogs"/> returns false.</exception>
     public void EnsureCanManageCatalogs()
     {
-        Require(CanManageCatalogs(), "Bạn không có quyền sửa danh mục phòng, quà tặng.");
+        Require(CanManageCatalogs(), "Bạn không có quyền sửa danh mục phòng, quà tặng, dịch vụ.");
     }
 
     /// <summary>Q6: stops the operation unless <see cref="CanEditCustomers"/> is true.</summary>
