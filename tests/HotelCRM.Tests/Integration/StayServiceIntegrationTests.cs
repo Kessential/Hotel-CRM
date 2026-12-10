@@ -144,6 +144,22 @@ public class StayServiceIntegrationTests
             () => service.FindAvailableRooms(Agent(unitOfWork), new DateTime(2026, 12, 20), new DateTime(2026, 12, 22)));
     }
 
+    // The counterpart of the four refusals above: if the guard asked for a permission the receptionist
+    // does not have, those tests would still pass, so this one fails instead.
+    [Fact]
+    public void Reads_ByReceptionist_AreAllowed()
+    {
+        using var database = new TestDatabase();
+        using UnitOfWork unitOfWork = database.CreateUnitOfWork();
+        StayService service = NewService(unitOfWork, new FakeSurveyScheduler());
+        Employee receptionist = Receptionist(unitOfWork);
+
+        Assert.NotNull(service.Search(receptionist, new BookingFilter(), new PageRequest(1)));
+        Assert.NotNull(service.SearchCustomers(receptionist, "an", new PageRequest(1)));
+        Assert.NotEmpty(service.FindAvailableRooms(receptionist, new DateTime(2026, 12, 20), new DateTime(2026, 12, 22)));
+        service.FindStay(receptionist, 1);
+    }
+
     private static Employee Agent(UnitOfWork unitOfWork)
     {
         return new EmployeeRepository(unitOfWork).FindById(AgentId)!;
