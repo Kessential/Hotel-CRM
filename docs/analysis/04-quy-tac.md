@@ -349,7 +349,7 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
   - Ngày sai → `ValidationException`, ví dụ "Ngày trả phòng phải sau ngày nhận phòng."
   - Trùng lịch, sai ngày nhận phòng, sai trạng thái → `BusinessRuleException`. Thông báo nêu số phòng hoặc mã booking và trạng thái hiện tại, ví dụ "Phòng 305 đã có đặt phòng từ 10/12/2026 đến 12/12/2026.", "Đặt phòng 15 đang ở trạng thái Đã hủy, không thể nhận phòng."
   - Phòng còn khách quá hạn → `BusinessRuleException` "Phòng 402 còn khách ở quá ngày trả phòng 04/12/2026 (đặt phòng 64). Trả phòng cho khách này trước." (ngày đã đặt của khách quá hạn đã qua, nên không dùng câu "đã có đặt phòng từ … đến …").
-- **Lớp/hàm:** constructor `Booking`, `Room.EnsureAvailable(from, to, bookings, today)` (hôm nay lấy từ `IClock` ở `StayService`), `Booking.HoldsRoomUntil(today)`, `IsOverdue(today)`, `Booking.CheckIn(now)`, `CheckOut(now)`, `Cancel()`.
+- **Lớp/hàm:** constructor `Booking`, `Room.EnsureAvailable(from, to, bookings, today)` (hôm nay lấy từ `IClock` ở `StayService`), `Booking.HoldsRoomUntil(today)`, `IsOverdue(today)`, `Booking.CheckIn(now)`, `Room.EnsureVacant(bookings)` (nhận phòng bị từ chối khi phòng còn khách Đang ở), `CheckOut(now)`, `Cancel()`.
 - **Liên phân hệ:** không (phiếu khảo sát khi trả phòng thuộc L3, xem UC08).
 - **Ca test:** TC2-03, TC2-04.
 - **Giá trị biên:** booking 10–12: đặt 11–13 (chồng, lỗi), 12–14 (nối tiếp, được); nhận phòng lúc 09/xx 23:59 (lỗi), 10/xx 00:00 (được), 12/xx 00:00 (lỗi). Khách Đang ở 02–04 chưa trả phòng: hôm nay 08 đặt 08–09 (lỗi), 09–10 (được); hôm nay 04 đặt 04–05 (được, khách đến hạn trả chứ chưa quá hạn).
