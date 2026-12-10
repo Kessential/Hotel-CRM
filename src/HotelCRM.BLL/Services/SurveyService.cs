@@ -18,6 +18,8 @@ public sealed class SurveyService
     private readonly ISurveyRepository _surveys;
     private readonly ISurveyCriterionRepository _criteria;
     private readonly IStayLookup _stays;
+    private readonly ICustomerDirectory _customers;
+    private readonly IEmployeeRepository _employees;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IClock _clock;
 
@@ -26,12 +28,16 @@ public sealed class SurveyService
         ISurveyRepository surveys,
         ISurveyCriterionRepository criteria,
         IStayLookup stays,
+        ICustomerDirectory customers,
+        IEmployeeRepository employees,
         IUnitOfWork unitOfWork,
         IClock clock)
     {
         _surveys = surveys;
         _criteria = criteria;
         _stays = stays;
+        _customers = customers;
+        _employees = employees;
         _unitOfWork = unitOfWork;
         _clock = clock;
     }
@@ -64,6 +70,29 @@ public sealed class SurveyService
             // Every name contains the empty text.
             .Where(row => row.Stay.CustomerName.Contains(name, StringComparison.OrdinalIgnoreCase))
             .ToList();
+    }
+
+    /// <summary>
+    /// frm105 <c>?id=</c>: one survey with what its detail page shows.
+    /// 1. reads the survey with its scores;
+    /// 2. asks the stay subsystem for the customer, room and booked dates, then the customer subsystem for the tier;
+    /// 3. reads the criteria in use now and, for a completed survey, the name of the employee who recorded it.
+    /// </summary>
+    /// <param name="actor">The logged-in employee; every role may open a survey.</param>
+    /// <param name="surveyId">Number of the survey.</param>
+    /// <exception cref="BusinessRuleException">There is no such survey.</exception>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
+    public SurveyDetail GetDetail(Employee actor, int surveyId)
+    {
+        SatisfactionSurvey survey = _surveys.FindById(surveyId)
+            ?? throw new BusinessRuleException($"Không tìm thấy phiếu khảo sát {surveyId}.");
+        // The booking exists: surveys.BookingId is a foreign key.
+        StaySummary stay = _stays.GetStays([survey.BookingId])[survey.BookingId];
+        string tierName = _customers.GetSummary(stay.CustomerId).TierName;
+        string? recorder = survey.RecordedById is { } recorderId
+            ? _employees.GetFullNames([recorderId]).GetValueOrDefault(recorderId)
+            : null;
+        return new SurveyDetail(survey, stay, tierName, _criteria.GetActive(), recorder);
     }
 
     /// <summary>frm105: the criteria a survey must score now, in display order (BM3).</summary>

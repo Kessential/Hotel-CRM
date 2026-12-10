@@ -1,15 +1,101 @@
 @page
 @model frm001_mainModel
+@using HotelCRM.GUI.Tickets
+@using HotelCRM.GUI.ViewComponents
 @{
     // [TV1] The title stays "Trang chủ" (browser tab, page header) and the line under it keeps F1, the BFD
     // node of this page. The greeting heads the card: _Layout already draws the page's <h1>.
     ViewData["Title"] = "Trang chủ";
     ViewData["Trace"] = "F1 · " + Model.DateAndRole;
 }
+
+@section PageActions {
+    <a class="btn btn-primary" asp-page="/frm102_nv_ticket_create">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> Lập phiếu yêu cầu
+    </a>
+}
+
 <div class="card">
     <div class="card-body">
         <h2 class="h4 mb-2">@Model.Greeting</h2>
         <p class="mb-1">Chào mừng đến với Hotel CRM.</p>
         <p class="text-secondary mb-0">Chọn một chức năng ở thanh bên trái để bắt đầu.</p>
+    </div>
+</div>
+
+@* Strip of four figures (09-giao-dien.md 2.2): "Khách đang lưu trú" [TV2], then the customer care tiles [TV1]. *@
+<div class="hc-stats mt-3">
+    @await Component.InvokeAsync("CustomerHome", new { block = CustomerHomeBlock.StayTile })
+    @foreach (var tile in Model.CareTiles)
+    {
+        <partial name="_StatTile" model="tile" />
+    }
+</div>
+
+@* Middle row: "Việc cần làm" (tickets and surveys [TV1], stays [TV2]) and "Sinh nhật 30 ngày tới" [TV2]. *@
+<div class="row g-3">
+    <div class="col-xl-6 d-flex flex-column gap-3">
+        <div class="card">
+            <div class="card-body pb-2 d-flex justify-content-between align-items-center">
+                <h2 class="h6 mb-0">Việc cần làm</h2>
+                <a href="/frm103_nv_ticket_search">Tra cứu phiếu yêu cầu ›</a>
+            </div>
+            <div class="hc-tw">
+                <table class="hc-t">
+                    <thead>
+                        <tr>
+                            <th>Số</th>
+                            <th>Phiếu yêu cầu</th>
+                            <th>Hạn SLA</th>
+                        </tr>
+                    </thead>
+                    @foreach (var group in Model.TodoGroups)
+                    {
+                        <tbody>
+                            <tr><th scope="rowgroup" colspan="3">@frm001_mainModel.ReasonName(group.Key) (@Fmt.Number(group.Count()))</th></tr>
+                            @foreach (var row in group)
+                            {
+                                <tr>
+                                    <td class="hc-mono"><a class="hc-rowlink fw-semibold" asp-page="/frm104_nv_ticket_process" asp-route-id="@row.Ticket.Id">@row.Ticket.Id</a></td>
+                                    <td>
+                                        @row.Ticket.Title
+                                        <div class="form-text m-0">@row.CustomerName</div>
+                                    </td>
+                                    <td class="hc-nw"><partial name="_StatusBadge" model="TicketBadges.Sla(row.Ticket, Model.Now)" /></td>
+                                </tr>
+                            }
+                        </tbody>
+                    }
+                    @if (Model.TodoGroups.Count == 0)
+                    {
+                        <tbody>
+                            <tr><td colspan="3" class="hc-empty">Không có phiếu yêu cầu nào cần làm.</td></tr>
+                        </tbody>
+                    }
+                </table>
+            </div>
+            @* Outside the table, which scrolls inside the card when the list is long: this line stays in sight
+               (review of PR #88). *@
+            <div class="card-footer">
+                <a asp-page="/frm105_nv_survey">@Fmt.Number(Model.PendingSurveyCount) phiếu khảo sát đang chờ ›</a>
+            </div>
+        </div>
+        @await Component.InvokeAsync("CustomerHome", new { block = CustomerHomeBlock.StayWork })
+    </div>
+    <div class="col-xl-6">
+        @await Component.InvokeAsync("CustomerHome", new { block = CustomerHomeBlock.Birthdays })
+    </div>
+</div>
+
+@* Bottom row: the two charts, tickets by type [TV1] and guests by tier [TV2]. *@
+<div class="row g-3 mt-0">
+    <div class="col-xl-6">
+        @if (Model.TypeChart is not null)
+        {
+            <partial name="_Chart" model="Model.TypeChart" />
+        }
+    </div>
+    <div class="col-xl-6">
+        @await Component.InvokeAsync("CustomerHome", new { block = CustomerHomeBlock.TierChart })
     </div>
 </div>

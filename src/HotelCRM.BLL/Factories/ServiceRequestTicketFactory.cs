@@ -16,6 +16,9 @@ public sealed class ServiceRequestTicketFactory : TicketFactory
     public override string HandlingDepartmentCode => ServiceRequestTicket.DepartmentCode;
 
     /// <inheritdoc />
+    public override int BaseSlaHours => ServiceRequestTicket.SlaHours;
+
+    /// <inheritdoc />
     public override SupportTicket Create(
         int customerId,
         string title,
