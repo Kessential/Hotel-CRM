@@ -6,7 +6,6 @@
     ViewData["Title"] = "Tra cứu & phân công";
     ViewData["Trace"] = "F3.1 · UC03";
     var result = Model.Result;
-    string? lockedBy = Model.CanAssign ? null : "assign-locked";
     // Id of the ticket table for the shared column chooser (table.js).
     const string TicketTable = "tickets";
     var states = new (string Name, string Text)[]
@@ -89,11 +88,11 @@
     <partial name="_FilterActions" />
 </form>
 
-@if (!Model.CanAssign)
+@if (Model.ShowsOwnTickets)
 {
-    <p class="hc-locked" id="assign-locked">
-        <i class="bi bi-lock" aria-hidden="true"></i> @frm103_nv_ticket_searchModel.LockedReason
-    </p>
+    <div class="alert alert-secondary py-2">
+        <i class="bi bi-funnel" aria-hidden="true"></i> Đang xem phiếu bạn đang giữ mà chưa xong. Bấm "Xóa lọc" để xem mọi phiếu.
+    </div>
 }
 
 @* Wrong dates or a refused request show the page without its grid. *@
@@ -119,7 +118,10 @@
                         <partial name="_SortHeader" model='new SortHeader("state", "Trạng thái", rows.Request)' />
                         <th data-col="agent" data-label="Người xử lý">Người xử lý</th>
                         <partial name="_SortHeader" model='new SortHeader("due", "Hạn SLA", rows.Request)' />
-                        <th><span class="visually-hidden">Thao tác</span></th>
+                        @if (Model.CanAssign)
+                        {
+                            <th><span class="visually-hidden">Thao tác</span></th>
+                        }
                     </tr>
                 </thead>
                 <tbody>
@@ -132,7 +134,7 @@
                             <td data-col="type">@row.TypeName</td>
                             <td data-col="customer">@row.Customer.FullName <partial name="_StatusBadge" model="TicketBadges.Tier(row.Customer.TierName)" /></td>
                             <td data-col="room" class="hc-mono">@(row.RoomNumber ?? "—")</td>
-                            <td data-col="title">@t.Title</td>
+                            <td data-col="title"><a class="hc-rowlink" asp-page="/frm104_nv_ticket_process" asp-route-id="@t.Id">@t.Title</a></td>
                             <td data-col="priority"><partial name="_StatusBadge" model="TicketBadges.Priority(t.Priority)" /></td>
                             <td data-col="state"><partial name="_StatusBadge" model="TicketBadges.State(t.State)" /></td>
                             <td data-col="agent">@(row.AgentName ?? "Chưa giao")</td>
@@ -140,21 +142,25 @@
                                 <partial name="_StatusBadge" model="TicketBadges.Sla(t, Model.Now)" />
                                 <div class="small text-body-secondary">@Fmt.DateAndTime(t.DueAt)</div>
                             </td>
-                            <td class="hc-nw text-end">
-                                @* Q2 assigns only Open and InProgress tickets. *@
-                                @if (t.State.IsActive)
-                                {
-                                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#m-assign"
-                                            data-hc-title="@frm103_nv_ticket_searchModel.AssignTitle(row)"
-                                            data-hc-values="@frm103_nv_ticket_searchModel.AssignValues(row)"
-                                            disabled="@(!Model.CanAssign)" aria-describedby="@lockedBy">Phân công</button>
-                                }
-                            </td>
+                            @if (Model.CanAssign)
+                            {
+                                <td class="hc-nw text-end">
+                                    @* Q2 assigns only Open and InProgress tickets. *@
+                                    @if (t.State.IsActive)
+                                    {
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#m-assign"
+                                                data-hc-title="@frm103_nv_ticket_searchModel.AssignTitle(row)"
+                                                data-hc-values="@frm103_nv_ticket_searchModel.AssignValues(row)">Phân công</button>
+                                    }
+                                </td>
+                            }
                         </tr>
                     }
                     @if (rows.Items.Count == 0)
                     {
-                        <tr><td colspan="11" class="hc-empty">Không có phiếu nào khớp bộ lọc. Bấm "Xóa lọc" để xem tất cả phiếu.</td></tr>
+                        <tr><td colspan="11" class="hc-empty">@(Model.ShowsOwnTickets
+                            ? "Bạn không giữ phiếu yêu cầu nào chưa xong."
+                            : "Không có phiếu nào khớp bộ lọc. Bấm \"Xóa lọc\" để xem tất cả phiếu.")</td></tr>
                     }
                 </tbody>
             </table>
@@ -171,9 +177,14 @@
         <label asp-for="AssignForm.AgentId" class="form-label">Giao cho</label>
         <select asp-for="AssignForm.AgentId" class="form-select" aria-describedby="assign-hint">
             <option value="">Tự động: người ít phiếu nhất của bộ phận xử lý loại phiếu này</option>
-            @foreach (var a in Model.Agents)
+            @foreach (var group in Model.Agents.GroupBy(a => a.DepartmentName))
             {
-                <option value="@a.AgentId" disabled="@(!Model.CanTake(a))">@Model.AgentText(a)</option>
+                <optgroup label="@group.Key">
+                    @foreach (var a in group)
+                    {
+                        <option value="@a.AgentId" disabled="@(!Model.CanTake(a))">@Model.AgentText(a)</option>
+                    }
+                </optgroup>
             }
         </select>
         <div class="form-text" id="assign-hint">

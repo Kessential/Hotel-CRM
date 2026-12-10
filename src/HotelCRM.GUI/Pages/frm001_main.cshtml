@@ -58,7 +58,7 @@
                                 <tr>
                                     <td class="hc-mono"><a class="hc-rowlink fw-semibold" asp-page="/frm104_nv_ticket_process" asp-route-id="@row.Ticket.Id">@row.Ticket.Id</a></td>
                                     <td>
-                                        @row.Ticket.Title
+                                        <a class="hc-rowlink" asp-page="/frm104_nv_ticket_process" asp-route-id="@row.Ticket.Id">@row.Ticket.Title</a>
                                         <div class="form-text m-0">@row.CustomerName</div>
                                     </td>
                                     <td class="hc-nw"><partial name="_StatusBadge" model="TicketBadges.Sla(row.Ticket, Model.Now)" /></td>

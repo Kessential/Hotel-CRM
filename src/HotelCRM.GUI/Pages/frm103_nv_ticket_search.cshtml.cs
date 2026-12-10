@@ -22,8 +22,6 @@ public sealed class frm103_nv_ticket_searchModel : PageModel
     /// <summary>Value of the "Nhân viên" filter for tickets nobody holds.</summary>
     public const string Unassigned = "none";
 
-    /// <summary>Line under the page head when "Phân công" is locked.</summary>
-    public const string LockedReason = "Chỉ Quản lý và Admin phân công phiếu yêu cầu.";
 
     private readonly TicketService _tickets;
     private readonly IClock _clock;
@@ -85,8 +83,17 @@ public sealed class frm103_nv_ticket_searchModel : PageModel
     /// <summary>The kinds of ticket, for the "Loại" filter.</summary>
     public IReadOnlyList<TicketFactory> Types { get; private set; } = [];
 
-    /// <summary>Whether "Phân công" is enabled (Q6); the service checks again.</summary>
+    /// <summary>
+    /// Whether the "Phân công" column is shown (Q6); the service checks again. Roles that never assign do not
+    /// see it at all, rather than a column of locked buttons.
+    /// </summary>
     public bool CanAssign { get; private set; }
+
+    /// <summary>
+    /// Whether the filters are the agent's own unfinished tickets, the list the frm104 menu entry opens: the
+    /// page then says so, and the empty list says the agent holds none.
+    /// </summary>
+    public bool ShowsOwnTickets { get; private set; }
 
     /// <summary>Tickets an agent may hold at once (Q2), for "đang giữ n/5".</summary>
     public int MaxActiveTickets { get; private set; }
@@ -175,6 +182,7 @@ public sealed class frm103_nv_ticket_searchModel : PageModel
         Agents = _tickets.GetAgentLoads();
         Types = _tickets.GetTicketTypes();
         CanAssign = actor.CanAssign();
+        ShowsOwnTickets = State == ActiveStates && Agent == actor.Id.ToString(CultureInfo.InvariantCulture);
         MaxActiveTickets = _settings.MaxActiveTickets;
 
         if (From is not null && To is not null && To < From)

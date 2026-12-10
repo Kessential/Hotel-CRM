@@ -26,8 +26,11 @@ namespace HotelCRM.GUI.Pages;
 /// </remarks>
 public sealed class frm104_nv_ticket_processModel : PageModel
 {
-    /// <summary>Lock line when nobody holds the ticket yet.</summary>
-    public const string UnassignedReason = "Phiếu chưa được phân công; Quản lý phân công ở trang Tra cứu & phân công.";
+    /// <summary>Lock line when nobody holds the ticket yet, for an employee who cannot assign it.</summary>
+    public const string UnassignedReason = "Phiếu chưa được phân công; Quản lý sẽ giao cho nhân viên xử lý.";
+
+    /// <summary>The same line for Quản lý and Admin, who assign it from this page.</summary>
+    public const string UnassignedAssignReason = "Phiếu chưa được phân công; bấm \"Phân công\" để giao cho nhân viên.";
 
     /// <summary>Lock line when the employee is not the one the ticket is assigned to.</summary>
     public const string NotAssigneeReason = "Chỉ nhân viên được giao mới bắt đầu, giải quyết được phiếu yêu cầu này.";
@@ -67,6 +70,21 @@ public sealed class frm104_nv_ticket_processModel : PageModel
 
     /// <summary>Fields of the reopen modal.</summary>
     public ReopenInput ReopenForm { get; set; } = new();
+
+    /// <summary>Fields of the assignment modal (the same modal as frm103).</summary>
+    public AssignInput AssignForm { get; set; } = new();
+
+    /// <summary>Whether the employee may assign the ticket here (Q6); the service checks again.</summary>
+    public bool CanAssign { get; private set; }
+
+    /// <summary>Who "Tự động" would choose; null when the ticket cannot be assigned from this page.</summary>
+    public AutoAssignPreview? AutoPreview { get; private set; }
+
+    /// <summary>
+    /// The last "Mở lại" line of the log when the ticket was reopened and is being handled again, so the page
+    /// can say why above the previous resolution; null otherwise.
+    /// </summary>
+    public TicketLogRow? LastReopen { get; private set; }
 
     /// <summary>
     /// The ticket of <paramref name="id"/>. Without one (the menu entry), frm103 opens with the list of the role:
@@ -153,6 +171,31 @@ public sealed class frm104_nv_ticket_processModel : PageModel
         }, () => ShowPageAfterRefusal(id));
     }
 
+    /// <summary>
+    /// "Thực hiện" of the assignment modal: no agent chosen ("Tự động") → <see cref="TicketService.AutoAssign"/>,
+    /// otherwise <see cref="TicketService.AssignManually"/>; as on frm103.
+    /// </summary>
+    public IActionResult OnPostAssign(int id, [Bind(Prefix = nameof(AssignForm))] AssignInput assignForm)
+    {
+        AssignForm = assignForm;
+        return ErrorHandler.Run(this, () =>
+        {
+            Employee actor = HttpContext.GetActor();
+            if (assignForm.AgentId is int agentId)
+            {
+                _tickets.AssignManually(actor, id, agentId);
+            }
+            else
+            {
+                _tickets.AutoAssign(actor, id);
+            }
+
+            string? agentName = _tickets.GetDetail(actor, id).AssignedAgentName;
+            TempData[ToastKeys.Success] = $"Đã giao phiếu yêu cầu {id} cho {agentName}.";
+            return RedirectToPage(new { id });
+        }, () => ShowPageAfterRefusal(id));
+    }
+
     /// <summary>"3,5 giờ" from creation to the last resolution, or "—" when it was never resolved.</summary>
     public string HandlingTime()
     {
@@ -194,7 +237,14 @@ public sealed class frm104_nv_ticket_processModel : PageModel
         Now = _clock.Now;
 
         int? assigned = Detail.Ticket.AssignedAgentId;
-        WorkLock = assigned is null ? UnassignedReason : actor.CanWorkOn(assigned) ? null : NotAssigneeReason;
+        CanAssign = actor.CanAssign() && Detail.Ticket.State.IsActive;
+        AutoPreview = CanAssign ? _tickets.PreviewAutoAssign(actor, id) : null;
+        WorkLock = assigned is null ? (CanAssign ? UnassignedAssignReason : UnassignedReason)
+            : actor.CanWorkOn(assigned) ? null : NotAssigneeReason;
+        // A reopened ticket is handled again but still carries its previous resolution (ResolvedAt is kept).
+        LastReopen = Detail.Ticket.State.Name == InProgressState.StateName && Detail.Ticket.ResolvedAt is not null
+            ? Detail.Log.FirstOrDefault(line => line.Action == TicketAction.Reopen)
+            : null;
         CloseLock = actor.CanClose() ? null : CloseReason;
         ReopenLock = !actor.CanReopen()
             ? CloseReason
@@ -221,6 +271,13 @@ public sealed class frm104_nv_ticket_processModel : PageModel
     {
         /// <summary>How the request was handled; required, written to the log and to BM2.</summary>
         public string? Note { get; set; }
+    }
+
+    /// <summary>Fields of the assignment modal (UC03).</summary>
+    public sealed class AssignInput
+    {
+        /// <summary>Chosen agent; empty for "Tự động" (Q2).</summary>
+        public int? AgentId { get; set; }
     }
 
     /// <summary>Fields of the reopen modal (UC04 D).</summary>

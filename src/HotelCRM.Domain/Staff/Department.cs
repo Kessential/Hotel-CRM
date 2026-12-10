@@ -82,15 +82,25 @@ public sealed class Department : IEntity
         IReadOnlyList<Agent> agents, IReadOnlyDictionary<int, int> activeCounts, int maxActive,
         int? holderId = null)
     {
-        Agent? chosen = agents
+        Agent? chosen = FindAssignee(agents, activeCounts, maxActive, holderId);
+        string other = holderId is null ? "" : " khác";
+        return chosen ?? throw new BusinessRuleException(
+            $"Bộ phận {Name} không còn nhân viên nào{other} nhận thêm được phiếu yêu cầu.");
+    }
+
+    /// <summary>
+    /// The agent <see cref="PickAssignee"/> would choose, or null when nobody can take the ticket. frm104 shows
+    /// it next to "Tự động" before anything is saved, so the page does not have to provoke the refusal.
+    /// </summary>
+    public Agent? FindAssignee(
+        IReadOnlyList<Agent> agents, IReadOnlyDictionary<int, int> activeCounts, int maxActive,
+        int? holderId = null)
+    {
+        return agents
             .Where(agent => agent.Id != holderId && agent.CanTake(activeCounts[agent.Id], maxActive))
             .OrderBy(agent => activeCounts[agent.Id])
             .ThenBy(agent => agent.Id)
             .FirstOrDefault();
-
-        string other = holderId is null ? "" : " khác";
-        return chosen ?? throw new BusinessRuleException(
-            $"Bộ phận {Name} không còn nhân viên nào{other} nhận thêm được phiếu yêu cầu.");
     }
 
     /// <summary>Returns the display name, so the department can be shown directly in lists.</summary>

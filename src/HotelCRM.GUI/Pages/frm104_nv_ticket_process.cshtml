@@ -12,13 +12,7 @@
 {
     var t = detail.Ticket;
     string state = t.State.Name;
-    var tiles = new[]
-    {
-        new StatTile("Số bước xử lý", Fmt.Number(detail.Log.Count), "list-ol"),
-        new StatTile("Thời gian xử lý", Model.HandlingTime(), "hourglass-split", "từ lúc lập tới lần giải quyết gần nhất"),
-        new StatTile("Hạn SLA", TicketBadges.Sla(t, Model.Now).Text, "alarm", Fmt.DateAndTime(t.DueAt),
-            t.IsOverdue(Model.Now) ? Tone.Danger : Tone.Neutral),
-    };
+    var reopen = Model.LastReopen;
 
     <div class="hc-dtop">
         <a class="hc-back" asp-page="/frm103_nv_ticket_search">‹ Tra cứu &amp; phân công</a>
@@ -35,14 +29,11 @@
             <div><dt>Phòng</dt><dd class="hc-mono">@(detail.RoomNumber ?? "—")</dd></div>
             <div><dt>Lập lúc</dt><dd>@Fmt.DateAndTime(t.CreatedAt)</dd></div>
             <div><dt>Hạn SLA</dt><dd>@Fmt.DateAndTime(t.DueAt)</dd></div>
+            @if (t.ResolvedAt is not null)
+            {
+                <div><dt>Thời gian xử lý</dt><dd>@Model.HandlingTime()</dd></div>
+            }
         </dl>
-    </div>
-
-    <div class="hc-stats">
-        @foreach (var tile in tiles)
-        {
-            <partial name="_StatTile" model="tile" />
-        }
     </div>
 
     <div class="card">
@@ -64,8 +55,19 @@
             <div class="tab-pane fade show active p-3" id="pane-work" role="tabpanel" aria-labelledby="tab-work">
                 <h3 class="fs-6 fw-semibold">Nội dung</h3>
                 <p class="mb-3" style="white-space: pre-line">@(string.IsNullOrEmpty(t.Description) ? "—" : t.Description)</p>
+                @if (reopen is not null)
+                {
+                    <div class="alert alert-warning py-2 mb-3">
+                        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                        Mở lại lúc @Fmt.DateAndTime(reopen.At) bởi @reopen.EmployeeName@(string.IsNullOrWhiteSpace(reopen.Note) ? "." : $": {reopen.Note}")
+                    </div>
+                }
                 @if (t.ResolvedAt is DateTime resolvedAt)
                 {
+                    @if (reopen is not null)
+                    {
+                        <h3 class="fs-6 fw-semibold">Lần giải quyết trước</h3>
+                    }
                     <dl class="row mb-3">
                         <dt class="col-2 fw-normal text-body-secondary">Cách giải quyết</dt>
                         <dd class="col-10" style="white-space: pre-line">@t.ResolutionNote</dd>
@@ -75,6 +77,12 @@
                 }
 
                 @* The buttons of the current state (09-giao-dien.md 3.6); a locked one points at the line saying why. *@
+                @if (Model.CanAssign)
+                {
+                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#m-assign">
+                        <i class="bi bi-person-check" aria-hidden="true"></i> Phân công
+                    </button>
+                }
                 @if (state == OpenState.StateName)
                 {
                     <form method="post" asp-page-handler="Start" asp-route-id="@t.Id" class="d-inline">
@@ -88,14 +96,14 @@
                 {
                     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-resolve"
                             disabled="@(Model.WorkLock is not null)" aria-describedby="@(Model.WorkLock is null ? null : "work-locked")">
-                        <i class="bi bi-check2-circle" aria-hidden="true"></i> Đã giải quyết
+                        <i class="bi bi-check2-circle" aria-hidden="true"></i> Giải quyết phiếu
                     </button>
                 }
                 else if (state == ResolvedState.StateName)
                 {
                     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-close"
                             disabled="@(Model.CloseLock is not null)" aria-describedby="@(Model.CloseLock is null ? null : "close-locked")">
-                        <i class="bi bi-lock" aria-hidden="true"></i> Đóng phiếu
+                        <i class="bi bi-check2-all" aria-hidden="true"></i> Đóng phiếu
                     </button>
                     @* The agent and the front desk get the same line for both buttons; past the window, its own line. *@
                     string? reopenLockId = Model.ReopenLock is null ? null
@@ -105,7 +113,10 @@
                             disabled="@(Model.ReopenLock is not null)" aria-describedby="@reopenLockId">
                         <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Mở lại
                     </button>
-                    <p class="form-text mt-2 mb-0">Mở lại được đến @Fmt.DateAndTime(detail.ReopenDeadline!.Value).</p>
+                    @if (Model.ReopenLock is null)
+                    {
+                        <p class="form-text mt-2 mb-0">Mở lại được đến @Fmt.DateAndTime(detail.ReopenDeadline!.Value).</p>
+                    }
                 }
                 else
                 {
@@ -180,6 +191,31 @@
             </div>
         </div>
     </div>
+
+    @if (Model.AutoPreview is { } auto)
+    {
+        <form method="post" asp-page-handler="Assign" asp-route-id="@t.Id" hc-modal="m-assign"
+              hc-modal-title="Phân công phiếu yêu cầu @t.Id (@detail.TypeName, @(detail.AssignedAgentName is null ? "chưa giao" : $"đang giao {detail.AssignedAgentName}"))">
+            <label asp-for="AssignForm.AgentId" class="form-label">Giao cho</label>
+            <select asp-for="AssignForm.AgentId" class="form-select" aria-describedby="assign-hint">
+                <option value="">@(auto.AgentName is null
+                    ? $"Tự động: bộ phận {auto.DepartmentName} không còn ai nhận thêm được"
+                    : $"Tự động → {auto.AgentName} ({auto.DepartmentName})")</option>
+                @foreach (var group in detail.Agents.GroupBy(a => a.DepartmentName))
+                {
+                    <optgroup label="@group.Key@(group.Key == auto.DepartmentName ? " · xử lý loại phiếu này" : "")">
+                        @foreach (var a in group)
+                        {
+                            <option value="@a.AgentId" disabled="@(!Model.CanTake(a))">@Model.AgentText(a)</option>
+                        }
+                    </optgroup>
+                }
+            </select>
+            <div class="form-text" id="assign-hint">
+                Tự động: người đang giữ ít phiếu nhất của bộ phận xử lý loại phiếu này, bằng nhau thì mã nhân viên nhỏ hơn.
+            </div>
+        </form>
+    }
 
     @if (state == InProgressState.StateName && Model.WorkLock is null)
     {
