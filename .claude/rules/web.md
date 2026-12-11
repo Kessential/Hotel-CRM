@@ -33,6 +33,7 @@ Nguồn: `CLAUDE.md` (Kiến trúc; Ngôn ngữ và định dạng), `docs/PLAN.
 - Chữ trên giao diện, thông báo tiếng Việt; dùng "Phiếu yêu cầu" (code `SupportTicket`), "Chương trình chăm sóc" (code `Campaign`). Tiền `#,##0` căn phải; ngày `dd/MM/yyyy`.
 - Chỉ giao diện sáng, chỉ máy tính (từ 1280px), tông Navy & đồng thau.
 - Thêm/sửa bằng Bootstrap modal, nút "Thực hiện" / "Hủy bỏ"; server báo lỗi thì mở lại modal kèm lỗi.
+- Modal xác nhận xóa, hủy hoặc khóa: tiêu đề dạng câu hỏi, nút đỏ ghi đúng hành động ("Khóa tài khoản", "Hủy đặt phòng"), nút đóng ghi "Quay lại". Thao tác theo trạng thái của từng dòng trong bảng chỉ hiện nút mà trạng thái cho phép.
 - Bảng dùng chung một thành phần (của TV2); thông báo qua toast đọc `TempData`.
 - Thư viện giao diện là file tĩnh trong `wwwroot/lib`, không dùng npm.
 
