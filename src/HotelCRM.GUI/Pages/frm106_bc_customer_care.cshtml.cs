@@ -7,6 +7,7 @@ using HotelCRM.Domain.Tickets;
 using HotelCRM.GUI.Ui;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.WebUtilities;
 
 namespace HotelCRM.GUI.Pages;
 
@@ -23,13 +24,19 @@ public sealed class frm106_bc_customer_careModel : PageModel
     private readonly CustomerCareReportService _reports;
     private readonly IReportExporter _exporter;
     private readonly IClock _clock;
+    private readonly TicketService _tickets;
 
-    /// <summary>Creates the page on the request's report service, the exporter of TV2 and the clock.</summary>
-    public frm106_bc_customer_careModel(CustomerCareReportService reports, IReportExporter exporter, IClock clock)
+    /// <summary>
+    /// Creates the page on the request's report service, the exporter of TV2, the clock, and the ticket service
+    /// for the agents frm103 can filter on.
+    /// </summary>
+    public frm106_bc_customer_careModel(CustomerCareReportService reports, IReportExporter exporter, IClock clock,
+        TicketService tickets)
     {
         _reports = reports;
         _exporter = exporter;
         _clock = clock;
+        _tickets = tickets;
     }
 
     /// <summary>First day of creation; empty means the first day of last month.</summary>
@@ -42,6 +49,12 @@ public sealed class frm106_bc_customer_careModel : PageModel
 
     /// <summary>R1 lines; null when the dates are wrong.</summary>
     public IReadOnlyList<AgentPerformanceRow>? Agents { get; private set; }
+
+    /// <summary>
+    /// Agents the "Nhân viên" filter of frm103 lists (the active ones). R1 also lists locked agents who still hold
+    /// tickets in the range; their name gets no link, as frm103 could not show them as the chosen filter (review of PR #104).
+    /// </summary>
+    public IReadOnlySet<int> LinkedAgentIds { get; private set; } = new HashSet<int>();
 
     /// <summary>R2; null when the dates are wrong.</summary>
     public TicketSlaReport? Sla { get; private set; }
@@ -65,6 +78,20 @@ public sealed class frm106_bc_customer_careModel : PageModel
                 resolved == 0 ? null : hours / resolved,
                 Agents!.Sum(row => row.LateCount));
         }
+    }
+
+    /// <summary>
+    /// R1 drill-down: frm103 filtered on the agent and the report's dates, the tickets behind the row's figures.
+    /// </summary>
+    public static string TicketsOf(int agentId, DateTime? from, DateTime? to)
+    {
+        var query = new Dictionary<string, string?>
+        {
+            ["agent"] = agentId.ToString(CultureInfo.InvariantCulture),
+            ["from"] = from?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ["to"] = to?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        };
+        return QueryHelpers.AddQueryString("/frm103_nv_ticket_search", query);
     }
 
     /// <summary>
@@ -142,6 +169,7 @@ public sealed class frm106_bc_customer_careModel : PageModel
         }
 
         Agents = _reports.GetAgentPerformance(actor, From.Value, To.Value);
+        LinkedAgentIds = _tickets.GetAgentLoads().Select(agent => agent.AgentId).ToHashSet();
         Sla = _reports.GetTicketSla(actor, From.Value, To.Value);
     }
 

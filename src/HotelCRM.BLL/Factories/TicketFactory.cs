@@ -31,6 +31,15 @@ public abstract class TicketFactory
     /// </summary>
     public abstract int BaseSlaHours { get; }
 
+    /// <summary>
+    /// Whether this kind needs a description, the rule the ticket's constructor checks: frm102 marks the field
+    /// "(bắt buộc)" and says it next to the field before anything is sent. A new kind overrides it if needed.
+    /// </summary>
+    public virtual bool RequiresDescription => false;
+
+    /// <summary>Whether this kind needs a room, the same way as <see cref="RequiresDescription"/>.</summary>
+    public virtual bool RequiresRoom => false;
+
     /// <summary>Creates a new ticket of this kind: Open, unassigned, with boosted priority and due time (Q3).</summary>
     /// <param name="customerId">Customer the ticket belongs to.</param>
     /// <param name="title">Short title; required.</param>

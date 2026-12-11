@@ -19,6 +19,9 @@ public sealed class ComplaintTicketFactory : TicketFactory
     public override int BaseSlaHours => ComplaintTicket.SlaHours;
 
     /// <inheritdoc />
+    public override bool RequiresDescription => true;
+
+    /// <inheritdoc />
     public override SupportTicket Create(
         int customerId,
         string title,

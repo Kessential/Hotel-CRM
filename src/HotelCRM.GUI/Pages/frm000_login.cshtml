@@ -49,6 +49,10 @@
                     <h2 class="login-title">Đăng nhập</h2>
                     <div class="login-map">frm000_login · F1.1 · UC01</div>
 
+                    @if (TempData[frm000_loginModel.LoggedOutKey] is not null && formErrors is not { Count: > 0 })
+                    {
+                        <div class="alert alert-success py-2 small" role="status">Bạn đã đăng xuất.</div>
+                    }
                     @if (formErrors is { Count: > 0 })
                     {
                         <div class="alert alert-danger py-2 small" role="alert">
@@ -81,7 +85,7 @@
                         <button type="submit" class="btn btn-primary w-100">Đăng nhập</button>
                     </form>
 
-                    <p class="login-note">Mật khẩu lưu dạng băm PBKDF2; tài khoản mẫu ghi trong README.</p>
+                    <p class="login-note">Quên mật khẩu? Liên hệ Quản trị hệ thống để đặt lại.</p>
                 </div>
             </div>
         </main>

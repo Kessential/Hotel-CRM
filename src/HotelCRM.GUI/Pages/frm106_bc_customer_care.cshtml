@@ -11,18 +11,6 @@
     var sla = Model.Sla;
 }
 
-@section PageActions {
-    @if (Model.Agents is not null)
-    {
-        <a class="btn btn-outline-secondary" asp-page="/frm106_bc_customer_care" asp-page-handler="ExportR1" asp-all-route-data="range">
-            <i class="bi bi-file-earmark-excel" aria-hidden="true"></i> Xuất Excel R1
-        </a>
-        <a class="btn btn-primary" asp-page="/frm106_bc_customer_care" asp-page-handler="ExportR2" asp-all-route-data="range">
-            <i class="bi bi-file-earmark-excel" aria-hidden="true"></i> Xuất Excel R2
-        </a>
-    }
-}
-
 <form method="get" class="hc-filter">
     <div>
         <label class="form-label" for="from">Lập phiếu từ ngày</label>
@@ -35,12 +23,25 @@
     </div>
     <partial name="_FilterActions" />
 </form>
-<p class="form-text">Theo ngày lập phiếu trong khoảng lọc, mọi trạng thái. Phiếu đang mở quá hạn tính tới lúc tải trang.</p>
+@* The date boxes follow the browser's language (mm/dd on an English browser): the range is repeated in dd/MM/yyyy. *@
+<p class="form-text">
+    @if (Model.From is not null && Model.To is not null)
+    {
+        <strong>Phiếu lập từ @Fmt.Date(Model.From.Value) đến @Fmt.Date(Model.To.Value)</strong><text>, </text>
+    }
+    mọi trạng thái. Phiếu đang mở quá hạn tính tới lúc tải trang.
+</p>
 
 @if (Model.Agents is { } agents)
 {
     var total = Model.AgentTotal;
-    <h2 class="h5 mt-3">R1 · Hiệu suất nhân viên CSKH</h2>
+    @* Each download sits on the heading of the part it exports, so the file is named by what it holds. *@
+    <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
+        <h2 class="h5 mb-0">Hiệu suất nhân viên CSKH</h2>
+        <a class="btn btn-outline-secondary" asp-page="/frm106_bc_customer_care" asp-page-handler="ExportR1" asp-all-route-data="range">
+            <i class="bi bi-file-earmark-excel" aria-hidden="true"></i> Xuất Excel hiệu suất
+        </a>
+    </div>
     <div class="card mb-4">
         <div class="hc-tw">
             <table class="hc-t">
@@ -58,7 +59,16 @@
                     @foreach (var row in agents)
                     {
                         <tr>
-                            <td>@row.FullName</td>
+                            <td>
+                                @if (Model.LinkedAgentIds.Contains(row.AgentId))
+                                {
+                                    <a class="hc-rowlink" href="@frm106_bc_customer_careModel.TicketsOf(row.AgentId, Model.From, Model.To)">@row.FullName</a>
+                                }
+                                else
+                                {
+                                    @row.FullName <span class="text-body-secondary">(đã khóa)</span>
+                                }
+                            </td>
                             <td>@row.DepartmentName</td>
                             <td class="num">@Fmt.Number(row.AssignedCount)</td>
                             <td class="num">@Fmt.Number(row.ResolvedCount)</td>
@@ -83,12 +93,19 @@
                 </tfoot>
             </table>
         </div>
+        @* R2 counts every ticket, R1 only those an agent holds, so the two totals differ by the unassigned ones. *@
+        <p class="form-text px-3 pb-2 mb-0">Chỉ tính phiếu đã giao cho nhân viên; phiếu chưa giao có trong bảng SLA bên dưới, nên tổng ở đó có thể lớn hơn.</p>
     </div>
 }
 
 @if (sla is not null)
 {
-    <h2 class="h5">R2 · Phiếu yêu cầu và SLA</h2>
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h5 mb-0">Phiếu yêu cầu và SLA</h2>
+        <a class="btn btn-outline-secondary" asp-page="/frm106_bc_customer_care" asp-page-handler="ExportR2" asp-all-route-data="range">
+            <i class="bi bi-file-earmark-excel" aria-hidden="true"></i> Xuất Excel SLA
+        </a>
+    </div>
     @if (sla.Total.TicketCount == 0)
     {
         <p class="hc-empty card p-3">Không có phiếu yêu cầu nào lập trong khoảng này. Bấm "Xóa lọc" để xem từ đầu tháng trước.</p>
