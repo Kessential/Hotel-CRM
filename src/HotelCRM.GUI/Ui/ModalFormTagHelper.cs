@@ -13,7 +13,7 @@ namespace HotelCRM.GUI.Ui;
 /// &lt;/form&gt;
 /// </code>
 /// and gets the Bootstrap modal around it: header with the title and a close button, the fields in the
-/// body, then "Thực hiện" (submit) and "Hủy bỏ" (close). A button with <c>data-bs-toggle="modal"
+/// body, then "Thực hiện" (submit) and "Hủy bỏ" (close); a danger modal names its action and closes with "Quay lại". A button with <c>data-bs-toggle="modal"
 /// data-bs-target="#m-add"</c> opens it. The form tag helper still adds the antiforgery token.
 /// </summary>
 [HtmlTargetElement("form", Attributes = ModalAttribute)]
@@ -36,13 +36,27 @@ public sealed class ModalFormTagHelper : TagHelper
     [HtmlAttributeName("hc-modal-title")]
     public string Title { get; set; } = "";
 
-    /// <summary>Delete or cancel: "Thực hiện" turns red so the user sees the action cannot be undone.</summary>
+    /// <summary>
+    /// Delete, cancel or lock: the submit button turns red and the close button reads "Quay lại", because "Hủy bỏ"
+    /// beside "Hủy đặt phòng" would be read as the same action.
+    /// </summary>
     [HtmlAttributeName("hc-modal-danger")]
     public bool Danger { get; set; }
+
+    /// <summary>Label of the submit button; a danger modal names the action, e.g. "Hủy đặt phòng".</summary>
+    [HtmlAttributeName("hc-modal-submit-text")]
+    public string SubmitText { get; set; } = "Thực hiện";
 
     /// <summary>"Thực hiện" is locked until the form has what it needs, e.g. a preview.</summary>
     [HtmlAttributeName("hc-modal-submit-disabled")]
     public bool SubmitDisabled { get; set; }
+
+    /// <summary>
+    /// The modal opens with the page, filled by the server, as after a refused POST: e.g. frm203 opened from a free
+    /// room of the room map.
+    /// </summary>
+    [HtmlAttributeName("hc-modal-open")]
+    public bool Open { get; set; }
 
     [ViewContext]
     [HtmlAttributeNotBound]
@@ -60,7 +74,7 @@ public sealed class ModalFormTagHelper : TagHelper
         modal.Attributes["tabindex"] = "-1";
         modal.Attributes["aria-labelledby"] = Id + "-title";
         modal.Attributes["aria-hidden"] = "true";
-        if (CameFromThisModal())
+        if (Open || CameFromThisModal())
         {
             modal.Attributes["data-hc-reopen"] = "true"; // form.js shows it again on load
         }
@@ -85,10 +99,19 @@ public sealed class ModalFormTagHelper : TagHelper
         output.PreContent.AppendHtml("<div class=\"modal-body\">");
         output.PreContent.AppendHtml(source);
 
-        string submitClass = Danger ? "btn btn-danger" : "btn btn-primary";
+        var submit = new TagBuilder("button");
+        submit.AddCssClass(Danger ? "btn btn-danger" : "btn btn-primary");
+        submit.Attributes["type"] = "submit";
+        if (SubmitDisabled)
+        {
+            submit.Attributes["disabled"] = "disabled";
+        }
+
+        submit.InnerHtml.Append(SubmitText);
+        string closeText = Danger ? "Quay lại" : "Hủy bỏ";
         output.PostContent.AppendHtml("</div><div class=\"modal-footer\">");
-        output.PostContent.AppendHtml($"<button type=\"submit\" class=\"{submitClass}\"{(SubmitDisabled ? " disabled" : "")}>Thực hiện</button>");
-        output.PostContent.AppendHtml("<button type=\"button\" class=\"btn btn-outline-secondary\" data-bs-dismiss=\"modal\">Hủy bỏ</button></div>");
+        output.PostContent.AppendHtml(submit);
+        output.PostContent.AppendHtml($"<button type=\"button\" class=\"btn btn-outline-secondary\" data-bs-dismiss=\"modal\">{closeText}</button></div>");
 
         output.PostElement.AppendHtml("</div></div>");
         output.PostElement.AppendHtml(modal.RenderEndTag());

@@ -208,7 +208,7 @@ Sơ đồ: `diagrams/package.puml`. Khung là project của solution (PLAN 5.6),
 - **Hai phân hệ chỉ gặp nhau qua Interfaces**, tiêm qua constructor ở `Program.cs`. Ví dụ `TicketService` (BLL TV1) cần hạng khách thì gọi `ICustomerDirectory`; lớp cài đặt `CustomerDirectory` (BLL TV2) do `Program.cs` tạo và đưa vào.
 - **Vòng ở code v1, bỏ ở P2:**
   1. `Domain/Interfaces` ↔ `Domain/Tickets`: `ITicketObserver`, `ITicketQuery` v1 dùng `SupportTicket`, còn `SupportTicket` dùng `ITicketObserver`, `CustomerSlaProfile`. Hết vòng khi hợp đồng chỉ truyền Id, số và record (đề xuất (a), (b) của TV2, mục 6.1).
-  2. `Domain/Interfaces` ↔ `Domain/Common`: `Person` cài `IEntity`, còn `RepositoryExtensions` ném `BusinessRuleException`. Hết vòng khi bỏ `RepositoryExtensions` (mục 2.4).
+  2. `Domain/Interfaces` ↔ `Domain/Common`: `Person` cài `IEntity`, còn `RepositoryExtensions` ném `BusinessRuleException`. Hết vòng khi bỏ `RepositoryExtensions` (mục 2.4); đã xóa ở P4-M3 (09/12).
   3. `Domain/Common` ↔ `Domain/Staff` (`Employee` → `Department`, `Agent` → `Employee`): nằm trong cùng module Chung của TV1, sơ đồ gộp làm một. Hết vòng khi chuyển `Employee`, `EmployeeRole` sang `Domain/Staff` ở P2 (mục 2.4, đã chốt).
 - Kiểm tra lại ở P2: tham chiếu project xem trong `.csproj`; vòng giữa thư mục trong cùng project thì trình biên dịch không bắt, rà bằng `grep -rn "^using HotelCRM" src/HotelCRM.Domain`.
 

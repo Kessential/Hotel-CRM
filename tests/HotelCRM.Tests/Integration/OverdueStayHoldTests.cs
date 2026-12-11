@@ -27,9 +27,10 @@ public class OverdueStayHoldTests
         using var database = new TestDatabase();
         using UnitOfWork unitOfWork = database.CreateUnitOfWork();
         StayService service = NewService(unitOfWork, new DateTime(2026, 12, 8, 9, 0, 0));
+        Employee receptionist = new EmployeeRepository(unitOfWork).FindById(ReceptionistId)!;
 
         // Act
-        IReadOnlyList<Room> free = service.FindAvailableRooms(new DateTime(2026, 12, 8), new DateTime(2026, 12, 9));
+        IReadOnlyList<Room> free = service.FindAvailableRooms(receptionist, new DateTime(2026, 12, 8), new DateTime(2026, 12, 9));
 
         // Assert
         Assert.Equal(45, free.Count);
@@ -43,9 +44,10 @@ public class OverdueStayHoldTests
         using var database = new TestDatabase();
         using UnitOfWork unitOfWork = database.CreateUnitOfWork();
         StayService service = NewService(unitOfWork, new DateTime(2026, 12, 8, 9, 0, 0));
+        Employee receptionist = new EmployeeRepository(unitOfWork).FindById(ReceptionistId)!;
 
         // Act
-        IReadOnlyList<Room> free = service.FindAvailableRooms(new DateTime(2026, 12, 9), new DateTime(2026, 12, 10));
+        IReadOnlyList<Room> free = service.FindAvailableRooms(receptionist, new DateTime(2026, 12, 9), new DateTime(2026, 12, 10));
 
         // Assert
         Assert.Equal(50, free.Count);
@@ -58,9 +60,10 @@ public class OverdueStayHoldTests
         using var database = new TestDatabase();
         using UnitOfWork unitOfWork = database.CreateUnitOfWork();
         StayService service = NewService(unitOfWork, new DateTime(2026, 12, 5, 9, 0, 0));
+        Employee receptionist = new EmployeeRepository(unitOfWork).FindById(ReceptionistId)!;
 
         // Act
-        IReadOnlyList<Room> free = service.FindAvailableRooms(new DateTime(2026, 12, 5), new DateTime(2026, 12, 6));
+        IReadOnlyList<Room> free = service.FindAvailableRooms(receptionist, new DateTime(2026, 12, 5), new DateTime(2026, 12, 6));
 
         // Assert
         Assert.Equal(46, free.Count);

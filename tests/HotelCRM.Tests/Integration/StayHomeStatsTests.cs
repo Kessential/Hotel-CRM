@@ -45,6 +45,31 @@ public class StayHomeStatsTests
         Assert.Equal([7], stats.ArrivingToday.Select(booking => booking.Id));
     }
 
+    [Fact]
+    public void GetHomeStats_SeedOnTheSixthOfDecember_ListsDueOutEarliestFirst()
+    {
+        // Arrange: the seed's guests in the house, by hand from seed.sql: 64 (402) leaves 04/12, 59 (302) 05/12,
+        // 62 (201) and 63 (401) 06/12, 58 (503) 07/12. On 06/12 the first four are due out; 58 leaves tomorrow.
+        using var database = new TestDatabase();
+        using UnitOfWork unitOfWork = database.CreateUnitOfWork();
+        var service = new StayService(
+            new RoomRepository(unitOfWork),
+            new BookingRepository(unitOfWork),
+            new CustomerRepository(unitOfWork),
+            new PointTransactionRepository(unitOfWork),
+            new InteractionRepository(unitOfWork),
+            new FakeSurveyScheduler(),
+            unitOfWork,
+            new FixedClock(new DateTime(2026, 12, 6, 9, 0, 0)));
+
+        // Act
+        StayHomeStats stats = service.GetHomeStats();
+
+        // Assert: by check-out day, then by room (201 before 401).
+        Assert.Equal([64, 59, 62, 63], stats.DueOut.Select(booking => booking.Id));
+        Assert.Equal(5, stats.InHouseCount);
+    }
+
     private static void Run(TestDatabase database, string sql)
     {
         using var connection = new SqliteConnection(database.ConnectionString);

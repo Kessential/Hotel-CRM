@@ -72,12 +72,13 @@ public sealed class frm208_dm_serviceModel : PageModel
         }, ShowPageAfterRefusal);
     }
 
-    /// <summary>Badge of "Còn cung cấp"; the colour only repeats the text.</summary>
-    public static StatusBadge ActiveBadge(HotelService service)
+    /// <summary>
+    /// Badge of the "Trạng thái" column, only for a service no longer offered: most services are offered, and a
+    /// green badge on every row would hide the few that are not. Null for an offered service.
+    /// </summary>
+    public static StatusBadge? ActiveBadge(HotelService service)
     {
-        return service.IsActive
-            ? new StatusBadge("Còn cung cấp", Tone.Success)
-            : new StatusBadge("Ngừng cung cấp", Tone.Neutral);
+        return service.IsActive ? null : new StatusBadge("Ngừng cung cấp", Tone.Neutral);
     }
 
     /// <summary>Values "Thêm dịch vụ" puts in the empty modal: the service is offered.</summary>
