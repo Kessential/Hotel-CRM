@@ -59,7 +59,7 @@
                 {
                     <div class="alert alert-warning py-2 mb-3">
                         <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
-                        Mở lại lúc @Fmt.DateAndTime(reopen.At) bởi @reopen.EmployeeName@(string.IsNullOrWhiteSpace(reopen.Note) ? "." : $": {reopen.Note}")
+                        Mở lại lúc @Fmt.DateAndTime(reopen.At) bởi @reopen.EmployeeName@(string.IsNullOrWhiteSpace(reopen.Note) ? "." : $". {reopen.Note}")
                     </div>
                 }
                 @if (t.ResolvedAt is DateTime resolvedAt)

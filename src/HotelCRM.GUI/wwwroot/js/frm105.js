@@ -4,8 +4,18 @@
 
 // The status buttons of the list filter at once, as a select would after a click on "Lọc": a chosen button
 // that has not filtered yet looked as if it had.
+// The page reloads on each change, arrow keys included: the chosen button gets the focus back, so the arrows keep
+// moving through the group (review of PR #104).
+const statusFocusKey = "frm105.statusFocus";
 document.querySelectorAll(".hc-filter input[name='status']").forEach(radio =>
-    radio.addEventListener("change", () => radio.form.requestSubmit()));
+    radio.addEventListener("change", () => {
+        sessionStorage.setItem(statusFocusKey, "1");
+        radio.form.requestSubmit();
+    }));
+if (sessionStorage.getItem(statusFocusKey)) {
+    sessionStorage.removeItem(statusFocusKey);
+    document.querySelector(".hc-filter input[name='status']:checked")?.focus();
+}
 
 (() => {
     const form = document.getElementById("survey-form");

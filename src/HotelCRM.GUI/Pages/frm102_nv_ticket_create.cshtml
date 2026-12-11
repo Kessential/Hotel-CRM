@@ -8,8 +8,9 @@
     var chosenType = Model.Types.FirstOrDefault(t => t.TypeKey == input.TypeKey);
     string? typeError = ViewData.ModelState.TryGetValue("Input.TypeKey", out var typeState)
         ? typeState.Errors.FirstOrDefault()?.ErrorMessage : null;
-    // A single room is the one the ticket is about: chosen for the user (also by frm102.js).
-    int? roomChoice = input.RoomId ?? (Model.Rooms.Count == 1 ? Model.Rooms.Keys.First() : null);
+    // A single room is the one the ticket is about: chosen for the user (also by frm102.js), except after
+    // "Lập phiếu", where the box keeps what was sent, "no room" included.
+    int? roomChoice = input.RoomId ?? (!Model.KeepsRoomChoice && Model.Rooms.Count == 1 ? Model.Rooms.Keys.First() : null);
 }
 
 @section PageActions {
@@ -89,8 +90,7 @@
                                 }
                             </select>
                             <div class="form-text" id="room-hint">
-                                @* Preview is set only when the chosen customer is still listed. *@
-                                @(Model.Preview is not null && Model.Rooms.Count == 0
+                                @(Model.CustomerListed && Model.Rooms.Count == 0
                                     ? "Khách hiện không lưu trú."
                                     : "Chỉ gồm phòng khách đang ở.")
                             </div>

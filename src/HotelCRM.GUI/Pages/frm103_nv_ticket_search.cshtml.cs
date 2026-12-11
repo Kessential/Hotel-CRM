@@ -182,7 +182,11 @@ public sealed class frm103_nv_ticket_searchModel : PageModel
         Agents = _tickets.GetAgentLoads();
         Types = _tickets.GetTicketTypes();
         CanAssign = actor.CanAssign();
-        ShowsOwnTickets = State == ActiveStates && Agent == actor.Id.ToString(CultureInfo.InvariantCulture);
+        // Only the filters of the menu entry: with another filter set, an empty list does not mean the agent holds
+        // nothing (review of PR #104).
+        ShowsOwnTickets = State == ActiveStates && Agent == actor.Id.ToString(CultureInfo.InvariantCulture)
+            && Priority is null && string.IsNullOrEmpty(Type) && From is null && To is null
+            && string.IsNullOrWhiteSpace(Keyword) && !Late;
         MaxActiveTickets = _settings.MaxActiveTickets;
 
         if (From is not null && To is not null && To < From)

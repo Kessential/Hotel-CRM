@@ -59,7 +59,16 @@
                     @foreach (var row in agents)
                     {
                         <tr>
-                            <td><a class="hc-rowlink" href="@frm106_bc_customer_careModel.TicketsOf(row.AgentId, Model.From, Model.To)">@row.FullName</a></td>
+                            <td>
+                                @if (Model.LinkedAgentIds.Contains(row.AgentId))
+                                {
+                                    <a class="hc-rowlink" href="@frm106_bc_customer_careModel.TicketsOf(row.AgentId, Model.From, Model.To)">@row.FullName</a>
+                                }
+                                else
+                                {
+                                    @row.FullName <span class="text-body-secondary">(đã khóa)</span>
+                                }
+                            </td>
                             <td>@row.DepartmentName</td>
                             <td class="num">@Fmt.Number(row.AssignedCount)</td>
                             <td class="num">@Fmt.Number(row.ResolvedCount)</td>

@@ -136,7 +136,7 @@ public sealed class frm001_mainModel : PageModel
     {
         TodoReason.Assigned => "phiếu của bạn chưa xong",
         TodoReason.Unassigned => "phiếu chưa phân công",
-        TodoReason.Overdue => "phiếu quá hạn SLA",
+        TodoReason.Overdue => "phiếu quá hạn SLA, người khác đang giữ",
         _ => "phiếu chờ đóng",
     };
 

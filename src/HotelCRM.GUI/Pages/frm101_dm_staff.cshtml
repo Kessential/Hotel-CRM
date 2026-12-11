@@ -126,6 +126,13 @@ else
         </ul>
         <div class="tab-content">
             <div class="tab-pane fade show active" id="pane-staff" role="tabpanel" aria-labelledby="tab-staff">
+                @if (Model.CanManage && detail.Employees.Any(r => r.Employee.Id == Model.ActorId))
+                {
+                    @* A disabled button shows no tooltip, so the reason is a line, and the actor's row has no "Khóa" (review of PR #104). *@
+                    <p class="hc-locked">
+                        <i class="bi bi-lock" aria-hidden="true"></i> Dòng của bạn không có nút "Khóa": không tự khóa tài khoản của mình.
+                    </p>
+                }
                 @* The column menu opens leftwards from its button, so the button sits at the right end of the bar. *@
                 <div class="hc-tb justify-content-end">
                     <partial name="_ColumnChooser" model="StaffTable" />
@@ -168,10 +175,7 @@ else
                                                     data-hc-title="Sửa nhân viên @e.FullName" data-hc-values="@frm101_dm_staffModel.EditValues(e)">Sửa</button>
                                             @if (e.Id == Model.ActorId)
                                             {
-                                                @* The Domain refuses to lock one's own account; the button says so before the click. *@
-                                                <button type="button" class="btn btn-outline-danger btn-sm" disabled
-                                                        title="Không tự khóa tài khoản của mình" aria-describedby="self-lock-@e.Id">Khóa</button>
-                                                <span class="visually-hidden" id="self-lock-@e.Id">Không tự khóa tài khoản của mình.</span>
+                                                @* The Domain refuses to lock one's own account: no button, the line above the table says why. *@
                                             }
                                             else if (e.IsActive)
                                             {

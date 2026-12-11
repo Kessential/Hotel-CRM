@@ -10,6 +10,7 @@ const customerHint = document.getElementById("customer-hint");
 const preview = document.getElementById("sla-preview");
 const defaultRoomHint = "Chỉ gồm phòng khách đang ở.";
 const slaLive = document.getElementById("sla-live");
+const defaultCustomerHint = "Tìm khách ở ô bên trái rồi chọn trong danh sách.";
 
 async function getJson(handler, params) {
     const url = `${location.pathname}?handler=${handler}&${new URLSearchParams(params)}`;
@@ -52,6 +53,9 @@ form.querySelectorAll("input[name='Input.TypeKey']").forEach(radio => radio.addE
     document.getElementById("description-required").hidden = radio.dataset.needsDescription !== "true";
     document.getElementById("room-required").hidden = radio.dataset.needsRoom !== "true";
     form.querySelector("fieldset .invalid-feedback")?.remove();
+    // An error of the kind chosen before ("phải chọn phòng", "phải mô tả") may not hold for this one (review of PR #104).
+    clearError(room);
+    clearError(form.elements.namedItem("Input.Description"));
 }));
 
 function showMessage(text) {
@@ -74,6 +78,9 @@ async function search() {
         // An empty box keeps the chosen customer (as the server does); one letter is too little to search.
         if (keyword.value.trim().length === 1) {
             customerHint.textContent = "Gõ ít nhất 2 ký tự để tìm.";
+        } else if (customer.options.length === 0) {
+            // Cleared box and no customer listed: a "no match" line from the last search is no longer true (review of PR #100).
+            customerHint.textContent = defaultCustomerHint;
         }
         return;
     }
@@ -137,6 +144,7 @@ async function refreshRooms(asked) {
     if (rooms.length === 1) {
         // A customer in one room: the ticket is about that room.
         room.value = rooms[0].id;
+        clearError(room);
     }
     if (rooms.length === 0) {
         roomHint.textContent = "Khách hiện không lưu trú.";

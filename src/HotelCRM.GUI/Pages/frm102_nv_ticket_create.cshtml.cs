@@ -45,6 +45,15 @@ public sealed class frm102_nv_ticket_createModel : PageModel
     /// <summary>Rooms the chosen customer is staying in now (Id → number); empty when none is chosen.</summary>
     public IReadOnlyDictionary<int, string> Rooms { get; private set; } = new Dictionary<int, string>();
 
+    /// <summary>Whether the chosen customer is still in the list, so <see cref="Rooms"/> holds their rooms.</summary>
+    public bool CustomerListed { get; private set; }
+
+    /// <summary>
+    /// Whether the room box shows what the user sent. After "Lập phiếu" a "no room" choice must stay as it was;
+    /// only a page drawn for a newly found customer picks their single room (review of PR #104).
+    /// </summary>
+    public bool KeepsRoomChoice { get; private set; }
+
     /// <summary>The SLA card; null until a customer is chosen.</summary>
     public DueAtPreview? Preview { get; private set; }
 
@@ -71,6 +80,7 @@ public sealed class frm102_nv_ticket_createModel : PageModel
     /// </summary>
     public IActionResult OnPostCreate()
     {
+        KeepsRoomChoice = true;
         return ErrorHandler.Run(this, () =>
         {
             // The kind's own required fields, asked from its factory (no switch on the kind): the Domain checks
@@ -168,6 +178,7 @@ public sealed class frm102_nv_ticket_createModel : PageModel
 
         if (Input.CustomerId is int customerId && Customers.Any(customer => customer.Id == customerId))
         {
+            CustomerListed = true;
             Rooms = _tickets.GetActiveRooms(customerId);
             // The deadline depends on the kind: none chosen yet, no card.
             Preview = Input.TypeKey is null ? null : _tickets.PreviewDueAt(Input.TypeKey, customerId, Input.Priority);

@@ -45,4 +45,20 @@ public class TicketFactoryTests
         // Assert
         Assert.Equal("Không tìm thấy loại phiếu yêu cầu đã chọn.", error.Message);
     }
+
+    // frm102 marks "(bắt buộc)" from these flags: only a complaint needs a description, only maintenance a room
+    // (Q4 and the constructors of ComplaintTicket, MaintenanceTicket).
+    [Theory]
+    [InlineData("Complaint", true, false)]
+    [InlineData("ServiceRequest", false, false)]
+    [InlineData("Maintenance", false, true)]
+    public void RequiredFields_RegisteredType_MatchTheKindsRules(string typeKey, bool needsDescription, bool needsRoom)
+    {
+        // Act
+        TicketFactory factory = TicketFactory.Find(TicketTestData.Factories(), typeKey);
+
+        // Assert
+        Assert.Equal(needsDescription, factory.RequiresDescription);
+        Assert.Equal(needsRoom, factory.RequiresRoom);
+    }
 }

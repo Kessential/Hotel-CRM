@@ -24,13 +24,19 @@ public sealed class frm106_bc_customer_careModel : PageModel
     private readonly CustomerCareReportService _reports;
     private readonly IReportExporter _exporter;
     private readonly IClock _clock;
+    private readonly TicketService _tickets;
 
-    /// <summary>Creates the page on the request's report service, the exporter of TV2 and the clock.</summary>
-    public frm106_bc_customer_careModel(CustomerCareReportService reports, IReportExporter exporter, IClock clock)
+    /// <summary>
+    /// Creates the page on the request's report service, the exporter of TV2, the clock, and the ticket service
+    /// for the agents frm103 can filter on.
+    /// </summary>
+    public frm106_bc_customer_careModel(CustomerCareReportService reports, IReportExporter exporter, IClock clock,
+        TicketService tickets)
     {
         _reports = reports;
         _exporter = exporter;
         _clock = clock;
+        _tickets = tickets;
     }
 
     /// <summary>First day of creation; empty means the first day of last month.</summary>
@@ -43,6 +49,12 @@ public sealed class frm106_bc_customer_careModel : PageModel
 
     /// <summary>R1 lines; null when the dates are wrong.</summary>
     public IReadOnlyList<AgentPerformanceRow>? Agents { get; private set; }
+
+    /// <summary>
+    /// Agents the "Nhân viên" filter of frm103 lists (the active ones). R1 also lists locked agents who still hold
+    /// tickets in the range; their name gets no link, as frm103 could not show them as the chosen filter (review of PR #104).
+    /// </summary>
+    public IReadOnlySet<int> LinkedAgentIds { get; private set; } = new HashSet<int>();
 
     /// <summary>R2; null when the dates are wrong.</summary>
     public TicketSlaReport? Sla { get; private set; }
@@ -157,6 +169,7 @@ public sealed class frm106_bc_customer_careModel : PageModel
         }
 
         Agents = _reports.GetAgentPerformance(actor, From.Value, To.Value);
+        LinkedAgentIds = _tickets.GetAgentLoads().Select(agent => agent.AgentId).ToHashSet();
         Sla = _reports.GetTicketSla(actor, From.Value, To.Value);
     }
 
