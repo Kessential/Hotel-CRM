@@ -6,6 +6,7 @@ using HotelCRM.Domain.Customers;
 using HotelCRM.Domain.Hotel;
 using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Loyalty;
+using HotelCRM.Domain.Paging;
 using HotelCRM.Domain.Staff;
 using HotelCRM.Tests.Fakes;
 using Microsoft.Data.Sqlite;
@@ -24,6 +25,9 @@ public class StayServiceIntegrationTests
 {
     // Seed account "letan".
     private const int ReceptionistId = 3;
+
+    // Seed account "an".
+    private const int AgentId = 4;
 
     private static readonly DateTime Now = new(2026, 12, 10, 11, 0, 0);
 
@@ -123,6 +127,72 @@ public class StayServiceIntegrationTests
         return bookings.Add(new Booking(
             0, customerId, room, new DateTime(2026, 12, 10), new DateTime(2026, 12, 12), ReceptionistId,
             new DateTime(2026, 12, 3)));
+    }
+
+    // ---- The reads of frm203 hold guests' data, so the service refuses the customer care agent ----
+
+    [Fact]
+    public void Search_ByAgent_ThrowsAuthorization()
+    {
+        using var database = new TestDatabase();
+        using UnitOfWork unitOfWork = database.CreateUnitOfWork();
+        StayService service = NewService(unitOfWork, new FakeSurveyScheduler());
+
+        Assert.Throws<AuthorizationException>(
+            () => service.Search(Agent(unitOfWork), new BookingFilter(), new PageRequest(1)));
+    }
+
+    [Fact]
+    public void FindStay_ByAgent_ThrowsAuthorization()
+    {
+        using var database = new TestDatabase();
+        using UnitOfWork unitOfWork = database.CreateUnitOfWork();
+        StayService service = NewService(unitOfWork, new FakeSurveyScheduler());
+
+        Assert.Throws<AuthorizationException>(() => service.FindStay(Agent(unitOfWork), 1));
+    }
+
+    [Fact]
+    public void SearchCustomers_ByAgent_ThrowsAuthorization()
+    {
+        using var database = new TestDatabase();
+        using UnitOfWork unitOfWork = database.CreateUnitOfWork();
+        StayService service = NewService(unitOfWork, new FakeSurveyScheduler());
+
+        Assert.Throws<AuthorizationException>(
+            () => service.SearchCustomers(Agent(unitOfWork), "an", new PageRequest(1)));
+    }
+
+    [Fact]
+    public void FindAvailableRooms_ByAgent_ThrowsAuthorization()
+    {
+        using var database = new TestDatabase();
+        using UnitOfWork unitOfWork = database.CreateUnitOfWork();
+        StayService service = NewService(unitOfWork, new FakeSurveyScheduler());
+
+        Assert.Throws<AuthorizationException>(
+            () => service.FindAvailableRooms(Agent(unitOfWork), new DateTime(2026, 12, 20), new DateTime(2026, 12, 22)));
+    }
+
+    // The counterpart of the four refusals above: if the guard asked for a permission the receptionist
+    // does not have, those tests would still pass, so this one fails instead.
+    [Fact]
+    public void Reads_ByReceptionist_AreAllowed()
+    {
+        using var database = new TestDatabase();
+        using UnitOfWork unitOfWork = database.CreateUnitOfWork();
+        StayService service = NewService(unitOfWork, new FakeSurveyScheduler());
+        Employee receptionist = Receptionist(unitOfWork);
+
+        Assert.NotNull(service.Search(receptionist, new BookingFilter(), new PageRequest(1)));
+        Assert.NotNull(service.SearchCustomers(receptionist, "an", new PageRequest(1)));
+        Assert.NotEmpty(service.FindAvailableRooms(receptionist, new DateTime(2026, 12, 20), new DateTime(2026, 12, 22)));
+        service.FindStay(receptionist, 1);
+    }
+
+    private static Employee Agent(UnitOfWork unitOfWork)
+    {
+        return new EmployeeRepository(unitOfWork).FindById(AgentId)!;
     }
 
     // A customer of this test's own, an earlier finished stay with its 900 points, and the stay to check out.

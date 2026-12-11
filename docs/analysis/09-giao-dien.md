@@ -10,7 +10,7 @@ Module M8 của P1 (`docs/tasks/v2-p1-analysis.md` mục 3.7). Giao diện là w
 - **Chữ trên giao diện:** tiêu đề trang, nhãn, tiêu đề cột, thông báo đều bằng tiếng Việt; dùng "phiếu yêu cầu", "chương trình chăm sóc". Trang có `lang="vi"`.
 - **Tên:** file `Pages/frm201_dm_customer.cshtml`, lớp `frm201_dm_customerModel`, đường dẫn `/frm201_dm_customer`, trang chi tiết thêm `?id=`. Ô nhập là thuộc tính của lớp InputModel (`Input.FullName`), không gắn thẳng vào Entity; handler tên `OnGet…`, `OnPost…`. Không dùng tiền tố control kiểu `txt`, `m_txt_`; bảng đối chiếu quy ước đặt tên ở `07-thiet-ke-lop.md` (TV1).
 - **Bảng dùng chung:** phân trang và sắp xếp ở server (`?p=&sort=`, `LIMIT/OFFSET`; tham số số trang là `p` vì `page` là tên Razor Pages dành cho đường dẫn của trang; cột sắp xếp chỉ lấy từ danh sách cho phép, không ghép chuỗi SQL), chọn cột (JS + localStorage), tiêu đề đứng yên khi cuộn (`position: sticky`), tiêu đề cột có `aria-sort`. Trang có trang chi tiết thì cột đầu là liên kết tới đó. Bảng rỗng có câu hướng dẫn "Bấm Xóa lọc".
-- **Thanh lọc:** nút "Lọc" và "Xóa lọc" (đưa mọi ô lọc về mặc định rồi nạp lại).
+- **Thanh lọc:** nút "Lọc" và "Xóa lọc" (đưa mọi ô lọc về mặc định rồi nạp lại). [TV2, 08/12] Phần nút dùng chung `_FilterActions` (frm201, frm203, frm205) chỉ hiện "Xóa lọc" khi địa chỉ có ít nhất một ô lọc (không tính trang và thứ tự sắp xếp).
 - **Thêm, sửa, xóa:** Bootstrap modal chứa form gửi về handler của trang; nút "Thực hiện" / "Hủy bỏ". Modal xóa hoặc hủy có tiêu đề dạng câu hỏi, nút "Thực hiện" màu đỏ. Server báo lỗi thì mở lại modal kèm lỗi. Modal giữ focus bên trong; đóng thì focus về nút đã mở.
 - **Master-Detail:** trang danh sách → trang chi tiết `?id=` có tab (`nav-tabs`). Đầu trang chi tiết cùng một kiểu: link quay lại (nút thao tác bên phải), thẻ có tên, nhãn, thông tin. Ô số liệu tổng tính khi tải trang, không lưu CSDL.
 - **Định dạng:**
@@ -75,7 +75,7 @@ Câu báo lỗi lấy đúng bản chuẩn ở `04-quy-tac.md` mục 1.2, 2, 3 (
   | Ô "Đạt SLA" | phiếu giải quyết trong 30 ngày gần nhất: số phiếu có lần giải quyết gần nhất ≤ hạn SLA / số phiếu đã giải quyết, dạng `0%`; dòng phụ "từ n phiếu đã giải quyết" | TV1 | như trên |
   | Ô "Hài lòng trung bình" | trung bình điểm TB của các phiếu khảo sát ghi trong 30 ngày gần nhất, dạng `4,1/5`; chưa có phiếu thì "—" | TV1 | `SurveyService.GetHomeStats(actor)` |
   | Việc cần làm | CSKH: phiếu của tôi đang Mới hoặc Đang xử lý, kèm nhãn SLA. Quản lý, Admin: phiếu Mới chưa phân công, phiếu quá hạn SLA, phiếu Đã giải quyết chờ đóng. Mọi vai trò: "n phiếu khảo sát đang chờ". Mỗi dòng mở `frm104_nv_ticket_process?id=` hoặc `frm105_nv_survey`. Mỗi phiếu một dòng (vừa chưa phân công vừa quá hạn thì ghi "Chưa phân công"), xếp theo nhóm rồi hạn SLA tăng dần | TV1 | `TicketService.GetTodoList(actor)`, `SurveyService` |
-  | Việc cần làm (phần lưu trú) | Lễ tân, Quản lý, Admin: khách nhận phòng hôm nay, khách đang ở | TV2 | service của TV2 |
+  | Việc cần làm (phần lưu trú) | Lễ tân, Quản lý, Admin: khách cần trả phòng (trả hôm nay hoặc quá hạn, ngày trả sớm nhất trước; thêm 08/12), khách nhận phòng hôm nay, khách đang ở | TV2 | service của TV2 |
   | Sinh nhật 30 ngày tới | khách có sinh nhật trong 30 ngày tới, nút gọi điện, gửi email | TV2 | service của TV2 |
   | Biểu đồ "Phiếu yêu cầu theo loại" | biểu đồ vành khuyên, số phiếu mỗi loại (mọi trạng thái) | TV1 | `TicketService.GetHomeStats(actor)` |
   | Biểu đồ "Khách theo hạng thành viên" | biểu đồ cột, số khách mỗi hạng | TV2 | service của TV2 |
@@ -195,7 +195,7 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
   | 7 | Chỉ phiếu trễ SLA | ô đánh dấu | bỏ trống | định nghĩa trễ ở Q3: phiếu Mới, Đang xử lý có bây giờ > hạn; phiếu Đã giải quyết, Đã đóng có lần giải quyết gần nhất > hạn |
 
   "Xóa lọc" là liên kết về `/frm103_nv_ticket_search` (mọi ô về mặc định, trang 1). Kiểm tra ở trang: "Đến ngày" trước "Từ ngày" → lỗi cạnh ô "Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.".
-- **Bảng phiếu ↔ BM1:** Mã (Số phiếu; liên kết sang `frm104`) · Ngày lập (Ngày giờ nhận, ẩn mặc định) · Loại (ẩn mặc định) · Khách + nhãn hạng (Khách hàng) · Phòng · Tiêu đề · Ưu tiên (Mức độ; mức đã nâng theo hạng, Q3; không có dòng phụ "nâng từ …" vì `tickets` chỉ lưu mức sau khi nâng, chốt 05/12 ở P3-M9) · Trạng thái (nhãn) · Người xử lý (Người được giao; "Chưa giao") · Hạn SLA (nhãn "Còn 3 giờ" / "Còn 40 phút" khi dưới 4 giờ / "Quá hạn 2 giờ" / "Đạt SLA" / "Trễ 2 giờ 4 phút", dòng phụ là hạn `dd/MM/yyyy HH:mm`) · Thao tác (nút "Phân công").
+- **Bảng phiếu ↔ BM1:** Mã (Số phiếu; liên kết sang `frm104`) · Ngày lập (Ngày giờ nhận, ẩn mặc định) · Loại (ẩn mặc định) · Khách + nhãn hạng (Khách hàng) · Phòng (ẩn mặc định) · Tiêu đề · Ưu tiên (Mức độ; mức đã nâng theo hạng, Q3; không có dòng phụ "nâng từ …" vì `tickets` chỉ lưu mức sau khi nâng, chốt 05/12 ở P3-M9) · Trạng thái (nhãn) · Người xử lý (Người được giao; "Chưa giao") · Hạn SLA (nhãn "Còn 3 giờ" / "Còn 40 phút" khi dưới 4 giờ / "Quá hạn 2 giờ" / "Đạt SLA" / "Trễ 2 giờ 4 phút", dòng phụ là hạn `dd/MM/yyyy HH:mm`) · Thao tác (nút "Phân công").
   - Cột sắp xếp được (danh sách cho phép): Mã, Ngày lập, Ưu tiên, Trạng thái, Hạn SLA (khóa `id`, `created`, `priority`, `state`, `due`); mặc định Ngày lập giảm dần. Khách, tiêu đề không sắp xếp.
   - Dòng đếm trên bảng: "n dòng · m trễ hoặc quá hạn".
   - Bảng rỗng: "Không có phiếu nào khớp bộ lọc. Bấm "Xóa lọc" để xem tất cả phiếu."
@@ -354,7 +354,7 @@ Chi tiết ?id=
 └ Bảng của tab đang chọn                                                          ┘
 ```
 - **Lọc:** từ khóa (tên, SĐT, email, giấy tờ), hạng (Tất cả + 4 hạng), quốc tịch, chỉ khách đồng ý ưu đãi.
-- **Bảng khách:** Mã KH (liên kết) · Họ tên · SĐT · Email · Quốc tịch · Hạng · Đồng ý ưu đãi. Mỗi cột ↔ một ô của BM4 (`01-khao-sat.md` mục 4.2).
+- **Bảng khách:** Mã KH · Họ tên (liên kết, sửa 08/12: mắt tìm theo tên, và cột mã có thể ẩn) · SĐT · Email · Quốc tịch · Hạng · Đồng ý ưu đãi. Mỗi cột ↔ một ô của BM4 (`01-khao-sat.md` mục 4.2).
 - **Modal thêm/sửa (BM4):** `Input.FullName`, `Input.Phone`, `Input.Email`, `Input.IdentityNumber`, `Input.Nationality`, `Input.DateOfBirth` (không bắt buộc), `Input.MarketingConsent`, `Input.Notes`. Modal xóa hỏi "Xóa khách …?".
 - **Modal ghi tương tác (F5.2.5):** `InteractionForm.Channel` (Tại quầy, Điện thoại, Email; không có kênh Hệ thống), `InteractionForm.Summary` (bắt buộc). Thời điểm lấy từ `IClock`, nhân viên là người đang đăng nhập.
 - **Kiểm tra ở trang:** ô bắt buộc còn trống; SĐT không đủ 10 số; CCCD không đủ 12 số khi quốc tịch là Việt Nam.
@@ -379,6 +379,7 @@ Chi tiết:   ‹ Loại phòng        Thẻ loại phòng: tên · giá/đêm �
             (Thêm phòng)        Bảng phòng của loại … mỗi dòng (Sửa)
 ```
 - **Sơ đồ phòng (thêm 07/12):** đầu trang danh sách, cả khách sạn trên một màn hình. Tầng cao nhất ở trên, như tòa nhà. Mỗi ô là một nút: số phòng, trạng thái (Trống, Đang ở, Đã đặt; chữ luôn ghi rõ, màu chỉ nhắc lại) và một dòng ngày ("trả dd/MM" với phòng đang ở, "đến dd/MM" với phòng đã đặt). Bấm vào ô mở cửa sổ chỉ đọc "Phòng 503": loại phòng, trạng thái, khách, ngày nhận/đến, ngày trả/đi. Phần chú thích đếm số phòng theo trạng thái.
+- **Quá hạn và thao tác trên ô (sửa 08/12):** khách Đang ở mà ngày trả trước hôm nay thì ô ghi "Quá hạn", tô đỏ (`RoomMapRow.IsOverdue`); chú thích đếm riêng, nên tổng các mục bằng số phòng. Với người được thao tác đặt phòng (Admin, Quản lý, Lễ tân): ô Đang ở hay Quá hạn mở modal "Trả phòng 402 · khách (02/12 → 04/12)?", ô Đã đặt đã tới ngày nhận (`IsArrivalDue`) mở "Nhận phòng …?"; "Thực hiện" gọi `StayService.CheckOut`/`CheckIn` như frm203 rồi quay về sơ đồ kèm toast. Ô Trống (sửa 08/12) là liên kết sang frm203 (`?room=`): trang mở sẵn cửa sổ "Đặt phòng" đã chọn phòng đó, ngày nhận hôm nay, ngày trả ngày mai; người dùng chỉ còn tìm khách. Các ô khác, và mọi ô với CSKH, mở cửa sổ chỉ đọc như trên.
 - **Trạng thái một phòng hôm nay:** có booking Đang ở thì Đang ở; nếu không, có booking Đã đặt có ngày trả sau hôm nay (ngày đến sớm nhất, gồm cả khách đến muộn chưa nhận phòng) thì Đã đặt; còn lại Trống. Ô chỉ nêu một booking; chống trùng lịch vẫn do Q8 ở frm203.
 - **Bảng loại phòng:** Tên loại (liên kết) · Giá/đêm (đ) · Sức chứa · Số phòng (tính).
 - **Bảng phòng:** Số phòng · Tầng.
@@ -386,15 +387,16 @@ Chi tiết:   ‹ Loại phòng        Thẻ loại phòng: tên · giá/đêm �
 - **Kiểm tra ở trang:** tên, số phòng trống; giá/đêm, sức chứa, tầng phải > 0.
 - **Tổng tính động:** số phòng của loại.
 - **Nút ↔ vai trò:** thêm, sửa chỉ Admin; vai trò khác chỉ xem.
-- **Handler → Service:** `OnGet` → `StayService.GetRoomTypes`, `GetRoomMap` (một câu JOIN, ngày lấy từ `IClock`); `OnPostSaveRoomType` → `SaveRoomType`; `OnPostSaveRoom` → `SaveRoom`.
+- **Handler → Service:** `OnGet` → `StayService.GetRoomTypes`, `GetRoomMap` (một câu JOIN, ngày lấy từ `IClock`); `OnPostSaveRoomType` → `SaveRoomType`; `OnPostSaveRoom` → `SaveRoom`; `OnPostCheckIn`, `OnPostCheckOut` (L3) → `CheckIn`, `CheckOut`.
 
 ### 4.5 frm203_nv_stay – Đặt phòng, nhận/trả phòng
 - **Nút BFD / UC / loại:** F6.2 / UC08 / nghiệp vụ.
 - **Bố cục:**
 ```
 ┌ Lọc: [Từ ngày]–[Đến ngày] [Trạng thái] [Khách]                  (Lọc) (Xóa lọc) ┐
-│ (Đặt phòng)                                                           (Cột ▾)   │
-│ Bảng đặt phòng            … mỗi dòng (Nhận phòng) (Trả phòng) (Hủy)             │
+│ (Đặt phòng)                                                                     │
+│ [Cần nhận phòng hôm nay] [Đang ở]                                     (Cột ▾)   │
+│ Bảng đặt phòng            … mỗi dòng chỉ các nút trạng thái cho phép            │
 └ ‹ 1 2 3 ›                                                                       ┘
 Modal Đặt phòng: 1. Khách  [Tìm theo tên/SĐT, gợi ý khi gõ] → thẻ khách (Đổi khách)
                  2. Phòng  [Ngày nhận] [Ngày trả]
@@ -402,10 +404,11 @@ Modal Đặt phòng: 1. Khách  [Tìm theo tên/SĐT, gợi ý khi gõ] → th�
                            Số đêm × giá = tiền phòng dự kiến         (Thực hiện) (Hủy bỏ)
 ```
 - **Lọc:** từ ngày, đến ngày (khoảng ngày lưu trú giao nhau), trạng thái, từ khóa khách.
-- **Bảng:** Mã ĐP · Khách · Phòng · Loại phòng · Ngày nhận · Ngày trả · Số đêm · Giá/đêm (đ) · Thành tiền (đ) · Trạng thái. Cột ↔ ô của BM5 (`01-khao-sat.md` mục 4.2); "Giá/đêm" là giá đã chốt.
-- **Modal đặt phòng (BM5, sửa 07/12):** `Input.CustomerKeyword` gợi ý tối đa 8 khách khi gõ từ 2 ký tự (theo tên không cần dấu, SĐT, email, CCCD); không có ai thì báo "Không tìm thấy khách …" kèm liên kết sang hồ sơ khách. Chọn một gợi ý đặt `Input.CustomerId` và hiện thẻ khách có nút "Đổi khách". Đặt đủ `Input.CheckInDate`, `Input.CheckOutDate` thì ô `Input.RoomId` tự nạp phòng trống; chọn phòng hiện dòng "ngày → ngày: số đêm × giá = tiền phòng dự kiến" (`Room.PriceFor`, tính ở server). "Thực hiện" đặt phòng. Script `wwwroot/js/booking.js` chỉ hiển thị câu trả lời của server.
+- **Xem nhanh (thêm 08/12):** hai liên kết trên bảng đặt sẵn bộ lọc. "Cần nhận phòng hôm nay" = trạng thái "Đã đặt", từ ngày = đến ngày = hôm nay (gồm cả khách đến trễ chưa nhận). "Đang ở" = trạng thái "Đang ở", sắp theo ngày trả tăng dần (khách quá hạn lên đầu). Khách Đang ở đã quá ngày trả có nhãn đỏ "Quá hạn" cạnh ngày trả (`BookingRow.IsOverdue`). Liên kết đang xem tô nền navy; xem nhanh không có dòng nào thì báo "Không có đặt phòng nào ở mục …", không bảo xóa lọc.
+- **Bảng:** Mã ĐP · Khách · Phòng · Loại phòng · Ngày nhận · Ngày trả · Số đêm · Giá/đêm (đ) · Thành tiền (đ) · Trạng thái. Cột ↔ ô của BM5 (`01-khao-sat.md` mục 4.2); "Giá/đêm" là giá đã chốt. "Loại phòng" và "Giá/đêm" ẩn mặc định (bật lại ở "Cột") để bảng vừa 1366px. Sắp xếp mặc định giữ mã mới nhất trước, để sau khi đặt phòng dòng đầu là đặt phòng vừa tạo.
+- **Modal đặt phòng (BM5, sửa 07/12):** `Input.CustomerKeyword` gợi ý tối đa 8 khách khi gõ từ 2 ký tự (theo tên không cần dấu, SĐT, email, CCCD); không có ai thì báo "Không tìm thấy khách …" kèm liên kết sang hồ sơ khách. Chọn một gợi ý đặt `Input.CustomerId` và hiện thẻ khách có nút "Đổi khách". Đặt đủ `Input.CheckInDate`, `Input.CheckOutDate` thì ô `Input.RoomId` tự nạp phòng trống; chọn phòng hiện dòng "ngày → ngày: số đêm × giá = tiền phòng dự kiến" (`Room.PriceFor`, tính ở server). "Thực hiện" đặt phòng. Script `wwwroot/js/booking.js` chỉ hiển thị câu trả lời của server. Mở từ ô Trống của sơ đồ phòng frm202 (`?room=`, sửa 08/12) thì modal mở cùng trang, đã chọn phòng đó cho đêm nay (hôm nay → ngày mai); trang chuyển ngay về địa chỉ không có `?room=` (phòng đi qua `TempData`), nên F5, sắp xếp, phân trang không mở lại modal.
 - **Kiểm tra ở trang:** chưa chọn khách hoặc phòng; ngày trả ≤ ngày nhận.
-- **Thao tác theo dòng:** nhận phòng, trả phòng, hủy (modal "Hủy đặt phòng …?"); nút khóa theo trạng thái của dòng (bảng 4.1 của `08-hanh-vi.md`).
+- **Thao tác theo dòng (sửa 08/12):** mỗi dòng chỉ hiện nút trạng thái cho phép (bảng 4.1 của `08-hanh-vi.md`): "Đã đặt" → "Nhận phòng", "Hủy" (modal "Hủy đặt phòng …?"); "Đang ở" → "Trả phòng"; "Đã trả phòng", "Đã hủy" không có nút. Không dùng nút khóa và dòng lý do ở bảng này: ba nút mỗi dòng, hai nút luôn khóa, làm bảng tràn 1366px. Service vẫn kiểm trạng thái.
 - Trả phòng xong có toast "Đã trả phòng, cộng N điểm", kèm "Khách lên hạng …" nếu có.
 - **Chi tiết lưu trú (thêm 07/12, F6.3):** mã đặt phòng trên bảng là liên kết tới `/frm203_nv_stay?id=…`. Trang chi tiết có `‹ Đặt phòng & lưu trú`, thẻ (khách, phòng, ngày nhận, ngày trả, số đêm, trạng thái), bảng "Dịch vụ đã dùng" (thời điểm, dịch vụ, nhóm, số lượng, đơn giá, thành tiền) có dòng "Tổng dịch vụ", và nút "Ghi nhận dịch vụ". Nút mở modal `ServiceForm.ServiceId` (chỉ dịch vụ còn cung cấp), `ServiceForm.Quantity` (mặc định 1); chỉ bật khi booking "Đang ở", ngược lại khóa kèm dòng "Chỉ ghi nhận dịch vụ khi khách đang ở". Tiền dịch vụ chỉ hiện ở đây, không gộp vào thành tiền phòng hay hóa đơn trả phòng (Q14).
 - **Nút ↔ vai trò:** mọi nút cho Admin, Quản lý, Lễ tân; CSKH không mở trang.
@@ -418,7 +421,7 @@ Modal Đặt phòng: 1. Khách  [Tìm theo tên/SĐT, gợi ý khi gõ] → th�
 (Thêm quà)                                   (Cột ▾)
 Bảng quà                         … mỗi dòng (Sửa)
 ```
-- **Bảng:** Tên quà · Điểm quy đổi · Hạng tối thiểu · Số lượng còn · Còn áp dụng.
+- **Bảng:** Tên quà · Điểm quy đổi · Hạng tối thiểu · Số lượng còn · Trạng thái (nhãn "Còn áp dụng", "Hết quà" khi còn áp dụng mà số lượng 0, "Ngừng áp dụng"; sửa 08/12).
 - **Modal thêm/sửa:** `Input.Name`, `Input.PointsCost`, `Input.MinTier`, `Input.Quantity`, `Input.IsActive`.
 - **Kiểm tra ở trang:** tên trống; điểm quy đổi ≤ 0; số lượng < 0.
 - **Nút ↔ vai trò:** thêm, sửa chỉ Admin.
@@ -459,7 +462,7 @@ Modal Tạo:  Tên, Ưu đãi, Từ ngày, Đến ngày, [Phân khúc] [Kênh]  
 - **Bảng chương trình:** Tên (liên kết) · Phân khúc · Từ ngày · Đến ngày · Số khách · Tỷ lệ phản hồi · Trạng thái (Đang chạy / Đã kết thúc).
 - **Modal tạo (BM7 phần đầu):** `Input.Name`, `Input.Offer`, `Input.StartDate`, `Input.EndDate`, `Input.SegmentCode` (nạp từ các Strategy đã đăng ký), `Input.Channel`. "Xem trước" mở lại modal kèm "N khách · loại X không đồng ý · loại Y đang khiếu nại"; nút "Thực hiện" chỉ bật sau khi đã xem trước.
 - **Bảng khách nhận:** Khách · SĐT · Kênh · Ngày gửi · Phản hồi · Ngày phản hồi · Người ghi. Cột ↔ dòng của BM7.
-- **Ghi phản hồi:** modal chọn `Input.Response`; nút khóa khi chương trình đã kết thúc, kèm lý do.
+- **Ghi phản hồi:** modal chọn `Input.Response`. Chương trình đã kết thúc thì không hiện nút "Ghi phản hồi" (sửa 08/12, như frm203 chỉ hiện nút được phép); dòng "Chương trình đã kết thúc ngày …, không ghi được phản hồi nữa" nêu lý do.
 - **Kiểm tra ở trang:** tên, ưu đãi trống; chưa chọn phân khúc; ngày kết thúc trước ngày bắt đầu.
 - **Tổng tính động:** số khách, số phản hồi, tỷ lệ phản hồi.
 - **Nút ↔ vai trò:** xem trước, tạo cho Admin, Quản lý; ghi phản hồi cho mọi vai trò.
@@ -493,7 +496,7 @@ Mọi báo cáo bỏ qua booking Đã hủy; chi tiêu chỉ tính booking Đã 
 (Thêm dịch vụ)                               (Cột ▾)
 Bảng dịch vụ                     … mỗi dòng (Sửa)
 ```
-- **Bảng:** Tên dịch vụ · Nhóm · Giá (đ) · Còn cung cấp (nhãn). Dịch vụ không xóa, chỉ bỏ chọn "Còn cung cấp", vì lượt dùng cũ còn trỏ tới.
+- **Bảng:** Tên dịch vụ · Nhóm · Giá (đ) · Trạng thái (sửa 08/12: chữ mờ "Đang cung cấp"; chỉ dịch vụ ngừng có nhãn "Ngừng cung cấp", để vài dòng ngoại lệ nổi lên). Dịch vụ không xóa, chỉ bỏ chọn "Còn cung cấp", vì lượt dùng cũ còn trỏ tới.
 - **Modal:** `Input.Name`, `Input.Category` (gợi ý các nhóm đang có), `Input.Price`, `Input.IsActive`. Dưới ô giá có dòng nhắc "Đổi giá chỉ áp dụng cho lượt dùng mới".
 - **Kiểm tra ở trang:** tên, nhóm không trống; giá > 0.
 - **Nút ↔ vai trò:** thêm, sửa chỉ Admin; vai trò khác chỉ xem, nút khóa kèm dòng "Chỉ Admin thêm, sửa danh mục dịch vụ.".

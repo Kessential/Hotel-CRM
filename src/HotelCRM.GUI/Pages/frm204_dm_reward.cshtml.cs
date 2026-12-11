@@ -83,12 +83,20 @@ public sealed class frm204_dm_rewardModel : PageModel
         }, ShowPageAfterRefusal);
     }
 
-    /// <summary>Badge of "Còn áp dụng"; the colour only repeats the text.</summary>
+    /// <summary>
+    /// Badge of the "Trạng thái" column; the colour only repeats the text. A gift still offered but with none left
+    /// cannot be redeemed, so it says "Hết quà" rather than a green "Còn áp dụng".
+    /// </summary>
     public static StatusBadge ActiveBadge(Reward reward)
     {
-        return reward.IsActive
-            ? new StatusBadge("Còn áp dụng", Tone.Success)
-            : new StatusBadge("Ngừng áp dụng", Tone.Neutral);
+        if (!reward.IsActive)
+        {
+            return new StatusBadge("Ngừng áp dụng", Tone.Neutral);
+        }
+
+        return reward.Quantity == 0
+            ? new StatusBadge("Hết quà", Tone.Warning)
+            : new StatusBadge("Còn áp dụng", Tone.Success);
     }
 
     /// <summary>Values "Thêm quà" puts in the empty modal: the lowest tier, and the gift offered.</summary>

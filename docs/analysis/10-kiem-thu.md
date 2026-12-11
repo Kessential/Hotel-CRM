@@ -92,7 +92,26 @@ Test v1 của TV1 (`tests/HotelCRM.Tests/Tickets/`) dùng lại và sửa theo v
 | `TicketServiceTests.Close_ByAgent_ThrowsBusinessRule` | TC1-14 (c) | v2 chặn quyền bằng `AuthorizationException`, không còn `BusinessRuleException`; đổi kỳ vọng là sửa test có sẵn, hỏi trước khi sửa |
 | `TicketFactoryTests.Create_EachFactory_ReturnsMatchingSubclass` | TC1-10 | thêm giờ chuẩn, bộ phận, điểm thiện chí, loại chưa đăng ký |
 
-Chưa có: TC1-02, TC1-08, TC1-09 (khảo sát viết lại ở P2), TC1-11…TC1-14 (P3–P4). Cập nhật 05/12/2026: TC1-11, TC1-12 xong ở P3-M9 (chạy trên phiếu 30), TC1-14 ở P3-M4. Cập nhật 06/12/2026: TC1-13 xong ở P3-M10, dùng `CustomerDirectory` thật của TV2 thay `FakeCustomerDirectory` (TV2 đã xong).
+Bảng trên là việc làm ở P2 (để tra lịch sử). Trạng thái rà ngày 09/12/2026 (P4-M2) trên `v2` = `8974702`: đủ 14 ca, mỗi hàm test gắn `[Trait("TC", "TC1-xx")]`. `dotnet test --filter "TC~TC1"` chạy 43 hàm (74 ca, tính mỗi dòng `InlineData`), xanh hết; cả bộ 542 test xanh. 10 ca unit (thư mục `tests/HotelCRM.Tests/Tickets/`, `Surveys/`) không chạm CSDL; 4 ca integration (`Integration/`) chạy trên CSDL SQLite tạm (`TestDatabase`).
+
+| TC | Lớp test (file) | Số hàm / số ca | Ghi chú |
+|---|---|---|---|
+| TC1-01 | `TicketStateTests` (`Tickets/TicketStateTests.cs`) | 3 / 3 | (a) `Lifecycle_…`, (b) `Start_UnassignedTicket_…`, (c) `Resolve_OpenTicket_…` |
+| TC1-02 | `TicketStateTests` | 2 / 4 | `null`, `""`, `"   "` là ba dòng của một `Theory`; `"x"` một hàm riêng |
+| TC1-03 | `TicketStateTests` | 1 / 5 | một `Theory`, 5 thao tác |
+| TC1-04 | `TicketStateTests` | 2 / 3 | 09:59, 10:00 một `Theory`; 10:01 một hàm |
+| TC1-05 | `TicketRuleTests` (`Tickets/TicketRuleTests.cs`) | 5 / 6 | (a) `CanTake_…`; (b) `AssignTo_AgentHolding4/5_…`; (c) `Reopen_ToAgentHolding4/5_…` |
+| TC1-06 | `TicketRuleTests` | 4 / 11 | (a) 6 phiếu bảng Q3; (b), (c) hai mốc 17:00, 17:01; (d) phiếu mở lại |
+| TC1-07 | `TicketServiceTests` (`Tickets/TicketServiceTests.cs`) | 4 / 4 | `FakeStayLookup`, `FakeCustomerDirectory` |
+| TC1-08 | `TicketServiceTests` (4 hàm), `TicketRuleTests.RaisePriority_…` (1 hàm) | 5 / 17 | `FakeCustomerDirectory`; thêm hai hàm `PreviewDueAt_…` (thẻ xem trước hạn ở frm102 khớp phiếu đã lưu) và `RaisePriority_…` (trần Khẩn) |
+| TC1-09 | `SatisfactionSurveyTests` (`Surveys/SatisfactionSurveyTests.cs`) | 7 / 9 | thêm ca chấm một tiêu chí hai lần |
+| TC1-10 | `TicketFactoryTests` (`Tickets/TicketFactoryTests.cs`) | 2 / 4 | |
+| TC1-11 | `TicketServiceIntegrationTests` (`Integration/TicketServiceIntegrationTests.cs`) | 1 / 1 | phiếu 30, observer thật của TV2 (P3-M9) |
+| TC1-12 | `TicketServiceIntegrationTests` | 1 / 1 | `ThrowingTicketObserver` (`Fakes/`) |
+| TC1-13 | `CustomerCareReportIntegrationTests` (`Integration/CustomerCareReportIntegrationTests.cs`) | 1 / 1 | dùng `CustomerDirectory` thật của TV2 thay `FakeCustomerDirectory` (TV2 đã xong, P3-M10) |
+| TC1-14 | `TicketRbacIntegrationTests` (`Integration/TicketRbacIntegrationTests.cs`) | 5 / 5 | (a), (b), (c), (d), (e) mỗi ca một hàm |
+
+Các hàm test khác của TV1 không gắn mã TC (ví dụ `TicketServiceTests.Reopen_ForAnotherAgent_…`, `CustomerCareReportIntegrationTests.GetAgentPerformance_…` cho R1, `UnitOfWorkTests`): là test bổ sung, không thuộc ma trận 14 ca.
 
 ## 3. Ma trận ca test TC2-01…TC2-14 [TV2]
 Unit test không cần CSDL, dùng Fake cho interface của phân hệ TV1 và `IClock` cố định; integration test chạy trên CSDL SQLite tạm có seed. Giá trị kỳ vọng lấy từ bảng tính tay. Lỗi tiêm thử của từng ca ở mục 6.
@@ -342,8 +361,8 @@ Tiêm từng lỗi vào code, chạy test: ca tương ứng phải chuyển đ�
 | TC1-08 | bỏ cộng `PriorityBoost` → ca Gold, VIP đỏ; bỏ chặn trần Khẩn → ca VIP chọn Cao ném lỗi chỉ số, đỏ | `SupportTicket.ApplyCreationRules` | TV1 |
 | TC1-09 | đổi `score < 1` thành `score < 0` → ca điểm 0 đỏ; chỉ kiểm các điểm được gửi, không so với danh sách tiêu chí đang dùng → ca thiếu "Ăn uống" đỏ | `SatisfactionSurvey.Complete` | TV1 |
 | TC1-10 | đổi `BaseSlaHours` của `ServiceRequestTicket` từ 8 thành 12; đăng ký nhầm `MaintenanceTicketFactory` cho loại `ServiceRequest` → đỏ | `ServiceRequestTicket`, bảng đăng ký factory | TV1 |
-| TC1-11 | bỏ vòng phát sự kiện tới `ITicketObserver` → không có dòng điểm thiện chí, tương tác, đỏ; bỏ ghi `ticket_logs` khi đóng → đỏ | `TicketService.Close` / `SupportTicket.MoveTo` | TV1 |
-| TC1-12 | bỏ `IUnitOfWork.Execute` (mỗi repository tự commit) → phiếu đã Đã đóng và dòng điểm thiện chí còn lại sau lỗi, đỏ; `UnitOfWork.Execute` bắt ngoại lệ mà không rollback → đỏ | `TicketService.Close`, `UnitOfWork.Execute` | TV1 |
+| TC1-11 | bỏ vòng phát sự kiện tới `ITicketObserver` → không có dòng điểm thiện chí, tương tác, đỏ (TC1-12 cũng đỏ: không còn ngoại lệ); bỏ ghi `ticket_logs` khi đóng → đỏ (5 dòng nhật ký thành 4). Đã tiêm 09/12 (P4-M1), đúng như kỳ vọng | `TicketService.Close` / `SupportTicket.MoveTo` | TV1 |
+| TC1-12 | bỏ `IUnitOfWork.Execute` (mỗi lệnh tự commit) → dòng điểm thiện chí còn lại sau lỗi, đỏ (phiếu vẫn Đã giải quyết vì observer ném trước bước lưu phiếu); `UnitOfWork.Execute` bắt ngoại lệ rồi `Commit` thay cho `Rollback` → đỏ; nuốt ngoại lệ (commit, không ném lại) → đỏ. Chỉ xóa dòng `transaction.Rollback()` mà vẫn ném lại thì **vẫn xanh**: `finally` gọi `transaction.Dispose()`, mà hủy một giao dịch chưa commit thì Microsoft.Data.Sqlite rollback; dòng `Rollback()` là cách viết tường minh, không phải chốt chặn duy nhất. Đã tiêm 09/12 (P4-M1) | `TicketService.Close`, `UnitOfWork.Execute` | TV1 |
 | TC1-13 | bốn lỗi đầu ở bảng mục 4.4 (cách xét trễ của v1, `>=`, tính lại hạn theo hạng hiện tại, nhóm tháng sai ngày) → ô in đậm tương ứng đỏ | truy vấn R2 (DAL) / `CustomerCareReportService.GetTicketSla` | TV1 |
 | TC1-14 | bỏ dòng `actor.EnsureCanAssign()` → ca (a) đỏ; `Agent.CanWorkOn` trả `true` với mọi phiếu → ca (b) đỏ; đếm tải tính cả phiếu Đã giải quyết → ca (d) đỏ | `TicketService.AssignManually`, `Agent`, truy vấn đếm phiếu đang mở | TV1 |
 | TC2-01 | đổi `== 12` thành `>= 12` khi kiểm tra CCCD | `Customer` | TV2 |
@@ -360,3 +379,35 @@ Tiêm từng lỗi vào code, chạy test: ca tương ứng phải chuyển đ�
 | TC2-12 | bỏ `IUnitOfWork.Execute` (ghi từng bước) | `StayService.CheckOut` | TV2 |
 | TC2-13 | tính chi tiêu theo giá hiện tại của loại phòng; tính cả booking chưa trả phòng | truy vấn R5 (DAL) / `DashboardService` | TV2 |
 | TC2-14 | bỏ dòng kiểm quyền | `LoyaltyService.Redeem`, `CampaignService.Create` | TV2 |
+
+### 6.1 Kết quả tiêm lỗi TC1 [TV1]
+Làm ngày 09/12/2026 (P4-M2) trên `v2` = `8974702`: mỗi lỗi sửa một chỗ trong code, chạy `dotnet test --filter "TC~TC1"` (74 ca), ghi ca đỏ, rồi hoàn nguyên file (không commit lỗi nào). TC1-11, TC1-12 đã tiêm ở P4-M1, ghi trong bảng trên. Cả 24 lỗi dưới đều làm đỏ ca đúng như kỳ vọng; không có ca "test hình thức".
+
+| TC | Lỗi đã tiêm (nơi tiêm) | Ca đỏ |
+|---|---|---|
+| TC1-01 | `OpenState.Start` bỏ kiểm `AssignedAgentId is null` | (b) `Start_UnassignedTicket_…`; cả TC1-14 (e) |
+| TC1-01 | `InProgressState.Resolve` chuyển sang `ClosedState` | (a) `Lifecycle_…`; cả TC1-02 ca `"x"` |
+| TC1-02 | `InProgressState.Resolve`: `string.IsNullOrWhiteSpace(note)` → `note == null` | 2 ca `""`, `"   "` (ca `null` vẫn xanh, đúng) |
+| TC1-03 | `ClosedState` override `Reopen` (gán người, chuyển Đang xử lý) | ca "mở lại" của `AnyAction_ClosedTicket_…` |
+| TC1-04 | `ResolvedState.Reopen`: `now > deadline` → `now >= deadline` (tức `<=` thành `<`) | ca 10:00 |
+| TC1-04 | so theo ngày: `now.Date > deadline.Date` | ca 10:01 |
+| TC1-05 | `Agent.CanTake`: `activeCount < maxActive` → `<=` (tức `>=` thành `>`) | (a) ca 5, (b) ca 5, (c) ca 5 |
+| TC1-05 | `ResolvedState.Reopen` bỏ `agent.EnsureCanTake(…)` (cách v1) | (c) ca 5 |
+| TC1-06 | `SupportTicket.IsOverdue` dùng `ResolvedAt ?? now` (cách v1) | (d) phiếu mở lại |
+| TC1-06 | hạn tính theo mức chọn, không theo mức đã nâng (constructor `SupportTicket`) | (a) các phiếu được nâng bậc; cả TC1-08 (7 ca đỏ) |
+| TC1-07 | `TicketService.CreateTicket` bỏ lời gọi `IStayLookup.IsRoomInActiveStay` (coi như luôn đúng phòng) | ca phòng 306 |
+| TC1-08 | constructor `SupportTicket`: `RaisePriority(…, 0)` (bỏ `PriorityBoost`) | ca Gold, VIP (và TC1-06 (a) phiếu đã nâng) |
+| TC1-08 | `RaisePriority` bỏ chặn trần Khẩn | các ca cộng bậc vượt Khẩn (`ArgumentOutOfRangeException` trong `PriorityMultiplier`), `RaisePriority_…` (6 ca đỏ) |
+| TC1-09 | `SatisfactionSurvey.Complete`: `Score < MinScore` → `Score < MinScore - 1` | (b) ca điểm 0 |
+| TC1-09 | bỏ kiểm "chưa chấm tiêu chí đang dùng" (`missing.Count > 0` không bao giờ đúng) | (c) thiếu "Ăn uống" |
+| TC1-10 | `ServiceRequestTicket.SlaHours` 8 → 12 | `Create_RegisteredType_…` ca `ServiceRequest`; cả TC1-06 (a) phiếu 2, TC1-08 `PreviewDueAt_…` |
+| TC1-10 | `ServiceRequestTicketFactory.Create` tạo `MaintenanceTicket` (thay cho đăng ký nhầm factory: test dựng bảng factory riêng ở `TicketTestData`, không đọc `Program.cs`) | `Create_RegisteredType_…` ca `ServiceRequest`; cả TC1-06 (a) |
+| TC1-13 | truy vấn R2 (`CustomerCareReportQuery`): phiếu đang mở xét trễ theo `COALESCE(ResolvedAt, $now) > DueAt` (cách v1) | `GetTicketSla_HandDataSet_…` |
+| TC1-13 | `ResolvedAt <= DueAt` → `<`, `ResolvedAt > DueAt` → `>=` (bằng hạn tính là trễ) | `GetTicketSla_HandDataSet_…` |
+| TC1-13 | nhóm tháng theo `DueAt` thay cho `CreatedAt` | `GetTicketSla_HandDataSet_…` |
+| TC1-13 | bỏ lọc khoảng ngày (dòng 5 của bảng 4.4) | `GetTicketSla_HandDataSet_…` |
+| TC1-14 | `TicketService.AssignManually` bỏ `actor.EnsureCanAssign()` | (a) |
+| TC1-14 | `Agent.CanWorkOn` trả `true` với mọi phiếu | (b) |
+| TC1-14 | truy vấn đếm tải (`TicketRepository`, `CountActiveByAgent`) tính cả phiếu Đã giải quyết | (d) |
+
+Không tiêm được: dòng 3 của bảng 4.4 ("tính lại hạn theo hạng hiện tại") với TC1-13. Code đọc `DueAt` đã lưu, không có chỗ nào tính lại hạn để làm sai bằng một chỗ sửa; muốn thử phải viết thêm cả một phép tính hạn mới trong truy vấn. Thay bằng dòng 5 (quên lọc khoảng ngày).

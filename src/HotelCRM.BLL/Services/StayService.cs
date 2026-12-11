@@ -49,7 +49,8 @@ public sealed class StayService
     /// <summary>
     /// frm001, the stay figures; every role may read:
     /// 1. reads the bookings that are checked in;
-    /// 2. reads the reserved bookings touching today and keeps those that start today.
+    /// 2. reads the reserved bookings touching today and keeps those that start today;
+    /// 3. keeps, among the checked-in bookings, those the booking marks as leaving today or overdue.
     /// </summary>
     /// <exception cref="DataAccessException">The database could not be read.</exception>
     public StayHomeStats GetHomeStats()
@@ -64,7 +65,13 @@ public sealed class StayService
             .Where(booking => booking.CheckInDate.Date == today)
             .ToList();
 
-        return new StayHomeStats(inHouse.TotalCount, inHouse.Items, arriving);
+        List<BookingRow> dueOut = inHouse.Items
+            .Where(booking => booking.IsDueOut(today))
+            .OrderBy(booking => booking.CheckOutDate)
+            .ThenBy(booking => booking.RoomNumber)
+            .ToList();
+
+        return new StayHomeStats(inHouse.TotalCount, inHouse.Items, arriving, dueOut);
     }
 
     /// <summary>frm202: every room type with its rooms; every role may read.</summary>
@@ -162,17 +169,21 @@ public sealed class StayService
         });
     }
 
-    /// <summary>frm203, stay detail: the booking with this Id as a grid row, or null when there is none; every role may read.</summary>
+    /// <summary>frm203, stay detail: the booking with this Id as a grid row, or null when there is none.</summary>
+    /// <exception cref="AuthorizationException">The employee may not work with stays.</exception>
     /// <exception cref="DataAccessException">The database could not be read.</exception>
-    public BookingRow? FindStay(int bookingId)
+    public BookingRow? FindStay(Employee actor, int bookingId)
     {
+        actor.EnsureCanManageStays();
         return _bookings.FindRow(bookingId);
     }
 
     /// <summary>frm203, booking grid: one page of the bookings that match <paramref name="filter"/>.</summary>
+    /// <exception cref="AuthorizationException">The employee may not work with stays.</exception>
     /// <exception cref="DataAccessException">The database could not be read.</exception>
-    public PagedResult<BookingRow> Search(BookingFilter filter, PageRequest page)
+    public PagedResult<BookingRow> Search(Employee actor, BookingFilter filter, PageRequest page)
     {
+        actor.EnsureCanManageStays();
         return _bookings.SearchPage(filter, page);
     }
 
@@ -180,24 +191,29 @@ public sealed class StayService
     /// frm203, "Đặt phòng": one page of the customers whose name, phone, email or identity number contains
     /// <paramref name="keyword"/> (every customer when it is blank).
     /// </summary>
+    /// <exception cref="AuthorizationException">The employee may not work with stays.</exception>
     /// <exception cref="DataAccessException">The database could not be read.</exception>
-    public PagedResult<CustomerRow> SearchCustomers(string? keyword, PageRequest page)
+    public PagedResult<CustomerRow> SearchCustomers(Employee actor, string? keyword, PageRequest page)
     {
+        actor.EnsureCanManageStays();
         return _customers.SearchPage(new CustomerFilter(keyword), page);
     }
 
     /// <summary>
     /// UC08 step A2, the rooms to offer for a new booking:
-    /// 1. refuses dates that are not at least one night (Q8);
-    /// 2. reads the bookings around these dates and every room, one query each;
-    /// 3. keeps the rooms that say they are free (Q8; today from the clock, for guests past the check-out day),
+    /// 1. <c>actor.EnsureCanManageStays()</c>;
+    /// 2. refuses dates that are not at least one night (Q8);
+    /// 3. reads the bookings around these dates and every room, one query each;
+    /// 4. keeps the rooms that say they are free (Q8; today from the clock, for guests past the check-out day),
     ///    ordered by number.
     /// </summary>
     /// <returns>The free rooms, each with its type and current price; empty when none is free.</returns>
+    /// <exception cref="AuthorizationException">The employee may not work with stays.</exception>
     /// <exception cref="ValidationException">The check-out date is not after the check-in date.</exception>
     /// <exception cref="DataAccessException">The database could not be read.</exception>
-    public IReadOnlyList<Room> FindAvailableRooms(DateTime checkInDate, DateTime checkOutDate)
+    public IReadOnlyList<Room> FindAvailableRooms(Employee actor, DateTime checkInDate, DateTime checkOutDate)
     {
+        actor.EnsureCanManageStays();
         Booking.EnsureValidDates(checkInDate, checkOutDate);
         IReadOnlyList<Booking> bookings = _bookings.FindForDates(checkInDate, checkOutDate, roomId: null);
         DateTime today = _clock.Now.Date;

@@ -1,5 +1,5 @@
 // Shared modal and field-error behaviour (09-giao-dien.md 1). The server decides everything; this file
-// only moves the focus and opens the right modal.
+// only moves the focus, opens the right modal and keeps a POST form from being sent twice.
 
 // A row button can fill a shared modal before it opens, e.g. the "Sửa" button of a row:
 //   <button data-bs-toggle="modal" data-bs-target="#m-edit"
@@ -120,6 +120,52 @@ document.addEventListener("hidden.bs.modal", e => {
         return; // Bootstrap already gave it back (this listener runs after Bootstrap's own)
     }
     document.querySelector(`[data-bs-target="#${e.target.id}"]`)?.focus();
+});
+
+// A POST form is sent once. A second click or Enter while the answer is on its way would post twice, e.g. two
+// gift redemptions while the balance still allows it. The button is marked busy, not disabled: a disabled button
+// is left out of the posted data, and "Xem trước" of frm206 posts its own handler through its formaction.
+// GET forms (filters) are left alone: sending them twice changes nothing.
+const busyButtons = new Map(); // button -> its caption, given back when the page comes back from history
+
+document.addEventListener("submit", e => {
+    const form = e.target;
+    if (form.method !== "post" || e.defaultPrevented) {
+        return;
+    }
+    if (form.dataset.hcBusy) {
+        e.preventDefault();
+        return;
+    }
+    form.dataset.hcBusy = "true";
+    form.setAttribute("aria-busy", "true");
+    const button = e.submitter;
+    if (button?.classList.contains("btn")) { // the "Đăng xuất" icon button of the top bar keeps its look
+        busyButtons.set(button, [...button.childNodes]);
+        const spinner = document.createElement("span");
+        spinner.className = "spinner-border spinner-border-sm";
+        spinner.setAttribute("aria-hidden", "true");
+        button.replaceChildren(spinner, " Đang thực hiện…");
+        button.classList.add("disabled");
+        button.setAttribute("aria-disabled", "true");
+    }
+});
+
+// "Back" can show this page from the browser cache, still busy: give the forms and buttons back.
+window.addEventListener("pageshow", e => {
+    if (!e.persisted) {
+        return;
+    }
+    for (const form of document.querySelectorAll("form[data-hc-busy]")) {
+        delete form.dataset.hcBusy;
+        form.removeAttribute("aria-busy");
+    }
+    for (const [button, caption] of busyButtons) {
+        button.replaceChildren(...caption);
+        button.classList.remove("disabled");
+        button.removeAttribute("aria-disabled");
+    }
+    busyButtons.clear();
 });
 
 // After a POST that came back with errors: reopen its modal, or, for a form on the page itself, put the
