@@ -48,6 +48,13 @@ Viết ngày 07/12 (TV1), trên `origin/v2` `802cccf` (sau PR #83). Lúc viết,
 | Thầy có tính `.cshtml` vào `git blame` không | PROGRESS mục 7 (chưa hỏi) | câu 7.7; trước mốc 13/12 |
 | Mẫu báo cáo cuối của thầy; ngày vấn đáp | PROGRESS mục 7 | không thuộc P4; theo dõi ở PROGRESS |
 
+### 0.4 Cập nhật ngày 11/12 (theo review #89 của TV2)
+Mục 0.1–0.3 giữ nguyên hiện trạng lúc viết (07–08/12). Từ đó tới 11/12:
+- #84, #85, #88 đã merge 09/12: `v2` có đủ frm101–frm106 và TC1-01…TC1-14.
+- #91, #93 đã merge 08/12: bảng dùng chung dùng `p`; `v2` có trait đủ TC2-01…TC2-14.
+- PR P4 của TV1 đang mở: #89 (file này), #97 (M2 + M3), #98 (M1), #99 (quy ước modal xác nhận, Q8), #100 → #104 (M6).
+- PR của TV2 đang mở: #94, #95 → #101, #102, #96 → #103, #105. #99 nhắc `Booking.HoldsRoomUntil` của #96, nên merge #96 trước hoặc cùng đợt với #99.
+
 ## 1. Quy ước chung cho P4
 Giữ mục 1 của file task P2 và P3 (nhánh, PR xếp chồng, file dùng chung, giữ `git blame`, điều kiện xong một module). Thêm:
 
@@ -102,13 +109,13 @@ Phần TV2 chỉ ghi là việc TV1 chờ hoặc cần biết; TV2 tự chia vi�
 
 | Cần gì | Ai → ai | Hạn | Nếu chưa có |
 |---|---|---|---|
-| Review, merge #84, #85, #88 | TV2 → TV1 | 10/12 (quy ước 24 giờ: #84, #85 đã quá) | M1, M2 chạy trên nhánh #85/#88 thay cho `v2`; M4 dời; báo TV2 ngay sáng 8/12 |
+| Review, merge #84, #85, #88 | TV2 → TV1 | xong (merge 09/12) | – |
 | Sửa #87 theo comment, merge | TV2 | xong (merge 08/12) | – |
 | Merge #86 (đã approve) | TV2 | xong (merge 08/12) | – |
-| Merge #91 (TV1 đã approve) | TV2 | trước #84 | tài liệu (`p`) ở #84 lệch với code (`page`) tới khi #91 vào |
+| Merge #91 (TV1 đã approve) | TV2 | xong (merge 08/12) | – |
 | L3 trả phòng với `SurveyScheduler` thật, TC2-11, TC2-12 | TV2 | xong (đã trên `v2`) | – |
 | Dashboard R5 (frm207), TC2-13 | TV2 | xong (đã trên `v2`) | – |
-| Trait `TC2-xx` cho đủ 14 ca (để `dotnet test --filter` đếm được 28) | TV2 | 11/12 (PR #93 mở 08/12) | đếm 28 bằng tay theo `10` mục 3; câu 7.6 |
+| Trait `TC2-xx` cho đủ 14 ca (để `dotnet test --filter` đếm được 28) | TV2 | xong (#93 merge 08/12) | – |
 | Thử bản `win-x64` mới trong Windows Sandbox (máy TV1 không có Windows) | TV2 | 12/12 | máy sạch chỉ kiểm `linux-x64`; ghi rõ trong PROGRESS |
 | Rà giao diện chung (PLAN 6.6: cả hai, 12/12) | TV1 + TV2 | 12/12 | mỗi người rà trang mình theo bảng mục 3.6 |
 | Cùng lệnh đo blame mốc 13/12 | TV1 + TV2 | 13/12 | – |
