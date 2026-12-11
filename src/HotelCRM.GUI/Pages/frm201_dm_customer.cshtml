@@ -131,7 +131,7 @@ else
                             <td data-col="Phone" class="hc-mono">@row.Phone</td>
                             <td data-col="Email">@row.Email</td>
                             <td data-col="Nationality">@row.Nationality</td>
-                            <td data-col="TierName">@row.TierName</td>
+                            <td data-col="TierName"><partial name="_StatusBadge" model="new StatusBadge(row.TierName, Tone.Accent)" /></td>
                             <td data-col="MarketingConsent">@(row.MarketingConsent ? "Có" : "Không")</td>
                         </tr>
                     }
