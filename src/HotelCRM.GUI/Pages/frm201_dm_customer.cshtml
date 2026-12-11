@@ -398,7 +398,7 @@ else
 @if (Model.CanDelete && profile is not null)
 {
     <form method="post" asp-page-handler="Delete" asp-route-id="@profile.Customer.Id"
-          hc-modal="m-delete" hc-modal-title="Xóa khách @profile.Customer.FullName?" hc-modal-danger="true">
+          hc-modal="m-delete" hc-modal-title="Xóa khách @profile.Customer.FullName?" hc-modal-danger="true" hc-modal-submit-text="Xóa khách hàng">
         <p class="mb-0">Chỉ xóa được khách chưa có đặt phòng, phiếu yêu cầu, tương tác và chưa nằm trong chương trình chăm sóc nào.</p>
     </form>
 }
