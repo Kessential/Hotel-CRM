@@ -22,7 +22,9 @@ public interface IBookingRepository
 
     /// <summary>
     /// Q8 lookup: the bookings, in any status, whose dates touch the days from <paramref name="checkInDate"/> to
-    /// <paramref name="checkOutDate"/>, of one room or of every room when <paramref name="roomId"/> is null. This is
+    /// <paramref name="checkOutDate"/>, and the checked-in stays that began by then whatever their check-out day (a
+    /// guest past the check-out day still holds the room), of one room or of every room when <paramref name="roomId"/>
+    /// is null. This is
     /// only a wide first cut; <see cref="Room.IsAvailable"/> and <see cref="Room.EnsureAvailable"/> decide which of
     /// them really block the room.
     /// </summary>

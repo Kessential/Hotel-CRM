@@ -338,6 +338,7 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
 - **Phát biểu:**
   - Ngày trả > ngày nhận; chỉ xét phần ngày.
   - Một phòng không có hai booking chưa hủy (Đã đặt hoặc Đang ở) chồng khoảng ngày. Khoảng ngày là nửa mở [nhận, trả): booking trả ngày 10 và booking nhận ngày 10 không chồng nhau.
+  - Khách Đang ở đã qua ngày trả mà chưa trả phòng ("Quá hạn") vẫn giữ phòng hết đêm nay: khoảng của booking đó kéo tới [nhận, hôm nay + 1) cho tới khi lễ tân trả phòng (sửa 08/12). Đêm mai không bị giữ, vì khách quá hạn thường trả phòng trong ngày. Booking Đã đặt mà khách không đến thì không giữ phòng sau ngày trả.
   - Giá/đêm chốt bằng giá của loại phòng lúc đặt, không đổi theo bảng giá về sau.
   - Chỉ nhận phòng khi booking Đã đặt và hôm nay nằm trong [ngày nhận, ngày trả).
   - Chỉ trả phòng khi booking Đang ở. Trả sớm được và vẫn tính đủ số đêm đã đặt.
@@ -347,10 +348,11 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
 - **Vi phạm:**
   - Ngày sai → `ValidationException`, ví dụ "Ngày trả phòng phải sau ngày nhận phòng."
   - Trùng lịch, sai ngày nhận phòng, sai trạng thái → `BusinessRuleException`. Thông báo nêu số phòng hoặc mã booking và trạng thái hiện tại, ví dụ "Phòng 305 đã có đặt phòng từ 10/12/2026 đến 12/12/2026.", "Đặt phòng 15 đang ở trạng thái Đã hủy, không thể nhận phòng."
-- **Lớp/hàm:** constructor `Booking`, `Room.EnsureAvailable(from, to, bookings)`, `Booking.CheckIn(now)`, `CheckOut(now)`, `Cancel()`.
+  - Phòng còn khách quá hạn → `BusinessRuleException` "Phòng 402 còn khách ở quá ngày trả phòng 04/12/2026 (đặt phòng 64). Trả phòng cho khách này trước." (ngày đã đặt của khách quá hạn đã qua, nên không dùng câu "đã có đặt phòng từ … đến …").
+- **Lớp/hàm:** constructor `Booking`, `Room.EnsureAvailable(from, to, bookings, today)` (hôm nay lấy từ `IClock` ở `StayService`), `Booking.HoldsRoomUntil(today)`, `IsOverdue(today)`, `Booking.CheckIn(now)`, `CheckOut(now)`, `Cancel()`.
 - **Liên phân hệ:** không (phiếu khảo sát khi trả phòng thuộc L3, xem UC08).
 - **Ca test:** TC2-03, TC2-04.
-- **Giá trị biên:** booking 10–12: đặt 11–13 (chồng, lỗi), 12–14 (nối tiếp, được); nhận phòng lúc 09/xx 23:59 (lỗi), 10/xx 00:00 (được), 12/xx 00:00 (lỗi).
+- **Giá trị biên:** booking 10–12: đặt 11–13 (chồng, lỗi), 12–14 (nối tiếp, được); nhận phòng lúc 09/xx 23:59 (lỗi), 10/xx 00:00 (được), 12/xx 00:00 (lỗi). Khách Đang ở 02–04 chưa trả phòng: hôm nay 08 đặt 08–09 (lỗi), 09–10 (được); hôm nay 04 đặt 04–05 (được, khách đến hạn trả chứ chưa quá hạn).
 
 ### Q9 – Tích điểm và hạng thành viên
 - **Phát biểu:**

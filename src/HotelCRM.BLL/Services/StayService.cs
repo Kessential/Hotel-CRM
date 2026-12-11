@@ -204,7 +204,8 @@ public sealed class StayService
     /// 1. <c>actor.EnsureCanManageStays()</c>;
     /// 2. refuses dates that are not at least one night (Q8);
     /// 3. reads the bookings around these dates and every room, one query each;
-    /// 4. keeps the rooms that say they are free (Q8), ordered by number.
+    /// 4. keeps the rooms that say they are free (Q8; today from the clock, for guests past the check-out day),
+    ///    ordered by number.
     /// </summary>
     /// <returns>The free rooms, each with its type and current price; empty when none is free.</returns>
     /// <exception cref="AuthorizationException">The employee may not work with stays.</exception>
@@ -215,10 +216,11 @@ public sealed class StayService
         actor.EnsureCanManageStays();
         Booking.EnsureValidDates(checkInDate, checkOutDate);
         IReadOnlyList<Booking> bookings = _bookings.FindForDates(checkInDate, checkOutDate, roomId: null);
+        DateTime today = _clock.Now.Date;
 
         return _rooms.GetRoomTypes()
             .SelectMany(type => type.Rooms)
-            .Where(room => room.IsAvailable(checkInDate, checkOutDate, bookings))
+            .Where(room => room.IsAvailable(checkInDate, checkOutDate, bookings, today))
             .OrderBy(room => room.Number, StringComparer.Ordinal)
             .ToList();
     }
@@ -245,7 +247,8 @@ public sealed class StayService
         {
             FindCustomer(customerId);
             Room room = FindRoom(roomId);
-            room.EnsureAvailable(checkInDate, checkOutDate, _bookings.FindForDates(checkInDate, checkOutDate, roomId));
+            room.EnsureAvailable(
+                checkInDate, checkOutDate, _bookings.FindForDates(checkInDate, checkOutDate, roomId), _clock.Now.Date);
 
             // Id 0: the database gives the real one.
             var booking = new Booking(0, customerId, room, checkInDate, checkOutDate, actor.Id, _clock.Now);

@@ -34,8 +34,10 @@ public sealed class BookingRepository : IBookingRepository
     // bookings really block the room (Reserved or CheckedIn, half-open [check-in, check-out)) is decided by
     // Room.FindConflict in the Domain, so the rule is written in one place only. Dates are 'yyyy-MM-dd' text, so
     // comparing them as text compares them in time order.
+    // A guest still checked in may be past the check-out day and so still hold the room (Q8,
+    // Booking.HoldsRoomUntil): such a stay is read whatever its check-out day.
     private const string WhereTouchesDates = """
-         WHERE CheckInDate <= $checkOutDate AND CheckOutDate >= $checkInDate
+         WHERE CheckInDate <= $checkOutDate AND (CheckOutDate >= $checkInDate OR Status = $checkedIn)
            AND ($roomId IS NULL OR RoomId = $roomId)
          ORDER BY RoomId, CheckInDate;
         """;
@@ -148,6 +150,7 @@ public sealed class BookingRepository : IBookingRepository
         command.AddDateParameter("$checkInDate", checkInDate);
         command.AddDateParameter("$checkOutDate", checkOutDate);
         command.AddParameter("$roomId", roomId);
+        command.AddParameter("$checkedIn", nameof(BookingStatus.CheckedIn));
         return ReadBookings(command);
     }
 

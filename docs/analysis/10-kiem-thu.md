@@ -367,7 +367,7 @@ Tiêm từng lỗi vào code, chạy test: ca tương ứng phải chuyển đ�
 | TC1-14 | bỏ dòng `actor.EnsureCanAssign()` → ca (a) đỏ; `Agent.CanWorkOn` trả `true` với mọi phiếu → ca (b) đỏ; đếm tải tính cả phiếu Đã giải quyết → ca (d) đỏ | `TicketService.AssignManually`, `Agent`, truy vấn đếm phiếu đang mở | TV1 |
 | TC2-01 | đổi `== 12` thành `>= 12` khi kiểm tra CCCD | `Customer` | TV2 |
 | TC2-02 | bỏ điều kiện "khác chính khách đó" khi so trùng | `CustomerService` / `Customer.EnsureUnique` | TV2 |
-| TC2-03 | đổi `start < b.CheckOutDate` thành `<=` | `Room.EnsureAvailable` | TV2 |
+| TC2-03 | đổi `start < b.HoldsRoomUntil(today)` thành `<=`; `HoldsRoomUntil` trả thẳng `CheckOutDate` (khách quá hạn không giữ phòng) → ca khách quá hạn đỏ | `Room.EnsureAvailable`, `Booking.HoldsRoomUntil` | TV2 |
 | TC2-04 | bỏ kiểm tra `now.Date < CheckInDate` | `Booking.CheckIn` | TV2 |
 | TC2-05 | bỏ vòng lặp `Next()` (chỉ lên 1 bậc) | `Customer.EarnPoints` | TV2 |
 | TC2-06 | tính hạng theo số dư thay vì điểm đã tích | `Customer` / `LoyaltyService` | TV2 |

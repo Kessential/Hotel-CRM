@@ -64,7 +64,7 @@ public class BookingRepositoryWriteTests
 
         // Assert
         Assert.Equal([60], found.Select(booking => booking.Id));
-        Assert.False(room.IsAvailable(checkIn, checkOut, found));
+        Assert.False(room.IsAvailable(checkIn, checkOut, found, today: checkIn));
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public class BookingRepositoryWriteTests
 
         // Assert: the repository returns it, the Domain decides it does not block.
         Assert.Equal([60], found.Select(booking => booking.Id));
-        Assert.True(room.IsAvailable(checkIn, checkOut, found));
+        Assert.True(room.IsAvailable(checkIn, checkOut, found, today: checkIn));
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public class BookingRepositoryWriteTests
         // Assert
         Booking cancelled = Assert.Single(found);
         Assert.Equal(BookingStatus.Cancelled, cancelled.Status);
-        Assert.True(room.IsAvailable(checkIn, checkOut, found));
+        Assert.True(room.IsAvailable(checkIn, checkOut, found, today: checkIn));
     }
 
     [Theory]

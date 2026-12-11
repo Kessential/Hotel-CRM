@@ -156,6 +156,25 @@ public sealed class Booking : IEntity
     public bool BlocksRoom => Status is BookingStatus.Reserved or BookingStatus.CheckedIn;
 
     /// <summary>
+    /// Q8: the day this booking stops holding its room, the end of its half-open range. Normally the check-out day.
+    /// A guest still in the room after that day (CheckedIn, check-out day before <paramref name="today"/>) has not
+    /// left, so the room stays held through tonight, until the desk checks the guest out. On the check-out day itself
+    /// the room is already free for a guest coming in that day, as for any booking.
+    /// </summary>
+    /// <param name="today">The current day, from the clock.</param>
+    public DateTime HoldsRoomUntil(DateTime today)
+    {
+        return IsOverdue(today) ? today.Date.AddDays(1) : CheckOutDate;
+    }
+
+    /// <summary>The guest is still in the room after the check-out day ("Quá hạn"): CheckedIn, check-out day before today.</summary>
+    /// <param name="today">The current day, from the clock.</param>
+    public bool IsOverdue(DateTime today)
+    {
+        return Status == BookingStatus.CheckedIn && CheckOutDate < today.Date;
+    }
+
+    /// <summary>
     /// Q8: Reserved → CheckedIn. Allowed only from <see cref="CheckInDate"/> up to the day before
     /// <see cref="CheckOutDate"/>, so the range is half-open: [check-in, check-out).
     /// </summary>
