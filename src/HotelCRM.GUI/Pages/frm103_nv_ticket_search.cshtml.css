@@ -1,0 +1,6 @@
+/* frm103 only (CSS isolation). At 1280px the grid's badge and date columns cannot wrap, so the auto layout
+   squeezed "Tiêu đề" to about one word per line. A floor keeps a few words per line; with "Phòng" hidden by
+   default the grid still fits the card without a horizontal scroll. */
+td[data-col="title"] {
+    min-width: 7.5rem;
+}

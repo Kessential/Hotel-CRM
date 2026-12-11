@@ -59,6 +59,12 @@
                                 }
                             </select>
                             <hc-error for="Input.CustomerId" />
+                            @* Says why the box is empty: no search yet, or a search with no match (frm102.js keeps it current). *@
+                            <div class="form-text" id="customer-hint" aria-live="polite">
+                                @(Model.Customers.Count > 0 ? $"{Model.Customers.Count} khách; chọn một dòng."
+                                    : string.IsNullOrWhiteSpace(input.CustomerKeyword) ? "Tìm khách ở ô bên trái rồi chọn trong danh sách."
+                                    : "Không có khách nào khớp từ khóa.")
+                            </div>
                         </div>
                         <div class="col-6">
                             <label asp-for="Input.RoomId" class="form-label">Phòng</label>
