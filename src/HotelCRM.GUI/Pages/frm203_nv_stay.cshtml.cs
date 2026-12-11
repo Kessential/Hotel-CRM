@@ -4,6 +4,7 @@ using System.Text.Json;
 using HotelCRM.BLL.Services;
 using HotelCRM.Domain.Customers;
 using HotelCRM.Domain.Hotel;
+using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Paging;
 using HotelCRM.Domain.Staff;
 using HotelCRM.GUI.Ui;
@@ -28,14 +29,19 @@ public sealed class frm203_nv_stayModel : PageModel
     /// <summary>Customers suggested at once in the booking modal; a longer list asks for a more exact keyword.</summary>
     public const int CustomerChoices = 8;
 
+    // TempData key of the room clicked on the room map, read once by the next GET.
+    private const string BookRoomKey = "frm203.bookRoom";
+
     private readonly StayService _stays;
     private readonly HotelServiceService _hotelServices;
+    private readonly IClock _clock;
 
-    /// <summary>Creates the page with the request's StayService and HotelServiceService.</summary>
-    public frm203_nv_stayModel(StayService stays, HotelServiceService hotelServices)
+    /// <summary>Creates the page with the request's StayService and HotelServiceService, and the app clock.</summary>
+    public frm203_nv_stayModel(StayService stays, HotelServiceService hotelServices, IClock clock)
     {
         _stays = stays;
         _hotelServices = hotelServices;
+        _clock = clock;
     }
 
     /// <summary>Filter: the stay has a night on or after this day.</summary>
@@ -54,11 +60,23 @@ public sealed class frm203_nv_stayModel : PageModel
     [BindProperty(SupportsGet = true, Name = "customer")]
     public string? Customer { get; set; }
 
+    /// <summary>
+    /// Links above the grid to the receptionist's work of the day: each is a set of the filters, so it is one
+    /// click instead of three fields. Built with the grid.
+    /// </summary>
+    public IReadOnlyList<QuickView> QuickViews { get; private set; } = [];
+
+    /// <summary>The day of the grid, from the clock: marks the guests past their check-out day.</summary>
+    public DateTime Today { get; private set; }
+
     /// <summary>One page of the bookings; null when the request was refused before loading.</summary>
     public PagedResult<BookingRow>? Bookings { get; private set; }
 
     /// <summary>Free rooms of the dates, for the modal shown again after a refused POST; null otherwise.</summary>
     public IReadOnlyList<RoomChoice>? FreeRooms { get; private set; }
+
+    /// <summary>The booking modal opens with the page: a free room was clicked on the room map of frm202.</summary>
+    public bool OpenBooking { get; private set; }
 
     /// <summary>The stay shown on the detail page (<c>?id=</c>), or null on the grid.</summary>
     public BookingRow? Detail { get; private set; }
@@ -87,8 +105,20 @@ public sealed class frm203_nv_stayModel : PageModel
     /// The booking grid, or one stay when <paramref name="id"/> is given. An <c>?id=</c> no booking has (a hand-edited
     /// address) shows the grid. A refusal goes back to the home page with the toast.
     /// </summary>
-    public IActionResult OnGet(int? id)
+    /// <param name="id">The stay to show, or null for the grid.</param>
+    /// <param name="room">
+    /// A free room clicked on the room map of frm202: the grid opens with the booking modal, that room chosen for
+    /// tonight. The room goes through TempData and the page redirects to its plain address, so a refresh does not
+    /// open the modal again and the sort, page and "Xóa lọc" links of the grid do not carry the room along.
+    /// </param>
+    public IActionResult OnGet(int? id, int? room)
     {
+        if (room is not null)
+        {
+            TempData[BookRoomKey] = room.Value;
+            return RedirectToPage("/frm203_nv_stay", new { id = (int?)null, room = (int?)null });
+        }
+
         return ErrorHandler.Run(
             this, () => id is null ? ShowPage() : ShowDetail(id.Value), () => RedirectToPage("/frm001_main"));
     }
@@ -349,6 +379,8 @@ public sealed class frm203_nv_stayModel : PageModel
 
     private IActionResult ShowPage()
     {
+        // Read before the permission check, so a refused room does not stay in the TempData cookie.
+        object? offeredRoom = TempData[BookRoomKey];
         Employee actor = HttpContext.GetActor();
         // This page is closed to the agent (09-giao-dien.md 4.2); the service checks again.
         actor.EnsureCanManageStays();
@@ -361,7 +393,47 @@ public sealed class frm203_nv_stayModel : PageModel
         }
 
         Bookings = _stays.Search(actor, new BookingFilter(From, To, Status, Customer), page);
+        Today = _clock.Now.Date;
+        QuickViews = BuildQuickViews(Today);
+        if (offeredRoom is int room)
+        {
+            OfferRoom(room);
+        }
+
         return Page();
+    }
+
+    // The booking modal as the room map's free cell asks for it: that room, tonight; the guest is still to be found.
+    // The room was free when the map was drawn; if it has been booked since, it is not in the list and the modal
+    // asks for a room like any other refused choice. StayService.Book checks again.
+    private void OfferRoom(int roomId)
+    {
+        Input = new BookingInput { RoomId = roomId, CheckInDate = Today, CheckOutDate = Today.AddDays(1) };
+        FreeRooms = RoomChoices(Today, Today.AddDays(1));
+        OpenBooking = true;
+    }
+
+    // "Cần nhận phòng hôm nay": booked stays that include today, so a guest due yesterday who has not come yet is
+    // listed too. "Đang ở": every guest in the house, the earliest check-out day first, so the overdue guests and
+    // those leaving today are on top. A view is shown as chosen when the filters are exactly its own.
+    private List<QuickView> BuildQuickViews(DateTime today)
+    {
+        string day = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        return
+        [
+            new QuickView(
+                "Cần nhận phòng hôm nay",
+                new Dictionary<string, string> { ["status"] = nameof(BookingStatus.Reserved), ["from"] = day, ["to"] = day },
+                Status == BookingStatus.Reserved && From == today && To == today && string.IsNullOrEmpty(Customer)),
+            new QuickView(
+                "Đang ở",
+                new Dictionary<string, string>
+                {
+                    ["status"] = nameof(BookingStatus.CheckedIn),
+                    [TableQuery.SortKey] = nameof(BookingRow.CheckOutDate),
+                },
+                Status == BookingStatus.CheckedIn && From is null && To is null && string.IsNullOrEmpty(Customer)),
+        ];
     }
 
     // After a refused POST the page is shown again, so the grid is loaded again. That load is refused too when the
@@ -370,6 +442,9 @@ public sealed class frm203_nv_stayModel : PageModel
     {
         return ErrorHandler.Run(this, ShowPage, () => RedirectToPage("/frm001_main"));
     }
+
+    /// <summary>A quick view above the grid: its caption, the filters of its link, and whether it is on screen now.</summary>
+    public sealed record QuickView(string Label, Dictionary<string, string> Query, bool Active);
 
     /// <summary>A free room in the modal: the option text and the line shown when it is chosen.</summary>
     public sealed record RoomChoice(int Id, string Label, string Summary);

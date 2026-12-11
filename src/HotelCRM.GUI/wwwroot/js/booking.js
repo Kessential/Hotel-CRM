@@ -52,6 +52,7 @@
         part("picked").classList.toggle("d-none", !id);
         part("search").classList.toggle("d-none", Boolean(id));
         suggestions.replaceChildren();
+        suggestions.removeAttribute("aria-busy");
         suggestions.classList.add("d-none");
     }
 
@@ -59,13 +60,19 @@
         const text = keyword.value.trim();
         const asked = ++customerAsk;
         if (text.length < 2) {
+            suggestions.removeAttribute("aria-busy"); // a search still on its way is dropped
             suggestions.classList.add("d-none");
             return;
         }
+        // Shown while the server searches, so an empty list is not read as "no customer".
+        suggestions.replaceChildren(line("Đang tìm…"));
+        suggestions.classList.remove("d-none");
+        suggestions.setAttribute("aria-busy", "true");
         const answer = await ask(form.dataset.customersUrl, { keyword: text });
         if (asked !== customerAsk) {
             return;
         }
+        suggestions.removeAttribute("aria-busy");
         suggestions.replaceChildren();
         suggestions.classList.remove("d-none");
         if (answer.error) {
@@ -134,6 +141,7 @@
             note.textContent = askForDates;
             return;
         }
+        note.textContent = "Đang tìm phòng trống…";
         const answer = await ask(form.dataset.roomsUrl, { checkIn: checkIn.value, checkOut: checkOut.value });
         if (asked !== roomAsk) {
             return;

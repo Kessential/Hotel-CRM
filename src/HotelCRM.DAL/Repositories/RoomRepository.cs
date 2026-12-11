@@ -31,7 +31,7 @@ public sealed class RoomRepository : IRoomRepository
     // from today (a late guest keeps the room). LEFT JOIN so that a free room still has its row (booking columns NULL).
     private const string SelectRoomMap = """
         SELECT r.Id, r.Number, r.Floor, t.Name AS RoomTypeName,
-               b.Status, c.FullName, b.CheckInDate, b.CheckOutDate
+               b.Id AS BookingId, b.Status, c.FullName, b.CheckInDate, b.CheckOutDate
         FROM rooms r
         JOIN room_types t ON t.Id = r.RoomTypeId
         LEFT JOIN bookings b ON b.Id = (
@@ -133,7 +133,8 @@ public sealed class RoomRepository : IRoomRepository
                     status is null ? null : Enum.Parse<BookingStatus>(status),
                     reader.GetNullableString("FullName"),
                     reader.GetNullableDate("CheckInDate"),
-                    reader.GetNullableDate("CheckOutDate")));
+                    reader.GetNullableDate("CheckOutDate"),
+                    reader.GetNullableInt32("BookingId")));
             }
 
             return rows;

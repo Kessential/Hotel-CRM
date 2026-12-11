@@ -148,16 +148,19 @@ else
     <partial name="_FilterActions" />
 </form>
 
-<p class="hc-locked" id="stay-locked">
-    <i class="bi bi-lock" aria-hidden="true"></i> Nút bị khóa theo trạng thái: nhận phòng và hủy chỉ khi "Đã đặt", trả phòng chỉ khi "Đang ở".
-</p>
-
 @* A refused request shows the page without its data. *@
 @if (bookings is not null)
 {
     <div class="card">
-        @* The column menu opens leftwards from its button, so the button sits at the right end of the bar. *@
-        <div class="hc-tb justify-content-end">
+        @* Quick views on the left; the column menu opens leftwards from its button, so it sits at the right end. *@
+        <div class="hc-tb">
+            <nav class="hc-quick" aria-label="Xem nhanh">
+                @foreach (var view in Model.QuickViews)
+                {
+                    <a class="hc-quick-link" asp-page="/frm203_nv_stay" asp-all-route-data="view.Query"
+                       aria-current="@(view.Active ? "true" : null)">@view.Label</a>
+                }
+            </nav>
             <partial name="_ColumnChooser" model="StayTable" />
         </div>
         <div class="hc-tw">
@@ -167,11 +170,12 @@ else
                         <partial name="_SortHeader" model='new SortHeader("Id", "Mã ĐP", bookings.Request, Numeric: true)' />
                         <partial name="_SortHeader" model='new SortHeader("CustomerName", "Khách", bookings.Request)' />
                         <partial name="_SortHeader" model='new SortHeader("RoomNumber", "Phòng", bookings.Request)' />
-                        <partial name="_SortHeader" model='new SortHeader("RoomTypeName", "Loại phòng", bookings.Request)' />
+                        @* Room type and nightly price are hidden at first so the grid fits 1366px; the column menu shows them. *@
+                        <partial name="_SortHeader" model='new SortHeader("RoomTypeName", "Loại phòng", bookings.Request, HiddenByDefault: true)' />
                         <partial name="_SortHeader" model='new SortHeader("CheckInDate", "Ngày nhận", bookings.Request)' />
                         <partial name="_SortHeader" model='new SortHeader("CheckOutDate", "Ngày trả", bookings.Request)' />
                         <partial name="_SortHeader" model='new SortHeader("Nights", "Số đêm", bookings.Request, Numeric: true)' />
-                        <partial name="_SortHeader" model='new SortHeader("RatePerNight", "Giá/đêm (đ)", bookings.Request, Numeric: true)' />
+                        <partial name="_SortHeader" model='new SortHeader("RatePerNight", "Giá/đêm (đ)", bookings.Request, Numeric: true, HiddenByDefault: true)' />
                         <partial name="_SortHeader" model='new SortHeader("Amount", "Thành tiền (đ)", bookings.Request, Numeric: true)' />
                         <partial name="_SortHeader" model='new SortHeader("Status", "Trạng thái", bookings.Request)' />
                         <th><span class="visually-hidden">Thao tác</span></th>
@@ -186,27 +190,42 @@ else
                             <td data-col="RoomNumber" class="hc-mono">@row.RoomNumber</td>
                             <td data-col="RoomTypeName">@row.RoomTypeName</td>
                             <td data-col="CheckInDate">@Fmt.Date(row.CheckInDate)</td>
-                            <td data-col="CheckOutDate">@Fmt.Date(row.CheckOutDate)</td>
+                            <td data-col="CheckOutDate">
+                                @Fmt.Date(row.CheckOutDate)
+                                @if (row.IsOverdue(Model.Today))
+                                {
+                                    <partial name="_StatusBadge" model="frm202_dm_roomModel.OverdueBadge" />
+                                }
+                            </td>
                             <td data-col="Nights" class="num">@Fmt.Number(row.Nights)</td>
                             <td data-col="RatePerNight" class="num">@Fmt.Money(row.RatePerNight)</td>
                             <td data-col="Amount" class="num">@Fmt.Money(row.Amount)</td>
                             <td data-col="Status"><partial name="_StatusBadge" model="frm203_nv_stayModel.Badge(row.Status)" /></td>
+                            @* Only the actions the status allows (08-hanh-vi.md 4.1): a booked stay can be checked in or
+                               cancelled, a guest in the house checked out, a closed stay has none. The service checks again. *@
                             <td class="hc-nw text-end">
-                                <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#m-checkin"
-                                        data-hc-title="Nhận phòng @row.RoomNumber cho đặt phòng @row.Id?" data-hc-values="@frm203_nv_stayModel.RowValues(row)"
-                                        disabled="@(row.Status != BookingStatus.Reserved)" aria-describedby="stay-locked">Nhận phòng</button>
-                                <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#m-checkout"
-                                        data-hc-title="Trả phòng @row.RoomNumber của đặt phòng @row.Id?" data-hc-values="@frm203_nv_stayModel.RowValues(row)"
-                                        disabled="@(row.Status != BookingStatus.CheckedIn)" aria-describedby="stay-locked">Trả phòng</button>
-                                <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#m-cancel"
-                                        data-hc-title="Hủy đặt phòng @row.Id (@row.CustomerName)?" data-hc-values="@frm203_nv_stayModel.RowValues(row)"
-                                        disabled="@(row.Status != BookingStatus.Reserved)" aria-describedby="stay-locked">Hủy</button>
+                                @if (row.Status == BookingStatus.Reserved)
+                                {
+                                    <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#m-checkin"
+                                            data-hc-title="Nhận phòng @row.RoomNumber cho đặt phòng @row.Id?" data-hc-values="@frm203_nv_stayModel.RowValues(row)">Nhận phòng</button>
+                                    <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#m-cancel"
+                                            data-hc-title="Hủy đặt phòng @row.Id (@row.CustomerName)?" data-hc-values="@frm203_nv_stayModel.RowValues(row)">Hủy</button>
+                                }
+                                else if (row.Status == BookingStatus.CheckedIn)
+                                {
+                                    <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#m-checkout"
+                                            data-hc-title="Trả phòng @row.RoomNumber của đặt phòng @row.Id?" data-hc-values="@frm203_nv_stayModel.RowValues(row)">Trả phòng</button>
+                                }
                             </td>
                         </tr>
                     }
                     @if (bookings.Items.Count == 0)
                     {
-                        <tr><td colspan="11" class="hc-empty">Không có đặt phòng phù hợp. Bấm "Xóa lọc".</td></tr>
+                        @* Empty under a quick view is good news, not a wrong filter. *@
+                        string emptyText = Model.QuickViews.FirstOrDefault(view => view.Active) is { } quick
+                            ? $"Không có đặt phòng nào ở mục \"{quick.Label}\"."
+                            : "Không có đặt phòng phù hợp. Bấm \"Xóa lọc\".";
+                        <tr><td colspan="11" class="hc-empty">@emptyText</td></tr>
                     }
                 </tbody>
             </table>
@@ -216,6 +235,7 @@ else
 }
 
 <form method="post" asp-page-handler="Book" asp-all-route-data="Model.ListQuery" hc-modal="m-book" hc-modal-title="Đặt phòng"
+      hc-modal-open="@Model.OpenBooking"
       data-customers-url="@Url.Page("/frm203_nv_stay", "Customers", new { id = (int?)null })"
       data-rooms-url="@Url.Page("/frm203_nv_stay", "FreeRooms", new { id = (int?)null })">
     @{
