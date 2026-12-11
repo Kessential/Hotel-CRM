@@ -183,7 +183,7 @@ public sealed class frm101_dm_staffModel : PageModel
     /// <summary>Badge of the SLA deadline, worded as on frm103 and frm104: "Còn 3 giờ", "Quá hạn 2 ngày".</summary>
     public StatusBadge SlaBadge(HeldTicketRow ticket)
     {
-        return TicketBadges.Due(ticket.DueAt, _clock.Now);
+        return TicketBadges.Due(ticket.DueAt, _clock.Now, ticket.IsOverdue);
     }
 
     /// <summary>Values the "Sửa" button of a row puts in the employee modal (form.js); the password stays empty.</summary>

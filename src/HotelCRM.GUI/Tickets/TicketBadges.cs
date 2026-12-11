@@ -90,16 +90,19 @@ public static class TicketBadges
                 : new StatusBadge("Đạt SLA", Tone.Success);
         }
 
-        return Due(ticket.DueAt, now);
+        return Due(ticket.DueAt, now, late);
     }
 
     /// <summary>
     /// Badge of an unfinished ticket's deadline: "Còn 3 giờ" (amber under 4 hours) or "Quá hạn 2 giờ" (red). For
     /// lists that only carry the deadline (frm101), so they read like the ticket pages.
     /// </summary>
-    public static StatusBadge Due(DateTime dueAt, DateTime now)
+    /// <param name="dueAt">SLA deadline.</param>
+    /// <param name="now">Time the page was loaded (<c>IClock</c>).</param>
+    /// <param name="overdue">Whether the ticket is late, as <see cref="SupportTicket.IsOverdue"/> decided it.</param>
+    public static StatusBadge Due(DateTime dueAt, DateTime now, bool overdue)
     {
-        if (now > dueAt)
+        if (overdue)
         {
             return new StatusBadge($"Quá hạn {Duration(now - dueAt)}", Tone.Danger);
         }
