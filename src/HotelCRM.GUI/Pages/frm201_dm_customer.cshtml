@@ -322,8 +322,9 @@ else
 {
     @* One modal for both: "Thêm khách" on the list, "Sửa" on the profile. *@
     var editing = profile?.Customer;
-    <form method="post" asp-page-handler="@(editing is null ? "Create" : "Update")" asp-route-id="@editing?.Id"
-          asp-all-route-data="@(editing is null ? Model.ListQuery : new Dictionary<string, string>())"
+    // The id goes in the same dictionary: asp-all-route-data replaces whatever asp-route-id set before it.
+    var routeData = editing is null ? Model.ListQuery : new Dictionary<string, string> { ["id"] = $"{editing.Id}" };
+    <form method="post" asp-page-handler="@(editing is null ? "Create" : "Update")" asp-all-route-data="routeData"
           hc-modal="m-customer" hc-modal-title="@(editing is null ? "Thêm khách" : "Sửa khách " + editing.FullName)">
         <div class="row g-3">
             <div class="col-12">

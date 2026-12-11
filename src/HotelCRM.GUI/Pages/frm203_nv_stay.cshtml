@@ -248,6 +248,7 @@ else
             <div data-booking="search" class="@(picked ? "d-none" : "")">
                 <label asp-for="Input.CustomerKeyword" class="form-label">Tìm khách theo tên hoặc SĐT</label>
                 <input asp-for="Input.CustomerKeyword" class="form-control @(noCustomer ? "is-invalid" : "")" autocomplete="off"
+                       aria-describedby="@(noCustomer ? "Input_CustomerId-error" : null)"
                        placeholder="Gõ ít nhất 2 ký tự, không cần dấu" />
                 <div class="list-group mt-1 hc-suggest d-none" data-booking="suggestions" aria-live="polite"></div>
             </div>
