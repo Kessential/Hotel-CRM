@@ -9,9 +9,9 @@ Bài tập lớn môn HTTTQL (MI4090), nhóm 2 người: CRM (quản lý dịch 
 
 Tài liệu v1 (`docs/PLAN.md`, `docs/PROGRESS.md`, `docs/tasks/stage-*.md` bản cũ) đã xóa khỏi cây thư mục, chỉ còn trong lịch sử git ở commit `fd7b7e4` (ví dụ `git show fd7b7e4:docs/PLAN.md`). Chỉ để tra cứu, không làm theo.
 
-Giai đoạn chuyển tiếp:
+Rules và code:
 - `.claude/rules/*.md` viết theo v2 (`web.md`, `bll.md`, `dal.md`, `domain.md`, `tests.md`; sửa ở P2-M2). Chỗ nào rules mâu thuẫn với file này thì theo file này. Rules chỉ tự nạp khi đã có file khớp đường dẫn; khi tạo file đầu tiên trong một thư mục thì tự đọc file rules tương ứng trước.
-- Code: P2-M1 đã đổi tên project thành `HotelCRM.BLL`, `HotelCRM.DAL` và bỏ WinForms, lưu JSON. Phần v1 còn lại (`IRepository<T>`, `InMemoryRepository`, câu lỗi tiếng Anh, `namespace HotelCRM.Business…` trong file TV2) chuyển sang SQLite và tiếng Việt ở P2–P3 theo `docs/PLAN.md`.
+- Code v1 đã dọn hết (P2–P3 bỏ WinForms, JSON, `InMemoryRepository`, `namespace HotelCRM.Business…`; P4-M3 xóa `IRepository<T>`, `RepositoryExtensions`). Mỗi aggregate có interface repository riêng trên SQLite. Câu hiện cho người dùng bằng tiếng Việt; tiếng Anh chỉ còn ở `ArgumentException` báo lỗi lập trình, không hiện ra giao diện.
 
 ## Người đang dùng phiên
 - Xem `git config user.name`: `Kessential` là TV1, `munn8726` là TV2. Trống hoặc tên khác thì hỏi.
