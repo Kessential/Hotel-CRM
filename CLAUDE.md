@@ -74,7 +74,7 @@ Chữ ký chốt ở M6 (27/11). Bên dùng viết file khai báo, bên kia cài
 - Tên trang theo bảng mục 5.1 của `docs/PLAN.md` (chốt 27/11, tiếng Anh theo khung `frm…_dm_/_nv_/_bc_` của HuongdanXDHTTTQL): `frm000_login`, `frm201_dm_customer`, … File `Pages/frm201_dm_customer.cshtml`, lớp `frm201_dm_customerModel`, đường dẫn `/frm201_dm_customer`.
 - Chữ trên giao diện và tài liệu dùng "Phiếu yêu cầu" (code giữ `SupportTicket`) và "Chương trình chăm sóc" (code giữ `Campaign`).
 - Mọi handler của trang (`OnGet…`, `OnPost…`) bọc trong `ErrorHandler.Run`. Kiểm tra dữ liệu ở trang (báo lỗi cạnh ô: `is-invalid` + `invalid-feedback`) và ở Domain/Service. Ô nhập gắn vào lớp InputModel của GUI, không gắn thẳng vào Entity.
-- Giao diện theo quy ước ở `docs/PLAN.md` mục 5.1: chỉ giao diện sáng, chỉ máy tính (từ 1280px), tông Navy & đồng thau, thêm/sửa bằng modal có nút "Thực hiện"/"Hủy bỏ", bảng dùng chung một thành phần.
+- Giao diện theo quy ước ở `docs/PLAN.md` mục 5.1: chỉ giao diện sáng, chỉ máy tính (từ 1280px), tông Navy & đồng thau, thêm/sửa bằng modal có nút "Thực hiện"/"Hủy bỏ"; modal xác nhận xóa, hủy, khóa ghi đúng hành động trên nút đỏ và "Quay lại" (ví dụ "Khóa tài khoản"/"Quay lại"); bảng dùng chung một thành phần.
 - Trả lời người dùng bằng tiếng Việt. Tài liệu trong `docs/` viết tiếng Việt; mỗi mục đánh dấu [TV1]/[TV2]; mã F, UC, BM, Q, R, TC dùng thống nhất.
 
 ## Phân công (theo file, mục 6.2 của `docs/PLAN.md`)
