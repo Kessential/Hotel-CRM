@@ -137,7 +137,9 @@ Mỗi mũi tên của sơ đồ là một override trong một lớp `*State`; m
 Vì sao phiếu yêu cầu dùng State còn booking (mục 4.2) thì không: phiếu có 4 thao tác, có vòng (Mở lại) và guard khác nhau theo từng ô, nên mỗi lớp trạng thái gánh đúng phần quy tắc của mình. Nhược điểm (vòng đời rải ra 5 file, phải nới `internal` cho `MoveTo`, `RecordResolution`, `RecordClosure`) đã ghi ở `07-thiet-ke-lop.md` mục 7.1; sơ đồ trạng thái này là chỗ xem toàn cảnh.
 
 ## 3. Tuần tự L3 — Trả phòng (xuyên phân hệ) [TV2]
-Sơ đồ: `diagrams/seq-l3-checkout.puml`. Đặc tả: UC08 luồng C (`03-use-case.md` mục 5.3). Quy tắc: Q6, Q8, Q9.
+![L3 – Trả phòng](diagrams/seq-l3-checkout.png)
+
+Đặc tả: UC08 luồng C (`03-use-case.md` mục 5.3). Quy tắc: Q6, Q8, Q9.
 
 ### 3.1 Các bước
 
@@ -189,7 +191,9 @@ Chữ ký `ErrorHandler.Run` bản web do TV1 viết ở P2; đối chiếu lạ
 - Breakpoint nên đặt thêm: `Booking.CheckOut`, `MembershipTier.PointsFor`, `Customer.EarnPoints`.
 
 ## 4. Máy trạng thái booking [TV2]
-Sơ đồ: `diagrams/state-booking.puml`. Quy tắc: Q8.
+![Máy trạng thái booking](diagrams/state-booking.png)
+
+Quy tắc: Q8.
 
 ### 4.1 Bảng chuyển trạng thái
 

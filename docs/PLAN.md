@@ -189,7 +189,7 @@ Chữ ký chốt chung ở M6 (27/11). Bên **dùng** viết file khai báo (vì
 
 ## 5. Thiết kế chi tiết
 
-### 5.1 Trang web (14 trang nghiệp vụ, 7 Master-Detail, 4 danh mục đơn = 29%; thêm đăng nhập và trang chủ)
+### 5.1 Trang web (14 trang nghiệp vụ, 7 Master-Detail, 5 trang `_dm_` = 36%; thêm đăng nhập và trang chủ)
 Tên trang chốt 27/11 theo khung slide 24–25 của HuongdanXDHTTTQL, viết bằng tiếng Anh: `frm` + 3 số + `_dm_` (danh mục) / `_nv_` (nghiệp vụ) / `_bc_` (báo cáo) + tên; đánh số theo người (0xx hệ thống, 1xx TV1, 2xx TV2). Trong Razor Pages: file `Pages/frm201_dm_customer.cshtml`, lớp `frm201_dm_customerModel`, đường dẫn `/frm201_dm_customer`; trang chi tiết của Master-Detail là `?id=`. Chữ trên menu và tiêu đề trang tiếng Việt.
 
 | Trang | Nội dung | Loại | Master → Detail (tổng tính động) | Nút BFD | Biểu mẫu | TV |
@@ -341,7 +341,7 @@ Mỗi người tự thử tiêm lỗi vào phần mình (đổi `>=` thành `>`,
 |---|---|---|---|---|
 | Nhánh BFD cấp 2 | ≥6, ≥3/TV | 4 | 5 | 10 (3 chung + 7 nghiệp vụ; Báo cáo thống kê có chức năng của cả hai) |
 | Use Case | ≥8, ≥4/TV, ≥4 phức hợp, ≥2 liên PH | 6 | 5 | 11; 5 phức hợp; 8 liên PH |
-| Form nghiệp vụ (trang web) | ≥9, ≥4/TV, ≤40% danh mục | 6 | 8 | 14; danh mục 29% |
+| Form nghiệp vụ (trang web) | ≥9, ≥4/TV, ≤40% danh mục | 6 | 8 | 14; danh mục 36% (5 trang `_dm_`) |
 | Form Master-Detail | ≥4, ≥2/TV | 3 | 4 | 7 |
 | Báo cáo | ≥5, ≥2/TV, ≥1 tổng hợp, ≥1 biểu đồ, xuất file | 2 | 3 | 5; 2 liên PH; 2 biểu đồ |
 | Vai trò | ≥3 | | | 4 |
