@@ -161,6 +161,18 @@ public sealed class frm205_nv_loyaltyModel : PageModel
             : new StatusBadge("Đã hủy", Tone.Neutral);
     }
 
+    /// <summary>
+    /// Values the "Đổi quà" button of a reward puts in its modal. form.js empties the modal it opens, also the
+    /// hidden reward id, so the button has to give it back.
+    /// </summary>
+    public static string RedeemValues(Reward reward)
+    {
+        return JsonSerializer.Serialize(new Dictionary<string, string>
+        {
+            ["RedeemForm.RewardId"] = reward.Id.ToString(CultureInfo.InvariantCulture),
+        });
+    }
+
     /// <summary>Values the "Hủy lượt đổi" button of a row puts in the cancel modal (form.js).</summary>
     public static string CancelValues(RedemptionRow row)
     {

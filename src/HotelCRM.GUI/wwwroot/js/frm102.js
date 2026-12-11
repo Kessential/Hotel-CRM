@@ -6,8 +6,10 @@ const keyword = form.elements.namedItem("Input.CustomerKeyword");
 const customer = form.elements.namedItem("Input.CustomerId");
 const room = form.elements.namedItem("Input.RoomId");
 const roomHint = document.getElementById("room-hint");
+const customerHint = document.getElementById("customer-hint");
 const preview = document.getElementById("sla-preview");
 const defaultRoomHint = "Chỉ gồm phòng khách đang ở; phiếu Sửa chữa bắt buộc chọn.";
+const defaultCustomerHint = "Tìm khách ở ô bên trái rồi chọn trong danh sách.";
 
 async function getJson(handler, params) {
     const url = `${location.pathname}?handler=${handler}&${new URLSearchParams(params)}`;
@@ -50,6 +52,10 @@ async function search() {
     clearTimeout(searchTimer);
     const asked = ++searchAsk;
     if (keyword.value.trim().length < 2) {
+        // The keyword was cleared: a "no match" line left from the last search would no longer be true (review of PR #100).
+        if (customer.options.length === 0) {
+            customerHint.textContent = defaultCustomerHint;
+        }
         return;
     }
     try {
@@ -58,6 +64,9 @@ async function search() {
             return;
         }
         customer.replaceChildren(...customers.map(c => option(c.id, c.text)));
+        customerHint.textContent = customers.length > 0
+            ? `${customers.length} khách; chọn một dòng.`
+            : "Không có khách nào khớp từ khóa.";
         await refresh();
     } catch (e) {
         showMessage(e.message);
