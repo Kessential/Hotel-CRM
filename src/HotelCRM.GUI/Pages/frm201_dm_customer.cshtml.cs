@@ -281,7 +281,7 @@ public sealed class frm201_dm_customerModel : PageModel
         Customers = _customers.Search(
             new CustomerFilter(Keyword, string.IsNullOrWhiteSpace(TierName) ? null : TierName, Nationality, ConsentOnly),
             TableQuery.Read(Request));
-        return Page();
+        return TableQuery.PastLastPage(Request, Customers) ?? Page();
     }
 
     // After a refused POST the modal opens again over the page, so the page's data is loaded again. If that load is

@@ -161,7 +161,7 @@ public sealed class frm207_bc_customer_360Model : PageModel
         return ErrorHandler.Run(this, () =>
         {
             Load();
-            return Page();
+            return TableQuery.PastLastPage(Request, CustomerPage) ?? Page();
         }, () => RedirectToPage("/frm001_main"));
     }
 
