@@ -96,9 +96,11 @@
         }
     </div>
 
+    @* An ended campaign shows no "Ghi phản hồi" button at all, as frm203 shows only the allowed actions; this line
+       says why the column is empty. *@
     @if (ended)
     {
-        <p class="hc-locked" id="response-locked">
+        <p class="hc-locked">
             <i class="bi bi-lock" aria-hidden="true"></i> Chương trình đã kết thúc ngày @Fmt.Date(campaign.EndDate), không ghi được phản hồi nữa.
         </p>
     }
@@ -131,9 +133,11 @@
                             <td>@(target.RespondedAt is { } responded ? Fmt.DateAndTime(responded) : "—")</td>
                             <td>@(line.RecordedByName ?? "—")</td>
                             <td class="hc-nw text-end">
-                                <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#m-response"
-                                        data-hc-title="Ghi phản hồi của @target.CustomerName" data-hc-values="@frm206_nv_campaignModel.ResponseValues(target)"
-                                        disabled="@ended" aria-describedby="@(ended ? "response-locked" : null)">Ghi phản hồi</button>
+                                @if (!ended)
+                                {
+                                    <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#m-response"
+                                            data-hc-title="Ghi phản hồi của @target.CustomerName" data-hc-values="@frm206_nv_campaignModel.ResponseValues(target)">Ghi phản hồi</button>
+                                }
                             </td>
                         </tr>
                     }

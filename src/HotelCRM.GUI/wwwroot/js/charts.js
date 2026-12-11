@@ -12,6 +12,9 @@
     const fill = key => token(`--hc-chart-${key}`);
     const surface = token("--hc-card");
     const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
+    // Axis labels only: "350 Tr" instead of "350.000.000", so long money axes stay short. The tooltip and the
+    // table under the chart keep the full number.
+    const axisNumber = new Intl.NumberFormat("vi-VN", { notation: "compact", maximumFractionDigits: 1 });
 
     Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
     Chart.defaults.font.size = 12;
@@ -54,7 +57,7 @@
                         beginAtZero: true,
                         border: { display: false },
                         grid: { color: token("--hc-line") },
-                        ticks: { callback: value => number.format(value) },
+                        ticks: { callback: value => axisNumber.format(value) },
                     },
                 },
             },
