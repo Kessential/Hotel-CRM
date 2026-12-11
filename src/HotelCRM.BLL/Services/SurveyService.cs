@@ -88,11 +88,11 @@ public sealed class SurveyService
             ?? throw new BusinessRuleException($"Không tìm thấy phiếu khảo sát {surveyId}.");
         // The booking exists: surveys.BookingId is a foreign key.
         StaySummary stay = _stays.GetStays([survey.BookingId])[survey.BookingId];
-        string tierName = _customers.GetSummary(stay.CustomerId).TierName;
+        CustomerSummary customer = _customers.GetSummary(stay.CustomerId);
         string? recorder = survey.RecordedById is { } recorderId
             ? _employees.GetFullNames([recorderId]).GetValueOrDefault(recorderId)
             : null;
-        return new SurveyDetail(survey, stay, tierName, _criteria.GetActive(), recorder);
+        return new SurveyDetail(survey, stay, customer.TierName, customer.Phone, _criteria.GetActive(), recorder);
     }
 
     /// <summary>frm105: the criteria a survey must score now, in display order (BM3).</summary>

@@ -60,7 +60,7 @@ package "Domain.Hotel" {
   class Room {
     + Number : string
     + Floor : int
-    + EnsureAvailable(from, to, bookings) : void
+    + EnsureAvailable(from, to, bookings, today) : void
     + PriceFor(from, to) : decimal
     + EnsureNumberUnique(numberTaken) : void
   }
@@ -75,6 +75,8 @@ package "Domain.Hotel" {
     + TotalAmount : decimal
     + Booking(id, customerId, room, checkIn, checkOut, createdById, now)
     + {static} EnsureValidDates(checkIn, checkOut) : void
+    + HoldsRoomUntil(today) : DateTime
+    + IsOverdue(today) : bool
     + CheckIn(now) : void
     + CheckOut(now) : void
     + Cancel() : void

@@ -268,6 +268,27 @@ public sealed class TicketService
     }
 
     /// <summary>
+    /// frm104, Q2: who <see cref="AutoAssign"/> would choose for the ticket now, read without saving.
+    /// 1. asks the actor's permission; 2. loads the ticket, its handling department, that department's agents
+    /// and their loads; 3. lets the department find the agent.
+    /// </summary>
+    /// <exception cref="AuthorizationException">The actor may not assign tickets.</exception>
+    /// <exception cref="BusinessRuleException">There is no such ticket or handling department.</exception>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
+    public AutoAssignPreview PreviewAutoAssign(Employee actor, int ticketId)
+    {
+        actor.EnsureCanAssign();
+        SupportTicket ticket = Load(ticketId);
+        string code = ticket.HandlingDepartmentCode;
+        Department department = _departments.FindByCode(code)
+            ?? throw new BusinessRuleException($"Không tìm thấy bộ phận xử lý phiếu yêu cầu {ticketId}.");
+        Agent? agent = department.FindAssignee(
+            _employees.FindActiveAgents(code), _tickets.CountActiveTicketsByAgent(code), _settings.MaxActiveTickets,
+            ticket.AssignedAgentId);
+        return new AutoAssignPreview(department.Name, agent?.FullName);
+    }
+
+    /// <summary>
     /// UC03, Q2: assigns the ticket to the least loaded agent of the department that handles its kind.
     /// 1. asks the actor's permission; then in one transaction:
     /// 2. loads the ticket, its handling department, that department's agents and their loads;

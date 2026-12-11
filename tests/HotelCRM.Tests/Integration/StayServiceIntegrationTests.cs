@@ -99,6 +99,36 @@ public class StayServiceIntegrationTests
         Assert.Empty(new InteractionRepository(reading).GetByCustomer(customerId));
     }
 
+    // A booking made ahead is valid, but the guest before has not been checked out of the room yet.
+    [Fact]
+    public void CheckIn_RoomStillOccupied_IsRefusedUntilTheGuestChecksOut()
+    {
+        using var database = new TestDatabase();
+        (int customerId, int currentId) = InsertGuestInHouse(database);
+        int nextId = InsertNextBooking(database, customerId, currentId);
+
+        using UnitOfWork unitOfWork = database.CreateUnitOfWork();
+        StayService service = NewService(unitOfWork, new FakeSurveyScheduler());
+
+        Assert.Throws<BusinessRuleException>(() => service.CheckIn(Receptionist(unitOfWork), nextId));
+        Assert.Equal(BookingStatus.Reserved, new BookingRepository(unitOfWork).FindById(nextId)!.Status);
+
+        service.CheckOut(Receptionist(unitOfWork), currentId);
+        service.CheckIn(Receptionist(unitOfWork), nextId);
+        Assert.Equal(BookingStatus.CheckedIn, new BookingRepository(unitOfWork).FindById(nextId)!.Status);
+    }
+
+    // The same room from today (10/12) for two nights, booked a week before.
+    private static int InsertNextBooking(TestDatabase database, int customerId, int currentId)
+    {
+        using UnitOfWork unitOfWork = database.CreateUnitOfWork();
+        var bookings = new BookingRepository(unitOfWork);
+        Room room = new RoomRepository(unitOfWork).FindById(bookings.FindById(currentId)!.RoomId)!;
+        return bookings.Add(new Booking(
+            0, customerId, room, new DateTime(2026, 12, 10), new DateTime(2026, 12, 12), ReceptionistId,
+            new DateTime(2026, 12, 3)));
+    }
+
     // ---- The reads of frm203 hold guests' data, so the service refuses the customer care agent ----
 
     [Fact]
