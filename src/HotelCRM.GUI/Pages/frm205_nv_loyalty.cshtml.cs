@@ -179,7 +179,7 @@ public sealed class frm205_nv_loyaltyModel : PageModel
         if (id is not int customerId)
         {
             Customers = _loyalty.SearchCustomers(Keyword, TableQuery.Read(Request));
-            return Page();
+            return TableQuery.PastLastPage(Request, Customers) ?? Page();
         }
 
         Account = _loyalty.GetLedger(customerId);
@@ -187,7 +187,7 @@ public sealed class frm205_nv_loyaltyModel : PageModel
         Ledger = new PagedResult<PointLedgerRow>(
             Account.Ledger.Skip(page.Skip).Take(page.Size).ToList(), Account.Ledger.Count, page);
         Rewards = _loyalty.GetRewards();
-        return Page();
+        return TableQuery.PastLastPage(Request, Ledger) ?? Page();
     }
 
     // After a refused POST the page is shown again with the toast, so its data is loaded again. That load is refused

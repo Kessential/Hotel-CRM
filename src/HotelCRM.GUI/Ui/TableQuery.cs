@@ -1,5 +1,6 @@
 using System.Globalization;
 using HotelCRM.Domain.Paging;
+using Microsoft.AspNetCore.Mvc;
 
 namespace HotelCRM.GUI.Ui;
 
@@ -30,5 +31,20 @@ public static class TableQuery
         int page = int.TryParse(request.Query[PageKey], NumberStyles.None, CultureInfo.InvariantCulture, out int p) ? p : 1;
         bool descending = bool.TryParse(request.Query[DescendingKey], out bool d) && d;
         return new PageRequest(page, size, request.Query[SortKey], descending);
+    }
+
+    /// <summary>
+    /// A redirect to the last page when the URL asks for one past it, e.g. after the only row of the last page
+    /// has left the filtered list. Null when the page on screen exists, and for a POST that shows its page again.
+    /// </summary>
+    public static IActionResult? PastLastPage<T>(HttpRequest request, PagedResult<T>? result)
+    {
+        if (result is null || result.Request.Page <= result.PageCount || !HttpMethods.IsGet(request.Method))
+        {
+            return null;
+        }
+
+        return new LocalRedirectResult(
+            QueryLinks.With(request, (PageKey, result.PageCount.ToString(CultureInfo.InvariantCulture))));
     }
 }

@@ -103,7 +103,7 @@ public sealed class frm203_nv_stayModel : PageModel
 
     /// <summary>
     /// The booking grid, or one stay when <paramref name="id"/> is given. An <c>?id=</c> no booking has (a hand-edited
-    /// address) shows the grid. A refusal goes back to the home page with the toast.
+    /// address) shows the grid with a toast. A refusal goes back to the home page with the toast.
     /// </summary>
     /// <param name="id">The stay to show, or null for the grid.</param>
     /// <param name="room">
@@ -368,6 +368,7 @@ public sealed class frm203_nv_stayModel : PageModel
         Detail = _stays.FindStay(id);
         if (Detail is null)
         {
+            TempData[ToastKeys.Error] = $"Không tìm thấy đặt phòng {id}.";
             return RedirectToPage("/frm203_nv_stay", new { id = (int?)null });
         }
 
@@ -399,7 +400,7 @@ public sealed class frm203_nv_stayModel : PageModel
             OfferRoom(room);
         }
 
-        return Page();
+        return TableQuery.PastLastPage(Request, Bookings) ?? Page();
     }
 
     // The booking modal as the room map's free cell asks for it: that room, tonight; the guest is still to be found.

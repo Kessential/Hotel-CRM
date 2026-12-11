@@ -354,6 +354,7 @@ body {
 }
 
 .hc-crumb {
+    flex: none; /* the page name stays whole; the search box gives way */
     display: flex;
     align-items: center;
     gap: 6px;
@@ -376,7 +377,9 @@ body {
     display: flex;
     align-items: center;
     gap: 6px;
-    width: 260px;
+    flex: 1 1 160px;
+    min-width: 0;
+    max-width: 260px;
     height: 36px;
     margin-left: auto;
     padding: 0 10px;
