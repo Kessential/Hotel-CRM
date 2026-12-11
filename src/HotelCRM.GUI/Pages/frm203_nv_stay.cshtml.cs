@@ -152,15 +152,16 @@ public sealed class frm203_nv_stayModel : PageModel
     {
         return ErrorHandler.Run(this, () =>
         {
-            // The search below checks no permission, and the answer holds guests' phone numbers.
-            HttpContext.GetActor().EnsureCanManageStays();
+            // The service checks too; this line also refuses the short keyword, which never reaches it.
+            Employee actor = HttpContext.GetActor();
+            actor.EnsureCanManageStays();
             if (keyword is null || keyword.Trim().Length < 2)
             {
                 return new JsonResult(new { items = Array.Empty<object>(), total = 0 });
             }
 
             PagedResult<CustomerRow> found = _stays.SearchCustomers(
-                keyword, new PageRequest(1, CustomerChoices, nameof(CustomerRow.FullName)));
+                actor, keyword, new PageRequest(1, CustomerChoices, nameof(CustomerRow.FullName)));
             return new JsonResult(new
             {
                 items = found.Items.Select(row => new { id = row.Id, label = $"{row.FullName} · {row.Phone} · {row.TierName}" }),
@@ -342,7 +343,7 @@ public sealed class frm203_nv_stayModel : PageModel
     // One place for the texts of a free room, used by the page and by the JSON answer.
     private IReadOnlyList<RoomChoice> RoomChoices(DateTime checkIn, DateTime checkOut)
     {
-        return _stays.FindAvailableRooms(checkIn, checkOut)
+        return _stays.FindAvailableRooms(HttpContext.GetActor(), checkIn, checkOut)
             .Select(room => new RoomChoice(
                 room.Id,
                 $"{room.Number} – {room.RoomType.Name} – {Fmt.Money(room.RoomType.PricePerNight)}",
@@ -365,7 +366,7 @@ public sealed class frm203_nv_stayModel : PageModel
         // As the grid: this page is closed to the agent (09-giao-dien.md 4.2).
         actor.EnsureCanManageStays();
 
-        Detail = _stays.FindStay(id);
+        Detail = _stays.FindStay(actor, id);
         if (Detail is null)
         {
             return RedirectToPage("/frm203_nv_stay", new { id = (int?)null });
@@ -381,7 +382,7 @@ public sealed class frm203_nv_stayModel : PageModel
         // Read before the permission check, so a refused room does not stay in the TempData cookie.
         object? offeredRoom = TempData[BookRoomKey];
         Employee actor = HttpContext.GetActor();
-        // The reads below check no permission; this page is closed to the agent (09-giao-dien.md 4.2).
+        // This page is closed to the agent (09-giao-dien.md 4.2); the service checks again.
         actor.EnsureCanManageStays();
 
         PageRequest page = TableQuery.Read(Request);
@@ -391,7 +392,7 @@ public sealed class frm203_nv_stayModel : PageModel
             page = new PageRequest(page.Page, page.Size, nameof(BookingRow.Id), descending: true);
         }
 
-        Bookings = _stays.Search(new BookingFilter(From, To, Status, Customer), page);
+        Bookings = _stays.Search(actor, new BookingFilter(From, To, Status, Customer), page);
         Today = _clock.Now.Date;
         QuickViews = BuildQuickViews(Today);
         if (offeredRoom is int room)

@@ -39,7 +39,7 @@
                         {
                             <tr>
                                 <td class="num"><a class="hc-rowlink hc-mono fw-semibold" asp-page="/frm205_nv_loyalty" asp-route-id="@customer.Id">@customer.Id</a></td>
-                                <td class="fw-semibold">@customer.FullName</td>
+                                <td><a class="hc-rowlink fw-semibold" asp-page="/frm205_nv_loyalty" asp-route-id="@customer.Id">@customer.FullName</a></td>
                                 <td class="hc-mono">@customer.Phone</td>
                                 <td>@customer.TierName</td>
                             </tr>
@@ -160,6 +160,7 @@ else
                                     <td id="offer-@reward.Id"><partial name="_StatusBadge" model="frm205_nv_loyaltyModel.RedeemBadge(block)" /></td>
                                     <td class="hc-nw text-end">
                                         <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#m-redeem-@reward.Id"
+                                                data-hc-values="@frm205_nv_loyaltyModel.RedeemValues(reward)"
                                                 disabled="@(block is not null)" aria-describedby="offer-@reward.Id">Đổi quà</button>
                                     </td>
                                 </tr>
