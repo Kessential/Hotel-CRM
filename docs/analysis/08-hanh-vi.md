@@ -19,7 +19,7 @@ Sơ đồ: `diagrams/seq-l2-close-ticket.puml` (ảnh `diagrams/seq-l2-close-tic
 | 6 | `SupportTicket.Close(now)` → `ResolvedState.Close(ticket, now)` | `now` lấy từ `IClock`. Phiếu chuyển việc cho trạng thái hiện tại; `ResolvedState` gọi `RecordClosure(now)` (ghi `ClosedAt`) rồi `MoveTo(ClosedState, now)` | Q1. Trạng thái khác Đã giải quyết dùng bản mặc định của `TicketState` → `BusinessRuleException` (E5, E7) |
 | 7 | `SupportTicket.MoveTo` → `ITicketObserver.OnStateChanged(change)` | đổi `State`, tạo `TicketStateChange(Id, CustomerId, Title, "Resolved", "Closed", now, GoodwillPoints)`, gọi từng observer theo thứ tự đăng ký | **xuyên phân hệ** (L2). `change.IsClosing = true` |
 | 8 | `GoodwillPointsObserver`, `InteractionLogger` (**TV2**) | `GoodwillPointsObserver`: đọc khách kèm tổng sổ điểm (điểm đã tích) **trước** khi ghi; ghi `point_transactions` (Thiện chí, +`GoodwillPoints`: khiếu nại 50, loại khác 10, gắn `TicketId`); `Customer.EarnPoints` cộng điểm, xét hạng; cập nhật `customers.Tier` (bảng `customers` không có cột điểm, `06-erd.md` mục 3). `InteractionLogger`: ghi `interactions` (kênh `System`, gắn `TicketId`). Cả hai chỉ ghi khi `change.IsClosing` | Q12, Q9. Đọc trước khi ghi để dòng mới không bị cộng hai lần khi xét hạng. Sơ đồ vẽ tới mức bảng được đọc, ghi; chi tiết bên trong là phần TV2 |
-| 9 | `ITicketRepository` | lưu phiếu (`State = Closed`, `ClosedAt`); thêm một `TicketLog` (`Action = Close`, `Resolved → Closed`, `EmployeeId = actor.Id`, `At = now`) | Q1 (mỗi thao tác đúng một dòng nhật ký). Tên hàm của repository chốt khi TV1 đưa repository mẫu lên (`07-thiet-ke-lop.md` mục 2.4) |
+| 9 | `TicketService.Save` → `ITicketRepository.Update`, `ITicketRepository.AddLog` | lưu phiếu (`State = Closed`, `ClosedAt`); thêm một `TicketLog` (`Action = Close`, `Resolved → Closed`, `EmployeeId = actor.Id`, `At = now`) | Q1 (mỗi thao tác đúng một dòng nhật ký) |
 | 10 | `IUnitOfWork` | **COMMIT** nếu mọi bước thành công; **ROLLBACK** và ném lại đúng ngoại lệ đó nếu một bước lỗi | khung `alt` trên sơ đồ (E10) |
 | 11 | `ErrorHandler` → trang | thành công: toast "Đã đóng phiếu yêu cầu 12; khách được cộng 50 điểm thiện chí."; lỗi: toast lỗi tiếng Việt, lỗi không lường trước ghi `logs/error.log` | `09-giao-dien.md` mục 2 |
 
@@ -43,20 +43,38 @@ Hai điểm thiết kế đi kèm:
 Đặt breakpoint ở dòng đầu của `GoodwillPointsObserver.OnStateChanged` (lớp của TV2), chạy `dotnet run --project src/HotelCRM.GUI` ở chế độ Debug, đăng nhập Quản lý, mở một phiếu Đã giải quyết trên `frm104_nv_ticket_process?id=…`, bấm "Đóng phiếu" → "Thực hiện". Cửa sổ Call Stack (khung đang dừng ở trên cùng, người gọi ở dưới):
 
 ```
-GoodwillPointsObserver.OnStateChanged        ← dừng ở đây, đã sang phân hệ TV2
-SupportTicket.MoveTo
-ResolvedState.Close
-SupportTicket.Close
-TicketService.Close.AnonymousMethod          (thân lambda truyền vào Execute)
-UnitOfWork.Execute
-TicketService.Close
-frm104_nv_ticket_processModel.OnPostClose.AnonymousMethod   (lambda truyền vào ErrorHandler.Run)
-ErrorHandler.Run
-frm104_nv_ticket_processModel.OnPostClose
-[External Code]                              (ASP.NET Core; ẩn khi bật Just My Code)
+GoodwillPointsObserver.OnStateChanged(change)       ← dừng ở đây, đã sang phân hệ TV2
+SupportTicket.MoveTo(next, now)                     SupportTicket.cs:307   (vòng phát sự kiện)
+ResolvedState.Close(ticket, now)                    ResolvedState.cs:29
+SupportTicket.Close(now)                            SupportTicket.cs:264
+TicketService.<>c__DisplayClass…<Close>b__0()       TicketService.cs:394   (lambda truyền vào Execute)
+UnitOfWork.<>c__DisplayClass…<Execute>b__0()        UnitOfWork.cs:35       (Execute(Action) bọc lại thành Func)
+UnitOfWork.Execute<T>(work)                         UnitOfWork.cs:54       (mở giao dịch, chờ commit)
+UnitOfWork.Execute(work)                            UnitOfWork.cs:33
+TicketService.Close(actor, ticketId)                TicketService.cs:388
+frm104_nv_ticket_processModel.OnPostClose lambda    (lambda truyền vào ErrorHandler.Run)
+ErrorHandler.Run(page, handler, onRefused)
+frm104_nv_ticket_processModel.OnPostClose(id)
+[External Code]                                     (ASP.NET Core; ẩn khi bật Just My Code)
 ```
 
+Chín khung trên cùng (tới `TicketService.Close`) chép từ `Environment.StackTrace` lấy trong một observer thử gắn vào `TicketService` trên CSDL seed (P4-M1, 09/12, code `v2` = `8974702`); ba khung của trang theo code `frm104_nv_ticket_process.cshtml.cs`. Visual Studio/Rider hiện lambda là `TicketService.Close.AnonymousMethod__0` thay cho tên `<>c__DisplayClass…` của trình biên dịch. `UnitOfWork.Execute` có ba khung vì bản `Execute(Action)` gọi bản `Execute<T>(Func<T>)`: chỉ bản `Execute<T>` mở, commit, rollback giao dịch.
+
 Đọc Call Stack theo sơ đồ, từ dưới lên: trang → `ErrorHandler` → `TicketService` → giao dịch → Context của State (`SupportTicket.Close`) → ConcreteState (`ResolvedState.Close`) → Subject phát sự kiện (`MoveTo`) → Observer. `TicketService` không gọi tên `GoodwillPointsObserver` ở đâu cả: chỉ Call Stack (hoặc `Program.cs`) cho thấy ai nhận sự kiện.
+
+**Bảng breakpoint L2** (số dòng theo `v2` = `8974702`; đổi code thì dò lại bằng tên hàm):
+
+| # | Đặt breakpoint ở | Bước 1.1 | Thấy gì khi dừng |
+|---|---|---|---|
+| 1 | `frm104_nv_ticket_process.cshtml.cs:132` `_tickets.Close(actor, id)` trong `OnPostClose` | 1 | `actor` là `Manager` (Trần Thị Mai, Id 2) nạp từ cookie; `id` = 30 |
+| 2 | `Employee.cs:173` `EnsureCanClose` | 2 | `Manager.CanClose()` (`Manager.cs:86`) trả `true`; đăng nhập `an` (Agent) thì ném `AuthorizationException`, Call Stack không có `UnitOfWork.Execute` |
+| 3 | `UnitOfWork.cs:41` `Execute<T>` | 3 | `_transaction` đang `null` → mở giao dịch mới (`BEGIN IMMEDIATE`); lời gọi lồng nhau thì đi nhánh `return work()` |
+| 4 | `TicketService.cs:437` `Load` và `:443` `ticket.Attach(observer)` | 4, 5 | `_observers` có 2 phần tử theo thứ tự `Program.cs`: `GoodwillPointsObserver`, `InteractionLogger` |
+| 5 | `ResolvedState.cs:28` `RecordClosure(now)` | 6 | `ticket.State` là `ResolvedState`; phiếu ở trạng thái khác không tới đây (`TicketState.Close` mặc định ném lỗi) |
+| 6 | `SupportTicket.cs:307` `observer.OnStateChanged(change)` | 7 | `change`: `FromState = "Resolved"`, `ToState = "Closed"`, `GoodwillPoints = 50`; `State` đã là `ClosedState` |
+| 7 | `GoodwillPointsObserver.cs:43` `_points.Add(...)`, `InteractionLogger.cs:34` `_interactions.Add(...)` (lớp TV2, chỉ đặt breakpoint, không sửa) | 8 | ghi `point_transactions` +50 (Goodwill, `TicketId = 30`), `interactions` kênh `System`; kết nối khác (`sqlite3`) chưa thấy hai dòng này vì chưa commit |
+| 8 | `TicketService.cs:497` `_tickets.Update`, `:498` `_tickets.AddLog` | 9 | dòng nhật ký `Close`, `Resolved → Closed`, `EmployeeId = 2` |
+| 9 | `UnitOfWork.cs:55` `Commit(transaction)` / `:60` `transaction.Rollback()` | 10 | đường thành công dừng ở `:55`; chạy TC1-12 trong debugger thì dừng ở `:60` sau khi `ThrowingTicketObserver` ném |
 
 Xem thêm khi đang dừng:
 - Locals: `change.FromState = "Resolved"`, `change.ToState = "Closed"`, `change.IsClosing = true`, `change.GoodwillPoints = 50` với phiếu khiếu nại.

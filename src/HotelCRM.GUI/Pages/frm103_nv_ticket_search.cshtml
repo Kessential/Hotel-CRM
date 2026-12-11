@@ -113,7 +113,7 @@
                         <partial name="_SortHeader" model='new SortHeader("created", "Ngày lập", rows.Request, HiddenByDefault: true)' />
                         <th data-col="type" data-label="Loại" data-hc-default-hidden>Loại</th>
                         <th data-col="customer" data-label="Khách">Khách</th>
-                        <th data-col="room" data-label="Phòng">Phòng</th>
+                        <th data-col="room" data-label="Phòng" data-hc-default-hidden>Phòng</th>
                         <th data-col="title" data-label="Tiêu đề">Tiêu đề</th>
                         <partial name="_SortHeader" model='new SortHeader("priority", "Ưu tiên", rows.Request)' />
                         <partial name="_SortHeader" model='new SortHeader("state", "Trạng thái", rows.Request)' />
@@ -144,7 +144,7 @@
                                 @* Q2 assigns only Open and InProgress tickets. *@
                                 @if (t.State.IsActive)
                                 {
-                                    <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#m-assign"
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#m-assign"
                                             data-hc-title="@frm103_nv_ticket_searchModel.AssignTitle(row)"
                                             data-hc-values="@frm103_nv_ticket_searchModel.AssignValues(row)"
                                             disabled="@(!Model.CanAssign)" aria-describedby="@lockedBy">Phân công</button>
