@@ -37,7 +37,7 @@
                     <th data-col="name" data-label="Tên dịch vụ">Tên dịch vụ</th>
                     <th data-col="category" data-label="Nhóm">Nhóm</th>
                     <th data-col="price" data-label="Giá (đ)" class="num">Giá (đ)</th>
-                    <th data-col="active" data-label="Còn cung cấp">Còn cung cấp</th>
+                    <th data-col="active" data-label="Trạng thái">Trạng thái</th>
                     <th><span class="visually-hidden">Thao tác</span></th>
                 </tr>
             </thead>
@@ -48,7 +48,16 @@
                         <td data-col="name" class="fw-semibold">@service.Name</td>
                         <td data-col="category">@service.Category</td>
                         <td data-col="price" class="num">@Fmt.Money(service.Price)</td>
-                        <td data-col="active"><partial name="_StatusBadge" model="frm208_dm_serviceModel.ActiveBadge(service)" /></td>
+                        <td data-col="active">
+                            @if (frm208_dm_serviceModel.ActiveBadge(service) is { } badge)
+                            {
+                                <partial name="_StatusBadge" model="badge" />
+                            }
+                            else
+                            {
+                                <span class="text-secondary">Đang cung cấp</span>
+                            }
+                        </td>
                         <td class="hc-nw text-end">
                             <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#m-service"
                                     data-hc-title="Sửa dịch vụ @service.Name" data-hc-values="@frm208_dm_serviceModel.EditValues(service)"

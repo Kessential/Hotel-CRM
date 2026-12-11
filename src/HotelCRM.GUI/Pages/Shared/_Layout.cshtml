@@ -69,7 +69,7 @@
                 </div>
                 <form class="hc-search" method="get" action="/frm201_dm_customer" role="search">
                     <i class="bi bi-search" aria-hidden="true"></i>
-                    <input type="search" name="q" placeholder="Tìm khách theo tên, SĐT, email" aria-label="Tìm khách" />
+                    <input type="search" name="q" placeholder="Tên, SĐT, email khách" aria-label="Tìm khách theo tên, SĐT, email" />
                 </form>
                 <span class="hc-ver" title="Phiên bản phần mềm">v@(version?.ToString(2))</span>
                 @* Who is logged in (09-giao-dien.md 1): name, then department and role. The Error page also uses this
@@ -97,7 +97,7 @@
                 <div class="hc-ph">
                     <div>
                         <h1>@ViewData["Title"]</h1>
-                        <div class="hc-map">@pagePath.TrimStart('/')@(ViewData["Trace"] is string trace ? " · " + trace : "")</div>
+                        <div class="hc-trace">@pagePath.TrimStart('/')@(ViewData["Trace"] is string trace ? " · " + trace : "")</div>
                     </div>
                     <div class="hc-phr">@await RenderSectionAsync("PageActions", required: false)</div>
                 </div>
