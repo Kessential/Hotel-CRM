@@ -95,6 +95,21 @@ public sealed class Room : IEntity
             : $"Phòng {Number} đã có đặt phòng từ {conflict.CheckInDate:dd/MM/yyyy} đến {conflict.CheckOutDate:dd/MM/yyyy}.");
     }
 
+    /// <summary>
+    /// Q8: stops a check-in while another guest is still in this room. A booking made for later nights is valid when it
+    /// is taken (<see cref="EnsureAvailable"/>), but the guest before it may not have been checked out by then.
+    /// </summary>
+    /// <param name="bookings">Bookings as stored, with the one being checked in still Reserved; other rooms are ignored.</param>
+    /// <exception cref="BusinessRuleException">A booking of this room is CheckedIn.</exception>
+    public void EnsureVacant(IEnumerable<Booking> bookings)
+    {
+        if (bookings.FirstOrDefault(b => b.RoomId == Id && b.Status == BookingStatus.CheckedIn) is { } occupant)
+        {
+            throw new BusinessRuleException(
+                $"Phòng {Number} còn khách đang ở (đặt phòng {occupant.Id}). Trả phòng cho khách này trước.");
+        }
+    }
+
     /// <summary>No two rooms share a number. The service looks the number up; this class decides.</summary>
     /// <param name="numberTaken">Whether another room already uses <see cref="Number"/>.</param>
     /// <exception cref="BusinessRuleException">The number is taken.</exception>
