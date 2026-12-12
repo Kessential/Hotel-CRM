@@ -318,9 +318,9 @@ else
             </div>
         </form>
 
-        @* Lock: a question with a red "Thực hiện" (09-giao-dien.md 3.3); unlock: an ordinary modal. *@
+        @* Lock: a question with a red "Khóa tài khoản" (09-giao-dien.md 3.3); unlock: an ordinary modal. *@
         <form method="post" asp-page-handler="SetActive" asp-route-id="@departmentId"
-              hc-modal="m-lock" hc-modal-title="@Model.ActiveTitle(false)" hc-modal-danger="true">
+              hc-modal="m-lock" hc-modal-title="@Model.ActiveTitle(false)" hc-modal-danger="true" hc-modal-submit-text="Khóa tài khoản">
             <input type="hidden" asp-for="ActiveForm.EmployeeId" id="lock-employee-id" />
             @* Plain input: the row button sets it through data-hc-values (form.js empties hidden fields first). *@
             <input type="hidden" name="ActiveForm.IsActive" value="false" />
