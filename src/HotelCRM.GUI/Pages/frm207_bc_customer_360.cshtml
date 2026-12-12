@@ -1,5 +1,6 @@
 @page
 @model frm207_bc_customer_360Model
+@using HotelCRM.GUI.Customers
 @{
     ViewData["Title"] = "Báo cáo & dashboard 360";
     ViewData["Trace"] = "F8.2 · UC11";
@@ -104,7 +105,7 @@
                             @foreach (var row in tiers)
                             {
                                 <tr>
-                                    <td><partial name="_StatusBadge" model="new StatusBadge(row.TierName, Tone.Accent)" /></td>
+                                    <td><partial name="_StatusBadge" model="CustomerBadges.Tier(row.TierName)" /></td>
                                     <td class="num">@Fmt.Number(row.CustomerCount)</td>
                                     <td class="num">@Fmt.Money(row.TotalSpent)</td>
                                     <td class="num">@Fmt.Number(row.PointsEarned)</td>
@@ -220,7 +221,7 @@
                         <tr>
                             <td data-col="CustomerId" class="num">@row.CustomerId</td>
                             <td data-col="FullName" class="fw-semibold">@row.FullName</td>
-                            <td data-col="TierName"><partial name="_StatusBadge" model="new StatusBadge(row.TierName, Tone.Accent)" /></td>
+                            <td data-col="TierName"><partial name="_StatusBadge" model="CustomerBadges.Tier(row.TierName)" /></td>
                             <td data-col="StayCount" class="num">@Fmt.Number(row.StayCount)</td>
                             <td data-col="TotalSpent" class="num">@Fmt.Money(row.TotalSpent)</td>
                             <td data-col="TicketCount" class="num">@Fmt.Number(row.TicketCount)</td>
