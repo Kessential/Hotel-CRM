@@ -1,6 +1,7 @@
 @page
 @model frm205_nv_loyaltyModel
 @using HotelCRM.Domain.Loyalty
+@using HotelCRM.GUI.Customers
 @{
     var account = Model.Account;
     ViewData["Title"] = account is null ? "Sổ điểm & đổi quà" : account.Customer.FullName;
@@ -41,7 +42,7 @@
                                 <td class="num"><a class="hc-rowlink hc-mono fw-semibold" asp-page="/frm205_nv_loyalty" asp-route-id="@customer.Id">@customer.Id</a></td>
                                 <td><a class="hc-rowlink fw-semibold" asp-page="/frm205_nv_loyalty" asp-route-id="@customer.Id">@customer.FullName</a></td>
                                 <td class="hc-mono">@customer.Phone</td>
-                                <td><partial name="_StatusBadge" model="new StatusBadge(customer.TierName, Tone.Accent)" /></td>
+                                <td><partial name="_StatusBadge" model="CustomerBadges.Tier(customer.TierName)" /></td>
                             </tr>
                         }
                         @if (customers.Items.Count == 0)
@@ -73,7 +74,7 @@ else
     <div class="hc-dcard">
         <span class="hc-dcode">@account.Customer.Id</span>
         <h2 class="hc-dname">@account.Customer.FullName</h2>
-        <partial name="_StatusBadge" model="new StatusBadge(tier.Name, Tone.Accent)" />
+        <partial name="_StatusBadge" model="CustomerBadges.Tier(tier.Name)" />
     </div>
 
     <div class="hc-stats">
