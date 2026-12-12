@@ -208,7 +208,7 @@ public sealed class frm103_nv_ticket_searchModel : PageModel
             Keyword: string.IsNullOrWhiteSpace(Keyword) ? null : Keyword.Trim(),
             OverdueOnly: Late);
         Result = _tickets.Search(actor, filter, TableQuery.Read(Request));
-        return Page();
+        return TableQuery.PastLastPage(Request, Result.Rows) ?? Page();
     }
 
     // After a refused assignment the grid and the modal are drawn again; if even that is refused, go home.
