@@ -173,7 +173,10 @@ public sealed class frm105_nv_surveyModel : PageModel
             AllStatus => null,
             _ => SurveyStatus.Pending,
         };
-        Rows = _surveys.GetPending(HttpContext.GetActor(), new SurveyFilter(status, CustomerName, From, To));
+        // The survey waiting longest first: it is the one most likely to be forgotten (a completed one has no wait).
+        Rows = _surveys.GetPending(HttpContext.GetActor(), new SurveyFilter(status, CustomerName, From, To))
+            .OrderByDescending(row => row.WaitingDays ?? -1)
+            .ToList();
         return Page();
     }
 

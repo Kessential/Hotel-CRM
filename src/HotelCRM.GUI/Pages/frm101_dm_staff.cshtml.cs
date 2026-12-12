@@ -2,8 +2,10 @@ using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using HotelCRM.BLL.Services;
 using HotelCRM.Domain.Common;
+using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Staff;
 using HotelCRM.Domain.Tickets.States;
+using HotelCRM.GUI.Tickets;
 using HotelCRM.GUI.Ui;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -22,14 +24,16 @@ namespace HotelCRM.GUI.Pages;
 public sealed class frm101_dm_staffModel : PageModel
 {
     /// <summary>Line under the page header when the buttons are locked (09-giao-dien.md 3.3).</summary>
-    public const string LockedReason = "Chỉ Admin thêm, sửa phòng ban, nhân viên và tài khoản.";
+    public const string LockedReason = "Chỉ Quản trị hệ thống thêm, sửa phòng ban, nhân viên và tài khoản.";
 
     private readonly EmployeeService _staff;
+    private readonly IClock _clock;
 
     /// <summary>Creates the page with the request's EmployeeService.</summary>
-    public frm101_dm_staffModel(EmployeeService staff)
+    public frm101_dm_staffModel(EmployeeService staff, IClock clock)
     {
         _staff = staff;
+        _clock = clock;
     }
 
     /// <summary>Every department with its figures: the Master table, and the department list of the employee form.</summary>
@@ -43,6 +47,9 @@ public sealed class frm101_dm_staffModel : PageModel
     /// second barrier; EmployeeService checks again.
     /// </summary>
     public bool CanManage { get; private set; }
+
+    /// <summary>The logged-in employee, whose own row has no "Khóa" (the Domain refuses to lock oneself).</summary>
+    public int ActorId { get; private set; }
 
     /// <summary>Fields of the add/edit department modal.</summary>
     public DepartmentInput DepartmentForm { get; set; } = new();
@@ -173,12 +180,10 @@ public sealed class frm101_dm_staffModel : PageModel
         return new StatusBadge(ticket.StateDisplayName, ticket.State == OpenState.StateName ? Tone.Info : Tone.Warning);
     }
 
-    /// <summary>Badge of the SLA deadline: red "Quá hạn …" once passed, the deadline otherwise.</summary>
-    public static StatusBadge SlaBadge(HeldTicketRow ticket)
+    /// <summary>Badge of the SLA deadline, worded as on frm103 and frm104: "Còn 3 giờ", "Quá hạn 2 ngày".</summary>
+    public StatusBadge SlaBadge(HeldTicketRow ticket)
     {
-        return ticket.IsOverdue
-            ? new StatusBadge($"Quá hạn · {Fmt.DateAndTime(ticket.DueAt)}", Tone.Danger)
-            : new StatusBadge(Fmt.DateAndTime(ticket.DueAt), Tone.Neutral);
+        return TicketBadges.Due(ticket.DueAt, _clock.Now, ticket.IsOverdue);
     }
 
     /// <summary>Values the "Sửa" button of a row puts in the employee modal (form.js); the password stays empty.</summary>
@@ -240,6 +245,7 @@ public sealed class frm101_dm_staffModel : PageModel
         Departments = _staff.GetDepartments(actor);
         Detail = id is int departmentId ? _staff.GetEmployees(actor, departmentId) : null;
         CanManage = actor.CanManageStaff();
+        ActorId = actor.Id;
         return Page();
     }
 

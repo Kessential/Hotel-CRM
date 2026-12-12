@@ -17,6 +17,9 @@ namespace HotelCRM.GUI.Pages;
 /// </summary>
 public sealed class frm000_loginModel : PageModel
 {
+    /// <summary>TempData key set by <see cref="OnPostLogout"/>, so the login card confirms the logout.</summary>
+    public const string LoggedOutKey = "frm000.loggedOut";
+
     private readonly AuthService _auth;
 
     /// <summary>Creates the page with the request's AuthService.</summary>
@@ -59,6 +62,8 @@ public sealed class frm000_loginModel : PageModel
     public IActionResult OnPostLogout()
     {
         // As with SignIn: this request is on the cookie's LogoutPath, so the handler redirects to RedirectUri.
+        // TempData lives in its own cookie, so the flag survives the sign-out and the redirect.
+        TempData[LoggedOutKey] = "1";
         return ErrorHandler.Run(this, () => SignOut(
             new AuthenticationProperties { RedirectUri = Url.Page("/frm000_login") },
             CookieAuthenticationDefaults.AuthenticationScheme));

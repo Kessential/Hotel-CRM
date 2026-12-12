@@ -45,6 +45,11 @@
         </div>
         <partial name="_FilterActions" />
     </form>
+    @if (Model.From is not null || Model.To is not null)
+    {
+        @* The date boxes follow the browser's language (mm/dd on an English browser): the range is repeated in dd/MM/yyyy. *@
+        <p class="form-text mb-1"><strong>Trả phòng@(Model.From is { } from ? $" từ {Fmt.Date(from)}" : "")@(Model.To is { } to ? $" đến {Fmt.Date(to)}" : "")</strong></p>
+    }
     <p class="form-text">Phiếu Chờ được tạo tự động khi khách trả phòng. "Đã khảo sát" và "Tất cả" mặc định lấy 30 ngày trả phòng gần nhất.</p>
 
     @if (Model.Rows is { } rows)
@@ -98,12 +103,10 @@ else
     var names = detail.Criteria.ToDictionary(c => c.Id, c => c.Name);
     int scored = pending ? Model.Input.Scores.Count(pair => pair.Value is not null) : s.Answers.Count;
     int total = pending ? detail.Criteria.Count : s.Answers.Count;
-    var tiles = new[]
+    // Meaning of each score, shown once above the criteria and read out with each button.
+    var scoreNames = new Dictionary<int, string>
     {
-        new StatTile("Mã đặt phòng", stay.BookingId.ToString(), "journal-text"),
-        new StatTile("Ngày trả phòng", Fmt.Date(s.CreatedAt), "box-arrow-right"),
-        new StatTile("Số tiêu chí", Fmt.Number(total), "list-check"),
-        new StatTile("Đã chấm", $"{scored}/{total}", "star-half"),
+        [1] = "Rất không hài lòng", [2] = "Không hài lòng", [3] = "Bình thường", [4] = "Hài lòng", [5] = "Rất hài lòng",
     };
 
     <div class="hc-dtop">
@@ -114,13 +117,16 @@ else
         <h2 class="hc-dname">@stay.CustomerName</h2>
         <partial name="_StatusBadge" model="frm105_nv_surveyModel.StatusBadge(s.Status)" />
         <partial name="_StatusBadge" model="TicketBadges.Tier(detail.TierName)" />
-    </div>
-
-    <div class="hc-stats">
-        @foreach (var tile in tiles)
-        {
-            <partial name="_StatTile" model="tile" />
-        }
+        @* The header carries the facts of the stay; no row of tiles, so the scoring starts higher on the page. *@
+        <dl class="hc-dinfo">
+            <div><dt>Mã đặt phòng</dt><dd>@stay.BookingId</dd></div>
+            <div><dt>Phòng</dt><dd class="hc-mono">@stay.RoomNumber</dd></div>
+            <div><dt>Ngày trả phòng</dt><dd>@Fmt.Date(s.CreatedAt)</dd></div>
+            <div>
+                <dt>Điện thoại</dt>
+                <dd><a href="tel:@detail.CustomerPhone" class="hc-mono"><i class="bi bi-telephone" aria-hidden="true"></i> @detail.CustomerPhone</a></dd>
+            </div>
+        </dl>
     </div>
 
     <div class="card">
@@ -139,6 +145,9 @@ else
                 @if (pending)
                 {
                     <form method="post" asp-page-handler="Complete" asp-route-id="@s.Id" id="survey-form">
+                        <p class="form-text mt-0" id="score-scale">
+                            Thang điểm: @string.Join(" · ", scoreNames.Select(pair => $"{pair.Key} {pair.Value}")).
+                        </p>
                         @foreach (var c in detail.Criteria)
                         {
                             string key = frm105_nv_surveyModel.ScoreKey(c.Id);
@@ -152,8 +161,9 @@ else
                                         {
                                             string id = $"score-{c.Id}-{score}";
                                             <input type="radio" class="btn-check @(error is not null && score == SatisfactionSurvey.MinScore ? "is-invalid" : null)"
-                                                   name="@key" id="@id" value="@score" checked="@(chosen == score)" data-hc-score />
-                                            <label class="btn btn-outline-primary" for="@id">@score</label>
+                                                   name="@key" id="@id" value="@score" checked="@(chosen == score)" data-hc-score
+                                                   aria-label="@score điểm, @scoreNames.GetValueOrDefault(score)" />
+                                            <label class="btn btn-outline-primary" for="@id" title="@scoreNames.GetValueOrDefault(score)">@score</label>
                                         }
                                     </div>
                                 </div>
@@ -171,7 +181,10 @@ else
                             <label asp-for="Input.Comment" class="form-label">Ý kiến khác</label>
                             <textarea asp-for="Input.Comment" class="form-control" rows="3"></textarea>
                         </div>
-                        <button type="submit" class="btn btn-primary"><i class="bi bi-save" aria-hidden="true"></i> Lưu khảo sát</button>
+                        <div class="d-flex align-items-center gap-3">
+                            <button type="submit" class="btn btn-primary"><i class="bi bi-save" aria-hidden="true"></i> Lưu khảo sát</button>
+                            <span class="form-text m-0">Lưu xong phiếu không sửa được; xem lại điểm trước khi lưu.</span>
+                        </div>
                     </form>
                 }
                 else

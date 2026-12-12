@@ -59,6 +59,32 @@ public class AssigneePickTests
         Assert.Equal("Bộ phận Kỹ thuật không còn nhân viên nào nhận thêm được phiếu yêu cầu.", exception.Message);
     }
 
+    [Fact]
+    public void FindAssignee_Q2Example_ReturnsSameAgentAsPickAssignee()
+    {
+        // Arrange: the worked example above; "Tự động" on frm104 shows Bình (8) before the click.
+        Agent[] agents = { Technician(10, "Dũng"), Technician(9, "Cường"), Technician(8, "Bình"), Technician(7, "An") };
+        var counts = new Dictionary<int, int> { [7] = 2, [8] = 1, [9] = 1, [10] = 5 };
+
+        // Act
+        Agent? found = Engineering.FindAssignee(agents, counts, TicketTestData.MaxActive);
+
+        // Assert
+        Assert.Equal(8, found?.Id);
+    }
+
+    [Fact]
+    public void FindAssignee_OnlyTheHolderCanTake_ReturnsNull()
+    {
+        // Act: An (7) is full, Bình (8) already holds the ticket; the preview says nobody instead of throwing.
+        Agent? found = Engineering.FindAssignee(
+            new[] { Technician(7, "An"), Technician(8, "Bình") },
+            new Dictionary<int, int> { [7] = 5, [8] = 1 }, TicketTestData.MaxActive, holderId: 8);
+
+        // Assert
+        Assert.Null(found);
+    }
+
     private static Agent Technician(int id, string name)
     {
         return new Agent(id, name, "0901000000", "kt@hotel.example", $"kt{id}", "hash", "salt", Engineering);

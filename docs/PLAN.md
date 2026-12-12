@@ -214,10 +214,10 @@ Tên trang chốt 27/11 theo khung slide 24–25 của HuongdanXDHTTTQL, viết 
 **Quy ước giao diện (chốt 27/11; bản mẫu bấm được do TV1 dựng, link trong bản kế hoạch chuyển đổi):**
 - Bố cục: thanh bên trái nhóm theo phân hệ, thu gọn còn icon (nhớ bằng localStorage); thanh trên có tên trang, ô tìm khách, bộ phận và vai trò người dùng, số phiên bản, Đăng xuất. Chỉ giao diện sáng, chỉ máy tính (từ 1280px), mật độ vừa (cỡ mặc định của Bootstrap), hiệu ứng nhẹ (~150 ms, tắt khi máy đặt giảm chuyển động).
 - Màu và chữ: tông Navy & đồng thau ghi đè biến `--bs-*` trong `site.css`; Cormorant Garamond cho tiêu đề trang, tên khách, trang đăng nhập (mã như `KH001` vẫn dùng chữ không chân); Be Vietnam Pro cho mọi chữ khác.
-- Thêm/sửa bằng Bootstrap modal, nút "Thực hiện" / "Hủy bỏ"; modal xóa hoặc hủy có tiêu đề dạng câu hỏi và nút "Thực hiện" màu đỏ; server báo lỗi thì mở lại modal kèm lỗi.
+- Thêm/sửa bằng Bootstrap modal, nút "Thực hiện" / "Hủy bỏ"; server báo lỗi thì mở lại modal kèm lỗi. Modal xác nhận xóa, hủy hoặc khóa có tiêu đề dạng câu hỏi; nút xác nhận màu đỏ ghi đúng hành động ("Hủy đặt phòng", "Khóa tài khoản"), nút đóng ghi "Quay lại", để không bấm nhầm nút đỏ "Thực hiện" đứng cạnh "Hủy bỏ" (sửa 09/12, đề xuất ở PR #95, cả hai đồng ý).
 - Master-Detail: trang danh sách → trang chi tiết có tab; đầu trang chi tiết chung một kiểu (link quay lại, thẻ có tên, nhãn, thông tin); khối tổng tính khi tải trang, không lưu CSDL.
 - Bảng dùng chung: phân trang và sắp xếp ở server, chọn cột (JS + localStorage), tiêu đề cố định khi cuộn (`position: sticky`); cột đầu là liên kết tới trang chi tiết; bảng rỗng có câu hướng dẫn.
-- Thông báo: toast ở góc (đọc `TempData` sau khi lưu); toast lỗi không tự tắt, có nút đóng. Nút bị khoá theo vai trò hoặc quy tắc có một dòng nêu lý do.
+- Thông báo: toast ở góc (đọc `TempData` sau khi lưu); toast lỗi không tự tắt, có nút đóng. Nút bị khoá theo vai trò hoặc quy tắc có một dòng nêu lý do; riêng thao tác theo trạng thái của từng dòng trong bảng thì chỉ hiện nút mà trạng thái cho phép, không hiện nút khóa (sửa 09/12, PR #95).
 - Lỗi nhập hiện cạnh ô (`is-invalid` + `invalid-feedback`, gắn `aria-describedby`); con trỏ nhảy tới ô lỗi đầu tiên.
 - Tương phản đạt WCAG 2.1 AA: chữ ≥ 4,5:1, viền ô nhập và vòng focus ≥ 3:1; trang có `lang="vi"`.
 - Nhãn trạng thái màu cho phiếu yêu cầu, hạn SLA, lưu trú, hạng thành viên; nhãn đọc được bằng chữ, không chỉ dựa vào màu.
@@ -263,7 +263,7 @@ Nguyên tắc: service tra cứu dữ liệu, lớp Domain quyết định và n
 | Q5 | 1 | Chỉ ghi khảo sát cho phiếu đang Chờ (tạo lúc trả phòng); mỗi lưu trú một phiếu; chấm đủ mọi tiêu chí đang dùng; điểm 1–5 | `SatisfactionSurvey.Complete` |
 | Q6 | chung | Phân quyền theo ma trận ở tầng Service; Admin vượt mọi quyền; bắt đầu/giải quyết chỉ người được giao (hoặc Admin) | `Employee` + 4 lớp con; TV1 cài nền + quyền ticket, TV2 cài kiểm quyền trong service của mình |
 | Q7 | 2 | SĐT 10 số bắt đầu bằng 0, email hợp lệ, CCCD 12 số; không trùng SĐT/email/CCCD | `Person`, `Customer`, `Customer.EnsureUnique` |
-| Q8 | 2 | Ngày trả > ngày nhận; phòng không trùng lịch với booking chưa hủy; giá/đêm chốt lúc đặt; chỉ nhận phòng trong [ngày nhận, ngày trả); chỉ hủy booking chưa nhận phòng | `Booking`, `Room.EnsureAvailable` |
+| Q8 | 2 | Ngày trả > ngày nhận; phòng không trùng lịch với booking chưa hủy; khách Đang ở đã qua ngày trả (Quá hạn) giữ phòng hết đêm nay cho tới khi trả phòng (sửa 09/12, PR #96); giá/đêm chốt lúc đặt; chỉ nhận phòng trong [ngày nhận, ngày trả); chỉ hủy booking chưa nhận phòng | `Booking` (`HoldsRoomUntil`), `Room.EnsureAvailable` |
 | Q9 | 2 | Trả phòng: điểm = tiền phòng / 10.000đ × hệ số tích điểm của hạng (làm tròn xuống); hạng tính theo tổng điểm đã tích (không trừ điểm đã đổi), có thể lên nhiều bậc, không bao giờ hạ | `MembershipTier` (+ hệ số tích điểm), `Customer.EarnPoints` |
 | Q10 | 2 | Đổi quà: số dư ≥ điểm quy đổi; hạng ≥ hạng tối thiểu của quà; quà còn số lượng; số dư không bao giờ âm; điểm quy đổi chốt lúc đổi | `Reward`, `Customer.SpendPoints` |
 | Q11 | 2 | Danh sách chiến dịch = phân khúc đã chọn ∩ khách đồng ý nhận ưu đãi − khách có khiếu nại chưa đóng; mỗi khách một lần trong một chiến dịch; chỉ ghi phản hồi khi chiến dịch chưa kết thúc | `Campaign.AddTarget`, `CampaignService`, qua `ITicketQuery` |

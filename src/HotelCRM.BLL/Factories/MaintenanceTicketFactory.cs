@@ -19,6 +19,9 @@ public sealed class MaintenanceTicketFactory : TicketFactory
     public override int BaseSlaHours => MaintenanceTicket.SlaHours;
 
     /// <inheritdoc />
+    public override bool RequiresRoom => true;
+
+    /// <inheritdoc />
     public override SupportTicket Create(
         int customerId,
         string title,
