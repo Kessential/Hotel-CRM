@@ -41,7 +41,7 @@
                                 <td class="num"><a class="hc-rowlink hc-mono fw-semibold" asp-page="/frm205_nv_loyalty" asp-route-id="@customer.Id">@customer.Id</a></td>
                                 <td><a class="hc-rowlink fw-semibold" asp-page="/frm205_nv_loyalty" asp-route-id="@customer.Id">@customer.FullName</a></td>
                                 <td class="hc-mono">@customer.Phone</td>
-                                <td>@customer.TierName</td>
+                                <td><partial name="_StatusBadge" model="new StatusBadge(customer.TierName, Tone.Accent)" /></td>
                             </tr>
                         }
                         @if (customers.Items.Count == 0)
