@@ -27,9 +27,7 @@ Ban nop L2 (30/11/2026, phan tich thiet ke P1, thiet ke v2) - giu de tham khao, 
   Checklist_BTL_HTTTQL_v2026_TuDanhGia_L2.xlsx   Tu danh gia lan 2: cot minh chung [TV2] da dien;
                                                  diem chu (cot E) de trong cho hai nguoi cham chung.
 
-Ban cu: L1 (19/11/2026, thiet ke v1) - giu de tham khao
-  HotelCRM_Slides_L1.tex, sec1-khaosat.tex ... sec6-tudanhgia.tex, img/
-  Checklist_BTL_HTTTQL_v2026_TuDanhGia_L1.xlsx
+Ban cu: L1 (19/11/2026, thiet ke v1) - da xoa 15/12; xem lai bang git show 2d6d3dc:docs/slides/HotelCRM_Slides_L1.tex
 
 Bien dich (chay 2 lan; may TV2 co MiKTeX):
   xelatex HotelCRM_Slides.tex
