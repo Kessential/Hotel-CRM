@@ -141,6 +141,7 @@ Unit test không cần CSDL, dùng Fake cho interface của phân hệ TV1 và `
 - 05/12: TC2-13 (`DashboardServiceIntegrationTests`, với `FakeCustomerCareStats`). 14 mã TC2 đều đã có test.
 - Ngoài 14 mã trên, PR #2 có thêm test hỗ trợ (`PointTransactionTests`, phần `CampaignTests` về ngày kết thúc và tỷ lệ phản hồi). Đếm theo định mức thì tính 14 mã TC2.
 - Ca dùng Fake interface của TV1: TC2-09, TC2-10 (`FakeTicketQuery`), TC2-12 (`FakeSurveyScheduler`), TC2-13 (`FakeCustomerCareStats`).
+- Rà ngày 13/12/2026 trên `v2` = `9b4318b`: đủ 14 mã gắn `[Trait("TC", "TC2-xx")]`; `dotnet test --filter "TC~TC2"` chạy 51 hàm (75 ca, tính mỗi dòng `InlineData`), xanh hết; cả bộ 575 test xanh (313 unit, 262 integration). TC2-11 chạy với `SurveyScheduler` thật của TV1; TC2-13 giữ `FakeCustomerCareStats` để cô lập bộ dữ liệu tính tay mục 5.2 (phần cài thật `CustomerCareStats` của TV1 đã kiểm riêng ở `CustomerCareStatsTests` và trên ứng dụng).
 
 ## 4. Bảng tính tay R2 [TV1]
 Đáp án cho TC1-13 (integration) và cho trang `frm106_bc_customer_care` (`09-giao-dien.md` mục 3.8). Cột theo `docs/PLAN.md` mục 5.2 (`tickets`: `Id`, `Type`, `CustomerId`, `RoomId`, `Priority`, `State`, `AssignedAgentId`, `CreatedAt`, `DueAt`, `ResolvedAt`, `ResolutionNote`, `ClosedAt`). Đã đối chiếu với `06-erd.md` mục 2.4 (PR #13): khớp cột và mọi `CHECK` (phiếu 8 Mới chưa giao; phiếu 6 mở lại vẫn giữ `ResolvedAt`, `ResolutionNote`).
@@ -411,3 +412,31 @@ Làm ngày 09/12/2026 (P4-M2) trên `v2` = `8974702`: mỗi lỗi sửa một ch
 | TC1-14 | truy vấn đếm tải (`TicketRepository`, `CountActiveByAgent`) tính cả phiếu Đã giải quyết | (d) |
 
 Không tiêm được: dòng 3 của bảng 4.4 ("tính lại hạn theo hạng hiện tại") với TC1-13. Code đọc `DueAt` đã lưu, không có chỗ nào tính lại hạn để làm sai bằng một chỗ sửa; muốn thử phải viết thêm cả một phép tính hạn mới trong truy vấn. Thay bằng dòng 5 (quên lọc khoảng ngày).
+
+### 6.2 Kết quả tiêm lỗi TC2 [TV2]
+Làm ngày 13/12/2026 trên `v2` = `9b4318b`: mỗi lượt chỉ tiêm một lỗi vào code trên worktree tạm, chạy `dotnet test` theo bộ lọc của ca tương ứng (`TC~TC2` có 51 hàm, 75 ca), ghi nhận ca chuyển đỏ rồi hoàn nguyên ngay bằng `git checkout` (không commit lỗi nào, không sửa test). Cả 22 lỗi dưới đây đều biên dịch sạch và làm đỏ đúng ca kiểm thử mục tiêu; không có ca "test hình thức".
+
+| TC | Lỗi đã tiêm (nơi tiêm) | Ca đỏ |
+|---|---|---|
+| TC2-01 | `Customer.ValidateProfile`: `cleanIdentity.Length != CitizenIdLength` → `< CitizenIdLength` (đổi điều kiện hợp lệ `== 12` thành `>= 12`) | `CustomerTests.Constructor_VietnameseWithInvalidCitizenId_ThrowsValidation("0012030045678")` |
+| TC2-02 | `Customer.EnsureUnique`: bỏ nhánh kiểm `phoneTaken` | `CustomerTests.EnsureUnique_AnyFieldTaken_ThrowsBusinessRule(true, false, false)`; `CustomerServiceTests.Create_PhoneAlreadyUsed_…` |
+| TC2-02 | `CustomerRepository.SelectDuplicates`: bỏ `AND Id <> $id` (bỏ điều kiện "khác chính khách đó" khi sửa hồ sơ) | `CustomerRepositoryWriteTests.FindDuplicates_SavedCustomerUnchanged_DoesNotClashWithItself` |
+| TC2-03 | `Room.FindConflict`: `start < b.HoldsRoomUntil(today)` → `start <= b.HoldsRoomUntil(today)` | `RoomTests.EnsureAvailable_StartingOnCheckOutDay_…`, `IsAvailable_GuestDueOutToday_…`, `IsAvailable_GuestPastCheckOutDay_…` (3 ca) |
+| TC2-03 | `Booking.HoldsRoomUntil`: trả thẳng `CheckOutDate` (khách quá hạn không giữ phòng) | `RoomTests.EnsureAvailable_GuestPastCheckOutDayStillInTheRoom_…`; 3 ca của `OverdueStayHoldTests` |
+| TC2-04 | `Booking.CheckIn`: bỏ điều kiện `now.Date < CheckInDate` | `BookingTests.CheckIn_OutsideStay_…(2026, 12, 9, 23, 59)` |
+| TC2-04 | `Booking.CheckIn`: đổi `now.Date >= CheckOutDate` thành `>` | `BookingTests.CheckIn_OutsideStay_…(2026, 12, 12, 0, 0)` |
+| TC2-05 | `Customer.EarnPoints`: đổi vòng lặp `while` lên hạng thành `if` (chỉ lên tối đa 1 bậc) | `CustomerTests.EarnPoints_From900To5100_SkipsSilverAndBecomesGold` |
+| TC2-06 | `LoyaltyService.Redeem` + `Customer`: tính lại điểm xét hạng và `Tier` theo số dư còn lại sau khi đổi quà | `LoyaltyServiceTests.Redeem_GoldCustomer_SpendsBalanceAndKeepsLifetimePointsAndTier` |
+| TC2-06 | `CustomerRepository.SelectCustomer`: bỏ `AND p.Reason IN ($stay, $goodwill)` (tính `LifetimePoints` bằng tổng cả sổ điểm = số dư) | `CustomerRepositoryTests.FindById_CustomerWhoRedeemedRewards_LifetimePointsLeaveRedemptionsOut`, `FindByIds_…` |
+| TC2-07 | `Reward.FindRedeemBlock`: `pointBalance < PointsCost` → `pointBalance <= PointsCost` | `RewardTests.Redeem_BalanceEqualToCost_…`, `CancelRedemption_SecondTime_…` |
+| TC2-07 | `Reward.Redeem`: đưa `Quantity--` lên trước `EnsureCanRedeem(…)` (trừ kho trước khi kiểm tra) | `RewardTests.Redeem_BalanceOneBelowCost_ThrowsBusinessRuleAndKeepsStock`, `Redeem_OutOfStock_…` |
+| TC2-08 | `LapsedGuestSegment.Includes`: đổi `>= _lapsedDays` thành `> _lapsedDays` | `SegmentStrategyTests.LapsedGuestSegment_DaysSinceLastCheckOut_IncludesFromLimit(180, true)` |
+| TC2-09 | `CampaignService.PreviewTargets`: bỏ lời gọi `ITicketQuery` (`FindComplaining` trả tập rỗng) | `CampaignServiceTests.PreviewTargets_OneWithoutConsentAndOneComplaining_ShowsTheTwoOthers` |
+| TC2-10 | `CustomerService.Delete`: chỉ xét khiếu nại chưa đóng (`GetCustomersWithOpenComplaints`) thay cho `HasAnyTicket` (cách v1) | `CustomerServiceTests.Delete_CustomerWithClosedTicket_ThrowsBusinessRuleAndKeepsCustomer` |
+| TC2-10 | `Customer.EnsureCanBeDeleted`: bỏ kiểm `inCampaigns` | `CustomerTests.EnsureCanBeDeleted_AnyHistory_…(false, false, true, false)`; `CustomerServiceTests.Delete_CustomerOnlyInACampaign_…` |
+| TC2-11 | `StayService.CheckOut`: bỏ lời gọi `_surveys.ScheduleFor(booking.Id, now)` | `StayServiceIntegrationTests.CheckOut_CheckedInBooking_AddsPointsUpgradesAndSchedulesSurvey` |
+| TC2-12 | `StayService.CheckOut`: bỏ bọc `_unitOfWork.Execute` (mỗi lệnh ghi tự commit riêng) | `StayServiceIntegrationTests.CheckOut_SurveySchedulerFails_RollsBackEverything` (booking bị giữ ở `CheckedOut`) |
+| TC2-13 | `CustomerReportQuery.SelectCustomerSpending`: bỏ `AND b.Status = $checkedOut` (tính cả booking chưa trả phòng/đã hủy) | `DashboardServiceIntegrationTests.GetDashboard_HandTableR5_RowsAndTotalLine` |
+| TC2-13 | `CustomerReportQuery.SelectCustomerSpending`: nhân `rt.PricePerNight` hiện tại của loại phòng thay vì `b.RatePerNight` chốt lúc đặt | `DashboardServiceIntegrationTests.GetDashboard_HandTableR5_RowsAndTotalLine` |
+| TC2-14 | `LoyaltyService.Redeem`: bỏ dòng `actor.EnsureCanRedeemRewards()` | `RbacIntegrationTests.Redeem_ByAgent_ThrowsAuthorizationAndLeavesDatabaseUnchanged` |
+| TC2-14 | `CampaignService.Create`: bỏ dòng `actor.EnsureCanCreateCampaigns()` | `RbacIntegrationTests.CreateCampaign_ByReceptionist_ThrowsAuthorizationAndLeavesDatabaseUnchanged` |
