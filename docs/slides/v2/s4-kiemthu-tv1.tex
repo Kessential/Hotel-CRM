@@ -1,0 +1,31 @@
+% [TV1] Kiểm thử phần TV1: ma trận TC1-01..14, lỗi tiêm thử, trạng thái code; bảng tính tay R2 tóm tắt.
+% Nguồn: docs/analysis/10-kiem-thu.md mục 1, 2, 4, 6 (PR #14). Bảng R2 đầy đủ, ca integration: phụ lục.
+
+\begin{frame}{Ma trận test TC1-01..14: biên, Fake chéo và lỗi tiêm thử phải bắt \TA}
+\tiny
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{@{}L{0.85cm}L{0.45cm}YL{3.6cm}L{1.25cm}@{}}
+\toprule
+\textbf{Mã} & \textbf{QT} & \textbf{Biên / phân lớp (kỳ vọng tính tay)} & \textbf{Lỗi tiêm thử} & \textbf{Code 29/11} \\
+\midrule
+TC1-01 & Q1 & Mới $\to$ Đang xử lý $\to$ Đã giải quyết $\to$ Đã đóng; bắt đầu khi chưa giao, giải quyết khi còn Mới: lỗi & bỏ kiểm ``đã có người được giao'' & \stPART\ (v1) \\
+TC1-02 & Q1 & ghi chú \code{null} / \code{""} / \code{"   "} / \code{"x"} & chỉ kiểm \code{null} & \stNO\ (P2) \\
+TC1-03 & Q1 & phiếu Đã đóng: cả 5 thao tác bị từ chối, dữ liệu không đổi & \code{ClosedState} override \code{Reopen} & \stPART\ (v1) \\
+TC1-04 & Q1 & giải quyết 10/11 10:00; mở lại 17/11 09:59, 10:00 được; 10:01 lỗi & \code{<=} $\to$ \code{<}; so theo ngày & \stPART\ (v1) \\
+TC1-05 & Q2 & đang giữ 4 / 5 phiếu khi phân công và khi mở lại & \code{>=} $\to$ \code{>}; mở lại không kiểm tải & \stPART\ (v1) \\
+TC1-06 & Q3 & 6 phiếu tính tay hạn SLA; giải quyết 17:00 kịp, 17:01 trễ; phiếu mở lại đang trễ & \code{(ResolvedAt ?? now) > DueAt} của v1 & \stPART\ (v1) \\
+TC1-07 & Q4 & \code{FakeStayLookup}: phòng 305 được, 306 lỗi, sửa chữa không phòng lỗi & bỏ gọi \code{IsRoomInActiveStay} & \stPART\ (v1) \\
+TC1-08 & Q3 & \code{FakeCustomerDirectory} 4 hạng; VIP chọn Cao $\to$ dừng ở Khẩn; khách 31 không có & bỏ cộng \code{PriorityBoost} & \stNO\ (P2) \\
+TC1-09 & Q5 & điểm 0 / 1 / 5 / 6; thiếu ``Ăn uống''; tiêu chí đã ngưng; ghi lần hai & \code{< 1} $\to$ \code{< 0} & \stNO\ (P2) \\
+TC1-10 & Q3 & 3 factory $\to$ đúng lớp con, 24/8/12 giờ, 50/10/10 điểm; \code{LostItem} chưa đăng ký: lỗi & đăng ký nhầm factory & \stPART\ (v1) \\
+\midrule
+TC1-11 & L2 & \textbf{integration} đóng phiếu: \code{tickets}, \code{ticket_logs} +1, \code{point_transactions} +50, \code{interactions} +1 & bỏ phát sự kiện observer & \stNO\ (P3) \\
+TC1-12 & L2 & \textbf{rollback}: observer thứ hai ném lỗi $\to$ đọc lại qua kết nối mới, 4 bảng như trước & bỏ \code{IUnitOfWork.Execute} & \stNO\ (P3) \\
+TC1-13 & R2 & \textbf{báo cáo} khớp bảng tính tay: 9 phiếu, 4 trễ SLA, 44,4\% & tính lại hạn theo hạng hiện tại & \stNO\ (P3) \\
+TC1-14 & Q6 & \textbf{RBAC}: Lễ tân phân công, CSKH xử lý phiếu người khác, CSKH đóng: chặn; Admin được & bỏ \code{EnsureCanAssign()} & \stNO\ (P3) \\
+\bottomrule
+\end{tabularx}
+
+\vspace{1mm}
+{\tiny \textbf{Kết quả chạy 29/11 (mã nguồn trên \code{v2})}: \code{dotnet build} 0 lỗi, 0 warning; \code{dotnet test} 106/106 xanh, trong đó \textbf{11 ca phiếu yêu cầu của TV1 là test v1} (``v1'' ở cột cuối); 14 ca v2 của TV1 viết ở P2--P4. Fake chéo: TC1-07, TC1-08, TC1-13. Kỹ thuật: BVA, EP, chuyển trạng thái, rollback đọc lại qua kết nối mới; kỳ vọng lấy từ bảng tính tay. \textbf{R2}: phiếu 6 \textbf{mở lại} còn \code{ResolvedAt} cũ trước hạn, cách xét của v1 ra 3 phiếu trễ, đúng là 4 (bảng đủ ở phụ lục).\par}
+\end{frame}

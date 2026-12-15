@@ -1,0 +1,30 @@
+' [TV1] Use cases UC01-UC06 and their actor links.
+' Included by use-case.puml, which declares the actor aliases NV (abstract "Nhân viên"), ADM, QL, LT, CSKH.
+' A link to NV means every role; Admin reaches every use case through generalization in use-case.puml,
+' so it is linked here only to the use case that is Admin-only.
+' The small second line of UC02, UC04, UC05 names the cross-subsystem flow (03-use-case.md, section 4).
+' Names follow docs/PLAN.md section 4.3; the text says "phiếu yêu cầu" (code: SupportTicket).
+rectangle "Phân hệ Chăm sóc & hỗ trợ khách hàng (TV1)" {
+  usecase "UC01 Đăng nhập, đổi mật khẩu,\nquản lý tài khoản" as UC01
+  usecase "Quản lý phòng ban,\nnhân viên, tài khoản" as UC01a
+  usecase "UC02 Lập phiếu yêu cầu\n<size:10>L1: hỏi hạng khách, phòng đang ở (TV2)</size>" as UC02
+  usecase "UC03 Tra cứu & phân công\nphiếu yêu cầu" as UC03
+  usecase "Phân công phiếu yêu cầu" as UC03a
+  usecase "UC04 Xử lý phiếu yêu cầu\n(bắt đầu, giải quyết, đóng, mở lại)\n<size:10>L2: đóng phiếu → cộng điểm, ghi tương tác (TV2)</size>" as UC04
+  usecase "UC05 Ghi khảo sát hài lòng\n<size:10>phiếu Chờ do L3 tạo khi trả phòng (TV2)</size>" as UC05
+  usecase "UC06 Báo cáo CSKH" as UC06
+}
+
+UC01 <.. UC01a : <<extend>>
+UC03 <.. UC03a : <<extend>>
+
+NV --> UC01
+NV --> UC02
+NV --> UC03 : xem
+NV --> UC05
+ADM --> UC01a
+QL --> UC01a : chỉ xem
+QL --> UC03a
+CSKH --> UC04 : bắt đầu, giải quyết\n(phiếu được giao)
+QL --> UC04 : đóng, mở lại
+QL --> UC06

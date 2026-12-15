@@ -1,0 +1,44 @@
+@model Chart
+@* One chart (09-giao-dien.md 1, "Biểu đồ"). js/charts.js draws the canvas from data-hc-chart; the legend and the
+   table are plain text, so the figures can be read without the colours and without the drawing. *@
+<figure class="hc-chart">
+    <figcaption class="hc-chart-t">@Model.Title</figcaption>
+    <div class="hc-chart-box">
+        <canvas role="img" aria-label="@Model.Title" data-hc-chart="@Model.ToJson()"></canvas>
+    </div>
+    @if (Model.Legend.Count > 0)
+    {
+        <ul class="hc-legend">
+            @foreach ((string name, string colour) in Model.Legend)
+            {
+                <li><span class="hc-swatch" style="--swatch: var(--hc-chart-@colour)" aria-hidden="true"></span>@name</li>
+            }
+        </ul>
+    }
+    <details class="hc-chart-data">
+        <summary>Xem số liệu</summary>
+        <table class="table table-sm">
+            <thead>
+                <tr>
+                    <th scope="col">@Model.Category</th>
+                    @foreach (ChartSeries series in Model.Series)
+                    {
+                        <th scope="col" class="text-end">@series.Name</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @for (int row = 0; row < Model.Labels.Count; row++)
+                {
+                    <tr>
+                        <th scope="row">@Model.Labels[row]</th>
+                        @foreach (ChartSeries series in Model.Series)
+                        {
+                            <td class="text-end">@Chart.FormatValue(series.Values[row])</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </details>
+</figure>

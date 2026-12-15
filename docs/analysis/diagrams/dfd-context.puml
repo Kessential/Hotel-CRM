@@ -1,0 +1,38 @@
+@startuml dfd-context
+' [Chung - TV1] Context DFD of the whole hotel CRM (05-dfd.md, section 2).
+' Same Gane-Sarson rendering as dfd-level1-f7.puml (05-dfd.md, section 1.1):
+'   external entity: grey box with a bold border
+'   process: rounded box, number on top, name under a line
+' Actors follow docs/tasks/v2-p1-analysis.md, section 1.5; the Admin actor is labelled "Admin" so it does
+' not share its name with process 1.0 "Quản trị hệ thống" (05-dfd.md, section 1.2).
+left to right direction
+skinparam shadowing false
+skinparam roundCorner 20
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #333333
+}
+
+rectangle "Khách hàng" as KH #EEEEEE;line.bold
+rectangle "Admin" as ADM #EEEEEE;line.bold
+rectangle "Quản lý" as QL #EEEEEE;line.bold
+rectangle "Lễ tân" as LT #EEEEEE;line.bold
+rectangle "Nhân viên CSKH" as CSKH #EEEEEE;line.bold
+
+rectangle "0\n──────────\nHệ thống CRM\nkhách sạn" as P0
+
+KH --> P0 : phản ánh, yêu cầu (BM1);\nđiểm khảo sát, góp ý (BM3);\nthông tin cá nhân (BM4);\nyêu cầu đặt, nhận, trả, hủy phòng (BM5);\nyêu cầu xem điểm, đổi quà, hủy đổi (BM6);\nphản hồi ưu đãi
+P0 --> KH : mã phiếu, hạn xử lý dự kiến;\nkết quả giải quyết;\nxác nhận đặt, nhận, trả phòng;\nsổ điểm, phiếu đổi quà;\nưu đãi chương trình chăm sóc
+
+ADM --> P0 : đăng nhập;\ntài khoản, phòng ban, nhân viên;\nloại phòng, phòng; thông tin quà
+P0 --> ADM : danh sách nhân viên
+
+QL --> P0 : đăng nhập, đổi mật khẩu;\nđiều kiện tra cứu, quyết định phân công,\nđóng, mở lại phiếu yêu cầu;\nyêu cầu xóa khách;\nchương trình chăm sóc; kỳ báo cáo
+P0 --> QL : danh sách nhân viên;\ndanh sách phiếu yêu cầu, nhật ký xử lý;\nbáo cáo R1–R5, dashboard 360, file Excel
+
+LT --> P0 : đăng nhập, đổi mật khẩu
+P0 --> LT : phiếu khảo sát chờ;\nhồ sơ khách 360;\ndanh sách đặt phòng, phòng trống
+
+CSKH --> P0 : đăng nhập, đổi mật khẩu;\nbắt đầu xử lý, ghi chú giải quyết
+P0 --> CSKH : phiếu được giao;\ndanh sách khách cần chăm sóc (BM7)
+@enduml

@@ -1,0 +1,101 @@
+/* frm000_login only (CSS isolation: every rule here applies to this page alone, site.css is not touched).
+   Layout of the approved mock-up (09-giao-dien.md 2.1): the system name on a band in the sidebar colour
+   on the left, the login card on the right. Colours and fonts come from the tokens of site.css. */
+
+.login-shell {
+    display: grid;
+    grid-template-columns: minmax(420px, 1fr) minmax(420px, 1fr);
+    min-height: 100vh;
+    min-width: 1100px;
+    background: var(--hc-bg);
+}
+
+.login-brand {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    margin: 20px 0 20px 20px;
+    padding: 56px 64px 28px;
+    background: var(--hc-side);
+    color: var(--hc-side-ink);
+    /* The thin brass frame inside the band. */
+    outline: 1px solid color-mix(in srgb, var(--hc-accent) 45%, transparent);
+    outline-offset: -22px;
+}
+
+.login-brand-body {
+    margin: auto 0;
+}
+
+.login-mark {
+    display: inline-grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    border: 1px solid var(--hc-accent);
+    border-radius: 50%;
+    font-family: var(--hc-serif);
+    font-size: 30px;
+    color: var(--hc-accent);
+}
+
+.login-name {
+    margin: 20px 0 16px;
+    font-family: var(--hc-serif);
+    font-size: 56px;
+    font-weight: 600;
+    line-height: 1;
+    color: #fff;
+}
+
+.login-tagline {
+    max-width: 22rem;
+    padding-bottom: 20px;
+    border-bottom: 1px solid color-mix(in srgb, var(--hc-accent) 45%, transparent);
+    font-size: 1rem;
+}
+
+.login-points {
+    margin: 0;
+    padding-left: 1.1rem;
+    color: var(--hc-side-mut);
+    line-height: 1.8;
+}
+
+.login-version {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--hc-side-mut);
+}
+
+.login-side {
+    display: grid;
+    place-items: center;
+    padding: 20px;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 380px;
+}
+
+.login-title {
+    margin: 0;
+    font-family: var(--hc-serif);
+    font-size: 30px;
+    font-weight: 600;
+    color: var(--hc-ink);
+}
+
+.login-map {
+    margin: 2px 0 16px;
+    font-family: var(--hc-mono);
+    font-size: 11.5px;
+    color: var(--hc-mut);
+}
+
+.login-note {
+    margin: 14px 0 0;
+    font-size: 0.8125rem;
+    color: var(--hc-mut);
+}

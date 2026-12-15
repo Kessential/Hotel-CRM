@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HotelCRM.Domain\HotelCRM.Domain.csproj" />
+  </ItemGroup>
+
+  <!-- ADO.NET provider for SQLite; the only NuGet package of the DAL (CLAUDE.md). 10.0.x matches .NET 10. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,119 @@
+% [TV2] Khảo sát: đối tượng khảo sát + hệ thống cũ, chấm 5 hệ thống, quy trình đặc tả mọi chức năng.
+% Nguồn: docs/analysis/01-khao-sat.md mục 3.2. Chi tiết ở phụ lục (a-phuluc-tv2.tex).
+
+% Macro with a parameter: it must be defined outside the frame.
+\newcommand{\fn}[1]{\hfill\textcolor{tvB}{#1}}
+
+\begin{frame}{Đối tượng khảo sát, 4W+1H và hệ thống cũ \TB}
+\begin{columns}[T]
+\column{0.38\textwidth}
+\scriptsize
+\begin{block}{Đối tượng khảo sát}
+\scriptsize Lễ tân và bộ phận chăm sóc khách của một khách sạn quy mô vừa. Nguồn: khóa luận về khách sạn Lạc Long (quy trình lễ tân) và tài liệu 5 hệ thống; \textbf{chưa phỏng vấn trực tiếp}.
+\end{block}
+\begin{tabularx}{\linewidth}{@{}L{1.0cm}Y@{}}
+\toprule
+\textbf{What} & hồ sơ khách, lưu trú, điểm \& hạng, đổi quà, chăm sóc theo phân khúc, báo cáo \\ \addlinespace
+\textbf{Who} & Lễ tân, Quản lý, CSKH, Admin; khách được phục vụ, không đăng nhập \\ \addlinespace
+\textbf{Where} & quầy lễ tân, văn phòng CSKH và quản lý; web chạy tại máy \\ \addlinespace
+\textbf{When} & khách đến, đặt/nhận/trả phòng, đổi quà, đợt ưu đãi, cuối tháng \\
+\bottomrule
+\end{tabularx}
+\column{0.6\textwidth}
+\scriptsize
+\textbf{How -- hệ thống cũ (sổ, phiếu giấy, Excel) và người dùng mong muốn gì}\\[1mm]
+\begin{tabularx}{\linewidth}{@{}L{1.45cm}YY@{}}
+\toprule
+\textbf{Việc} & \textbf{Hiện tại và điểm yếu} & \textbf{Người dùng mong muốn} \\
+\midrule
+Hồ sơ khách (BM4) & sổ và Excel, tìm theo tên; một khách nhiều dòng & tìm đúng một hồ sơ, thấy cả lịch sử \\ \addlinespace
+Lưu trú (BM5) & phiếu giấy; có thể trùng lịch, tính lại theo giá mới & chặn trùng, giá chốt lúc đặt \\ \addlinespace
+Điểm, hạng & cộng tay, xét theo quý; quên, sai & trả phòng là tự cộng, tự lên hạng \\ \addlinespace
+Đổi quà (BM6) & trừ thẳng cột điểm; tụt hạng, hứa quà đã hết & tự kiểm điểm, hạng, số lượng \\ \addlinespace
+Chăm sóc (BM7) & lọc Excel, gọi lần lượt; gửi cả khách đang khiếu nại & đúng nhóm khách, đo được hiệu quả \\ \addlinespace
+Báo cáo & đếm tay; không thấy toàn cảnh một khách & xem ngay, hồ sơ 360 \\
+\bottomrule
+\end{tabularx}
+
+\vspace{1mm}
+{\tiny Khóa luận nêu: lễ tân ghi sổ đặt phòng, nhập máy khi nhận phòng, in hóa đơn khi trả. Excel, điểm, hạng, đổi quà, gửi ưu đãi và các điểm yếu là \textbf{kịch bản nhóm dựng}.\par}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Học từ 5 hệ thống bên ngoài: chấm 5 khía cạnh, thang 10 \TB}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}L{2.9cm}C{0.8cm}C{0.8cm}C{0.8cm}C{0.8cm}C{0.8cm}C{0.8cm}Y@{}}
+\toprule
+\textbf{Hệ thống} & \textbf{Hồ sơ khách} & \textbf{Lưu trú} & \textbf{Thân thiết} & \textbf{Chăm sóc} & \textbf{Báo cáo} & \textbf{TB} & \textbf{Học được $\to$ đưa vào đề tài} \\
+\midrule
+Oracle OPERA Cloud (PMS) & 9 & 10 & 8 & 5 & 8 & \textbf{8,0} & hồ sơ tập trung, thống kê lưu trú, giá gắn phiếu đặt $\to$ F5, F6 \\ \addlinespace
+Salesforce (CRM) & 7 & 2 & 9 & 9 & 9 & \textbf{7,2} & sổ điểm từng giao dịch, hạng theo điểm, trạng thái phản hồi $\to$ F7, 8.1 \\ \addlinespace
+Cloudbeds (PMS) & 8 & 9 & 2 & 8 & 7 & \textbf{6,8} & phân khúc sinh nhật, mời khách quay lại, xem kết quả $\to$ F8 \\ \addlinespace
+HubSpot (CRM) & 8 & 2 & 2 & 9 & 8 & \textbf{5,8} & dòng thời gian tương tác, đồng ý nhận tin $\to$ 5.2.5, Q11 \\ \addlinespace
+ezCloud (PMS, Việt Nam) & 4 & 8 & 1 & 6 & 6 & \textbf{5,0} & đặt phòng gắn thống kê khách, lời chúc sinh nhật $\to$ F6, F8 \\
+\bottomrule
+\end{tabularx}
+
+\vspace{2mm}
+\begin{columns}[T]
+\column{0.49\textwidth}
+\begin{block}{Phần chung và phần riêng}
+\scriptsize \textbf{Chung:} hồ sơ khách, liên lạc chăm sóc khách, báo cáo. \textbf{Riêng:} lưu trú (phần mềm khách sạn), thân thiết (OPERA, Salesforce). \textbf{Không đưa vào:} thanh toán, doanh thu, gửi email/SMS tự động, điểm hết hạn.
+\end{block}
+\column{0.49\textwidth}
+\begin{block}{Prompt dùng với AI}
+\scriptsize ``Liệt kê 5 hệ thống quản lý, chăm sóc khách của khách sạn; đọc tài liệu công bố, chấm 5 khía cạnh theo thang 10; sắp xếp theo điểm trung bình giảm dần và nêu điều học được.''
+\end{block}
+\end{columns}
+
+\vspace{1mm}
+{\tiny Điểm do AI (Claude) đề xuất theo tài liệu công bố đọc ngày 29/11, nhóm kiểm lại; không thấy trong tài liệu đã đọc không có nghĩa là hệ thống không có. Căn cứ từng điểm: phụ lục.\par}
+\end{frame}
+
+\begin{frame}{Quy trình nghiệp vụ: đặc tả mọi chức năng theo từng bước \TB}
+\begin{columns}[T]
+\column{0.243\textwidth}
+\begin{block}{Hồ sơ khách (BM4)}
+\tiny
+1. Tìm khách, lọc theo hạng \fn{5.1.4}\\[0.6mm]
+2. Thêm, sửa; chặn trùng SĐT, email, giấy tờ \fn{5.1.1--2, Q7}\\[0.6mm]
+3. Xem hồ sơ 360: lưu trú, tương tác, sổ điểm, tổng chi tiêu \fn{5.2.1--4}\\[0.6mm]
+4. Xem phiếu yêu cầu của khách \fn{5.2.6}\\[0.6mm]
+5. Ghi cuộc gọi, email của khách \fn{5.2.5}\\[0.6mm]
+6. Xóa khi chưa có lịch sử \fn{5.1.3, Q13}
+\end{block}
+\column{0.243\textwidth}
+\begin{block}{Lưu trú (BM5)}
+\tiny
+1. Admin cập nhật, xem loại phòng và phòng \fn{6.1}\\[0.6mm]
+2. Tìm phòng trống \fn{6.2.1}\\[0.6mm]
+3. Đặt phòng, \textbf{chốt giá/đêm} \fn{6.2.2, Q8}\\[0.6mm]
+4. Nhận phòng đúng ngày \fn{6.2.3}\\[0.6mm]
+5. Trả phòng: cộng điểm, xét hạng, ghi tương tác, tạo phiếu khảo sát chờ, \textbf{1 giao dịch} \fn{6.2.4, Q9, L3}\\[0.6mm]
+6. Hủy; tìm và lọc đặt phòng \fn{6.2.5--6}
+\end{block}
+\column{0.243\textwidth}
+\begin{block}{Khách thân thiết (BM6)}
+\tiny
+1. Admin thêm, sửa, ngừng quà \fn{7.1}\\[0.6mm]
+2. Tra cứu sổ điểm, số dư \fn{7.2.1}\\[0.6mm]
+3. Kiểm tra: còn áp dụng, còn hàng, đủ hạng, đủ điểm \fn{7.2.2, Q10}\\[0.6mm]
+4. Ghi lượt đổi, \textbf{chốt điểm quy đổi} \fn{7.2.3}\\[0.6mm]
+5. Hủy lượt đổi: trả kho, hoàn điểm \fn{7.2.4}\\[0.6mm]
+6. Phiếu yêu cầu đóng $\to$ điểm thiện chí 50/10, ghi tương tác \fn{7.3, Q12, L2}
+\end{block}
+\column{0.243\textwidth}
+\begin{block}{Chăm sóc, báo cáo (BM7)}
+\tiny
+1. Chọn phân khúc \fn{8.1.1}\\[0.6mm]
+2. Xem trước: bỏ khách không đồng ý, đang khiếu nại \fn{8.1.2, Q11, L4}\\[0.6mm]
+3. Lưu chương trình ($\geq$1 khách) \fn{8.1.3}\\[0.6mm]
+4. CSKH gọi khách, ghi phản hồi \fn{8.1.4}\\[0.6mm]
+5. Tìm và xem chương trình \fn{8.1.5}\\[0.6mm]
+6. Lập báo cáo theo hạng, hiệu quả, dashboard 360, xuất Excel \fn{8.2, L6}
+\end{block}
+\end{columns}
+
+\vspace{2mm}
+{\tiny Vai trò: Lễ tân làm cột 1--3; Quản lý tạo chương trình, xem báo cáo; CSKH ghi phản hồi. Biểu mẫu BM4--BM7 và bảng yêu cầu chức năng: phụ lục.\par}
+\end{frame}

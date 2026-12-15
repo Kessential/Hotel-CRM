@@ -1,0 +1,110 @@
+' [Chung – TV1] Shared classes (07-thiet-ke-lop.md section 2): Person, Employee + Administrator, Manager, Agent,
+' Department, the exception tree, IEntity, IClock, IUnitOfWork. Included by class.puml.
+' Receptionist (Employee subclass) is drawn by TV2 in class-tv2.iuml.
+' Employee and EmployeeRole sit in namespace Domain.Common in code (v1 layout); Agent, Manager, Department in Domain.Staff.
+
+class Exception <<.NET>>
+
+package "Domain.Common" {
+  abstract class Person <<đã có>> {
+    + Id : int
+    + FullName : string
+    + Phone : string
+    + Email : string
+    + {static} IsValidPhone(phone) : bool
+    + {static} IsValidEmail(email) : bool
+    # ChangeContact(fullName, phone, email) : void
+  }
+
+  abstract class Employee <<sửa P2>> {
+    + Username : string
+    + PasswordHash : string
+    + Salt : string
+    + IsActive : bool
+    + Department : Department
+    + {abstract} Role : EmployeeRole
+    .. quyền (Q6), mỗi lớp con trả lời ..
+    + {abstract} CanManageStaff() : bool
+    + {abstract} CanViewStaff() : bool
+    + {abstract} CanManageCatalogs() : bool
+    + {abstract} CanEditCustomers() : bool
+    + {abstract} CanDeleteCustomers() : bool
+    + {abstract} CanManageStays() : bool
+    + {abstract} CanRedeemRewards() : bool
+    + {abstract} CanCreateCampaigns() : bool
+    + {abstract} CanAssign() : bool
+    + {abstract} CanClose() : bool
+    + {abstract} CanReopen() : bool
+    + {abstract} CanWorkOn(assignedAgentId : int?) : bool
+    + {abstract} CanViewReports() : bool
+    .. viết một lần ở lớp cha ..
+    + EnsureCan…() : void  (13 hàm, mỗi Can…() một hàm; sai thì ném AuthorizationException)
+  }
+
+  enum EmployeeRole <<sửa P2>> {
+    Administrator
+    Manager
+    Receptionist
+    Agent
+  }
+
+  class BusinessSettings <<đã có>> {
+    + MaxActiveTickets : int
+    + ReopenDays : int
+  }
+
+  abstract class DomainException <<đã có>>
+  class ValidationException <<đã có>>
+  class BusinessRuleException <<đã có>>
+  class AuthorizationException <<P2>>
+  class DataAccessException <<P2>>
+}
+
+package "Domain.Staff" {
+  class Administrator <<P2>> {
+    + Can…() : bool  (mọi quyền: true)
+  }
+  class Manager <<sửa P2>> {
+    + Can…() : bool  (theo ma trận quyền)
+  }
+  class Agent <<sửa P2>> {
+    + CanWorkOn(assignedAgentId) : bool  (= Id của mình)
+    + CanTake(activeCount, maxActive) : bool
+    + EnsureCanTake(activeCount, maxActive) : void
+  }
+  class Department <<sửa P2>> {
+    + Id : int
+    + Code : string
+    + Name : string
+  }
+}
+
+package "Domain.Interfaces (TV1 khai báo)" {
+  interface IEntity <<đã có>> {
+    + Id : int
+  }
+  interface IClock <<P2>> {
+    + Now : DateTime
+  }
+  interface IUnitOfWork <<P2>> {
+    + Execute(work : Action) : void
+    + Execute<T>(work : Func<T>) : T
+  }
+}
+
+' Inheritance and implementation
+Exception <|-- DomainException
+Exception <|-- DataAccessException
+DomainException <|-- ValidationException
+DomainException <|-- BusinessRuleException
+DomainException <|-- AuthorizationException
+IEntity <|.. Person
+IEntity <|.. Department
+Person <|-- Employee
+Employee <|-- Administrator
+Employee <|-- Manager
+Employee <|-- Agent
+
+' Structure
+Employee "0..*" --> "1" Department : Department
+Employee ..> AuthorizationException : <<throw>>

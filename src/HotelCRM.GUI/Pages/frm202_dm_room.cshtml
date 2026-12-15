@@ -1,0 +1,256 @@
+@page
+@using HotelCRM.Domain.Hotel
+@model frm202_dm_roomModel
+@{
+    var detail = Model.Detail;
+    ViewData["Title"] = detail is null ? "Loại phòng & phòng" : detail.Name;
+    ViewData["Trace"] = "F6.1 · UC08";
+    // Locked buttons point at the line that says why (09-giao-dien.md 1, "Phân quyền trên trang").
+    string? lockedBy = Model.CanManage ? null : "room-locked";
+}
+
+@section PageActions {
+    @if (detail is null)
+    {
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-type"
+                data-hc-title="Thêm loại phòng" disabled="@(!Model.CanManage)" aria-describedby="@lockedBy">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm loại phòng
+        </button>
+    }
+}
+
+@if (detail is not null)
+{
+    @* Detail header (09-giao-dien.md 1, "Master-Detail"): back link with the action on the right, then the card. *@
+    <div class="hc-dtop">
+        <a class="hc-back" asp-page="/frm202_dm_room" asp-route-id="">‹ Loại phòng</a>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-room"
+                data-hc-title="Thêm phòng" disabled="@(!Model.CanManage)" aria-describedby="@lockedBy">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm phòng
+        </button>
+    </div>
+    <div class="hc-dcard">
+        <h2 class="hc-dname">@detail.Name</h2>
+        <dl class="hc-dinfo">
+            <div><dt>Giá/đêm (đ)</dt><dd>@Fmt.Money(detail.PricePerNight)</dd></div>
+            <div><dt>Sức chứa</dt><dd>@Fmt.Number(detail.Capacity)</dd></div>
+            <div><dt>Số phòng</dt><dd>@Fmt.Number(detail.Rooms.Count)</dd></div>
+        </dl>
+    </div>
+}
+
+@if (!Model.CanManage)
+{
+    <p class="hc-locked" id="room-locked">
+        <i class="bi bi-lock" aria-hidden="true"></i> @frm202_dm_roomModel.LockedReason
+    </p>
+}
+
+@if (detail is null)
+{
+    @* Master, one page: the room map of today on top (all rooms in one view), then the room types. *@
+    <div class="card hc-map">
+        <div class="hc-map-head">
+            <h2 class="hc-map-title">Sơ đồ phòng hôm nay</h2>
+            <ul class="hc-map-legend" aria-label="Chú thích">
+                @foreach (var (badge, count) in Model.Legend())
+                {
+                    <li><partial name="_StatusBadge" model="badge" />
+                        <span class="hc-map-count">@Fmt.Number(count)</span></li>
+                }
+            </ul>
+        </div>
+        @* One row per floor, the top floor first, like the building. The text of each cell says the state; the colour
+           only repeats it (09-giao-dien.md 1, "Tiếp cận"). A click checks the guest out, checks a guest due today in,
+           books a free room on frm203, or shows the room info (CellTarget). *@
+        @foreach (var floor in Model.RoomMap.GroupBy(room => room.Floor).OrderByDescending(group => group.Key))
+        {
+            <section class="hc-map-floor" aria-label="Tầng @floor.Key">
+                <h3 class="hc-map-floorname">Tầng @floor.Key</h3>
+                <div class="hc-map-rooms">
+                    @foreach (var room in floor)
+                    {
+                        var cell = frm202_dm_roomModel.CellBadge(room, Model.Today);
+                        if (Model.CanBook(room))
+                        {
+                            @* A link, not a modal: the booking modal with its guest search lives on frm203. *@
+                            <a class="hc-room @ToneCss.Class(cell.Tone)" asp-page="/frm203_nv_stay" asp-route-id=""
+                               asp-route-room="@room.RoomId">
+                                <span class="hc-mono fw-semibold">@room.Number</span>
+                                <span class="hc-room-state">@cell.Text<span class="visually-hidden">, đặt phòng</span></span>
+                                <span class="hc-room-date"></span>
+                            </a>
+                            continue;
+                        }
+                        <button type="button" class="hc-room @ToneCss.Class(cell.Tone)"
+                                data-bs-toggle="modal" data-bs-target="@Model.CellTarget(room)"
+                                data-hc-title="@Model.CellTitle(room)" data-hc-values="@Model.CellValues(room)">
+                            <span class="hc-mono fw-semibold">@room.Number</span>
+                            <span class="hc-room-state">@cell.Text</span>
+                            <span class="hc-room-date">@frm202_dm_roomModel.ShortDate(room)</span>
+                        </button>
+                    }
+                </div>
+            </section>
+        }
+        @if (Model.RoomMap.Count == 0)
+        {
+            <p class="hc-empty">Chưa có phòng. Mở một loại phòng bên dưới rồi bấm "Thêm phòng".</p>
+        }
+    </div>
+
+    <div class="modal fade" id="m-room-info" tabindex="-1" aria-labelledby="m-room-info-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="m-room-info-title">Phòng</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <dl class="hc-dinfo">
+                        <div><dt>Loại phòng</dt><dd data-hc-field="Type"></dd></div>
+                        <div><dt>Trạng thái</dt><dd data-hc-field="State"></dd></div>
+                        <div><dt>Khách</dt><dd data-hc-field="Guest"></dd></div>
+                        <div><dt data-hc-field="FromLabel"></dt><dd data-hc-field="From"></dd></div>
+                        <div><dt data-hc-field="ToLabel"></dt><dd data-hc-field="To"></dd></div>
+                    </dl>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mt-3">
+        <h2 class="hc-map-title px-3 pt-3">Loại phòng</h2>
+        <div class="hc-tw">
+            <table class="hc-t">
+                <thead>
+                    <tr>
+                        <th>Tên loại</th>
+                        <th class="num">Giá/đêm (đ)</th>
+                        <th class="num">Sức chứa</th>
+                        <th class="num">Số phòng</th>
+                        <th><span class="visually-hidden">Thao tác</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var type in Model.RoomTypes)
+                    {
+                        <tr>
+                            <td><a class="hc-rowlink fw-semibold" asp-page="/frm202_dm_room" asp-route-id="@type.Id">@type.Name</a></td>
+                            <td class="num">@Fmt.Money(type.PricePerNight)</td>
+                            <td class="num">@Fmt.Number(type.Capacity)</td>
+                            <td class="num">@Fmt.Number(type.Rooms.Count)</td>
+                            <td class="hc-nw text-end">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#m-type"
+                                        data-hc-title="Sửa loại phòng @type.Name" data-hc-values="@frm202_dm_roomModel.RoomTypeValues(type)"
+                                        disabled="@(!Model.CanManage)" aria-describedby="@lockedBy">Sửa</button>
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.RoomTypes.Count == 0)
+                    {
+                        <tr><td colspan="5" class="hc-empty">Chưa có loại phòng. Bấm "Thêm loại phòng".</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="hc-tw">
+            <table class="hc-t">
+                <thead>
+                    <tr>
+                        <th>Số phòng</th>
+                        <th class="num">Tầng</th>
+                        <th><span class="visually-hidden">Thao tác</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var room in detail.Rooms)
+                    {
+                        <tr>
+                            <td class="hc-mono fw-semibold">@room.Number</td>
+                            <td class="num">@Fmt.Number(room.Floor)</td>
+                            <td class="hc-nw text-end">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#m-room"
+                                        data-hc-title="Sửa phòng @room.Number" data-hc-values="@frm202_dm_roomModel.RoomValues(room)"
+                                        disabled="@(!Model.CanManage)" aria-describedby="@lockedBy">Sửa</button>
+                            </td>
+                        </tr>
+                    }
+                    @if (detail.Rooms.Count == 0)
+                    {
+                        <tr><td colspan="3" class="hc-empty">Loại này chưa có phòng. Bấm "Thêm phòng".</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@if (Model.CanStay && detail is null)
+{
+    @* The same confirmations as the rows of frm203; the room cell gives the booking and the title. *@
+    <form method="post" asp-page-handler="CheckIn" asp-route-id=""
+          hc-modal="m-checkin" hc-modal-title="Nhận phòng?">
+        <input type="hidden" asp-for="RowForm.BookingId" id="checkin-booking-id" />
+        <p class="mb-0">Đặt phòng chuyển sang "Đang ở".</p>
+    </form>
+    <form method="post" asp-page-handler="CheckOut" asp-route-id=""
+          hc-modal="m-checkout" hc-modal-title="Trả phòng?">
+        <input type="hidden" asp-for="RowForm.BookingId" id="checkout-booking-id" />
+        <p class="mb-0">Khách được cộng điểm lưu trú và có thêm một phiếu khảo sát chờ ghi.</p>
+    </form>
+}
+
+@if (Model.CanManage && detail is null)
+{
+    <form method="post" asp-page-handler="SaveRoomType" asp-route-id=""
+          hc-modal="m-type" hc-modal-title="@(Model.RoomTypeForm.Id is null ? "Thêm loại phòng" : "Sửa loại phòng")">
+        <input type="hidden" asp-for="RoomTypeForm.Id" />
+        <div class="row g-3">
+            <div class="col-12">
+                <label asp-for="RoomTypeForm.Name" class="form-label">Tên loại phòng</label>
+                <input asp-for="RoomTypeForm.Name" class="form-control" maxlength="100" />
+                <hc-error for="RoomTypeForm.Name" />
+            </div>
+            <div class="col-8">
+                <label asp-for="RoomTypeForm.PricePerNight" class="form-label">Giá/đêm (đ)</label>
+                <input asp-for="RoomTypeForm.PricePerNight" class="form-control" min="1" aria-describedby="type-price-hint" />
+                <hc-error for="RoomTypeForm.PricePerNight" />
+                <div class="form-text" id="type-price-hint">Đổi giá chỉ áp dụng cho đặt phòng mới.</div>
+            </div>
+            <div class="col-4">
+                <label asp-for="RoomTypeForm.Capacity" class="form-label">Sức chứa</label>
+                <input asp-for="RoomTypeForm.Capacity" class="form-control" min="1" />
+                <hc-error for="RoomTypeForm.Capacity" />
+            </div>
+        </div>
+    </form>
+}
+
+@if (Model.CanManage && detail is not null)
+{
+    <form method="post" asp-page-handler="SaveRoom" asp-route-id="@detail.Id"
+          hc-modal="m-room" hc-modal-title="@(Model.RoomForm.Id is null ? "Thêm phòng" : "Sửa phòng")">
+        <input type="hidden" asp-for="RoomForm.Id" />
+        <div class="row g-3">
+            <div class="col-8">
+                <label asp-for="RoomForm.Number" class="form-label">Số phòng</label>
+                <input asp-for="RoomForm.Number" class="form-control hc-mono" maxlength="10" />
+                <hc-error for="RoomForm.Number" />
+            </div>
+            <div class="col-4">
+                <label asp-for="RoomForm.Floor" class="form-label">Tầng</label>
+                <input asp-for="RoomForm.Floor" class="form-control" min="1" />
+                <hc-error for="RoomForm.Floor" />
+            </div>
+        </div>
+    </form>
+}

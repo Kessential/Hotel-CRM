@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Nullable, ImplicitUsings and TreatWarningsAsErrors come from Directory.Build.props. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Shown in the top bar (C9 #2: department and version, as in slide 20 of HuongdanXDHTTTQL). -->
+    <Version>2.0.0</Version>
+  </PropertyGroup>
+
+  <!-- [TV1] Pages call the BLL services; the Domain (BusinessSettings, IClock, exceptions) comes through it. -->
+  <ItemGroup>
+    <ProjectReference Include="..\HotelCRM.BLL\HotelCRM.BLL.csproj" />
+  </ItemGroup>
+
+  <!-- [TV1] Program.cs builds the DAL objects and creates the database from Database/*.sql, copied next to the program. -->
+  <ItemGroup>
+    <ProjectReference Include="..\HotelCRM.DAL\HotelCRM.DAL.csproj" />
+    <Content Include="..\..\Database\*.sql" Link="Database\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- [TV1] Icon of HotelCRM.GUI.exe in Explorer and the taskbar (question 7.11); the .NET SDK embeds it from Linux too. Only Windows uses it. -->
+  <PropertyGroup>
+    <ApplicationIcon>..\..\Resource\app.ico</ApplicationIcon>
+  </PropertyGroup>
+
+</Project>

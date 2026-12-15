@@ -1,0 +1,106 @@
+' [TV1] ERD: the 7 tables of the customer care subsystem.
+' Included by erd.puml in two parts: ENTITIES before erd-tv2.iuml, LINKS after it.
+' Foreign keys that start in a TV1 table are drawn here, including the three that reach TV2 tables
+' (tickets.CustomerId, tickets.RoomId, surveys.BookingId). Links that start in a TV2 table
+' (interactions.TicketId, point_transactions.TicketId, ...ById -> employees) are drawn in erd-tv2.iuml.
+' Notation: * = NOT NULL, <<PK>>, <<FK>>, <<UQ>> = UNIQUE.
+
+!startsub ENTITIES
+package "TV1 - Chăm sóc & hỗ trợ khách hàng" {
+
+entity departments {
+  * Id : INTEGER <<PK>>
+  --
+  * Code : TEXT <<UQ>>
+  * Name : TEXT <<UQ>>
+}
+
+entity employees {
+  * Id : INTEGER <<PK>>
+  --
+  * Username : TEXT <<UQ>>
+  * PasswordHash : TEXT
+  * Salt : TEXT
+  * FullName : TEXT
+  * Phone : TEXT
+  * Email : TEXT
+  * Role : TEXT
+  * DepartmentId : INTEGER <<FK>>
+  * IsActive : INTEGER
+}
+
+entity tickets {
+  * Id : INTEGER <<PK>>
+  --
+  * Type : TEXT
+  * CustomerId : INTEGER <<FK>>
+  RoomId : INTEGER <<FK>>
+  * Title : TEXT
+  * Description : TEXT
+  * Priority : TEXT
+  * State : TEXT
+  AssignedAgentId : INTEGER <<FK>>
+  * CreatedById : INTEGER <<FK>>
+  * CreatedAt : TEXT
+  * DueAt : TEXT
+  ResolvedAt : TEXT
+  ResolutionNote : TEXT
+  ClosedAt : TEXT
+}
+
+entity ticket_logs {
+  * Id : INTEGER <<PK>>
+  --
+  * TicketId : INTEGER <<FK>>
+  * EmployeeId : INTEGER <<FK>>
+  * Action : TEXT
+  FromState : TEXT
+  * ToState : TEXT
+  * Note : TEXT
+  * At : TEXT
+}
+
+entity survey_criteria {
+  * Id : INTEGER <<PK>>
+  --
+  * Name : TEXT <<UQ>>
+  * IsActive : INTEGER
+}
+
+entity surveys {
+  * Id : INTEGER <<PK>>
+  --
+  * BookingId : INTEGER <<FK, UQ>>
+  * Status : TEXT
+  * CreatedAt : TEXT
+  CompletedAt : TEXT
+  RecordedById : INTEGER <<FK>>
+  * Comment : TEXT
+}
+
+entity survey_answers {
+  * SurveyId : INTEGER <<PK, FK>>
+  * CriterionId : INTEGER <<PK, FK>>
+  --
+  * Score : INTEGER
+}
+
+}
+!endsub
+
+!startsub LINKS
+' Relationships inside TV1
+departments ||--o{ employees
+employees |o--o{ tickets : "được giao"
+employees ||--o{ tickets : "người lập"
+tickets ||--|{ ticket_logs
+employees ||--o{ ticket_logs : "người thao tác"
+surveys ||--o{ survey_answers
+survey_criteria ||--o{ survey_answers
+employees |o--o{ surveys : "người ghi"
+
+' Foreign keys from TV1 tables into TV2 tables
+customers ||--o{ tickets
+rooms |o--o{ tickets
+bookings ||--o| surveys
+!endsub

@@ -1,0 +1,10 @@
+# Store text files with LF in the repository and check them out with LF on every machine,
+# so a Windows checkout does not rewrite whole files as CRLF (keeps git blame per line).
+* text=auto eol=lf
+
+# Never treat these as text: no line-ending conversion, no textual diff or merge.
+*.png binary
+*.ico binary
+*.woff2 binary
+*.jar binary
+*.xlsx binary

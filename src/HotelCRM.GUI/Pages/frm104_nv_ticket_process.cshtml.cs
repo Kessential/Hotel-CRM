@@ -1,0 +1,293 @@
+using System.ComponentModel.DataAnnotations;
+using System.Globalization;
+using System.Text.Json;
+using HotelCRM.BLL.Services;
+using HotelCRM.Domain.Common;
+using HotelCRM.Domain.Interfaces;
+using HotelCRM.Domain.Staff;
+using HotelCRM.Domain.Tickets;
+using HotelCRM.Domain.Tickets.States;
+using HotelCRM.GUI.Tickets;
+using HotelCRM.GUI.Ui;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+
+namespace HotelCRM.GUI.Pages;
+
+/// <summary>
+/// F3.2 / UC04 / BM2: one ticket (Master) with its handling log (Detail), and the four actions of its state
+/// (09-giao-dien.md 3.6). Closing runs flow L2: the ticket service closes the ticket, writes the log line and runs
+/// the observers of the customer subsystem in one transaction. Each action redirects back to <c>?id=</c>
+/// (Post/Redirect/Get), so F5 does not send it again.
+/// </summary>
+/// <remarks>
+/// Which buttons are enabled is asked from the employee's own permissions (Q6) and the ticket's state; it is only
+/// the second barrier, TicketService checks again. As on frm101, each POST binds only its own modal's fields.
+/// </remarks>
+public sealed class frm104_nv_ticket_processModel : PageModel
+{
+    /// <summary>Lock line when nobody holds the ticket yet, for an employee who cannot assign it.</summary>
+    public const string UnassignedReason = "Phiếu chưa được phân công; Quản lý sẽ giao cho nhân viên xử lý.";
+
+    /// <summary>The same line for Quản lý and Admin, who assign it from this page.</summary>
+    public const string UnassignedAssignReason = "Phiếu chưa được phân công; bấm \"Phân công\" để giao cho nhân viên.";
+
+    /// <summary>Lock line when the employee is not the one the ticket is assigned to.</summary>
+    public const string NotAssigneeReason = "Chỉ nhân viên được giao mới bắt đầu, giải quyết được phiếu yêu cầu này.";
+
+    /// <summary>Lock line of "Đóng phiếu" and "Mở lại" for the agent and the front desk.</summary>
+    public const string CloseReason = "Chỉ Quản lý và Quản trị hệ thống đóng, mở lại phiếu yêu cầu.";
+
+    private readonly TicketService _tickets;
+    private readonly IClock _clock;
+    private readonly BusinessSettings _settings;
+
+    /// <summary>Creates the page with the request's TicketService, the clock of the SLA labels and the limits of Q1, Q2.</summary>
+    public frm104_nv_ticket_processModel(TicketService tickets, IClock clock, BusinessSettings settings)
+    {
+        _tickets = tickets;
+        _clock = clock;
+        _settings = settings;
+    }
+
+    /// <summary>The ticket on screen; null when the request was refused before loading.</summary>
+    public TicketDetail? Detail { get; private set; }
+
+    /// <summary>Time the page was loaded, for the SLA labels.</summary>
+    public DateTime Now { get; private set; }
+
+    /// <summary>Why "Bắt đầu xử lý" and "Đã giải quyết" are locked; null when they are not.</summary>
+    public string? WorkLock { get; private set; }
+
+    /// <summary>Why "Đóng phiếu" is locked; null when it is not.</summary>
+    public string? CloseLock { get; private set; }
+
+    /// <summary>Why "Mở lại" is locked; null when it is not.</summary>
+    public string? ReopenLock { get; private set; }
+
+    /// <summary>Field of the resolve modal.</summary>
+    public ResolveInput ResolveForm { get; set; } = new();
+
+    /// <summary>Fields of the reopen modal.</summary>
+    public ReopenInput ReopenForm { get; set; } = new();
+
+    /// <summary>Fields of the assignment modal (the same modal as frm103).</summary>
+    public AssignInput AssignForm { get; set; } = new();
+
+    /// <summary>Whether the employee may assign the ticket here (Q6); the service checks again.</summary>
+    public bool CanAssign { get; private set; }
+
+    /// <summary>Who "Tự động" would choose; null when the ticket cannot be assigned from this page.</summary>
+    public AutoAssignPreview? AutoPreview { get; private set; }
+
+    /// <summary>
+    /// The last "Mở lại" line of the log when the ticket was reopened and is being handled again, so the page
+    /// can say why above the previous resolution; null otherwise.
+    /// </summary>
+    public TicketLogRow? LastReopen { get; private set; }
+
+    /// <summary>
+    /// The ticket of <paramref name="id"/>. Without one (the menu entry), frm103 opens with the list of the role:
+    /// tickets waiting to be closed for whoever closes them, the agent's own unfinished tickets otherwise.
+    /// A refusal (unknown ticket) goes back to frm103 with the toast.
+    /// </summary>
+    public IActionResult OnGet(int? id)
+    {
+        return ErrorHandler.Run(this, () =>
+        {
+            if (id is null)
+            {
+                Employee actor = HttpContext.GetActor();
+                return actor.CanClose()
+                    ? RedirectToPage("/frm103_nv_ticket_search", new { state = ResolvedState.StateName })
+                    : RedirectToPage("/frm103_nv_ticket_search",
+                        new { agent = actor.Id, state = frm103_nv_ticket_searchModel.ActiveStates });
+            }
+
+            return ShowPage(id.Value);
+        }, () => RedirectToPage("/frm103_nv_ticket_search"));
+    }
+
+    /// <summary>"Bắt đầu xử lý" → <see cref="TicketService.Start"/>.</summary>
+    public IActionResult OnPostStart(int id)
+    {
+        return ErrorHandler.Run(this, () =>
+        {
+            _tickets.Start(HttpContext.GetActor(), id);
+            TempData[ToastKeys.Success] = $"Đã bắt đầu xử lý phiếu yêu cầu {id}.";
+            return RedirectToPage(new { id });
+        }, () => ShowPageAfterRefusal(id));
+    }
+
+    /// <summary>"Thực hiện" of the resolve modal → <see cref="TicketService.Resolve"/>.</summary>
+    public IActionResult OnPostResolve(int id, [Bind(Prefix = nameof(ResolveForm))] ResolveInput resolveForm)
+    {
+        ResolveForm = resolveForm;
+        return ErrorHandler.Run(this, () =>
+        {
+            // [Required] lets "   " through; the Domain would refuse it with a toast, the page says it next to the field.
+            if (string.IsNullOrWhiteSpace(resolveForm.Note))
+            {
+                ModelState.AddModelError($"{nameof(ResolveForm)}.{nameof(resolveForm.Note)}", "Cần nhập ghi chú cách giải quyết.");
+                return ShowPage(id);
+            }
+
+            _tickets.Resolve(HttpContext.GetActor(), id, resolveForm.Note);
+            TempData[ToastKeys.Success] = $"Đã giải quyết phiếu yêu cầu {id}; chờ Quản lý đóng.";
+            return RedirectToPage(new { id });
+        }, () => ShowPageAfterRefusal(id));
+    }
+
+    /// <summary>
+    /// "Thực hiện" of the close modal → <see cref="TicketService.Close"/> (L2). The points in the toast are read
+    /// back from the closed ticket, the number the observer of the customer subsystem has just added.
+    /// </summary>
+    public IActionResult OnPostClose(int id)
+    {
+        return ErrorHandler.Run(this, () =>
+        {
+            Employee actor = HttpContext.GetActor();
+            _tickets.Close(actor, id);
+            int points = _tickets.GetDetail(actor, id).Ticket.GoodwillPoints;
+            TempData[ToastKeys.Success] = $"Đã đóng phiếu yêu cầu {id}; khách được cộng {points} điểm thiện chí.";
+            return RedirectToPage(new { id });
+        }, () => ShowPageAfterRefusal(id));
+    }
+
+    /// <summary>"Thực hiện" of the reopen modal → <see cref="TicketService.Reopen"/>.</summary>
+    public IActionResult OnPostReopen(int id, [Bind(Prefix = nameof(ReopenForm))] ReopenInput reopenForm)
+    {
+        ReopenForm = reopenForm;
+        return ErrorHandler.Run(this, () =>
+        {
+            if (!ModelState.IsValid)
+            {
+                return ShowPage(id);
+            }
+
+            _tickets.Reopen(HttpContext.GetActor(), id, reopenForm.AgentId!.Value, reopenForm.Note?.Trim() ?? "");
+            TempData[ToastKeys.Success] = $"Đã mở lại phiếu yêu cầu {id}.";
+            return RedirectToPage(new { id });
+        }, () => ShowPageAfterRefusal(id));
+    }
+
+    /// <summary>
+    /// "Thực hiện" of the assignment modal: no agent chosen ("Tự động") → <see cref="TicketService.AutoAssign"/>,
+    /// otherwise <see cref="TicketService.AssignManually"/>; as on frm103.
+    /// </summary>
+    public IActionResult OnPostAssign(int id, [Bind(Prefix = nameof(AssignForm))] AssignInput assignForm)
+    {
+        AssignForm = assignForm;
+        return ErrorHandler.Run(this, () =>
+        {
+            Employee actor = HttpContext.GetActor();
+            if (assignForm.AgentId is int agentId)
+            {
+                _tickets.AssignManually(actor, id, agentId);
+            }
+            else
+            {
+                _tickets.AutoAssign(actor, id);
+            }
+
+            string? agentName = _tickets.GetDetail(actor, id).AssignedAgentName;
+            TempData[ToastKeys.Success] = $"Đã giao phiếu yêu cầu {id} cho {agentName}.";
+            return RedirectToPage(new { id });
+        }, () => ShowPageAfterRefusal(id));
+    }
+
+    /// <summary>"3,5 giờ" from creation to the last resolution, or "—" when it was never resolved.</summary>
+    public string HandlingTime()
+    {
+        var ticket = Detail!.Ticket;
+        return ticket.ResolvedAt is DateTime resolved
+            ? (resolved - ticket.CreatedAt).TotalHours.ToString("0.0", CultureInfo.GetCultureInfo("vi-VN")) + " giờ"
+            : "—";
+    }
+
+    /// <summary>A line of the "Giao cho" box: "Trần Văn Bình · Kỹ thuật · đang giữ 1/5".</summary>
+    public string AgentText(AgentLoadRow agent)
+    {
+        string full = agent.ActiveCount >= _settings.MaxActiveTickets ? $" · đủ {_settings.MaxActiveTickets} phiếu" : "";
+        return $"{agent.FullName} · {agent.DepartmentName} · đang giữ {agent.ActiveCount}/{_settings.MaxActiveTickets}{full}";
+    }
+
+    /// <summary>Whether an agent can be chosen in the "Giao cho" box: not full (Q2; the service checks again).</summary>
+    public bool CanTake(AgentLoadRow agent)
+    {
+        return agent.ActiveCount < _settings.MaxActiveTickets;
+    }
+
+    /// <summary>Default of the reopen modal: the agent holding the ticket.</summary>
+    public string ReopenValues()
+    {
+        var values = new Dictionary<string, string>();
+        if (Detail!.Ticket.AssignedAgentId is int agentId)
+        {
+            values[$"{nameof(ReopenForm)}.{nameof(ReopenInput.AgentId)}"] = agentId.ToString(CultureInfo.InvariantCulture);
+        }
+
+        return JsonSerializer.Serialize(values);
+    }
+
+    private IActionResult ShowPage(int id)
+    {
+        Employee actor = HttpContext.GetActor();
+        Detail = _tickets.GetDetail(actor, id);
+        Now = _clock.Now;
+
+        int? assigned = Detail.Ticket.AssignedAgentId;
+        CanAssign = actor.CanAssign() && Detail.Ticket.State.IsActive;
+        AutoPreview = CanAssign ? _tickets.PreviewAutoAssign(actor, id) : null;
+        WorkLock = assigned is null ? (CanAssign ? UnassignedAssignReason : UnassignedReason)
+            : actor.CanWorkOn(assigned) ? null : NotAssigneeReason;
+        // A reopened ticket is handled again but still carries its previous resolution (ResolvedAt is kept).
+        LastReopen = Detail.Ticket.State.Name == InProgressState.StateName && Detail.Ticket.ResolvedAt is not null
+            ? Detail.Log.FirstOrDefault(line => line.Action == TicketAction.Reopen)
+            : null;
+        CloseLock = actor.CanClose() ? null : CloseReason;
+        ReopenLock = !actor.CanReopen()
+            ? CloseReason
+            : Now > Detail.ReopenDeadline
+                ? $"Đã quá {_settings.ReopenDays} ngày sau khi giải quyết (hạn {Fmt.DateAndTime(Detail.ReopenDeadline!.Value)}). Khách phản ánh lại thì lập phiếu mới."
+                : null;
+        if (ReopenForm.AgentId is null && assigned is not null)
+        {
+            ReopenForm.AgentId = assigned;
+        }
+
+        return Page();
+    }
+
+    // After a refused POST the page and its modal are drawn again. If even loading is refused (the ticket does
+    // not exist), go back to the list.
+    private IActionResult ShowPageAfterRefusal(int id)
+    {
+        return ErrorHandler.Run(this, () => ShowPage(id), () => RedirectToPage("/frm103_nv_ticket_search"));
+    }
+
+    /// <summary>Field of the resolve modal (UC04 B).</summary>
+    public sealed class ResolveInput
+    {
+        /// <summary>How the request was handled; required, written to the log and to BM2.</summary>
+        public string? Note { get; set; }
+    }
+
+    /// <summary>Fields of the assignment modal (UC03).</summary>
+    public sealed class AssignInput
+    {
+        /// <summary>Chosen agent; empty for "Tự động" (Q2).</summary>
+        public int? AgentId { get; set; }
+    }
+
+    /// <summary>Fields of the reopen modal (UC04 D).</summary>
+    public sealed class ReopenInput
+    {
+        /// <summary>Why the ticket is reopened; optional.</summary>
+        public string? Note { get; set; }
+
+        /// <summary>Agent who will hold the reopened ticket.</summary>
+        [Required(ErrorMessage = "Chọn nhân viên nhận phiếu.")]
+        public int? AgentId { get; set; }
+    }
+}

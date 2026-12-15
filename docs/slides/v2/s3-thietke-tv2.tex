@@ -1,0 +1,60 @@
+% [TV2] Thiết kế và cài đặt: giao diện, mẫu Strategy.
+% Ảnh ở img/v2/ chụp từ nhánh trang web (dữ liệu mẫu). Tuần tự L3, hợp đồng ở phụ lục.
+
+% Macro with a parameter: it must be defined outside the frame.
+\newcommand{\shot}[4]{%
+  \centering\fbox{\includegraphics[height=2.85cm, trim=256 #2 0 135, clip]{img/v2/#1}}\\[0.3mm]
+  {\tiny\textbf{#3}: #4\par}}
+
+\begin{frame}{Thiết kế giao diện: trang đi ra từ chức năng và bảng \TB}
+\begin{columns}[T]
+\column{0.49\textwidth}
+\shot{frm201.png}{170}{frm201 Hồ sơ khách 360 (5.2)}{\code{customers}, \code{bookings}, \code{interactions}, \code{point_transactions}}
+\vspace{0.3mm}
+\shot{frm205.png}{70}{frm205 Sổ điểm, đổi quà (7.2)}{\code{rewards}, \code{reward_redemptions}, \code{point_transactions}}
+\column{0.49\textwidth}
+\shot{frm203.png}{0}{frm203 Đặt phòng, lưu trú (6.2)}{\code{bookings}, \code{rooms}, \code{customers}}
+\vspace{0.3mm}
+\shot{frm207.png}{0}{frm207 Báo cáo, dashboard (8.2)}{\code{customers}, \code{bookings}, \code{campaign_targets}}
+\end{columns}
+
+\vspace{0.5mm}
+{\tiny Ảnh chụp bản đang viết, chạy bằng dữ liệu mẫu, chưa nối CSDL. Quy ước chung: thanh bên theo phân hệ, bảng có lọc và phân trang, nút bị khóa kèm lý do, tiền căn phải, ngày \texttt{dd/MM/yyyy}.\par}
+\end{frame}
+
+\begin{frame}[fragile]{Mẫu Strategy (TV2): chọn khách cho chương trình chăm sóc \TB}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{lstlisting}
+public interface ISegmentStrategy
+{
+    string Code { get; }        // campaigns.SegmentCode
+    string DisplayName { get; } // shown on frm206
+    bool Includes(SegmentCandidate customer,
+                  DateTime referenceDate);
+}
+
+public sealed class LapsedGuestSegment : ISegmentStrategy
+{
+    private readonly int _lapsedDays; // appsettings
+    public bool Includes(SegmentCandidate c, DateTime d)
+    {
+        if (c.LastCheckOut is not { } last)
+            return false;            // never stayed
+        return (d.Date - last.Date).Days >= _lapsedDays;
+    }
+}
+\end{lstlisting}
+\column{0.47\textwidth}
+\scriptsize
+\begin{block}{Vai trò}
+\tiny \textbf{Strategy}: \code{ISegmentStrategy}. \textbf{ConcreteStrategy}: \code{VipSegment}, \code{LapsedGuestSegment}, \code{BirthdayMonthSegment}. \textbf{Context}: \code{CampaignService} (nhận danh sách strategy qua constructor, tìm theo \code{Code} quản lý chọn trên trang frm206). Đầu vào \code{SegmentCandidate}: service gom dữ liệu 1 lần $\Rightarrow$ strategy không đọc CSDL, không N+1, test không cần CSDL.
+\end{block}
+\begin{block}{Live OCP: \code{FrequentGuestSegment} (ở $\geq$ 3 lần/năm)}
+\tiny 1 lớp mới đếm \code{StayCheckOutDates} trong 365 ngày trước \code{referenceDate} + 1 dòng đăng ký ở \code{Program.cs}. Không sửa service, record hay truy vấn.
+\end{block}
+\begin{alertblock}{Nhược điểm}
+\tiny (1) Thêm lớp cho cả điều kiện 1 dòng. (2) Mọi strategy chung một chữ ký: phân khúc cần dữ liệu mới phải sửa \code{SegmentCandidate} và truy vấn.
+\end{alertblock}
+\end{columns}
+\end{frame}

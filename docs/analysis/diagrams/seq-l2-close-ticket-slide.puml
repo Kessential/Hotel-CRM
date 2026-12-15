@@ -1,0 +1,32 @@
+@startuml seq-l2-close-ticket-slide
+' [TV1] Short version of seq-l2-close-ticket.puml for the main L2 slide (TV2 review of PR #17: the full
+' diagram is unreadable at slide size). Same order of calls; notes, the factory, the state object and the
+' permission break are left out. The full diagram stays in 08-hanh-vi.md and in the slide appendix.
+skinparam defaultFontSize 15
+skinparam sequenceMessageAlign left
+skinparam shadowing false
+hide footbox
+
+actor "Quản lý" as QL
+control "TicketService" as SVC
+entity "ticket :\nSupportTicket" as TK
+box "Phân hệ TV2" #FFF6E5
+  participant "ITicketObserver\n(2 observer)" as OBS
+end box
+database "SQLite" as DB
+
+QL -> SVC : Close(actor, id)
+SVC -> SVC : actor.EnsureCanClose() (Q6)
+SVC -> DB : BEGIN (IUnitOfWork.Execute)
+SVC -> DB : nạp phiếu
+SVC -> TK : Close(now)
+TK -> TK : Đã giải quyết → Đã đóng (Q1)
+TK -> OBS : OnStateChanged(change)
+OBS -> DB : đọc điểm đã tích; +điểm thiện chí;\nxét hạng (Q9, Q12); ghi tương tác
+SVC -> DB : lưu phiếu; 1 dòng ticket_logs
+alt mọi bước thành công
+  SVC -> DB : COMMIT
+else một bước lỗi (kể cả bên TV2)
+  SVC -> DB : ROLLBACK: phiếu vẫn Đã giải quyết,\nkhông có điểm, không có nhật ký
+end
+@enduml

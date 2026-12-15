@@ -1,0 +1,68 @@
+' [TV2] BFD functions of the customer relationship and loyalty subsystem, split into named blocks for bfd.puml.
+' bfd.puml places each block on the shared tree with "!includesub bfd-tv2.iuml!<BLOCK>":
+'   DANHMUC  -> level-3 functions under the common branch "Quản lý danh mục"
+'   NGHIEPVU -> TV2 business branches F5, F6, F7, F8
+'   BAOCAO   -> level-3 function under the common branch "Báo cáo thống kê"
+' Every name is a verb phrase; no data and no page names (02-bfd.md, sections 2.3-2.4).
+' Function codes F5.1-F8.2 are kept, so F6.1, F7.1 and F8.2 sit outside their own F6, F7, F8 branches.
+
+!startsub DANHMUC
+*** F6.1 Cập nhật danh mục loại phòng và phòng
+**** F6.1.1 Thêm, sửa loại phòng
+**** F6.1.2 Thêm, sửa phòng
+**** F6.1.3 Xem phòng theo loại phòng
+*** F7.1 Cập nhật danh mục quà tặng
+**** F7.1.1 Thêm, sửa quà
+**** F7.1.2 Ngừng áp dụng quà
+!endsub
+
+!startsub NGHIEPVU
+** F5 Quản lý hồ sơ khách hàng
+*** F5.1 Cập nhật hồ sơ khách
+**** F5.1.1 Thêm khách mới
+**** F5.1.2 Sửa hồ sơ khách
+**** F5.1.3 Xóa khách
+**** F5.1.4 Tìm và lọc khách
+*** F5.2 Tra cứu hồ sơ 360 của khách
+**** F5.2.1 Xem lịch sử lưu trú
+**** F5.2.2 Xem lịch sử tương tác
+**** F5.2.3 Xem sổ điểm
+**** F5.2.4 Tính tổng chi tiêu, số lần ở, số dư điểm
+**** F5.2.5 Ghi tương tác với khách
+**** F5.2.6 Xem phiếu yêu cầu của khách
+** F6 Quản lý lưu trú
+*** F6.2 Đặt phòng, nhận phòng, trả phòng
+**** F6.2.1 Tìm phòng trống
+**** F6.2.2 Đặt phòng
+**** F6.2.3 Nhận phòng
+**** F6.2.4 Trả phòng
+**** F6.2.5 Hủy đặt phòng
+**** F6.2.6 Tìm và lọc đặt phòng
+*** F6.3 Quản lý dịch vụ khách sạn
+**** F6.3.1 Thêm, sửa dịch vụ trong danh mục
+**** F6.3.2 Ngừng cung cấp dịch vụ
+**** F6.3.3 Ghi nhận khách dùng dịch vụ
+**** F6.3.4 Xem dịch vụ đã dùng và tổng tiền
+** F7 Quản lý khách hàng thân thiết
+*** F7.2 Theo dõi sổ điểm và đổi quà
+**** F7.2.1 Tra cứu sổ điểm và số dư
+**** F7.2.2 Kiểm tra điều kiện đổi quà
+**** F7.2.3 Ghi nhận đổi quà
+**** F7.2.4 Hủy lượt đổi, hoàn điểm
+*** F7.3 Cộng điểm thiện chí (tự động)
+** F8 Chăm sóc khách hàng theo chương trình
+*** F8.1 Lập và theo dõi chương trình chăm sóc
+**** F8.1.1 Chọn phân khúc khách
+**** F8.1.2 Xem trước danh sách khách
+**** F8.1.3 Lưu chương trình
+**** F8.1.4 Ghi phản hồi của khách
+**** F8.1.5 Tìm và xem chương trình
+!endsub
+
+!startsub BAOCAO
+*** F8.2 Lập báo cáo khách hàng và dashboard 360
+**** F8.2.1 Lập báo cáo phân khúc khách theo hạng
+**** F8.2.2 Lập báo cáo hiệu quả chương trình
+**** F8.2.3 Xem dashboard khách hàng 360
+**** F8.2.4 Xuất báo cáo ra Excel
+!endsub

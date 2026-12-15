@@ -1,0 +1,37 @@
+% [TV1] Khảo sát phần TV1: hiện trạng CSKH, nhược điểm -> cách giải quyết, BM1-BM3 -> bảng -> trang.
+% Nguồn: docs/analysis/01-khao-sat.md mục 3.1, 4.1, 5.1, 6 (v2, PR #8). Yêu cầu F1-F4, phi chức năng, ô -> cột của BM1-BM3: phụ lục.
+
+\begin{frame}{Khảo sát chăm sóc \& hỗ trợ khách hàng: hiện trạng $\to$ yêu cầu \TA}
+\begin{columns}[T]
+\column{0.6\textwidth}
+\scriptsize
+\renewcommand{\arraystretch}{0.92}
+\begin{tabularx}{\linewidth}{@{}YYL{1.15cm}@{}}
+\toprule
+\textbf{Hiện nay và hậu quả} & \textbf{Hệ thống giải quyết bằng} & \textbf{Mã} \\
+\midrule
+Phản ánh ghi rải rác (sổ giao ca, điện thoại, nhóm chat) $\to$ quên khi giao ca & mỗi phản ánh một phiếu có mã, loại, khách, phòng; lọc nhiều điều kiện & F2.1, F3.1 \\[0.4mm]
+Không có hạn xử lý; khách VIP chờ như mọi khách & hạn SLA = giờ chuẩn $\times$ hệ số ưu tiên $\times$ hệ số hạng, \textbf{chốt} lúc lập; hạng cao được nâng ưu tiên & Q3, L1 \\[0.4mm]
+Chuyển việc bằng lời; người hay nhận ôm quá nhiều & ghi tên người được giao; tối đa 5 phiếu đang mở; phân công tự động người ít việc nhất & Q2 \\[0.4mm]
+Báo ``xong'' không ghi cách làm; phiếu đã ký vẫn bị sửa & vòng đời 4 trạng thái, giải quyết phải có ghi chú, mở lại trong 7 ngày, Đã đóng bất biến, nhật ký & Q1 \\[0.4mm]
+Phiếu sửa chữa ghi nhầm phòng & phải đúng phòng khách đang ở (hỏi TV2) & Q4, L1 \\[0.4mm]
+Phiếu khảo sát giấy bỏ trống, không gắn lần ở & trả phòng tự tạo 1 phiếu Chờ; chấm đủ tiêu chí, điểm 1--5 & Q5, L3 \\[0.4mm]
+Ai cũng sửa được sổ; cuối tháng đếm tay & tài khoản riêng, quyền theo vai trò; R1, R2 có biểu đồ & Q6, F4.2 \\
+\bottomrule
+\end{tabularx}
+\column{0.38\textwidth}
+\begin{block}{Biểu mẫu $\to$ bảng $\to$ trang}
+\tiny
+\textbf{BM1} Phiếu yêu cầu/khiếu nại $\to$ \code{tickets} $\to$ \code{frm102_nv_ticket_create}\\[0.4mm]
+\textbf{BM2} Phiếu theo dõi xử lý $\to$ \code{tickets} + \code{ticket_logs} $\to$ \code{frm104_nv_ticket_process}\\[0.4mm]
+\textbf{BM3} Phiếu khảo sát hài lòng $\to$ \code{surveys} + \code{survey_answers} $\to$ \code{frm105_nv_survey}\\[0.8mm]
+Mỗi ô có loại: \textbf{Nhập}, \textbf{Tính} (không lưu), \textbf{Chốt} (ghi một lần), \textbf{Tự ghi}. Ô mới không có trên giấy: hạng khách, hạn SLA, trạng thái, điểm TB.
+\end{block}
+\begin{block}{Truy vết ngược (vấn đáp)}
+\tiny Cột ``Hạn SLA'' trên \code{frm103} $\to$ ô mới của BM1 $\to$ \code{tickets.DueAt}, \textbf{chốt} lúc lập: khách lên hạng thì hạn cũ không đổi, R2 chạy lại vẫn ra cùng số. ``Thời gian xử lý'' trên \code{frm104} = \code{ResolvedAt} $-$ \code{CreatedAt}, tính khi đọc, không lưu (3NF).
+\end{block}
+\begin{alertblock}{Nguồn khảo sát}
+\tiny Tài liệu công bố: khóa luận về lễ tân khách sạn Lạc Long (Hải Phòng, 2020), hướng dẫn OPERA PMS 5.6, bài viết của Oxmaint. \textbf{Chưa phỏng vấn trực tiếp}; quy trình chi tiết và BM1--BM3 là \textbf{mẫu nhóm dựng lại}, chưa có bản thật.
+\end{alertblock}
+\end{columns}
+\end{frame}

@@ -1,0 +1,56 @@
+% [TV2] Kiểm thử: ma trận TC2-01..10 và kịch bản demo trên web.
+% Nguồn: docs/analysis/10-kiem-thu.md, 03-use-case.md mục 6. Integration và R5 ở phụ lục.
+
+\begin{frame}{Unit test TC2-01..10: lỗi tiêm thử phải bắt và trạng thái code \TB}
+\scriptsize
+\renewcommand{\arraystretch}{0.95}
+\begin{tabularx}{\textwidth}{@{}L{0.95cm}L{0.75cm}YL{2.9cm}L{1.55cm}@{}}
+\toprule
+\textbf{Mã} & \textbf{QT} & \textbf{Biên / phân lớp (kỳ vọng tính tay)} & \textbf{Lỗi tiêm thử} & \textbf{Code 29/11} \\
+\midrule
+TC2-01 & Q7 & SĐT 9/10/11 số; CCCD 11/12/13; hộ chiếu 5/6/9/10; ngày sinh hôm nay/mai & \code{== 12} $\to$ \code{>= 12} & \stOK \\
+TC2-02 & Q7 & trùng SĐT, email, giấy tờ; sửa không so với chính mình & bỏ điều kiện ``khác chính khách'' & \stPART\ (P3) \\
+TC2-03 & Q8 & 11--13 chồng 10--12: lỗi; 12--14: được; booking đã hủy: không chặn & \code{<} $\to$ \code{<=} & \stOK \\
+TC2-04 & Q8 & nhận phòng 09/12 23:59: lỗi; 10/12 00:00: được; 12/12: lỗi & bỏ kiểm tra ngày nhận & \stOK \\
+TC2-05 & Q9 & 900 + 4.200 $\to$ 5.100 = Gold (bỏ qua Silver); biên 999 / 1.000 & bỏ vòng lặp \code{Next()} & \stOK \\
+TC2-06 & Q9--10 & Gold 5.100 đổi quà 600 $\to$ số dư 4.500, vẫn Gold & xét hạng theo số dư & \stNO\ (P3) \\
+TC2-07 & Q10 & số dư = giá: được; thiếu 1 điểm, thiếu hạng, hết quà: lỗi & \code{<} $\to$ \code{<=} & \stOK \\
+TC2-08 & Q11 & 180 ngày: có, 179: không; sinh 01/12, 31/12: có, 30/11: không & \code{>=} $\to$ \code{>} & \stOK \\
+TC2-09 & Q11 & 1 không đồng ý, 1 đang khiếu nại $\to$ còn 2; rỗng: không lưu & bỏ lời gọi \code{ITicketQuery} & \stPART\ (P3) \\
+TC2-10 & Q13 & booking đã hủy / phiếu yêu cầu đã đóng / \textbf{chỉ nằm trong chương trình}: chặn & chỉ xét phiếu chưa đóng & \stPART\ (P3) \\
+\bottomrule
+\end{tabularx}
+
+\vspace{1.5mm}
+\begin{block}{Kết quả chạy (29/11, mã nguồn trên \code{v2})}
+\scriptsize \code{CustomerTests} 31 · \code{BookingTests} 9 · \code{RoomTests} 4 · \code{InteractionTests} 4 · \code{MembershipTierTests} 16 · \code{RewardTests} 6 · \code{PointTransactionTests} 4 · \code{CampaignTests} 10 · \code{SegmentStrategyTests} 11 $=$ \textbf{95 ca của TV2, xanh 100\%}. \code{dotnet build}: 0 lỗi, 0 warning; \code{dotnet test}: 106/106 xanh (còn lại 11 ca phiếu yêu cầu của TV1).\\[0.5mm]
+Kỹ thuật: BVA, EP, chuyển trạng thái; kỳ vọng lấy từ bảng tính tay, không chép công thức của code; Fake chéo \code{FakeTicketQuery} (TC2-09, 10). Integration TC2-11..14 và bảng tính tay R5: phụ lục.
+\end{block}
+\end{frame}
+
+\begin{frame}{Kịch bản demo trên web ($\approx$3 phút) và chức năng còn thiếu \TB}
+\begin{columns}[T]
+\column{0.64\textwidth}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}L{0.25cm}L{1.0cm}YL{1.25cm}@{}}
+\toprule
+\textbf{\#} & \textbf{Ai} & \textbf{Thao tác $\to$ phải thấy} & \textbf{CN, QT} \\
+\midrule
+1 & Lễ tân & mở hồ sơ khách Nguyễn Thị Lan $\to$ 2 lần ở, chi tiêu 9.000.000đ, 900 điểm & 5.2 \\ \addlinespace
+2 & Lễ tân & đặt phòng 601 ngày 21--22/12 cho khách khác $\to$ bị chặn: ``Phòng 601 đã có đặt phòng từ 20/12/2026 đến 23/12/2026.'' & 6.2.2, Q8 \\ \addlinespace
+3 & Lễ tân & trả phòng ĐP0497 $\to$ ``khách được cộng 540 điểm'' & 6.2.4, Q9 \\ \addlinespace
+4 & Lễ tân & đổi quà cho chị Lan: Voucher spa bị khóa (chưa đủ hạng); đổi bữa sáng 300 điểm $\to$ còn 600; hủy lượt đổi $\to$ hoàn điểm & 7.2, Q10 \\ \addlinespace
+5 & Quản lý & mở báo cáo, dashboard: khách theo hạng, hiệu quả chương trình & 8.2 \\
+\bottomrule
+\end{tabularx}
+\column{0.33\textwidth}
+\begin{alertblock}{Quy trình còn thiếu gì}
+\scriptsize So với hệ thống tham khảo: thiếu \textbf{ghi tương tác thủ công} $\to$ đã thêm \textbf{5.2.5} vào sơ đồ.\\[0.5mm]
+Ngoài phạm vi: điểm hết hạn, gửi email/SMS tự động, khách tự đổi quà.
+\end{alertblock}
+\begin{block}{Chưa chạy được (làm ở P3)}
+\scriptsize thêm/sửa/xóa khách, ghi tương tác, lưu danh mục phòng, chương trình chăm sóc, xuất Excel, lưu CSDL, đăng nhập.
+\end{block}
+{\tiny Kịch bản dựng với AI (Claude); các bước 2--4 đã chạy thử trên bản dữ liệu mẫu ngày 29/11.\par}
+\end{columns}
+\end{frame}

@@ -1,0 +1,46 @@
+@startwbs bfd
+' [Chung – TV1] Business function diagram (BFD) of the whole system.
+' Layout agreed on 29/11 after the teacher's feedback: three common branches (Quản trị hệ thống,
+' Quản lý danh mục, Báo cáo thống kê) plus one branch per business area of each subsystem;
+' every name is a verb phrase and the tree goes down to level 4 (02-bfd.md, sections 1 and 3).
+' This frame only fixes the order of the branches. The functions come from named blocks:
+'   bfd-tv1.iuml: QTHT, NGHIEPVU, BAOCAO      (TV1)
+'   bfd-tv2.iuml: DANHMUC, NGHIEPVU, BAOCAO   (TV2)
+' Each member edits only their own .iuml file.
+' Export: java -jar tools/plantuml.jar -tpng docs/analysis/diagrams/bfd.puml
+<style>
+wbsDiagram {
+  node {
+    BackgroundColor #FFFFFF
+    LineColor #1F3A68
+    FontColor #16213A
+    FontSize 12
+    Padding 5
+  }
+  :depth(0) {
+    BackgroundColor #1F3A68
+    FontColor #FFFFFF
+    FontStyle bold
+    FontSize 15
+  }
+  :depth(1) {
+    BackgroundColor #E6EBF3
+    FontStyle bold
+  }
+  :depth(3) {
+    FontSize 11
+  }
+}
+</style>
+' The tree is wider than PlantUML's default 4096 px limit; shrink it instead of letting it be cut off.
+scale max 4000 width
+* Hệ thống CRM khách sạn
+!includesub bfd-tv1.iuml!QTHT
+** Quản lý danh mục
+!includesub bfd-tv2.iuml!DANHMUC
+!includesub bfd-tv1.iuml!NGHIEPVU
+!includesub bfd-tv2.iuml!NGHIEPVU
+** Báo cáo thống kê
+!includesub bfd-tv1.iuml!BAOCAO
+!includesub bfd-tv2.iuml!BAOCAO
+@endwbs
