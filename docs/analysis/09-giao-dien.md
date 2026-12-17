@@ -272,7 +272,7 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
 - **Kiểm tra ở trang:** mỗi tiêu chí phải chọn đúng một điểm; tiêu chí chưa chấm có lỗi cạnh nhóm nút và con trỏ nhảy tới tiêu chí chưa chấm đầu tiên.
 - **Kiểm tra ở Domain** (`SatisfactionSurvey.Complete`, Q5): "Chưa chấm điểm tiêu chí: Ăn uống, Giá trị so với giá tiền."; "Điểm tiêu chí "Sạch sẽ" phải từ 1 đến 5."; "Tiêu chí 9 không còn dùng trong phiếu khảo sát."; "Tiêu chí "Sạch sẽ" được chấm hai lần." (`ValidationException`); "Phiếu khảo sát 7 đã được ghi ngày 20/11/2026, không ghi lại được."; "Không tìm thấy phiếu khảo sát 99." (`BusinessRuleException`).
 - **Nút ↔ vai trò:** "Lưu khảo sát": mọi vai trò (Q6 không chặn); không có nút bị khóa theo vai trò.
-- **Handler → Service:** `OnGet` → `SurveyService.GetPending(actor, filter)` (danh sách) hoặc `GetCriteria` + chi tiết phiếu (`?id=`); `OnPostComplete(id)` → `Complete(actor, id, answers, comment)`; toast "Đã ghi phiếu khảo sát 7, điểm trung bình 4,2." rồi về danh sách (phiếu rời khỏi danh sách Chờ).
+- **Handler → Service:** `OnGet` → `SurveyService.GetPending(actor, filter)` (danh sách) hoặc `GetDetail(actor, id)` (chi tiết phiếu kèm tiêu chí đang dùng, `?id=`); `OnPostComplete(id)` → `Complete(actor, id, answers, comment)`; toast "Đã ghi phiếu khảo sát 7, điểm trung bình 4,2." rồi về danh sách (phiếu rời khỏi danh sách Chờ).
 - **Tổng tính động:** điểm TB (tính ở trình duyệt khi chọn điểm; khi đọc phiếu đã ghi thì server tính từ `survey_answers`), "Đã chấm n/5", "Số ngày đã chờ".
 - **Khác bản mẫu:** bản mẫu chỉ lọc theo trạng thái, thiếu lọc tên khách, khoảng ngày trả phòng và cột "Số ngày đã chờ"; lỗi chưa chấm hiện một dòng dưới cùng, trang thật hiện cạnh từng tiêu chí.
 
