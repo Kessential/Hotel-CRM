@@ -107,6 +107,30 @@ public class HotelServiceServiceTests
     }
 
     [Fact]
+    public void RecordUsage_StaleTabRejected_FreshFormAllowsSameService()
+    {
+        using var database = new TestDatabase();
+        using UnitOfWork first = database.CreateUnitOfWork();
+        using UnitOfWork second = database.CreateUnitOfWork();
+        var actor = Account(first, ReceptionistId);
+        var otherTab = NewService(second);
+        int original = otherTab.GetUsages(58).Count;
+
+        NewService(first).RecordUsage(actor, 58, 2, 2, original);
+        Assert.Throws<BusinessRuleException>(() => otherTab.RecordUsage(actor, 58, 2, 2, original));
+
+        using UnitOfWork read = database.CreateUnitOfWork();
+        var saved = NewService(read).GetUsages(58);
+        Assert.Equal(original + 1, saved.Count);
+        Assert.Equal(1_830_000m, saved.Sum(row => row.Total));
+
+        otherTab.RecordUsage(actor, 58, 2, 2, saved.Count);
+        var refreshed = NewService(read).GetUsages(58);
+        Assert.Equal(original + 2, refreshed.Count);
+        Assert.Equal(1_950_000m, refreshed.Sum(row => row.Total));
+    }
+
+    [Fact]
     public void RecordUsage_ReceptionistForGuestInTheHouse_StoresUsageAtCurrentPriceAndClockTime()
     {
         // Arrange: 2 x 60,000 = 120,000 added to the 1,710,000 of booking 58.
@@ -115,7 +139,7 @@ public class HotelServiceServiceTests
         HotelServiceService service = NewService(unitOfWork);
 
         // Act
-        int id = service.RecordUsage(Account(unitOfWork, ReceptionistId), 58, 2, 2);
+        int id = service.RecordUsage(Account(unitOfWork, ReceptionistId), 58, 2, 2, expectedUsageCount: 3);
 
         // Assert
         IReadOnlyList<ServiceUsageRow> usages = service.GetUsages(58);
@@ -137,7 +161,7 @@ public class HotelServiceServiceTests
 
         // Act
         var thrown = Assert.Throws<BusinessRuleException>(
-            () => service.RecordUsage(Account(unitOfWork, ReceptionistId), 56, 1, 1));
+            () => service.RecordUsage(Account(unitOfWork, ReceptionistId), 56, 1, 1, expectedUsageCount: 1));
 
         // Assert
         Assert.Equal("Chỉ ghi nhận dịch vụ cho khách đang ở khách sạn.", thrown.Message);
@@ -154,7 +178,7 @@ public class HotelServiceServiceTests
 
         // Act
         var thrown = Assert.Throws<BusinessRuleException>(
-            () => service.RecordUsage(Account(unitOfWork, ReceptionistId), 58, 9, 1));
+            () => service.RecordUsage(Account(unitOfWork, ReceptionistId), 58, 9, 1, expectedUsageCount: 3));
 
         // Assert
         Assert.Equal("Dịch vụ Tour trong ngày đã ngừng cung cấp.", thrown.Message);
@@ -170,7 +194,7 @@ public class HotelServiceServiceTests
         HotelServiceService service = NewService(unitOfWork);
 
         // Act and assert
-        Assert.Throws<AuthorizationException>(() => service.RecordUsage(Account(unitOfWork, AgentId), 58, 2, 1));
+        Assert.Throws<AuthorizationException>(() => service.RecordUsage(Account(unitOfWork, AgentId), 58, 2, 1, expectedUsageCount: 3));
         Assert.Equal(3, service.GetUsages(58).Count);
     }
 
@@ -184,7 +208,7 @@ public class HotelServiceServiceTests
 
         // Act
         var thrown = Assert.Throws<BusinessRuleException>(
-            () => service.RecordUsage(Account(unitOfWork, ReceptionistId), 999, 2, 1));
+            () => service.RecordUsage(Account(unitOfWork, ReceptionistId), 999, 2, 1, expectedUsageCount: 0));
 
         // Assert
         Assert.Equal("Không tìm thấy đặt phòng 999.", thrown.Message);
@@ -199,7 +223,7 @@ public class HotelServiceServiceTests
         HotelServiceService service = NewService(unitOfWork);
 
         // Act and assert
-        Assert.Throws<ValidationException>(() => service.RecordUsage(Account(unitOfWork, ReceptionistId), 58, 2, 0));
+        Assert.Throws<ValidationException>(() => service.RecordUsage(Account(unitOfWork, ReceptionistId), 58, 2, 0, expectedUsageCount: 3));
         Assert.Equal(3, service.GetUsages(58).Count);
     }
 
