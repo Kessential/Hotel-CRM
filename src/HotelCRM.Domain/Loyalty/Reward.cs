@@ -133,12 +133,17 @@ public sealed class Reward : IEntity
     }
 
     /// <summary>Cancels a redemption of this gift and puts the unit back in stock.</summary>
-    /// <exception cref="BusinessRuleException">The redemption belongs to another gift or is already cancelled.</exception>
+    /// <exception cref="BusinessRuleException">The redemption belongs to another gift, is already cancelled, or stock is full.</exception>
     public void CancelRedemption(RewardRedemption redemption)
     {
         if (redemption.RewardId != Id)
         {
             throw new BusinessRuleException($"Lượt đổi quà {redemption.Id} không thuộc quà \"{Name}\".");
+        }
+
+        if (Quantity == int.MaxValue)
+        {
+            throw new BusinessRuleException("Không thể hoàn quà vì số lượng tồn kho đã đạt giới hạn.");
         }
 
         redemption.Cancel();

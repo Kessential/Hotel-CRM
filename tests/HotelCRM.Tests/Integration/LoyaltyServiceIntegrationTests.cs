@@ -108,6 +108,38 @@ public class LoyaltyServiceIntegrationTests
         Assert.Equal(2, rewards.FindById(id)!.Quantity);
     }
 
+    [Theory]
+    [InlineData(int.MaxValue, false)]
+    [InlineData(int.MaxValue - 1, true)]
+    public void CancelRedemption_StockLimit_RefundsOnlyWhenStockFits(int quantity, bool canReturn)
+    {
+        using var database = new TestDatabase();
+        using UnitOfWork writer = database.CreateUnitOfWork();
+        var service = NewService(writer);
+        var reward = new RewardRepository(writer).FindById(2)!;
+        service.SaveReward(Account(writer, 1), 2, reward.Name, reward.PointsCost,
+            new StandardTier(), quantity, true, reward.Quantity);
+        int before = service.GetLedger(3).Ledger.Count;
+        var actor = Account(writer, ReceptionistId);
+
+        if (canReturn)
+        {
+            service.CancelRedemption(actor, 12);
+        }
+        else
+        {
+            Assert.Throws<BusinessRuleException>(() => service.CancelRedemption(actor, 12));
+        }
+
+        using UnitOfWork reader = database.CreateUnitOfWork();
+        var account = NewService(reader).GetLedger(3);
+        Assert.Equal(canReturn ? 15610 : 13610, account.Balance);
+        Assert.Equal(before + (canReturn ? 1 : 0), account.Ledger.Count);
+        Assert.Equal(int.MaxValue, new RewardRepository(reader).FindById(2)!.Quantity);
+        Assert.Equal(canReturn ? RedemptionStatus.Cancelled : RedemptionStatus.Completed,
+            new RewardRedemptionRepository(reader).FindById(12)!.Status);
+    }
+
     private static LoyaltyService NewService(UnitOfWork unitOfWork)
     {
         return new LoyaltyService(
