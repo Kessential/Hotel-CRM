@@ -218,7 +218,7 @@ Thứ tự dựng (chi tiết viết ở P2, PLAN 3.1 việc 3):
 2. Mỗi request: `UnitOfWork` (mở connection khi cần) → repository của hai người (cùng `UnitOfWork`) → lớp cài interface của TV2 (`CustomerDirectory`, `StayLookup`, `GoodwillPointsObserver`, `InteractionLogger`) và của TV1 (`TicketQuery`, `SurveyScheduler`, `CustomerCareStats`, `EmployeeDirectory`) → service.
 3. Container có sẵn của ASP.NET Core chỉ giao các đối tượng đã tạo cho trang (`AddScoped(sp => …)`), không tự dựng.
 
-Thêm loại phiếu, phân khúc hay observer mới chỉ là thêm một lớp và một dòng ở bước 1 hoặc 2 (Live OCP, mục 7.1, 7.2).
+Để thêm một loại phiếu, tạo một lớp con của `SupportTicket` và một lớp con của `TicketFactory`, rồi đăng ký factory ở bước 1. Với phân khúc hoặc observer mới, chỉ cần thêm một lớp và đăng ký ở bước 1 (phân khúc) hoặc bước 2 (observer). Xem bài tập Live OCP ở mục 7.1 và 7.2.
 
 ### 5.3 Quy ước đặt tên (đối chiếu HuongdanXDHTTTQL)
 Slide 24–25 của HuongdanXDHTTTQL cho phép tên tiếng Anh hoặc tiếng Việt, miễn "đủ dài, dễ hiểu, tránh nhầm lẫn". Nhóm chốt ngày 27/11 (PLAN 3.1): giữ khung tên trang và thư mục `Database/`, `Resource/`; tên trong code theo chuẩn .NET; bỏ tên solution kèm phiên bản, thư mục `Dlllib`, tên bảng viết hoa.
