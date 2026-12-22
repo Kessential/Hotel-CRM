@@ -226,6 +226,7 @@ Lỗi E2–E4 cũng được kiểm ở trang (báo lỗi cạnh ô, con trỏ n
 | Trang | `frm203_nv_stay` (mở rộng: `frm202_dm_room`, `frm208_dm_service`) |
 | Biểu mẫu | BM5 Phiếu đặt phòng / nhận–trả phòng |
 | Liên phân hệ | L3: `ISurveyScheduler.ScheduleFor` (TV1 cài), chạy trong giao dịch của `StayService.CheckOut` |
+| Ngoại lệ C-09 | Kiểm tra hạn mức điểm khi đặt và kiểm lại khi nhận (Q9). Nếu vượt, báo lý do, không tạo đơn mới hoặc giữ đơn hiện có ở trạng thái Đã đặt để lễ tân có thể hủy. |
 | Service | `StayService`; `HotelServiceService` (dịch vụ khách sạn) |
 
 **Luồng chính A – Đặt phòng**

@@ -283,12 +283,15 @@ public sealed class StayService
         });
     }
 
-    // Reserved stays do not consume capacity. Recheck at admission under the same write lock.
-    // Round each stay separately, using the current tier only for this estimate (Q9).
+    private const int GoodwillReserve = 1_000_000;
+
+    // Other reservations do not consume capacity. Recheck under the write lock at admission.
+    // A guest may upgrade before checkout. Round each stay separately at the highest rate.
     private void EnsurePointCapacity(Customer customer, Booking candidate)
     {
-        int remaining = int.MaxValue - customer.LifetimePoints;
-        int required = customer.Tier.PointsFor(candidate.TotalAmount);
+        var highestTier = new VipTier();
+        int remaining = int.MaxValue - customer.LifetimePoints - GoodwillReserve;
+        int required = highestTier.PointsFor(candidate.TotalAmount);
         foreach (BookingRow stay in _bookings.GetByCustomer(customer.Id))
         {
             if (stay.Status != BookingStatus.CheckedIn || stay.Id == candidate.Id)
@@ -296,7 +299,7 @@ public sealed class StayService
                 continue;
             }
 
-            int points = customer.Tier.PointsFor(stay.Amount);
+            int points = highestTier.PointsFor(stay.Amount);
             if (points > remaining)
             {
                 throw new BusinessRuleException("Điểm các lượt đang ở vượt giới hạn tích lũy của khách.");
