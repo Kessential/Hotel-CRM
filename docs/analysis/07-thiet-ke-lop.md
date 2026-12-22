@@ -402,7 +402,7 @@ Mọi hàm đọc CSDL còn có thể ném `DataAccessException` (DAL bọc lỗ
 | | `GetRoomNumbers(roomIds)` | Id phòng → số phòng; Id không có thì bỏ qua | – | `TicketService.Search` (cột "Phòng" của frm103) | |
 | | `GetStays(bookingIds)` | Id booking → khách, phòng, ngày | – | `SurveyService.GetPending` (frm105) | |
 | `ITicketObserver` | `OnStateChanged(change)` | – | bất kỳ; làm rollback cả thao tác | `SupportTicket.MoveTo` (trong `TicketService.Start`, `Resolve`, `Close`, `Reopen`) | TV2 `GoodwillPointsObserver`, `InteractionLogger` |
-| `IUnitOfWork` | `Execute(work)`, `Execute<T>(work)` | kết quả của `work` | ném lại đúng ngoại lệ của `work` sau rollback; `DataAccessException` khi mở/commit lỗi | mọi service ghi của hai người (`TicketService`, `SurveyService`, `EmployeeService`, `StayService`, `LoyaltyService`, `CampaignService`, `CustomerService`) | TV1 `UnitOfWork` (DAL/Sqlite) |
+| `IUnitOfWork` | `Execute(work)`, `Execute<T>(work)` | kết quả của `work` | ném lại đúng ngoại lệ của `work` sau rollback; `DataAccessException` khi mở/commit lỗi, hoặc khi chính rollback lỗi (giữ cả lỗi của `work` lẫn lỗi rollback, review 16/12) | mọi service ghi của hai người (`TicketService`, `SurveyService`, `EmployeeService`, `StayService`, `LoyaltyService`, `CampaignService`, `CustomerService`) | TV1 `UnitOfWork` (DAL/Sqlite) |
 | `IClock` | `Now` | giờ địa phương | – | mọi service | TV1 `SystemClock` (GUI, cạnh `ErrorHandler`; chỉ GUI biết đồng hồ thật); test: TV2 `FixedClock` |
 
 - `TicketService.Search` (frm103) lấy phiếu bằng một truy vấn trên `tickets`, rồi gọi `GetSummaries` **một lần** với các `CustomerId` của trang và `GetRoomNumbers` **một lần** với các `RoomId` của trang: ba truy vấn cho cả lưới, không N+1, và không JOIN sang bảng của TV2.
