@@ -72,6 +72,7 @@
     <form method="post" asp-page-handler="Save"
           hc-modal="m-reward" hc-modal-title="@(Model.Input.Id is null ? "Thêm quà" : "Sửa quà")">
         <input type="hidden" asp-for="Input.Id" />
+        <input type="hidden" asp-for="Input.OriginalQuantity" />
         <div class="row g-3">
             <div class="col-12">
                 <label asp-for="Input.Name" class="form-label">Tên quà</label>

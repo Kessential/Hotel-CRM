@@ -104,17 +104,19 @@ public sealed class LoyaltyService
     {
         Customer customer = FindCustomer(customerId);
 
+        // Capture the revision before the balance: an intervening redemption must stale this form.
+        var redemptions = _redemptions.GetByCustomer(customerId);
         return new LoyaltyAccount(
             customer,
             _points.GetBalance(customerId),
             _points.GetLedger(customerId),
-            _redemptions.GetByCustomer(customerId));
+            redemptions);
     }
 
     /// <summary>
     /// F7.1, adds a reward, or edits one when <paramref name="id"/> is given:
     /// 1. <c>actor.EnsureCanManageCatalogs()</c>;
-    /// 2. when editing, finds the reward;
+    /// 2. when editing, verifies stock against the original form;
     /// 3. builds it, which checks the fields;
     /// 4. looks up whether another reward uses the name, ignoring letter case, and lets the reward refuse it;
     /// 5. saves it. A new points cost applies to later redemptions only, since a redemption keeps its own (Q10).
@@ -125,7 +127,8 @@ public sealed class LoyaltyService
     /// <exception cref="BusinessRuleException">No reward has this Id, or the name is taken.</exception>
     /// <exception cref="DataAccessException">The database could not be read or written.</exception>
     public int SaveReward(
-        Employee actor, int? id, string name, int pointsCost, MembershipTier minTier, int quantity, bool isActive)
+        Employee actor, int? id, string name, int pointsCost, MembershipTier minTier, int quantity, bool isActive,
+        int? originalQuantity = null)
     {
         actor.EnsureCanManageCatalogs();
 
@@ -133,7 +136,10 @@ public sealed class LoyaltyService
         {
             if (id is { } existingId)
             {
-                FindReward(existingId);
+                if (FindReward(existingId).Quantity != originalQuantity)
+                {
+                    throw new BusinessRuleException("Tồn kho đã thay đổi. Tải lại trang rồi sửa quà.");
+                }
             }
 
             // Id 0 for a new reward: no stored one has it, so the name lookup leaves nothing out.
@@ -164,13 +170,19 @@ public sealed class LoyaltyService
     /// <exception cref="AuthorizationException">The actor may not redeem rewards.</exception>
     /// <exception cref="BusinessRuleException">No customer or reward has this Id, or Q10 refuses the redemption.</exception>
     /// <exception cref="DataAccessException">The database could not be read or written.</exception>
-    public RedeemResult Redeem(Employee actor, int customerId, int rewardId)
+    public RedeemResult Redeem(Employee actor, int customerId, int rewardId, int? expectedCount)
     {
         actor.EnsureCanRedeemRewards();
 
         return _unitOfWork.Execute(() =>
         {
             Customer customer = FindCustomer(customerId);
+            // Cancellation keeps its row, so an old form cannot become current again.
+            if (_redemptions.GetByCustomer(customerId).Count != expectedCount)
+            {
+                throw new BusinessRuleException("Lịch sử đổi quà đã thay đổi. Kiểm tra lại trước khi đổi tiếp.");
+            }
+
             Reward reward = FindReward(rewardId);
 
             // Id 0: the database gives the real one.
