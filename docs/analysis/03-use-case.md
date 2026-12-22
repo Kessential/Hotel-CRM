@@ -254,7 +254,7 @@ Lỗi E2–E4 cũng được kiểm ở trang (báo lỗi cạnh ô, con trỏ n
 **Luồng phụ**
 - A2a. Không còn phòng trống trong khoảng ngày: hệ thống báo, lễ tân đổi ngày hoặc phòng.
 - D. Hủy: lễ tân chọn booking "Đã đặt", bấm Hủy; hệ thống chuyển sang "Đã hủy". Booking đã hủy không chặn phòng và không tính vào báo cáo.
-- F. Ghi nhận dịch vụ khách sạn (mở rộng, F6.3, Q14): ở chi tiết lưu trú của frm203, lễ tân chọn booking "Đang ở", bấm Ghi nhận dịch vụ, chọn dịch vụ còn cung cấp và nhập số lượng; hệ thống kiểm tra quyền và Q14, chép giá hiện tại của dịch vụ vào lượt dùng, rồi hiện lượt dùng cùng tổng tiền dịch vụ của lần ở. Admin thêm, sửa danh mục dịch vụ ở `frm208_dm_service`. Tiền dịch vụ không gộp vào hóa đơn trả phòng (L3 không đổi).
+- F. Ghi nhận dịch vụ khách sạn (mở rộng, F6.3, Q14): tại `frm203_nv_stay`, Admin, Quản lý hoặc Lễ tân chọn booking "Đang ở", bấm Ghi nhận dịch vụ, chọn dịch vụ còn cung cấp và nhập số lượng; hệ thống kiểm tra quyền và Q14, chép giá hiện tại của dịch vụ vào lượt dùng, rồi hiện lượt dùng cùng tổng tiền dịch vụ của lần ở. Ở `frm208_dm_service`, mọi vai trò được xem danh mục. Chỉ Admin được thêm, sửa hoặc ngừng cung cấp dịch vụ. Tiền dịch vụ không gộp vào hóa đơn trả phòng (L3 không đổi).
 - E. Danh mục phòng (mở rộng, frm202, Admin): thêm/sửa loại phòng (tên, giá/đêm > 0, sức chứa > 0) và phòng (số phòng, tầng > 0, loại). Đổi giá/đêm của loại phòng không làm đổi giá của các booking đã đặt.
 
 **Luồng ngoại lệ** (loại ngoại lệ → thông báo tiếng Việt; dữ liệu giữ nguyên)

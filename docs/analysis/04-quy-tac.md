@@ -310,7 +310,7 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
 | Q11 | Chọn khách cho chương trình chăm sóc, ghi phản hồi đúng hạn | ✓ L4 (`ITicketQuery`) | `Campaign`, `ISegmentStrategy` | có | TC2-08, TC2-09, TC2-14 |
 | Q12 | Đóng phiếu yêu cầu → điểm thiện chí, cùng giao dịch | ✓ L2 (`ITicketObserver`) | `GoodwillPointsObserver`, `PointTransaction` | `ForGoodwill` có; observer P3 | integration L2 của TV1 |
 | Q13 | Không xóa khách đã có lưu trú, phiếu yêu cầu, tương tác hoặc đã nằm trong chương trình chăm sóc | ✓ L5 (`ITicketQuery`) | `Customer` | có | TC2-10 |
-| Q14 | Ghi nhận dịch vụ khách sạn chỉ cho khách đang ở, dịch vụ còn cung cấp, giá chốt lúc dùng | | `HotelService`, `ServiceUsage` | có | ngoài 14 ca của PLAN 5.8 (`HotelServiceTests`) |
+| Q14 | Ghi nhận dịch vụ khách sạn chỉ cho khách đang ở, dịch vụ còn cung cấp, giá chốt lúc dùng | | `HotelService`, `ServiceUsage` | có | ngoài 14 mã TC2, xem mục 3.1 của `10-kiem-thu.md` |
 
 ### Q7 – Hồ sơ khách hợp lệ và không trùng
 - **Phát biểu:**
@@ -439,13 +439,15 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
 - **Ca test:** TC2-10.
 - **Giá trị biên:** không có booking, phiếu yêu cầu, chương trình (xóa được) / 1 booking Đã hủy (lỗi) / 1 phiếu Đã đóng (lỗi) / chỉ nằm trong 1 chương trình, chưa phản hồi (lỗi) / chỉ có 1 tương tác ghi tay (lỗi).
 
-### Q14 – Ghi nhận dịch vụ khách sạn (thêm 07/12)
+### Q14 – Ghi nhận dịch vụ khách sạn (F6.3, UC08)
+- **Trang áp dụng** — Admin quản lý danh mục tại `frm208_dm_service`. Người có quyền ghi lượt dùng tại chi tiết `frm203_nv_stay`.
 - **Phát biểu:**
   - Nhân viên ghi nhận khách đã dùng một dịch vụ của khách sạn (giặt ủi, spa, ăn uống, đưa đón) trong lần ở của họ. Chỉ ghi nhận khi booking đang ở trạng thái Đang ở, dịch vụ còn cung cấp và số lượng lớn hơn 0.
   - Giá một đơn vị được chép từ danh mục vào lượt dùng (`service_usages.UnitPrice`) và giữ nguyên, nên đổi giá danh mục không làm đổi tiền dịch vụ của các lần ở cũ (`06-erd.md` mục 6).
   - Phạm vi: chỉ ghi nhận và hiện tổng tiền dịch vụ ở chi tiết lưu trú. Không gộp vào hóa đơn trả phòng, không đụng luồng L3 (việc thu tiền vẫn ngoài phạm vi, `01-khao-sat.md` mục 7).
 - **Tiền điều kiện:** ghi nhận do Admin, Quản lý hoặc Lễ tân (`CanManageStays`); thêm, sửa danh mục dịch vụ do Admin (`CanManageCatalogs`), cùng quyền với danh mục phòng và quà (Q6). Dùng lại hai quyền sẵn có nên không thêm hàm quyền cho `Employee`.
-- **Hậu điều kiện:** có thêm một dòng `service_usages`, hoặc không có gì thay đổi. Lượt dùng chỉ được thêm, không sửa, không xóa.
+- **Hậu điều kiện:** có thêm một dòng `service_usages`, hoặc không có gì thay đổi. Mỗi lượt lưu mã nhân viên thao tác (`RecordedById`) và thời điểm ghi (`UsedAt`). Lượt dùng chỉ được thêm, không sửa, không xóa. Khách có thể dùng lại cùng dịch vụ trong một lần ở.
+- **Kiểm tra khi gửi lại (D8)** — Khi triển khai T2-07, đối chiếu số lượt trên biểu mẫu với số lượt trong CSDL ngay trong giao dịch ghi. Nếu số lượt đã thay đổi, yêu cầu tải lại chi tiết trước khi ghi tiếp. Đây là việc còn chờ tích hợp.
 - **Vi phạm:**
   - Booking chưa nhận phòng hoặc đã trả phòng → `BusinessRuleException` "Chỉ ghi nhận dịch vụ cho khách đang ở khách sạn."
   - Dịch vụ đã ngừng cung cấp → `BusinessRuleException` "Dịch vụ {tên} đã ngừng cung cấp."

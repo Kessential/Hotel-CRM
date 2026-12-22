@@ -1,25 +1,30 @@
 ' [TV2] Class diagram of the customer relationship and loyalty subsystem.
 ' Included by class.puml (TV1) together with class-common.iuml (TV1: Person, Employee, exceptions, IClock, IUnitOfWork)
-' and class-tv1.iuml (TV1); the TV1 boundary interfaces used here (ICustomerDirectory, IStayLookup, ITicketObserver) come from TV1's files. Members are the planned v2 design;
-' classes marked "đã có" already exist in code (PR #2).
+' and class-tv1.iuml (TV1); the TV1 boundary interfaces used here (ICustomerDirectory, IStayLookup, ITicketObserver) come from TV1's files.
+' Public (+) and internal (~) members. Parameter names follow C# declaration order.
+' Private implementation details and inherited members are omitted.
 
 package "Domain.Customers" {
   class Customer {
+    + {static} VietnameseNationality : string
     + IdentityNumber : string
     + Nationality : string
     + DateOfBirth : DateTime?
     + MarketingConsent : bool
+    + Notes : string
     + Tier : MembershipTier
     + LifetimePoints : int
-    + Notes : string
     + CreatedAt : DateTime
     + Customer(id, fullName, phone, email, identityNumber, nationality, dateOfBirth, marketingConsent, notes, now)
-    + UpdateProfile(...) : void
+    ~ {static} Restore(id, fullName, phone, email, identityNumber, nationality, dateOfBirth, marketingConsent, notes, tier, lifetimePoints, createdAt) : Customer
+    + UpdateProfile(fullName, phone, email, identityNumber, nationality, dateOfBirth, marketingConsent, notes, now) : void
     + EnsureUnique(phoneTaken, emailTaken, identityTaken) : void
     + EnsureCanBeDeleted(hasStays, hasTickets, inCampaigns, hasInteractions) : void
+    + {static} NextBirthday(dateOfBirth, today) : DateTime
     + EarnPoints(points) : bool
   }
-  abstract class MembershipTier <<đã có>> {
+  abstract class MembershipTier {
+    + {static} VndPerPoint : decimal
     + {abstract} Name : string
     + {abstract} SlaFactor : double
     + {abstract} PriorityBoost : int
@@ -27,7 +32,9 @@ package "Domain.Customers" {
     + {abstract} EarnRate : decimal
     + PointsFor(amountVnd) : int
     + IsAtLeast(other) : bool
+    + {static} FromName(name) : MembershipTier
     + {abstract} Next() : MembershipTier?
+    + ToString() : string
   }
   class StandardTier
   class SilverTier
@@ -52,34 +59,74 @@ package "Domain.Customers" {
 
 package "Domain.Hotel" {
   class RoomType {
+    + Id : int
     + Name : string
     + PricePerNight : decimal
     + Capacity : int
+    + Rooms : IReadOnlyList<Room>
+    + RoomType(id, name, pricePerNight, capacity)
     + EnsureNameUnique(nameTaken) : void
+    + ToString() : string
+    ~ AddRoom(room) : void
   }
   class Room {
+    + Id : int
     + Number : string
     + Floor : int
-    + EnsureAvailable(from, to, bookings, today) : void
-    + PriceFor(from, to) : decimal
+    + RoomType : RoomType
+    + Room(id, number, floor, roomType)
+    + PriceFor(checkInDate, checkOutDate) : decimal
+    + IsAvailable(checkInDate, checkOutDate, bookings, today) : bool
+    + EnsureAvailable(checkInDate, checkOutDate, bookings, today) : void
+    + EnsureVacant(bookings) : void
     + EnsureNumberUnique(numberTaken) : void
+    + ToString() : string
   }
   class Booking {
+    + Id : int
     + CustomerId : int
     + RoomId : int
     + CheckInDate : DateTime
     + CheckOutDate : DateTime
     + RatePerNight : decimal
     + Status : BookingStatus
+    + CreatedById : int
+    + CreatedAt : DateTime
+    + CheckedInAt : DateTime?
+    + CheckedOutAt : DateTime?
     + Nights : int
     + TotalAmount : decimal
-    + Booking(id, customerId, room, checkIn, checkOut, createdById, now)
-    + {static} EnsureValidDates(checkIn, checkOut) : void
+    + BlocksRoom : bool
+    + Booking(id, customerId, room, checkInDate, checkOutDate, createdById, now)
+    + {static} EnsureValidDates(checkInDate, checkOutDate) : void
+    ~ {static} Restore(id, customerId, roomId, checkInDate, checkOutDate, ratePerNight, status, createdById, createdAt, checkedInAt, checkedOutAt) : Booking
     + HoldsRoomUntil(today) : DateTime
     + IsOverdue(today) : bool
     + CheckIn(now) : void
     + CheckOut(now) : void
     + Cancel() : void
+  }
+  class HotelService {
+    + Id : int
+    + Name : string
+    + Category : string
+    + Price : decimal
+    + IsActive : bool
+    + HotelService(id, name, category, price, isActive)
+    + EnsureNameUnique(nameTaken) : void
+    + RecordUsage(booking, quantity, now, recordedById) : ServiceUsage
+    + ToString() : string
+  }
+  class ServiceUsage {
+    + Id : int
+    + BookingId : int
+    + ServiceId : int
+    + Quantity : int
+    + UnitPrice : decimal
+    + UsedAt : DateTime
+    + RecordedById : int
+    + Total : decimal
+    ~ ServiceUsage(id, bookingId, serviceId, quantity, unitPrice, usedAt, recordedById)
   }
   enum BookingStatus {
     Reserved
@@ -89,53 +136,51 @@ package "Domain.Hotel" {
   }
 }
 
-package "Domain.Loyalty" <<đã có>> {
+package "Domain.Loyalty" {
   class PointTransaction {
+    + Id : int
     + CustomerId : int
     + Points : int
     + Reason : PointReason
-    + {static} ForStay(...) : PointTransaction
-    + {static} ForGoodwill(...) : PointTransaction
+    + CreatedAt : DateTime
+    + BookingId : int?
+    + TicketId : int?
+    + RedemptionId : int?
+    + {static} ForStay(id, customerId, points, bookingId, createdAt) : PointTransaction
+    + {static} ForGoodwill(id, customerId, points, ticketId, createdAt) : PointTransaction
     + {static} ForRedemption(id, redemption) : PointTransaction
-    + {static} ForRefund(id, redemption, now) : PointTransaction
+    + {static} ForRefund(id, redemption, createdAt) : PointTransaction
   }
   enum PointReason {
     Stay
     Goodwill
     Redemption
   }
-  class HotelService {
-    + Name : string
-    + Category : string
-    + Price : decimal
-    + IsActive : bool
-    + EnsureNameUnique(nameTaken) : void
-    + RecordUsage(booking, quantity, now, recordedById) : ServiceUsage
-  }
-  class ServiceUsage {
-    + BookingId : int
-    + ServiceId : int
-    + Quantity : int
-    + UnitPrice : decimal
-    + UsedAt : DateTime
-    + Total : decimal
-  }
   class Reward {
+    + Id : int
+    + Name : string
     + PointsCost : int
     + MinTier : MembershipTier
     + Quantity : int
     + IsActive : bool
+    + Reward(id, name, pointsCost, minTier, quantity, isActive)
     + EnsureNameUnique(nameTaken) : void
-    + FindRedeemBlock(tier, balance) : RedemptionBlock?
-    + EnsureCanRedeem(tier, balance) : void
-    + Redeem(...) : RewardRedemption
+    + FindRedeemBlock(customerTier, pointBalance) : RedemptionBlock?
+    + EnsureCanRedeem(customerTier, pointBalance) : void
+    + Redeem(redemptionId, customerId, customerTier, pointBalance, processedById, now) : RewardRedemption
     + CancelRedemption(redemption) : void
   }
   class RewardRedemption {
+    + Id : int
     + CustomerId : int
     + RewardId : int
     + PointsSpent : int
+    + RedeemedAt : DateTime
+    + ProcessedById : int
     + Status : RedemptionStatus
+    ~ RewardRedemption(id, customerId, rewardId, pointsSpent, redeemedAt, processedById)
+    ~ {static} Restore(id, customerId, rewardId, pointsSpent, redeemedAt, processedById, status) : RewardRedemption
+    ~ Cancel() : void
   }
   enum RedemptionBlock {
     Inactive
@@ -149,22 +194,36 @@ package "Domain.Loyalty" <<đã có>> {
   }
 }
 
-package "Domain.Campaigns" <<đã có>> {
+package "Domain.Campaigns" {
   class Campaign {
+    + Id : int
+    + Name : string
     + SegmentCode : string
+    + Offer : string
     + StartDate : DateTime
     + EndDate : DateTime
+    + CreatedById : int
+    + CreatedAt : DateTime
     + Targets : IReadOnlyList<CampaignTarget>
     + ResponseRate : decimal
-    + {static} IsEligible(consent, hasOpenComplaint) : bool
-    + AddTarget(...) : CampaignTarget
+    + Campaign(id, name, segmentCode, offer, startDate, endDate, createdById, createdAt)
+    ~ {static} Restore(id, name, segmentCode, offer, startDate, endDate, createdById, createdAt, targets) : Campaign
+    + IsEnded(now) : bool
+    + {static} IsEligible(marketingConsent, hasOpenComplaint) : bool
+    + AddTarget(customerId, marketingConsent, hasOpenComplaint, channel, now) : CampaignTarget
     + EnsureHasTargets() : void
     + RecordResponse(customerId, response, employeeId, now) : void
   }
   class CampaignTarget {
     + CustomerId : int
     + Channel : ContactChannel
+    + SentAt : DateTime
     + Response : CampaignResponse?
+    + RespondedAt : DateTime?
+    + RecordedById : int?
+    ~ CampaignTarget(customerId, channel, sentAt)
+    ~ {static} Restore(customerId, channel, sentAt, response, respondedAt, recordedById) : CampaignTarget
+    ~ Record(response, employeeId, now) : void
   }
   enum CampaignResponse {
     Interested
@@ -177,7 +236,7 @@ package "Domain.Staff" {
   class Receptionist
 }
 
-package "BLL.Segments" <<đã có>> {
+package "BLL.Segments" {
   interface ISegmentStrategy {
     + Code : string
     + DisplayName : string
@@ -192,7 +251,12 @@ package "BLL.Segments" <<đã có>> {
 package "BLL.Services (TV2)" {
   class CustomerService
   class StayService
-  class HotelServiceService
+  class HotelServiceService {
+    + GetCatalog() : IReadOnlyList<HotelService>
+    + SaveService(actor, id, name, category, price, isActive) : int
+    + GetUsages(bookingId) : IReadOnlyList<ServiceUsageRow>
+    + RecordUsage(actor, bookingId, serviceId, quantity) : int
+  }
   class LoyaltyService
   class CampaignService
   class CustomerReportService
@@ -251,6 +315,8 @@ HotelService ..> ServiceUsage : <<create>>
 HotelService ..> Booking : chỉ khi Đang ở
 
 ' Services
+HotelServiceService ..> HotelService : F6.3 / Q14
+HotelServiceService ..> Booking : kiểm tra lượt ở
 CampaignService --> "*" ISegmentStrategy : Strategy
 CampaignService --> ITicketQuery : L4
 CustomerService --> ITicketQuery : L5

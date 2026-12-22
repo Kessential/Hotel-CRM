@@ -1,4 +1,4 @@
-' [TV2] ERD: the 10 tables of the customer relationship and loyalty subsystem.
+' [TV2] ERD: the 12 tables of the customer relationship and loyalty subsystem.
 ' Included by erd.puml (TV1). Foreign keys that start in a TV2 table are drawn here;
 ' those that start in a TV1 table (tickets.CustomerId, tickets.RoomId, surveys.BookingId) are drawn in erd-tv1.iuml.
 ' Notation: * = NOT NULL, <<PK>>, <<FK>>, <<UQ>> = UNIQUE.
@@ -160,6 +160,7 @@ tickets |o--o{ interactions
 tickets |o--o| point_transactions : "điểm thiện chí"
 employees |o--o{ interactions
 employees ||--o{ bookings
+employees ||--o{ service_usages : "người ghi dịch vụ"
 employees ||--o{ reward_redemptions
 employees ||--o{ campaigns
 employees |o--o{ campaign_targets

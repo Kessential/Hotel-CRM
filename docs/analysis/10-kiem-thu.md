@@ -143,6 +143,20 @@ Unit test không cần CSDL, dùng Fake cho interface của phân hệ TV1 và `
 - Ca dùng Fake interface của TV1: TC2-09, TC2-10 (`FakeTicketQuery`), TC2-12 (`FakeSurveyScheduler`), TC2-13 (`FakeCustomerCareStats`).
 - Rà ngày 13/12/2026 trên `v2` = `9b4318b`: đủ 14 mã gắn `[Trait("TC", "TC2-xx")]`; `dotnet test --filter "TC~TC2"` chạy 51 hàm (75 ca, tính mỗi dòng `InlineData`), xanh hết; cả bộ 575 test xanh (313 unit, 262 integration). TC2-11 chạy với `SurveyScheduler` thật của TV1; TC2-13 giữ `FakeCustomerCareStats` để cô lập bộ dữ liệu tính tay mục 5.2 (phần cài thật `CustomerCareStats` của TV1 đã kiểm riêng ở `CustomerCareStatsTests` và trên ứng dụng).
 
+### 3.1 Kiểm thử bổ sung F6.3, Q14 (UC08) [TV2]
+
+Các lớp sau kiểm tra dịch vụ khách sạn ngoài 14 mã TC2.
+
+| Phạm vi | Lớp kiểm thử | Kết quả mong đợi |
+|---|---|---|
+| Danh mục ở frm208 | `HotelServiceServiceTests` | Admin thêm và đổi giá được. Quản lý không được lưu. Tên trùng bị từ chối. |
+| Ghi lượt ở frm203 | `HotelServiceTests`, `HotelServiceServiceTests` | Chỉ ghi cho khách Đang ở, dịch vụ còn cung cấp và số lượng dương. CSKH không được ghi. |
+| Giá chốt và liên kết | `HotelServiceRepositoryTests` | Đổi giá và ngừng cung cấp vẫn giữ đơn giá cũ. Khóa ngoại chặn lượt dùng trỏ tới booking không tồn tại. |
+
+**Đối chiếu bằng tay.** Booking 58 có 3 lượt, tổng 1.710.000 đồng. Lễ tân ghi thêm 2 đơn vị dịch vụ mã 2, mỗi đơn vị 60.000 đồng. Chi tiết phải có 4 lượt với tổng 1.830.000 đồng. Kiểm tra trong `RecordUsage_ReceptionistForGuestInTheHouse_StoresUsageAtCurrentPriceAndClockTime`.
+
+**Chờ T2-07 (D8).** Mở cùng chi tiết ở hai tab. Ghi ở tab đầu, sau đó gửi biểu mẫu cũ ở tab thứ hai. Kỳ vọng không tăng số lượt ở lần gửi thứ hai. Tải lại rồi ghi thêm cùng dịch vụ phải thành công.
+
 ## 4. Bảng tính tay R2 [TV1]
 Đáp án cho TC1-13 (integration) và cho trang `frm106_bc_customer_care` (`09-giao-dien.md` mục 3.8). Cột theo `docs/PLAN.md` mục 5.2 (`tickets`: `Id`, `Type`, `CustomerId`, `RoomId`, `Priority`, `State`, `AssignedAgentId`, `CreatedAt`, `DueAt`, `ResolvedAt`, `ResolutionNote`, `ClosedAt`). Đã đối chiếu với `06-erd.md` mục 2.4 (PR #13): khớp cột và mọi `CHECK` (phiếu 8 Mới chưa giao; phiếu 6 mở lại vẫn giữ `ResolvedAt`, `ResolutionNote`).
 
