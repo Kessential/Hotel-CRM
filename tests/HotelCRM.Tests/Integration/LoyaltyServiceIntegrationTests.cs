@@ -83,6 +83,49 @@ public class LoyaltyServiceIntegrationTests
     }
 
     [Fact]
+    public void Redeem_AfterCancellation_RejectsOriginalFormUntilReload()
+    {
+        using var database = new TestDatabase();
+        using UnitOfWork desk = database.CreateUnitOfWork();
+        LoyaltyService service = NewService(desk);
+        Employee actor = Account(desk, ReceptionistId);
+        LoyaltyAccount original = service.GetLedger(3);
+        int staleCount = original.Redemptions.Count;
+
+        service.Redeem(actor, 3, 3, staleCount);
+        int cancelledId = service.GetLedger(3).Redemptions[0].Id;
+        service.CancelRedemption(actor, cancelledId);
+
+        // Cancellation restores the balance and stock, but the cancelled row still counts.
+        Assert.Throws<BusinessRuleException>(() => service.Redeem(actor, 3, 3, staleCount));
+
+        using UnitOfWork reload = database.CreateUnitOfWork();
+        LoyaltyService refreshed = NewService(reload);
+        LoyaltyAccount refunded = refreshed.GetLedger(3);
+        Assert.Equal(13610, refunded.Balance);
+        Assert.Equal(14, new RewardRepository(reload).FindById(3)!.Quantity);
+        Assert.Equal(staleCount + 1, refunded.Redemptions.Count);
+        Assert.Equal(cancelledId, refunded.Redemptions[0].Id);
+        Assert.Equal(RedemptionStatus.Cancelled, refunded.Redemptions[0].Status);
+        Assert.Equal(original.Ledger.Count + 2, refunded.Ledger.Count);
+        Assert.Equal(1500, refunded.Ledger[0].Points);
+        Assert.Equal(cancelledId, refunded.Ledger[0].RedemptionId);
+
+        refreshed.Redeem(actor, 3, 3, refunded.Redemptions.Count);
+
+        using UnitOfWork reader = database.CreateUnitOfWork();
+        LoyaltyAccount final = NewService(reader).GetLedger(3);
+        Assert.Equal(12110, final.Balance);
+        Assert.Equal(13, new RewardRepository(reader).FindById(3)!.Quantity);
+        Assert.Equal(staleCount + 2, final.Redemptions.Count);
+        Assert.Equal(RedemptionStatus.Completed, final.Redemptions[0].Status);
+        Assert.NotEqual(cancelledId, final.Redemptions[0].Id);
+        Assert.Equal(original.Ledger.Count + 3, final.Ledger.Count);
+        Assert.Equal(-1500, final.Ledger[0].Points);
+        Assert.Equal(final.Redemptions[0].Id, final.Ledger[0].RedemptionId);
+    }
+
+    [Fact]
     public void SaveReward_StockChanged_RejectsOldEditAndAllowsFreshEditAndInsert()
     {
         using var db = new TestDatabase();
