@@ -624,7 +624,7 @@ Việc TV2 cần làm khi review PR M6: xác nhận từng dòng cột "TV2" (đ
 #### Factory Method (nhóm khởi tạo): tạo đúng loại phiếu, Q3
 | Vai trò trong mẫu | Lớp | Làm gì |
 |---|---|---|
-| Creator | `TicketFactory` (abstract, BLL) | `TypeKey` (giá trị cột `tickets.Type`), `DisplayName` (tên trên danh sách loại của `frm102`), `Create(customerId, title, description, priority, slaProfile, createdById, now, roomId)`, `Restore(snapshot)` |
+| Creator | `TicketFactory` (abstract, BLL) | `TypeKey` (giá trị cột `tickets.Type`), `DisplayName` (tên trên danh sách loại của `frm102`), `HandlingDepartmentCode`, `BaseSlaHours` (bộ phận và giờ chuẩn, trùng với lớp phiếu), `Create(customerId, title, description, priority, slaProfile, createdById, now, roomId)`, `Restore(snapshot)` |
 | ConcreteCreator | `ComplaintTicketFactory`, `ServiceRequestTicketFactory`, `MaintenanceTicketFactory` | mỗi lớp `new` đúng một lớp phiếu |
 | Product | `SupportTicket` (abstract) | kiểu mà service và repository làm việc |
 | ConcreteProduct | `ComplaintTicket`, `ServiceRequestTicket`, `MaintenanceTicket` | giờ chuẩn SLA, bộ phận, điểm thiện chí, `Validate` riêng |
@@ -633,8 +633,8 @@ Việc TV2 cần làm khi review PR M6: xác nhận từng dòng cột "TV2" (đ
 **Vấn đề giải quyết:** service không `new` lớp phiếu cụ thể và không `switch (type)`. Danh sách loại phiếu trên `frm102`, việc tạo phiếu và việc dựng lại phiếu từ CSDL đều đọc cùng một bảng đăng ký dựng ở `Program.cs`. Cột `tickets.Type` không có CHECK (`06-erd.md` mục 2.1): tập giá trị hợp lệ do bảng đăng ký giữ.
 
 **Live OCP (bài tập khi tắt AI): thêm `LostItemTicket` (phiếu tìm đồ thất lạc)**
-1. `Domain/Tickets/LostItemTicket.cs`: `sealed class LostItemTicket : SupportTicket`, `TypeKey = "LostItem"`, override `BaseSlaHours` (ví dụ 4 giờ), `HandlingDepartmentCode = "HOUSE"` (buồng phòng tìm đồ); `GoodwillPoints` và `Validate` dùng bản của lớp cha. Một constructor tạo mới, một hàm `Restore(snapshot)`.
-2. `BLL/Factories/LostItemTicketFactory.cs`: `TypeKey = "LostItem"`, `DisplayName = "Tìm đồ thất lạc"`, `Create` trả `new LostItemTicket(...)`, `Restore` trả `LostItemTicket.Restore(snapshot)`.
+1. `Domain/Tickets/LostItemTicket.cs`: `sealed class LostItemTicket : SupportTicket`, ba hằng `TypeKey = "LostItem"`, `SlaHours = 4` (ví dụ), `DepartmentCode = "HOUSE"` (buồng phòng tìm đồ); override đủ ba thuộc tính abstract của `SupportTicket`: `TypeName => TypeKey`, `BaseSlaHours => SlaHours`, `HandlingDepartmentCode => DepartmentCode`; `GoodwillPoints` và `Validate` dùng bản của lớp cha. Một constructor tạo mới, một constructor `private` nhận `TicketSnapshot` và hàm tĩnh `Restore(snapshot)` gọi nó.
+2. `BLL/Factories/LostItemTicketFactory.cs`: `sealed class LostItemTicketFactory : TicketFactory`, override đủ sáu thành viên abstract: `TypeKey => LostItemTicket.TypeKey`, `DisplayName => "Tìm đồ thất lạc"`, `HandlingDepartmentCode => LostItemTicket.DepartmentCode`, `BaseSlaHours => LostItemTicket.SlaHours`, `Create` trả `new LostItemTicket(...)`, `Restore` trả `LostItemTicket.Restore(snapshot)`. `RequiresDescription`, `RequiresRoom` dùng bản của lớp cha (`false`).
 3. `Program.cs`: thêm **một dòng** `new LostItemTicketFactory()` vào danh sách factory.
 
 Không sửa: `TicketService`, `SupportTicket`, 3 factory cũ, repository phiếu, trang `frm102` (danh sách loại tự có thêm dòng), `schema.sql` (không CHECK `Type`), R2 (nhóm theo `Type`, tên lấy từ `DisplayName`). Phiếu mới tự đi qua cả State lẫn Observer: đóng phiếu tìm đồ cũng cộng 10 điểm thiện chí. Kiểm lại: chạy test cũ vẫn xanh; thêm một test "factory trả đúng lớp con" cho `LostItem`.
