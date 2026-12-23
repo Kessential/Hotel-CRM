@@ -27,13 +27,7 @@ document.addEventListener("show.bs.modal", e => {
     }
     const form = modal.querySelector("form");
     if (!form) {
-        // A read-only modal (no form): the same data-hc-values fill the elements marked data-hc-field="Name".
-        if (button.dataset.hcValues) {
-            const values = JSON.parse(button.dataset.hcValues);
-            for (const slot of modal.querySelectorAll("[data-hc-field]")) {
-                slot.textContent = String(values[slot.dataset.hcField] ?? "");
-            }
-        }
+        fillReadOnly(modal, JSON.parse(button.dataset.hcValues ?? "{}"));
         return;
     }
     clearErrors(form);
@@ -45,6 +39,18 @@ document.addEventListener("show.bs.modal", e => {
         }
     }
 });
+
+// A read-only modal (no form) is filled from the same data-hc-values: data-hc-field="Name" takes the text,
+// data-hc-class="Name" the CSS classes, data-hc-href="Name" the address, and data-hc-if="Name" is shown only when the
+// value is not empty.
+function fillReadOnly(modal, values) {
+    const each = (key, apply) => modal.querySelectorAll(`[data-hc-${key}]`)
+        .forEach(e => apply(e, String(values[e.getAttribute(`data-hc-${key}`)] ?? "")));
+    each("field", (e, value) => { e.textContent = value; });
+    each("class", (e, value) => { e.className = value; });
+    each("href", (e, value) => { e.setAttribute("href", value); });
+    each("if", (e, value) => { e.hidden = value === ""; });
+}
 
 // Errors from an earlier failed POST belong to another row: drop the marks the server put on the fields
 // (FieldErrorTagHelper) and the messages under them (<hc-error>), keeping any hint the page linked itself.
@@ -106,9 +112,12 @@ function setField(form, name, value) {
     }
 }
 
+// The box itself: date.js and combo.js also mark the wrapper around theirs, which cannot take the cursor.
+const WRONG_FIELD = ":is(input, select, textarea).is-invalid";
+
 // On open, the cursor goes to the first field with an error, or else the first field.
 document.addEventListener("shown.bs.modal", e => {
-    const field = e.target.querySelector(".is-invalid")
+    const field = e.target.querySelector(WRONG_FIELD)
         ?? e.target.querySelector(".modal-body :is(input, select, textarea):not([type=hidden]):not(:disabled)");
     field?.focus();
 });
@@ -174,5 +183,5 @@ const reopen = document.querySelector(".modal[data-hc-reopen]");
 if (reopen) {
     bootstrap.Modal.getOrCreateInstance(reopen).show();
 } else {
-    document.querySelector(".is-invalid")?.focus();
+    document.querySelector(WRONG_FIELD)?.focus();
 }

@@ -1,4 +1,4 @@
-﻿@{
+@{
     // The page being shown, e.g. "/frm201_dm_customer"; the menu entry gives its group for the breadcrumb.
     var pagePath = ViewContext.RouteData.Values["page"] as string ?? "";
     var current = AppMenu.Find(pagePath);
@@ -22,7 +22,6 @@
     <link rel="stylesheet" href="~/lib/fonts/be-vietnam-pro/400.css" />
     <link rel="stylesheet" href="~/lib/fonts/be-vietnam-pro/500.css" />
     <link rel="stylesheet" href="~/lib/fonts/be-vietnam-pro/600.css" />
-    <link rel="stylesheet" href="~/lib/fonts/be-vietnam-pro/700.css" />
     <link rel="stylesheet" href="~/lib/fonts/cormorant-garamond/600.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     @* Bundle of the pages' own styles (Pages/*.cshtml.css), after site.css so a page can refine the theme. *@
@@ -46,11 +45,10 @@
                     }
                 }
                 @* Plain href, not asp-page: the tag helper leaves href empty for a page that does not exist yet. *@
-                <a class="hc-nav" href="@item.Path" title="@item.Title (frm@(item.Code))"
+                <a class="hc-nav" href="@item.Path" title="@item.Title"
                    aria-current="@(item == current ? "page" : null)">
                     <i class="bi bi-@item.Icon" aria-hidden="true"></i>
                     <span class="hc-lbl">@item.Title</span>
-                    <span class="hc-code">@item.Code</span>
                 </a>
             }
         </nav>
@@ -94,13 +92,20 @@
             </header>
 
             <main class="hc-page">
-                <div class="hc-ph">
-                    <div>
-                        <h1>@ViewData["Title"]</h1>
-                        <div class="hc-trace">@pagePath.TrimStart('/')@(ViewData["Trace"] is string trace ? " · " + trace : "")</div>
+                @* A detail page draws its own heading inside its header card (hc-head) and sets HideHeading. *@
+                @if (ViewData["HideHeading"] is not true)
+                {
+                    <div class="hc-ph">
+                        <div>
+                            <h1>@ViewData["Title"]</h1>
+                        </div>
+                        <div class="hc-phr">@await RenderSectionAsync("PageActions", required: false)</div>
                     </div>
-                    <div class="hc-phr">@await RenderSectionAsync("PageActions", required: false)</div>
-                </div>
+                }
+                else
+                {
+                    IgnoreSection("PageActions");
+                }
                 @RenderBody()
             </main>
         </div>
@@ -110,16 +115,18 @@
     <div class="toast-container position-fixed top-0 end-0 p-3">
         @if (TempData[ToastKeys.Success] is string done)
         {
-            <div class="toast hc-toast" role="status" data-bs-delay="5000">
-                <div class="toast-body">@done</div>
+            <div class="toast hc-toast hc-tone-success" role="status" data-bs-delay="5000">
+                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                <div class="toast-body"><b>Thành công</b><br />@done</div>
+                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Đóng thông báo"></button>
             </div>
         }
         @if (TempData[ToastKeys.Error] is string failed)
         {
-            <div class="toast hc-toast hc-toast-bad" role="alert" data-bs-autohide="false">
-                <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+            <div class="toast hc-toast hc-tone-danger" role="alert" data-bs-autohide="false">
+                <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
                 <div class="toast-body"><b>Không thực hiện được</b><br />@failed</div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Đóng thông báo"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Đóng thông báo"></button>
             </div>
         }
     </div>
@@ -137,6 +144,10 @@
     <script src="~/js/table.js" asp-append-version="true"></script>
     @* Modals and field errors: reopens the modal of a failed POST, focuses the first field with an error. *@
     <script src="~/js/form.js" asp-append-version="true"></script>
+    @* Date boxes in dd/mm/yyyy whatever the browser's language; after form.js, so it sees the fields form.js filled. *@
+    <script src="~/js/date.js" asp-append-version="true"></script>
+    @* Lists that can be searched by typing; after form.js too. *@
+    <script src="~/js/combo.js" asp-append-version="true"></script>
     @* Charts of the partial _Chart (Chart.js 4.6.2, MIT); charts.js does nothing on a page without one. *@
     <script src="~/lib/chart.js/dist/chart.umd.min.js"></script>
     <script src="~/js/charts.js" asp-append-version="true"></script>

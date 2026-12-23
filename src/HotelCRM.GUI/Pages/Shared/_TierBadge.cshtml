@@ -1,0 +1,4 @@
+@model string
+@* Membership tier. The colour comes from the tier's own name (site.css, hc-tier-*), so a new tier needs one CSS rule and
+   no switch here; a tier without a rule stays grey. *@
+<span class="hc-tier hc-tier-@Model.ToLowerInvariant()">@Model</span>

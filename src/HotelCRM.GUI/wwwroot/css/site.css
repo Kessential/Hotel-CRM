@@ -39,8 +39,8 @@
     --hc-chart-tone-danger: #d64a3a;
     --hc-chart-tone-neutral: #c5cbd5;
     --hc-chart-tone-accent: #c4923a;
+    /* Only the name "Hotel CRM" and its mark; everything else is Be Vietnam Pro. */
     --hc-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
-    --hc-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
     --hc-side-w: 256px;
 
     /* Bootstrap reads these, so text, borders and links follow the theme without extra classes. */
@@ -170,6 +170,17 @@ body {
     margin: 0;
 }
 
+/* Two weights besides the normal one: 600 for the title of the page, 500 for everything else that stands out. */
+b,
+strong,
+h2,
+h3,
+.h4,
+.h5,
+.h6 {
+    font-weight: 500;
+}
+
 .hc-shell {
     display: grid;
     grid-template-columns: var(--hc-side-w) minmax(0, 1fr);
@@ -274,7 +285,7 @@ body {
 .hc-nav[aria-current="page"] {
     background: var(--hc-side2);
     color: #fff;
-    font-weight: 600;
+    font-weight: 500;
 }
 
 /* Brass marker on the left edge of the active item. */
@@ -297,16 +308,9 @@ body {
     line-height: 1.3;
 }
 
-.hc-code {
-    margin-left: auto;
-    font-family: var(--hc-mono);
-    font-size: 11px;
-    color: var(--hc-side-mut);
-}
 
 /* Collapsed sidebar: icons only; group titles become thin separators. */
 .hc-collapsed .hc-lbl,
-.hc-collapsed .hc-code,
 .hc-collapsed .hc-logo div {
     display: none;
 }
@@ -372,7 +376,7 @@ body {
     overflow: hidden;
     text-overflow: ellipsis;
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--hc-ink);
 }
 
@@ -443,7 +447,7 @@ body {
 
 .hc-user b {
     font-size: 13.5px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--hc-ink);
 }
 
@@ -480,26 +484,24 @@ body {
 .hc-ph {
     display: flex;
     justify-content: space-between;
-    align-items: flex-end;
+    align-items: center;
     gap: 12px;
     margin-bottom: 14px;
 }
 
-.hc-ph h1 {
+.hc-ph h1,
+.hc-head h1 {
     margin: 0;
-    font-family: var(--hc-serif);
-    font-size: 29px;
+    font-size: 24px;
     font-weight: 600;
-    font-variant-numeric: lining-nums;
-    line-height: 1.1;
+    line-height: 1.25;
     color: var(--hc-ink);
 }
 
 /* Trace line under the H1: page code and the F/UC codes it covers. Own class, so it never mixes with the room map. */
-.hc-trace {
-    margin-top: 2px;
-    font-family: var(--hc-mono);
-    font-size: 12px;
+.hc-sub {
+    margin: 2px 0 0;
+    font-size: 13px;
     color: var(--hc-mut);
 }
 
@@ -514,14 +516,14 @@ body {
 .hc-toast {
     display: flex;
     align-items: flex-start;
-    gap: 10px;
-    padding: 11px 14px;
-    border: 0;
-    border-left: 4px solid var(--hc-accent);
+    gap: 12px;
+    padding: 13px 16px;
+    border: 1px solid color-mix(in srgb, var(--tone) 45%, #fff);
     border-radius: 10px;
-    background: var(--hc-side);
-    color: #fff;
-    font-size: 13px;
+    background: var(--hc-card);
+    color: var(--hc-ink);
+    font-size: 13.5px;
+    box-shadow: 0 12px 28px -12px rgba(16, 24, 40, 0.35);
 }
 
 .hc-toast .toast-body {
@@ -529,18 +531,16 @@ body {
     padding: 0;
 }
 
-.hc-toast-bad {
-    border-left-color: #ef6b5b;
-}
 
-.hc-toast-bad > .bi {
-    color: #ef6b5b;
+.hc-toast > .bi {
+    color: var(--tone);
+    font-size: 18px;
+    line-height: 1.3;
 }
 
 /* ---------- 4. Shared components (used by the pages of both subsystems) ---------- */
-.hc-mono {
-    font-family: var(--hc-mono);
-    font-size: 12px;
+.hc-tnum {
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 
@@ -558,33 +558,9 @@ body {
 }
 
 /* Quick views in the table bar (frm203): links that set the filters; the one on screen is filled navy. */
-.hc-quick {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
 
-.hc-quick-link {
-    padding: 4px 12px;
-    border: 1px solid var(--hc-field-line);
-    border-radius: 999px;
-    color: var(--hc-ink);
-    font-size: 13px;
-    font-weight: 500;
-    text-decoration: none;
-}
 
-.hc-quick-link:hover {
-    border-color: var(--hc-brand);
-    background: var(--hc-hover);
-    color: var(--hc-ink);
-}
 
-.hc-quick-link[aria-current="true"] {
-    border-color: var(--hc-brand);
-    background: var(--hc-brand);
-    color: #fff;
-}
 
 .hc-colwrap {
     position: relative;
@@ -645,7 +621,7 @@ table.hc-t th {
     background: var(--hc-sunk);
     color: var(--hc-mut);
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 500;
     text-align: left;
     white-space: nowrap;
 }
@@ -670,7 +646,7 @@ table.hc-t tfoot td {
     bottom: 0;
     border-top: 2px solid var(--hc-line);
     background: var(--hc-sunk);
-    font-weight: 600;
+    font-weight: 500;
 }
 
 /* Numbers and money: right-aligned, digits of equal width so the columns line up. */
@@ -681,25 +657,36 @@ table.hc-t .num {
 }
 
 .hc-sort {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+    position: relative;
     color: inherit;
     text-decoration: none;
 }
 
-th.num .hc-sort {
-    flex-direction: row-reverse;
-}
 
 .hc-arr {
-    font-size: 9px;
-    opacity: 0.55;
+    position: absolute;
+    left: calc(100% + 3px);
+    opacity: 0;
+}
+
+/* A number column ends at the right edge of its cells, so its arrow goes on the left of the text. */
+th.num .hc-arr {
+    left: auto;
+    right: calc(100% + 3px);
+}
+
+.hc-sort:hover .hc-arr,
+.hc-sort:focus-visible .hc-arr {
+    opacity: 0.45;
 }
 
 th[aria-sort="ascending"] .hc-arr,
 th[aria-sort="descending"] .hc-arr {
     opacity: 1;
+}
+
+th[aria-sort="ascending"] .hc-sort,
+th[aria-sort="descending"] .hc-sort {
     color: var(--hc-brand);
 }
 
@@ -769,26 +756,120 @@ th[aria-sort="descending"] .hc-arr {
 
 /* Status badge: tinted pill with a dot; the text always says the state, the colour only repeats it. */
 .hc-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 2px 9px;
-    border: 1px solid color-mix(in srgb, var(--tone) 28%, #fff);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--tone) 10%, #fff);
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--tone) 12%, #fff);
     color: var(--tone);
     font-size: 12px;
-    font-weight: 600;
-    line-height: 1.5;
+    font-weight: 500;
+    line-height: 1.6;
     white-space: nowrap;
 }
 
-.hc-badge::before {
-    content: "";
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: currentColor;
+
+/* Second line of a badge cell: the date under the time left. */
+.hc-badge + .hc-under {
+    margin-top: 4px;
+}
+
+.hc-under {
+    display: block;
+    color: var(--hc-mut);
+    font-size: 12px;
+}
+
+/* Membership tiers, one colour each; the class is the tier's own name (Pages/Shared/_TierBadge.cshtml). */
+.hc-tier {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 4px;
+    background: #eceef3;
+    color: #4a556e;
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.6;
+    white-space: nowrap;
+}
+
+.hc-tier-silver {
+    background: #d9e6f0;
+    color: #2b536f;
+}
+
+.hc-tier-gold {
+    background: #fbe6a6;
+    color: #6b4a00;
+}
+
+.hc-tier-vip {
+    background: #4b2e83;
+    color: #fff;
+}
+
+/* A customer in a table: the name, the tier on the line below. */
+.hc-guest {
+    display: block;
+    margin-bottom: 3px;
+}
+
+/* Tabs, one look everywhere: a line under the chosen one. A tool at the right end (hc-tabs-tool) shares the row. */
+.nav-tabs {
+    --bs-nav-tabs-border-color: var(--hc-line);
+    align-items: center;
+    gap: 4px;
+    min-height: 48px;
+    padding: 0 16px;
+}
+
+.nav-tabs .nav-link {
+    padding: 13px 10px 11px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: none;
+    color: var(--hc-mut);
+}
+
+.nav-tabs .nav-link:hover {
+    color: var(--hc-brand);
+}
+
+.nav-tabs .nav-link.active {
+    border-bottom-color: var(--hc-brand);
+    background: none;
+    color: var(--hc-brand);
+    font-weight: 500;
+}
+
+.hc-tabs-tool {
+    margin-left: auto;
+}
+
+/* The filter of one tab stands in the card, between the tabs and the table: the card already has the frame. */
+.nav-tabs ~ .hc-filter {
+    margin: 0;
+    border: 0;
+}
+
+.nav-tabs ~ .hc-filter ~ .hc-tw {
+    border-top: 1px solid var(--hc-line);
+}
+
+/* Text inside a tab. */
+.hc-pane {
+    padding: 18px 20px;
+}
+
+.hc-pane h2 {
+    margin: 0 0 6px;
+    font-size: 14px;
+}
+
+/* Under a row of tabs or a heading in the same card the line is already there. */
+.nav-tabs ~ .tab-content .hc-tw,
+.nav-tabs ~ .hc-tw {
+    border-top: 0;
 }
 
 /* Room map (frm202): one band per floor, one compact cell per room, so all rooms fit one screen; --tone is set
@@ -808,9 +889,8 @@ th[aria-sort="descending"] .hc-arr {
 
 .hc-map-title {
     margin: 0;
-    font-family: var(--hc-serif);
-    font-size: 22px;
-    font-weight: 600;
+    font-size: 17px;
+    font-weight: 500;
 }
 
 .hc-map-legend {
@@ -845,10 +925,8 @@ th[aria-sort="descending"] .hc-arr {
 
 .hc-map-floorname {
     margin: 0;
-    font-family: var(--hc-serif);
-    font-size: 18px;
-    font-weight: 600;
-    font-variant-numeric: lining-nums; /* Cormorant's old-style "1" reads as "ı" */
+    font-size: 14px;
+    font-weight: 500;
 }
 
 .hc-map-rooms {
@@ -896,7 +974,7 @@ a.hc-room {
 .hc-room-state {
     color: var(--tone);
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 500;
 }
 
 .hc-room-date {
@@ -910,7 +988,7 @@ a.hc-room {
 .hc-filter {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
+    align-items: flex-start;
     gap: 10px 12px;
     margin-bottom: 14px;
     padding: 12px 16px;
@@ -926,53 +1004,39 @@ a.hc-room {
     color: var(--hc-mut);
 }
 
-.hc-filter-act {
+/* The boxes line up by their top edge: a message under one box pushes nothing. The buttons and the check box start
+   where the boxes do, below the line of the labels. */
+.hc-filter > div {
+    max-width: 230px;
+}
+
+/* A date field keeps its width when a message stands under it (the message takes a second line), so the fields after it
+   stay where they are. */
+.hc-filter .hc-date,
+.hc-filter > div:has(> .hc-date) {
+    width: 150px;
+}
+
+.hc-filter > .form-check {
+    max-width: none;
+    margin-top: 28px;
+}
+
+.hc-filter > .hc-grow {
+    flex: 1 1 230px;
+    max-width: 420px;
+}
+
+.hc-filter > .hc-filter-act {
+    max-width: none;
     display: flex;
     gap: 8px;
-    margin-left: auto;
-}
-
-/* Strip of figures: equal tiles in one row, as many as the page gives. */
-.hc-stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-    gap: 12px;
-    margin-bottom: 14px;
-}
-
-.hc-stat {
-    padding: 14px 16px;
-    border: 1px solid var(--hc-line);
-    border-top: 3px solid var(--hc-accent);
-    border-radius: 12px;
-    background: var(--hc-card);
-}
-
-.hc-stat-l {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12.5px;
-    color: var(--hc-mut);
-}
-
-.hc-stat-v {
-    margin-top: 4px;
-    color: var(--hc-brand);
-    font-size: 26px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.2;
-}
-
-.hc-stat-n {
-    margin-top: 2px;
-    color: var(--tone);
-    font-size: 12px;
+    margin: 22px 0 0 auto;
 }
 
 /* Add/edit/delete modal (Ui/ModalFormTagHelper.cs): serif title like the page title, theme borders. */
 .modal {
+    --bs-modal-width: 580px;
     --bs-modal-bg: var(--hc-card);
     --bs-modal-border-radius: 12px;
     --bs-modal-header-border-color: var(--hc-line);
@@ -981,9 +1045,8 @@ a.hc-room {
 }
 
 .modal-title {
-    font-family: var(--hc-serif);
-    font-size: 22px;
-    font-weight: 600;
+    font-size: 18px;
+    font-weight: 500;
 }
 
 /* Field error (Ui/FieldErrorTagHelper.cs): the theme's red for the border, the focus ring and the message. */
@@ -1006,6 +1069,9 @@ a.hc-room {
 /* Chart (Pages/Shared/_Chart.cshtml): a card with the title, a drawing of fixed height, the text legend and
    the numbers folded under "Xem số liệu". */
 .hc-chart {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
     margin: 0;
     padding: 14px 16px;
     border: 1px solid var(--hc-line);
@@ -1015,8 +1081,8 @@ a.hc-room {
 
 .hc-chart-t {
     margin-bottom: 8px;
-    font-size: 14px;
-    font-weight: 600;
+    font-size: 16px;
+    font-weight: 500;
     color: var(--hc-ink);
 }
 
@@ -1064,28 +1130,551 @@ a.hc-room {
     font-variant-numeric: tabular-nums;
 }
 
-/* Head of a detail page (09-giao-dien.md 1, "Master-Detail"): the back link on the left and the actions
-   on the right, then a card with the code, the name, badges and a few facts.
-   <div class="hc-dtop"><a class="hc-back" href="...">‹ Phòng ban &amp; nhân viên</a><div>buttons</div></div>
-   <div class="hc-dcard"><span class="hc-dcode">GUEST</span><h2 class="hc-dname">...</h2> badges
-       <dl class="hc-dinfo"><div><dt>Phòng</dt><dd>301</dd></div> ...</dl></div> */
-.hc-dtop {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 10px;
-}
-
+/* Head of a detail page (Master-Detail), the same on every page: the link back, then one card with the name and its
+   badge, the actions on the right, the facts in a grid of three, and, when the page has some, a strip of figures.
+   <a class="hc-back">‹ Danh sách khách</a>
+   <section class="card hc-head">
+       <div class="hc-head-top"><div><h1>Tên</h1><p class="hc-sub">...</p></div><div class="hc-head-act">buttons</div></div>
+       <dl class="hc-facts"><div><dt>Phòng</dt><dd>301</dd></div> ...</dl>
+       <div class="hc-figures"><div><b>2</b><span>lần ở</span></div> ...</div>
+   </section> */
 .hc-back {
+    display: inline-block;
+    margin-bottom: 10px;
     color: var(--hc-brand);
-    font-size: 13px;
+    font-size: 13.5px;
     font-weight: 500;
     text-decoration: none;
 }
 
 .hc-back:hover {
     text-decoration: underline;
+}
+
+.hc-head {
+    margin-bottom: 14px;
+}
+
+.hc-head-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 16px 20px;
+}
+
+.hc-head h1 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+}
+
+.hc-head-act {
+    display: flex;
+    flex: none;
+    gap: 8px;
+}
+
+.hc-facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 24px;
+    margin: 0;
+    padding: 0 20px 18px;
+}
+
+.hc-facts dt {
+    color: var(--hc-mut);
+    font-size: 12.5px;
+    font-weight: 400;
+}
+
+.hc-facts dd {
+    margin: 2px 0 0;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.hc-figures {
+    display: flex;
+    overflow: hidden;
+    border-top: 1px solid var(--hc-line);
+    border-radius: 0 0 12px 12px;
+    background: var(--hc-sunk);
+}
+
+.hc-figures > div {
+    flex: 1 1 auto;
+    padding: 12px 20px;
+}
+
+.hc-figures > div + div {
+    border-left: 1px solid var(--hc-line);
+}
+
+.hc-figures b {
+    display: block;
+    color: var(--hc-brand);
+    font-size: 18px;
+    font-variant-numeric: tabular-nums;
+}
+
+.hc-figures span {
+    color: var(--hc-mut);
+    font-size: 12.5px;
+}
+
+/* Home page: four figures of equal width, each with a note under its name (_StatTile). */
+.hc-figures-even > div {
+    flex: 1 1 0;
+}
+
+.hc-figures-even span {
+    display: block;
+    color: var(--hc-ink);
+}
+
+.hc-figures small {
+    display: block;
+    color: var(--tone);
+    font-size: 12px;
+}
+
+/* A list of facts in a side card (frm102, frm105): the names in one column, the values in the next. */
+.hc-pairs {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+}
+
+.hc-pairs > div {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 14px;
+}
+
+.hc-pairs dt {
+    color: var(--hc-mut);
+    font-weight: 400;
+}
+
+.hc-pairs dd {
+    margin: 0;
+    font-weight: 500;
+}
+
+/* A large figure in a side card (deadline of frm102, average of frm105, points of frm205). */
+.hc-big {
+    display: block;
+    color: var(--hc-brand);
+    font-size: 25px;
+    line-height: 1.3;
+}
+
+/* A small bar: tickets held (frm101), points towards the next tier (frm205). */
+.hc-meter {
+    display: inline-block;
+    width: 56px;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--hc-line);
+    vertical-align: middle;
+}
+
+.hc-meter > span {
+    display: block;
+    height: 100%;
+    background: var(--hc-brand);
+}
+
+/* Cards standing side by side end on the same line. */
+.hc-even > * > .card,
+.hc-even > * > .hc-chart {
+    height: 100%;
+}
+
+/* Two cards one above the other in such a row: the last one takes what is left. */
+.hc-even > .hc-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.hc-even > .hc-stack > .card {
+    flex: none;
+    height: auto;
+}
+
+.hc-even > .hc-stack > .card:last-child {
+    flex: 1 1 auto;
+}
+
+/* The heading keeps its height and the drawing takes what is left. */
+.hc-even .card > .card-body {
+    flex: none;
+    padding-top: 14px;
+}
+
+/* The first column starts under the heading of its card. */
+.hc-even table.hc-t :is(th, td):first-child {
+    padding-left: 16px;
+}
+
+.hc-even .hc-chart-box {
+    flex: 1 1 260px;
+}
+
+/* A line that says why something cannot be done now (a rule, not a missing right: without the right the button is not
+   shown at all). */
+.hc-note {
+    margin: 0 0 12px;
+    color: var(--hc-mut);
+    font-size: 13px;
+}
+
+/* A check box standing in a grid of boxes: on the line of its neighbours, without a frame that would make it look like
+   a text box. */
+.hc-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 0;
+}
+
+.hc-check .form-check-input {
+    float: none;
+    margin: 0;
+}
+
+/* Guests found by "Xem trước" (frm206). */
+.hc-preview {
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: var(--hc-bg);
+}
+
+.hc-preview-list {
+    max-height: 170px;
+    margin: 8px 0;
+    padding: 0;
+    overflow: auto;
+    list-style: none;
+}
+
+.hc-preview-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--hc-line);
+}
+
+/* The two dates of a booking with the nights between them (room info of frm202). */
+.hc-stay {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 18px;
+    border-radius: 10px;
+    background: var(--hc-bg);
+}
+
+.hc-stay > span {
+    color: var(--hc-brand);
+    font-weight: 500;
+}
+
+.hc-stay div span {
+    display: block;
+    color: var(--hc-mut);
+    font-size: 12.5px;
+}
+
+.hc-stay b {
+    font-size: 16px;
+}
+
+.hc-stay div:last-child {
+    text-align: right;
+}
+
+/* Customer box of frm102 (js/frm102.js): the search box, the customers found below it, then the chosen one. */
+.hc-pick {
+    position: relative;
+}
+
+.hc-pick > .bi {
+    position: absolute;
+    top: 8px;
+    left: 12px;
+    color: var(--hc-mut);
+}
+
+.hc-pick > .form-control {
+    padding-left: 34px;
+}
+
+.hc-pick-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    left: 0;
+    z-index: 10;
+    max-height: 290px;
+    overflow: auto;
+    border: 1px solid var(--hc-line);
+    border-radius: 10px;
+    background: var(--hc-card);
+    box-shadow: 0 14px 30px -12px rgba(16, 24, 40, 0.4);
+}
+
+.hc-pick-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 14px;
+    cursor: pointer;
+}
+
+.hc-pick-row span:first-of-type {
+    flex: 1;
+    color: var(--hc-mut);
+}
+
+.hc-pick-row:hover,
+.hc-pick-row[aria-selected="true"] {
+    background: color-mix(in srgb, var(--hc-brand) 8%, #fff);
+}
+
+.hc-pick-list .hc-note {
+    margin: 0;
+    padding: 10px 14px;
+}
+
+.hc-picked {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border: 1px solid var(--hc-field-line);
+    border-radius: 10px;
+    background: var(--hc-sunk);
+}
+
+.hc-pick[hidden],
+.hc-picked[hidden] {
+    display: none;
+}
+
+.progress {
+    --bs-progress-bar-bg: var(--hc-brand);
+}
+
+/* List searched by typing (js/combo.js): the text box over the <select>, which stays in place but unseen, so the box is as
+   wide as its longest option; the list below. */
+.hc-combo {
+    position: relative;
+    display: grid;
+}
+
+.hc-combo > .form-control,
+.hc-combo > .form-select {
+    grid-area: 1 / 1;
+}
+
+.hc-combo > .form-control {
+    width: 0;
+    min-width: 100%;
+    padding-right: 34px;
+    background-image: none; /* Bootstrap's error icon would sit under the arrow */
+    text-overflow: ellipsis;
+}
+
+.hc-combo > .form-select {
+    visibility: hidden;
+}
+
+.hc-combo > .bi {
+    position: absolute;
+    top: 9px;
+    right: 12px;
+    font-size: 12px;
+    pointer-events: none;
+}
+
+.hc-combo-row {
+    padding: 8px 14px;
+    font-size: 13.5px;
+    cursor: pointer;
+}
+
+.hc-combo-row:hover,
+.hc-combo-row[aria-selected="true"] {
+    background: color-mix(in srgb, var(--hc-brand) 8%, #fff);
+}
+
+.hc-combo-row[aria-disabled] {
+    background: none;
+    color: var(--hc-mut);
+    cursor: default;
+}
+
+.hc-combo-group {
+    padding: 8px 14px 4px;
+    color: var(--hc-mut);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.hc-pick-list.hc-combo-up {
+    top: auto;
+    bottom: calc(100% + 4px);
+}
+
+/* Date box (js/date.js): the text box, the calendar button inside its right end, the calendar below. */
+.hc-date {
+    position: relative;
+}
+
+.hc-date > .form-control {
+    padding-right: 38px;
+    background-image: none; /* Bootstrap's error icon would sit under the calendar button */
+}
+
+.hc-date-btn {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    width: 34px;
+    height: 32px;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    color: var(--hc-brand);
+}
+
+.hc-date-error {
+    margin-top: 0.25rem;
+    color: var(--hc-bad);
+    font-size: 12px;
+}
+
+.hc-cal {
+    position: absolute;
+    top: 38px;
+    left: 0;
+    z-index: 20;
+    width: 272px;
+    padding: 10px;
+    border: 1px solid var(--hc-line);
+    border-radius: 10px;
+    background: var(--hc-card);
+    box-shadow: 0 14px 30px -12px rgba(16, 24, 40, 0.4);
+}
+
+.hc-cal-head {
+    display: grid;
+    grid-template-columns: 26px 1.2fr 1fr 26px;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+
+.hc-cal-head .form-select {
+    padding-right: 22px;
+    padding-left: 8px;
+    background-position: right 6px center;
+}
+
+.hc-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+    text-align: center;
+}
+
+.hc-cal-day {
+    color: var(--hc-mut);
+    font-size: 12px;
+}
+
+.hc-cal button {
+    height: 32px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--hc-ink);
+}
+
+.hc-cal button:hover {
+    background: var(--hc-hover);
+}
+
+.hc-cal .hc-cal-today {
+    box-shadow: inset 0 0 0 1px var(--hc-field-line);
+}
+
+.hc-cal button[aria-pressed="true"] {
+    background: var(--hc-brand);
+    color: #fff;
+}
+
+/* ---------- 6. Old styles, only for the pages not redesigned yet; removed with the last of them ---------- */
+:root {
+    --hc-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+.hc-mono {
+    font-family: var(--hc-mono);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.hc-quick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.hc-quick-link {
+    padding: 4px 12px;
+    border: 1px solid var(--hc-field-line);
+    border-radius: 999px;
+    color: var(--hc-ink);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.hc-quick-link:hover {
+    border-color: var(--hc-brand);
+    background: var(--hc-hover);
+    color: var(--hc-ink);
+}
+
+.hc-quick-link[aria-current="true"] {
+    border-color: var(--hc-brand);
+    background: var(--hc-brand);
+    color: #fff;
+}
+
+.hc-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.hc-dtop {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
 }
 
 .hc-dcard {
@@ -1117,7 +1706,6 @@ a.hc-room {
     color: var(--hc-ink);
 }
 
-/* Facts of the card on a line of their own: small label above, value below. */
 .hc-dinfo {
     display: flex;
     flex-wrap: wrap;
@@ -1138,8 +1726,6 @@ a.hc-room {
     color: var(--hc-ink);
 }
 
-/* Why some buttons are locked for this role (09-giao-dien.md 1, "Phân quyền trên trang"): one line under
-   the page head, not only a tooltip. The page links the locked buttons to it with aria-describedby. */
 .hc-locked {
     display: flex;
     align-items: center;
@@ -1149,7 +1735,6 @@ a.hc-room {
     color: var(--hc-mut);
 }
 
-/* ---------- 5. Light motion only (B17), off when the OS asks for reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

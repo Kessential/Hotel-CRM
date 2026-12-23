@@ -22,6 +22,9 @@ public static class TableQuery
     /// <summary>Present ("true") when the list is sorted from high to low.</summary>
     public const string DescendingKey = "desc";
 
+    /// <summary>Key of the tab a page with tabs in its address shows (frm207).</summary>
+    public const string TabKey = "tab";
+
     /// <summary>
     /// The page and order asked for by the current URL. A missing or unreadable value falls back to page 1,
     /// the query's default order, ascending; <see cref="PageRequest"/> then keeps the numbers in range.

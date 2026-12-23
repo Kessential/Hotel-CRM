@@ -1,12 +1,19 @@
+@model object?
 @{
-    // Buttons at the end of a filter bar: <form method="get" class="hc-filter"> ...fields... <partial name="_FilterActions" /></form>.
-    // The filters travel in the URL (GET), so going back or sharing a link keeps the result.
-    // "Lọc" keeps the current sort of the table but not the page number: the new result starts from page 1.
-    string? sort = Context.Request.Query[TableQuery.SortKey];
-    string? descending = Context.Request.Query[TableQuery.DescendingKey];
-    // "Xóa lọc" only when a filter is set: any key of the address with a value, except the table's page and order.
-    string[] tableKeys = [TableQuery.PageKey, TableQuery.SortKey, TableQuery.DescendingKey];
-    bool filtered = Context.Request.Query.Any(pair => !tableKeys.Contains(pair.Key) && !string.IsNullOrWhiteSpace(pair.Value));
+    // Only explicit table ids enable the chooser. Legacy pages pass a page model.
+    var query = Context.Request.Query;
+    string? sort = query[TableQuery.SortKey];
+    string? descending = query[TableQuery.DescendingKey];
+    string? tab = query[TableQuery.TabKey];
+    var navigation = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        TableQuery.PageKey, TableQuery.SortKey, TableQuery.DescendingKey, TableQuery.TabKey, "handler"
+    };
+    bool filtered = query.Any(entry => !entry.Key.StartsWith('_')
+        && !navigation.Contains(entry.Key)
+        && entry.Value.Any(value => !string.IsNullOrWhiteSpace(value)));
+    var resetUrl = Context.Request.PathBase + Context.Request.Path;
+    var keepTab = string.IsNullOrWhiteSpace(tab) ? QueryString.Empty : QueryString.Create(TableQuery.TabKey, tab);
 }
 <div class="hc-filter-act">
     @if (!string.IsNullOrEmpty(sort))
@@ -18,9 +25,13 @@
         <input type="hidden" name="@TableQuery.DescendingKey" value="@descending" />
     }
     <button type="submit" class="btn btn-primary"><i class="bi bi-funnel" aria-hidden="true"></i> Lọc</button>
-    @* The page with no query: every filter back to the page's default, page 1, default order. *@
+    @* The page with no filter: every filter back to the page's default, page 1, default order. *@
     @if (filtered)
     {
-        <a class="btn btn-outline-secondary" href="@Context.Request.Path">Xóa lọc</a>
+        <a class="btn btn-outline-secondary" href="@(resetUrl + keepTab)">Xóa lọc</a>
+    }
+    @if (Model is string tableId)
+    {
+        <partial name="_ColumnChooser" model="tableId" />
     }
 </div>
