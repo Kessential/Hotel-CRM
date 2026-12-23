@@ -84,16 +84,9 @@ public sealed class SurveyRepository : ISurveyRepository
         command.AddParameter("$completedAt", survey.CompletedAt);
         command.AddParameter("$recordedById", survey.RecordedById);
         command.AddParameter("$comment", survey.Comment);
-        try
-        {
-            return Convert.ToInt32(command.ExecuteScalar());
-        }
-        catch (SqliteException exception)
-        {
-            // Also the UNIQUE index on BookingId: the service checks ExistsForBooking first, so reaching it
-            // means two requests raced, and the user cannot fix that by changing the input.
-            throw new DataAccessException($"Không lưu được phiếu khảo sát của đặt phòng {survey.BookingId}.", exception);
-        }
+        // Also the UNIQUE index on BookingId: the service checks ExistsForBooking first, so reaching it
+        // means two requests raced, and the user cannot fix that by changing the input.
+        return command.ExecuteInt32($"Không lưu được phiếu khảo sát của đặt phòng {survey.BookingId}.");
     }
 
     /// <inheritdoc />
@@ -102,14 +95,7 @@ public sealed class SurveyRepository : ISurveyRepository
         using SqliteCommand command =
             _unitOfWork.CreateCommand("SELECT EXISTS (SELECT 1 FROM surveys WHERE BookingId = $bookingId);");
         command.AddParameter("$bookingId", bookingId);
-        try
-        {
-            return Convert.ToInt64(command.ExecuteScalar()) == 1;
-        }
-        catch (SqliteException exception)
-        {
-            throw new DataAccessException("Không đọc được dữ liệu phiếu khảo sát.", exception);
-        }
+        return command.ExecuteInt32("Không đọc được dữ liệu phiếu khảo sát.") == 1;
     }
 
     /// <inheritdoc />

@@ -214,16 +214,9 @@ public sealed class TicketRepository : ITicketRepository
         command.AddParameter("$resolvedAt", ticket.ResolvedAt);
         command.AddParameter("$resolutionNote", ticket.ResolutionNote);
         command.AddParameter("$closedAt", ticket.ClosedAt);
-        try
-        {
-            // No "0 rows" check: the service loaded this ticket in the same transaction (BEGIN IMMEDIATE holds
-            // the write lock) and tickets are never deleted, so the row is there.
-            command.ExecuteNonQuery();
-        }
-        catch (SqliteException exception)
-        {
-            throw new DataAccessException($"Không lưu được phiếu yêu cầu {ticket.Id}.", exception);
-        }
+        // No "0 rows" check: the service loaded this ticket in the same transaction (BEGIN IMMEDIATE holds
+        // the write lock) and tickets are never deleted, so the row is there.
+        command.ExecuteWrite($"Không lưu được phiếu yêu cầu {ticket.Id}.");
     }
 
     /// <inheritdoc />
@@ -266,14 +259,7 @@ public sealed class TicketRepository : ITicketRepository
     {
         using SqliteCommand command = _unitOfWork.CreateCommand(SelectExistsForCustomer);
         command.AddParameter("$customerId", customerId);
-        try
-        {
-            return Convert.ToInt64(command.ExecuteScalar()) == 1;
-        }
-        catch (SqliteException exception)
-        {
-            throw new DataAccessException("Không đọc được dữ liệu phiếu yêu cầu.", exception);
-        }
+        return command.ExecuteInt32("Không đọc được dữ liệu phiếu yêu cầu.") == 1;
     }
 
     /// <inheritdoc />
@@ -605,15 +591,8 @@ public sealed class TicketRepository : ITicketRepository
         command.AddParameter("$resolvedAt", ticket.ResolvedAt);
         command.AddParameter("$resolutionNote", ticket.ResolutionNote);
         command.AddParameter("$closedAt", ticket.ClosedAt);
-        try
-        {
-            // RETURNING Id gives the number SQLite chose in the same statement (no second query).
-            return Convert.ToInt32(command.ExecuteScalar());
-        }
-        catch (SqliteException exception)
-        {
-            throw new DataAccessException("Không lưu được phiếu yêu cầu mới.", exception);
-        }
+        // RETURNING Id gives the number SQLite chose in the same statement (no second query).
+        return command.ExecuteInt32("Không lưu được phiếu yêu cầu mới.");
     }
 
     private void WriteLog(TicketLog log)
@@ -626,14 +605,7 @@ public sealed class TicketRepository : ITicketRepository
         command.AddParameter("$toState", log.ToState.Name);
         command.AddParameter("$note", log.Note);
         command.AddParameter("$at", log.At);
-        try
-        {
-            command.ExecuteNonQuery();
-        }
-        catch (SqliteException exception)
-        {
-            throw new DataAccessException($"Không ghi được nhật ký phiếu yêu cầu {log.TicketId}.", exception);
-        }
+        command.ExecuteWrite($"Không ghi được nhật ký phiếu yêu cầu {log.TicketId}.");
     }
 
     private static TicketSnapshot MapSnapshot(SqliteDataReader reader)
