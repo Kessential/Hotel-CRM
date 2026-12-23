@@ -161,7 +161,7 @@ else
                                     <td id="offer-@reward.Id"><partial name="_StatusBadge" model="frm205_nv_loyaltyModel.RedeemBadge(block)" /></td>
                                     <td class="hc-nw text-end">
                                         <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#m-redeem-@reward.Id"
-                                                data-hc-values="@frm205_nv_loyaltyModel.RedeemValues(reward)"
+                                                data-hc-values="@frm205_nv_loyaltyModel.RedeemValues(reward, account.Redemptions.Count)"
                                                 disabled="@(block is not null)" aria-describedby="offer-@reward.Id">Đổi quà</button>
                                     </td>
                                 </tr>
@@ -222,6 +222,7 @@ else
         {
             <form method="post" asp-page-handler="Redeem" asp-route-id="@account.Customer.Id"
                   hc-modal="m-redeem-@reward.Id" hc-modal-title="Đổi quà @reward.Name?">
+                <input type="hidden" name="RedeemForm.ExpectedCount" value="@account.Redemptions.Count" />
                 <input type="hidden" name="RedeemForm.RewardId" value="@reward.Id" />
                 <p class="mb-0">
                     Trừ @Fmt.Number(reward.PointsCost) điểm. Số dư sau khi đổi: <strong>@Fmt.Number(account.Balance - reward.PointsCost)</strong> điểm.

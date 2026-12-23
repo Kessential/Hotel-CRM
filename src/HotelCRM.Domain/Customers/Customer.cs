@@ -266,6 +266,16 @@ public sealed class Customer : Person
         return Tier != before;
     }
 
+    /// <summary>Counts cancelled redemptions too so cancellation cannot revive an old form.</summary>
+    /// <exception cref="BusinessRuleException">The form value is missing or out of date.</exception>
+    public void EnsureRedemptionsUnchanged(int currentCount, int? expectedCount)
+    {
+        if (currentCount != expectedCount)
+        {
+            throw new BusinessRuleException("Lịch sử đổi quà đã thay đổi. Kiểm tra lại trước khi đổi tiếp.");
+        }
+    }
+
     /// <summary>
     /// Q7: checks nationality, identity document and date of birth, and returns the cleaned values.
     /// Returns instead of assigning so that <see cref="UpdateProfile"/> can check everything first.
