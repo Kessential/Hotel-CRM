@@ -85,6 +85,19 @@ public class RewardTests
         Assert.Equal(2, reward.Quantity);
     }
 
+    [Fact]
+    public void CancelRedemption_StockLimit_LeavesBothObjectsUnchanged()
+    {
+        var reward = NewReward(500, new StandardTier(), int.MaxValue);
+        var redemption = NewReward(500, new StandardTier(), 1)
+            .Redeem(1, CustomerId, new StandardTier(), 500, ReceptionistId, Now);
+
+        Assert.Throws<BusinessRuleException>(() => reward.CancelRedemption(redemption));
+
+        Assert.Equal(int.MaxValue, reward.Quantity);
+        Assert.Equal(RedemptionStatus.Completed, redemption.Status);
+    }
+
     private static Reward NewReward(int pointsCost, MembershipTier minTier, int quantity, bool isActive = true)
     {
         return new Reward(1, "Bữa tối cho hai người", pointsCost, minTier, quantity, isActive);

@@ -31,7 +31,7 @@ public class RbacIntegrationTests
         LoyaltyService service = NewLoyaltyService(unitOfWork);
 
         // Act
-        Assert.Throws<AuthorizationException>(() => service.Redeem(Account(unitOfWork, AgentId), 3, 3));
+        Assert.Throws<AuthorizationException>(() => service.Redeem(Account(unitOfWork, AgentId), 3, 3, expectedCount: 1));
 
         // Assert
         Assert.Equal(13610, service.GetLedger(3).Balance);
@@ -66,7 +66,7 @@ public class RbacIntegrationTests
         CampaignService campaigns = NewCampaignService(unitOfWork);
 
         // Act
-        RedeemResult redeemed = NewLoyaltyService(unitOfWork).Redeem(admin, 3, 3);
+        RedeemResult redeemed = NewLoyaltyService(unitOfWork).Redeem(admin, 3, 3, expectedCount: 1);
         CampaignCreated created = campaigns.Create(admin, Draft(), [1, 2, 3]);
 
         // Assert
