@@ -255,7 +255,7 @@ package "BLL.Services (TV2)" {
     + GetCatalog() : IReadOnlyList<HotelService>
     + SaveService(actor, id, name, category, price, isActive) : int
     + GetUsages(bookingId) : IReadOnlyList<ServiceUsageRow>
-    + RecordUsage(actor, bookingId, serviceId, quantity) : int
+    + RecordUsage(actor, bookingId, serviceId, quantity, expectedUsageCount) : int
   }
   class LoyaltyService
   class CampaignService
