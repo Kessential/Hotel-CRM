@@ -125,12 +125,6 @@ public static class TicketBadges
         return new StatusBadge($"Còn {Duration(left)}", left < SoonThreshold ? Tone.Warning : Tone.Neutral);
     }
 
-    /// <summary>Badge of the customer's tier, by the name the customer subsystem gives.</summary>
-    public static StatusBadge Tier(string tierName)
-    {
-        return new StatusBadge(tierName, Tone.Accent);
-    }
-
     /// <summary>
     /// A length of time in words, at most two units: "2 ngày 3 giờ", "2 giờ 4 phút", "40 phút". Under one minute
     /// reads "1 phút", so a ticket just past its deadline never shows "0 phút".
