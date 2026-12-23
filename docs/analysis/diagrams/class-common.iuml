@@ -1,7 +1,7 @@
 ' [Chung – TV1] Shared classes (07-thiet-ke-lop.md section 2): Person, Employee + Administrator, Manager, Agent,
 ' Department, the exception tree, IEntity, IClock, IUnitOfWork. Included by class.puml.
 ' Receptionist (Employee subclass) is drawn by TV2 in class-tv2.iuml.
-' Employee and EmployeeRole sit in namespace Domain.Common in code (v1 layout); Agent, Manager, Department in Domain.Staff.
+' Employee, EmployeeRole, the three roles and Department sit in namespace Domain.Staff (moved there in P2, 07 section 2.4).
 
 class Exception <<.NET>>
 
@@ -16,6 +16,19 @@ package "Domain.Common" {
     # ChangeContact(fullName, phone, email) : void
   }
 
+  class BusinessSettings <<đã có>> {
+    + MaxActiveTickets : int
+    + ReopenDays : int
+  }
+
+  abstract class DomainException <<đã có>>
+  class ValidationException <<đã có>>
+  class BusinessRuleException <<đã có>>
+  class AuthorizationException <<P2>>
+  class DataAccessException <<P2>>
+}
+
+package "Domain.Staff" {
   abstract class Employee <<sửa P2>> {
     + Username : string
     + PasswordHash : string
@@ -39,6 +52,14 @@ package "Domain.Common" {
     + {abstract} CanViewReports() : bool
     .. viết một lần ở lớp cha ..
     + EnsureCan…() : void  (13 hàm, mỗi Can…() một hàm; sai thì ném AuthorizationException)
+    .. tài khoản (F1.1, F1.2) ..
+    + MinPasswordLength : int = 8  {const}
+    + {static} EnsureLoginValid(account : Employee?, passwordMatches) : Employee
+    + {static} EnsureValidNewPassword(password) : void
+    + ChangePassword(currentPasswordMatches, newPassword, newPasswordHash, newSalt) : void
+    + SetActive(isActive, actorId) : void
+    + EnsureUsernameFree(sameUsername : Employee?) : void
+    + EnsureCanChangeRoleTo(newRole, activeTicketCount, actorId) : void
   }
 
   enum EmployeeRole <<sửa P2>> {
@@ -48,19 +69,6 @@ package "Domain.Common" {
     Agent
   }
 
-  class BusinessSettings <<đã có>> {
-    + MaxActiveTickets : int
-    + ReopenDays : int
-  }
-
-  abstract class DomainException <<đã có>>
-  class ValidationException <<đã có>>
-  class BusinessRuleException <<đã có>>
-  class AuthorizationException <<P2>>
-  class DataAccessException <<P2>>
-}
-
-package "Domain.Staff" {
   class Administrator <<P2>> {
     + Can…() : bool  (mọi quyền: true)
   }
@@ -76,6 +84,11 @@ package "Domain.Staff" {
     + Id : int
     + Code : string
     + Name : string
+    + Rename(name) : void
+    + EnsureUnique(sameCode : Department?, sameName : Department?) : void
+    + PickAssignee(agents, activeCounts, maxActive, holderId) : Agent
+    + FindAssignee(agents, activeCounts, maxActive, holderId) : Agent?
+    ~ {static} Restore(id, code, name) : Department
   }
 }
 
@@ -108,3 +121,4 @@ Employee <|-- Agent
 ' Structure
 Employee "0..*" --> "1" Department : Department
 Employee ..> AuthorizationException : <<throw>>
+Department ..> Agent : PickAssignee (Q2)

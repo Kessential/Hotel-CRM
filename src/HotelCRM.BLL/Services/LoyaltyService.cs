@@ -124,7 +124,7 @@ public sealed class LoyaltyService
     /// <returns>The Id of the saved reward.</returns>
     /// <exception cref="AuthorizationException">The actor may not edit the catalogues.</exception>
     /// <exception cref="ValidationException">The name is empty, the cost is not positive or the quantity is negative.</exception>
-    /// <exception cref="BusinessRuleException">No reward has this Id, or the name is taken.</exception>
+    /// <exception cref="BusinessRuleException">No reward has this Id, the original stock is missing or stale, or the name is taken.</exception>
     /// <exception cref="DataAccessException">The database could not be read or written.</exception>
     public int SaveReward(
         Employee actor, int? id, string name, int pointsCost, MembershipTier minTier, int quantity, bool isActive,
@@ -136,10 +136,7 @@ public sealed class LoyaltyService
         {
             if (id is { } existingId)
             {
-                if (FindReward(existingId).Quantity != originalQuantity)
-                {
-                    throw new BusinessRuleException("Tồn kho đã thay đổi. Tải lại trang rồi sửa quà.");
-                }
+                FindReward(existingId).EnsureStockUnchanged(originalQuantity);
             }
 
             // Id 0 for a new reward: no stored one has it, so the name lookup leaves nothing out.
@@ -160,15 +157,15 @@ public sealed class LoyaltyService
     /// <summary>
     /// F7.2, redeem a reward (BM6, one transaction):
     /// 1. <c>actor.EnsureCanRedeemRewards()</c>;
-    /// 2. finds the customer and the reward, and reads the balance;
-    /// 3. lets the reward check its conditions, take one unit from stock and fix the points spent (Q10);
+    /// 2. finds the customer and checks the submitted redemption count against all redemptions, including cancellations;
+    /// 3. loads the reward and balance, then lets the reward check its conditions, take one unit from stock and fix the points spent (Q10);
     /// 4. saves the redemption and reads it back with the Id the database gave it;
     /// 5. writes the negative ledger line and saves the reward's stock.
     /// The customer's lifetime points and tier do not change (Q9).
     /// </summary>
     /// <returns>What was handed over and the balance left.</returns>
     /// <exception cref="AuthorizationException">The actor may not redeem rewards.</exception>
-    /// <exception cref="BusinessRuleException">No customer or reward has this Id, or Q10 refuses the redemption.</exception>
+    /// <exception cref="BusinessRuleException">No customer or reward has this Id, the redemption count is missing or stale, or Q10 refuses the redemption.</exception>
     /// <exception cref="DataAccessException">The database could not be read or written.</exception>
     public RedeemResult Redeem(Employee actor, int customerId, int rewardId, int? expectedCount)
     {
@@ -178,10 +175,7 @@ public sealed class LoyaltyService
         {
             Customer customer = FindCustomer(customerId);
             // Cancellation keeps its row, so an old form cannot become current again.
-            if (_redemptions.GetByCustomer(customerId).Count != expectedCount)
-            {
-                throw new BusinessRuleException("Lịch sử đổi quà đã thay đổi. Kiểm tra lại trước khi đổi tiếp.");
-            }
+            customer.EnsureRedemptionsUnchanged(_redemptions.GetByCustomer(customerId).Count, expectedCount);
 
             Reward reward = FindReward(rewardId);
 

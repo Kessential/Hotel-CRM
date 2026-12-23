@@ -136,8 +136,9 @@ public class LoyaltyServiceIntegrationTests
         int original = new RewardRepository(editor).FindById(1)!.Quantity;
         NewService(desk).Redeem(Account(desk, ReceptionistId), 3, 1, expectedCount: 1);
 
-        Assert.Throws<BusinessRuleException>(() =>
+        var refusal = Assert.Throws<BusinessRuleException>(() =>
             service.SaveReward(admin, 1, "Changed", 900, new StandardTier(), original, true, original));
+        Assert.Contains("Đóng hộp thoại rồi bấm Sửa lại", refusal.Message);
 
         using UnitOfWork read = db.CreateUnitOfWork();
         var rewards = new RewardRepository(read);

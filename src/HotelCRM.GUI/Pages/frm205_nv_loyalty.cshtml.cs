@@ -86,8 +86,9 @@ public sealed class frm205_nv_loyaltyModel : PageModel
     /// <summary>"Thực hiện" of a redeem modal → <see cref="LoyaltyService.Redeem"/> for the customer <paramref name="id"/>.</summary>
     public IActionResult OnPostRedeem(int? id, [Bind(Prefix = nameof(RedeemForm))] RedeemInput redeemForm)
     {
-        RedeemForm = redeemForm;
-        Tab = RedeemTab;
+        // A fresh GET keeps the toast but requires a new confirmation after a refusal.
+        IActionResult BackToRewards() => RedirectToPage("/frm205_nv_loyalty", new { id, tab = RedeemTab });
+
         return ErrorHandler.Run(this, () =>
         {
             if (id is null || redeemForm.RewardId is null)
@@ -100,8 +101,8 @@ public sealed class frm205_nv_loyaltyModel : PageModel
             TempData[ToastKeys.Success] =
                 $"Đã đổi quà {result.RewardName}, trừ {Fmt.Number(result.PointsSpent)} điểm. " +
                 $"Số dư còn {Fmt.Number(result.BalanceAfter)} điểm.";
-            return RedirectToPage("/frm205_nv_loyalty", new { id, tab = RedeemTab });
-        }, () => ShowPageAfterRefusal(id));
+            return BackToRewards();
+        }, BackToRewards);
     }
 
     /// <summary>"Thực hiện" of the cancel modal → <see cref="LoyaltyService.CancelRedemption"/>.</summary>

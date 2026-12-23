@@ -149,4 +149,14 @@ public sealed class Reward : IEntity
         redemption.Cancel();
         Quantity++;
     }
+
+    /// <summary>Protects stock from edits based on an older catalogue entry.</summary>
+    /// <exception cref="BusinessRuleException">The form value is missing or out of date.</exception>
+    public void EnsureStockUnchanged(int? originalQuantity)
+    {
+        if (Quantity != originalQuantity)
+        {
+            throw new BusinessRuleException("Tồn kho đã thay đổi. Đóng hộp thoại rồi bấm Sửa lại.");
+        }
+    }
 }
