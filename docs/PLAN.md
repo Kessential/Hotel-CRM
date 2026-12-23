@@ -61,7 +61,7 @@ Ngày 26/11 thầy yêu cầu đổi giao diện từ WinForms sang web. TV1 so�
 | ASP.NET Core **Razor Pages** (không Blazor, MVC, React/Vue) | Mỗi trang = `.cshtml` + PageModel, giống Form + code-behind; đăng nhập cookie và tải file có sẵn; Call Stack gọn khi vấn đáp (`OnPostCheckOut → StayService.CheckOut → …`) |
 | Giữ **SQLite** | Một file nằm cạnh app; máy chấm không cần server CSDL (tiêu chí 1.4) |
 | Bootstrap 5 + Bootstrap Icons + **Chart.js** (file tĩnh), bỏ `ScottPlot.WinForms` | Không cần npm; biểu đồ tương tác, PageModel trả dữ liệu, trình duyệt vẽ |
-| Font Cormorant Garamond (tiêu đề trang, tên khách, đăng nhập) + Be Vietnam Pro (chữ thường) | Phong cách khách sạn; file font để trong `wwwroot/lib` để máy không có mạng vẫn hiện đúng |
+| Font Cormorant Garamond (tiêu đề trang, tên khách, đăng nhập) + Be Vietnam Pro (chữ thường) | Phong cách khách sạn; file font để trong `wwwroot/lib` để máy không có mạng vẫn hiện đúng. Từ 23/12 Cormorant chỉ còn ở tên "Hotel CRM" (mục 5.1) |
 
 **Kỹ thuật khi lên web**
 1. `HotelCRM.GUI` là project Razor Pages mới (TV2 tạo 28/11, PR #10), không đổi tên từ `WinForms`. Đổi tên `Business` → `BLL`, `Data` → `DAL` bằng một commit chỉ có `git mv` + sửa `.sln`/`.csproj`; mỗi người tự sửa `namespace`/`using` trong file của mình (giữ `git blame`). TV1, 1/12.
@@ -213,11 +213,12 @@ Tên trang chốt 27/11 theo khung slide 24–25 của HuongdanXDHTTTQL, viết 
 
 **Quy ước giao diện (chốt 27/11; bản mẫu bấm được do TV1 dựng, link trong bản kế hoạch chuyển đổi):**
 - Bố cục: thanh bên trái nhóm theo phân hệ, thu gọn còn icon (nhớ bằng localStorage); thanh trên có tên trang, ô tìm khách, bộ phận và vai trò người dùng, số phiên bản, Đăng xuất. Chỉ giao diện sáng, chỉ máy tính (từ 1280px), mật độ vừa (cỡ mặc định của Bootstrap), hiệu ứng nhẹ (~150 ms, tắt khi máy đặt giảm chuyển động).
-- Màu và chữ: tông Navy & đồng thau ghi đè biến `--bs-*` trong `site.css`; Cormorant Garamond cho tiêu đề trang, tên khách, trang đăng nhập (mã như `KH001` vẫn dùng chữ không chân); Be Vietnam Pro cho mọi chữ khác.
+- Màu và chữ: tông Navy & đồng thau ghi đè biến `--bs-*` trong `site.css`; Be Vietnam Pro cho mọi chữ, tiêu đề trang đậm 600, chữ nhấn khác 500; Cormorant Garamond chỉ còn ở tên "Hotel CRM" trên thanh bên và trang đăng nhập (sửa 23/12). Màn hình không hiện mã `frm…`, F, UC, BM; tên file và đường dẫn giữ nguyên.
 - Thêm/sửa bằng Bootstrap modal, nút "Thực hiện" / "Hủy bỏ"; server báo lỗi thì mở lại modal kèm lỗi. Modal xác nhận xóa, hủy hoặc khóa có tiêu đề dạng câu hỏi; nút xác nhận màu đỏ ghi đúng hành động ("Hủy đặt phòng", "Khóa tài khoản"), nút đóng ghi "Quay lại", để không bấm nhầm nút đỏ "Thực hiện" đứng cạnh "Hủy bỏ" (sửa 09/12, đề xuất ở PR #95, cả hai đồng ý).
-- Master-Detail: trang danh sách → trang chi tiết có tab; đầu trang chi tiết chung một kiểu (link quay lại, thẻ có tên, nhãn, thông tin); khối tổng tính khi tải trang, không lưu CSDL.
-- Bảng dùng chung: phân trang và sắp xếp ở server, chọn cột (JS + localStorage), tiêu đề cố định khi cuộn (`position: sticky`); cột đầu là liên kết tới trang chi tiết; bảng rỗng có câu hướng dẫn.
-- Thông báo: toast ở góc (đọc `TempData` sau khi lưu); toast lỗi không tự tắt, có nút đóng. Nút bị khoá theo vai trò hoặc quy tắc có một dòng nêu lý do; riêng thao tác theo trạng thái của từng dòng trong bảng thì chỉ hiện nút mà trạng thái cho phép, không hiện nút khóa (sửa 09/12, PR #95).
+- Master-Detail: trang danh sách → trang chi tiết; riêng frm101 đặt danh sách phòng ban và chi tiết cạnh nhau trên một trang. Đầu trang chi tiết chung một khung: link quay lại, tên và nhãn (tên chỉ hiện một lần), nút bên phải, lưới thông tin, dải số liệu nếu có (sửa 23/12). Khối tổng tính khi tải trang, không lưu CSDL.
+- Bảng dùng chung: phân trang và sắp xếp ở server, chọn cột (JS + localStorage), tiêu đề cố định khi cuộn (`position: sticky`); cột đầu là liên kết tới trang chi tiết; bảng rỗng có câu hướng dẫn. Nút "Cột" ở ngoài cùng bên phải của hàng ngay trên bảng; "Xóa lọc" chỉ hiện khi đang lọc (sửa 23/12).
+- Ô ngày và ô chọn: ô ngày hiện `dd/mm/yyyy` ở mọi ngôn ngữ của trình duyệt (`js/date.js`); ô chọn gõ được để tìm, không cần dấu (`js/combo.js`). Hai file tự viết, không thêm thư viện; ô gốc vẫn ở trong form nên server không đổi (thêm 23/12).
+- Thông báo: toast ở góc (đọc `TempData` sau khi lưu); toast lỗi không tự tắt, có nút đóng. Vai trò không có quyền thì ẩn hẳn nút; có quyền nhưng quy tắc chưa cho thì nút mờ kèm một dòng nêu lý do (sửa 23/12). Thao tác theo trạng thái của từng dòng trong bảng thì chỉ hiện nút mà trạng thái cho phép (sửa 09/12, PR #95). Service vẫn kiểm quyền trước khi làm.
 - Lỗi nhập hiện cạnh ô (`is-invalid` + `invalid-feedback`, gắn `aria-describedby`); con trỏ nhảy tới ô lỗi đầu tiên.
 - Tương phản đạt WCAG 2.1 AA: chữ ≥ 4,5:1, viền ô nhập và vòng focus ≥ 3:1; trang có `lang="vi"`.
 - Nhãn trạng thái màu cho phiếu yêu cầu, hạn SLA, lưu trú, hạng thành viên; nhãn đọc được bằng chữ, không chỉ dựa vào màu.

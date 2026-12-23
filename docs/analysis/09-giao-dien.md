@@ -28,7 +28,7 @@ Module M8 của P1 (`docs/tasks/v2-p1-analysis.md` mục 3.7). Giao diện là w
 - **Biểu đồ và xuất file:** Chart.js (PageModel trả dữ liệu, trình duyệt vẽ); nút "Xuất Excel" tải file `.xlsx` về máy.
 
 ## 2. Đăng nhập và màn hình chính (frm000, frm001) [Chung – TV1]
-Ảnh ở mục 2 và 3 chụp từ bản mẫu web của TV1 (bản 27/11, link trong bản kế hoạch chuyển đổi), để trong thư mục `giao-dien/`. Dữ liệu trong ảnh là ví dụ. Mã phiếu dạng `YC-1024`, `KS-07` chỉ có ở bản mẫu; trang thật hiện mã số (`tickets.Id`, `surveys.Id`), viết như "Phiếu yêu cầu 12". Bản mẫu dựng trước khi chốt UC04 và Q1–Q6 (28–29/11), nên mỗi trang có dòng **Khác bản mẫu**; chỗ nào hai bên khác nhau thì theo tài liệu này.
+Ảnh ở mục 2 và 3 chụp ngày 23/12/2026 từ app với dữ liệu mẫu, sau khi làm lại giao diện, để trong thư mục `giao-dien/`. Mã phiếu trên trang là mã số (`tickets.Id`, `surveys.Id`), viết như "Phiếu yêu cầu 12". Bản mẫu web của TV1 (27/11, link trong bản kế hoạch chuyển đổi) dựng trước khi chốt UC04 và Q1–Q6 (28–29/11), nên mỗi trang có dòng **Khác bản mẫu**; chỗ nào hai bên khác nhau thì theo tài liệu này.
 
 Câu báo lỗi lấy đúng bản chuẩn ở `04-quy-tac.md` mục 1.2, 2, 3 (câu ngoài Q1–Q6 ở mục 2.4; PR #12); câu báo thành công lấy ở `03-use-case.md` mục 5.1, 5.2 (PR #11). Tên hàm service theo `02-bfd.md` mục 2.1, chốt ở M6 (`07-thiet-ke-lop.md` mục 3.2, PR #15).
 
@@ -38,7 +38,7 @@ Câu báo lỗi lấy đúng bản chuẩn ở `04-quy-tac.md` mục 1.2, 2, 3 (
 
 ![frm000_login](giao-dien/frm000.png)
 
-- **Bố cục:** bên trái là dải tên hệ thống (Cormorant Garamond, nền màu thanh bên); bên phải là thẻ đăng nhập.
+- **Bố cục:** bên trái là dải tên hệ thống (nền màu thanh bên; chữ "Hotel CRM" dùng Cormorant Garamond); bên phải là thẻ đăng nhập.
 - **Ô nhập (lớp `LoginInput` ở GUI):** `Input.Username` (Tên đăng nhập), `Input.Password` (Mật khẩu, `type="password"`).
 - **Kiểm tra ở trang:** hai ô bắt buộc, lỗi cạnh ô, con trỏ nhảy tới ô lỗi đầu tiên: "Nhập tên đăng nhập.", "Nhập mật khẩu.".
 - **Kiểm tra ở Service:** `AuthService.Login` tìm tài khoản theo tên, băm mật khẩu nhập vào bằng PBKDF2 với `Salt` của tài khoản rồi so với `PasswordHash`.
@@ -47,7 +47,7 @@ Câu báo lỗi lấy đúng bản chuẩn ở `04-quy-tac.md` mục 1.2, 2, 3 (
   - Hai lỗi này hiện ở dòng lỗi trên thẻ đăng nhập. Loại ngoại lệ là `BusinessRuleException` (cần tra CSDL mới biết sai; `04-quy-tac.md` mục 2.1, 2.4).
 - **Đổi mật khẩu (F1.1.2):** bấm tên mình trên thanh trên → modal "Đổi mật khẩu" gồm `Input.CurrentPassword`, `Input.NewPassword`, `Input.ConfirmPassword`, nút "Thực hiện" / "Hủy bỏ".
   - Trang kiểm: ba ô bắt buộc; mật khẩu mới ít nhất 8 ký tự; ô nhập lại khớp ô mới.
-  - Service kiểm mật khẩu hiện tại đúng rồi băm mật khẩu mới với `Salt` mới.
+  - Service kiểm mật khẩu hiện tại đúng rồi băm mật khẩu mới với `Salt` mới. Sai mật khẩu hiện tại thì modal mở lại, câu báo nằm ngay dưới ô "Mật khẩu hiện tại" (sửa 23/12).
   - Modal là partial `_ChangePasswordModal` do TV1 viết; `_Layout` (TV2) gọi nó bằng một dòng `<partial>`. Form gửi về `/frm000_login?handler=ChangePassword`, để F1.1 ứng với đúng một trang.
 - **Đăng xuất (F1.1.3):** nút trên thanh trên gửi POST có antiforgery tới `OnPostLogout`, xóa cookie, về trang đăng nhập.
 - **Nút ↔ vai trò:** mọi vai trò; trang có `[AllowAnonymous]`, các trang khác có `[Authorize]`.
@@ -65,7 +65,10 @@ Câu báo lỗi lấy đúng bản chuẩn ở `04-quy-tac.md` mục 1.2, 2, 3 (
 
 ![frm001_main, vai trò Quản lý](giao-dien/frm001.png)
 
-- **Bố cục:** tiêu đề "Chào buổi …, {họ tên}", dòng ngày và vai trò; nút "Lập phiếu yêu cầu" bên phải; dải 4 ô số liệu; hàng giữa "Việc cần làm" và "Sinh nhật 30 ngày tới"; hàng dưới 2 biểu đồ.
+- **Bố cục (sửa 23/12):** một khung đầu trang gồm lời chào "Chào buổi …, {họ tên}", dòng thứ, ngày và vai trò, nút "Lập phiếu yêu cầu" bên phải, dải 4 số liệu ở dưới. Hai hàng tiếp theo xếp theo vai trò, để không hàng nào trống một nửa:
+  - Quản lý, Admin: "Việc cần làm" cạnh "Lưu trú cần làm"; hàng dưới là sinh nhật và hai biểu đồ.
+  - Lễ tân (không có phiếu nào cần làm): sinh nhật nằm ngay dưới "Việc cần làm", cạnh "Lưu trú cần làm"; hàng dưới là hai biểu đồ.
+  - CSKH (không có khung lưu trú): "Việc cần làm" cạnh sinh nhật; hàng dưới là hai biểu đồ.
 - **Khối và người viết:** PageModel chỉ ghép khối (PLAN 3.1); mỗi người viết khối của phân hệ mình (View Component hoặc partial).
 
   | Khối | Nội dung | Người viết | Lấy từ (tên theo `07-thiet-ke-lop.md` mục 3.2) |
@@ -119,30 +122,30 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
 | frm101 | thêm, sửa, khóa | xem | không mở | không mở |
 | frm102 | lập phiếu | lập phiếu | lập phiếu | lập phiếu |
 | frm103 | xem, phân công | xem, phân công | xem | xem |
-| frm104 | bốn thao tác, kể cả phiếu giao cho người khác | đóng, mở lại | xem (mở từ frm103; không có trên menu) | bắt đầu, giải quyết phiếu giao cho mình |
+| frm104 | phân công, bốn thao tác, kể cả phiếu giao cho người khác | phân công, đóng, mở lại | xem (mở từ frm103; không có trên menu) | bắt đầu, giải quyết phiếu giao cho mình |
 | frm105 | ghi khảo sát | ghi khảo sát | ghi khảo sát | ghi khảo sát |
 | frm106 | xem, xuất Excel | xem, xuất Excel | không mở | không mở |
 
-"Không mở": thanh bên không hiện trang; gõ thẳng đường dẫn thì service chặn bằng `AuthorizationException` ("Bạn không có quyền xem danh sách nhân viên.", "Bạn không có quyền xem báo cáo."). Nút không được bấm thì khóa và có một dòng nêu lý do dưới đầu trang (quy ước ở mục 1). Hàm kiểm quyền từng việc: `04-quy-tac.md` mục 1.2.
+"Không mở": thanh bên không hiện trang; gõ thẳng đường dẫn thì service chặn bằng `AuthorizationException` ("Bạn không có quyền xem danh sách nhân viên.", "Bạn không có quyền xem báo cáo."). Vai trò không có quyền thì không thấy nút; có quyền nhưng quy tắc chưa cho thì nút mờ và có một dòng nêu lý do (`docs/PLAN.md` mục 5.1, sửa 23/12). Hàm kiểm quyền từng việc: `04-quy-tac.md` mục 1.2.
 
 ### 3.3 frm101_dm_staff – Phòng ban và nhân viên (Master-Detail)
 - **Nút BFD / UC / loại:** F1.2 (F1.2.1–F1.2.4) / UC01 (phần mở rộng của Admin) / danh mục, Master-Detail.
-- **Đường dẫn:** `/frm101_dm_staff` (danh sách phòng ban), `/frm101_dm_staff?id=4` (nhân viên của một phòng ban).
+- **Đường dẫn:** `/frm101_dm_staff` (mở phòng ban đầu tiên), `/frm101_dm_staff?id=3` (một phòng ban). Danh sách phòng ban và chi tiết nằm cạnh nhau trên một trang (sửa 23/12), nên đổi phòng ban không phải quay lại.
 
-| Master: danh sách phòng ban | Detail: nhân viên của phòng ban Kỹ thuật |
+| Quản lý: chỉ xem | Admin, phòng ban Kỹ thuật |
 |---|---|
 | ![frm101 danh sách](giao-dien/frm101-list.png) | ![frm101 chi tiết](giao-dien/frm101-detail.png) |
 
-- **Bảng phòng ban (Master):** Mã (`departments.Code`, liên kết sang trang chi tiết) · Phòng ban (`Name`) · Xử lý loại phiếu (suy từ `SupportTicket.HandlingDepartmentCode` của 3 lớp con: Khiếu nại → `GUEST`, Yêu cầu dịch vụ → `HOUSE`, Sửa chữa → `ENG`; phòng ban khác ghi "—") · Số nhân viên · Phiếu đang giữ (tổng phiếu Mới và Đang xử lý của nhân viên trong phòng). Không có bộ lọc (4 phòng ban).
-- **Trang chi tiết:** đầu trang (link "‹ Phòng ban & nhân viên", thẻ có mã, tên phòng ban); dải số liệu: Nhân viên · Đang hoạt động · Phiếu đang giữ · Xử lý loại phiếu; hai tab:
-  - **Nhân viên (n):** Mã · Họ tên · Tên đăng nhập · Vai trò (nhãn) · SĐT (ẩn mặc định) · Email (ẩn mặc định) · Trạng thái (Hoạt động / Đã khóa) · Phiếu đang giữ ("3 / 5", chỉ nhân viên CSKH; vai trò khác "—") · nút "Sửa", "Khóa" hoặc "Mở khóa" trên dòng.
+- **Danh sách phòng ban (Master, cột trái):** mỗi phòng một ô gồm tên, loại phiếu xử lý (suy từ `SupportTicket.HandlingDepartmentCode` của 3 lớp con: Khiếu nại → `GUEST`, Yêu cầu dịch vụ → `HOUSE`, Sửa chữa → `ENG`; phòng ban khác ghi "Không xử lý loại phiếu nào"), số nhân viên và số phiếu đang giữ (tổng phiếu Mới và Đang xử lý của nhân viên trong phòng). Phòng đang xem tô màu chính.
+- **Chi tiết (cột phải):** tên phòng ban, dòng "Mã …, n nhân viên đang hoạt động", nút "Sửa phòng ban", "Thêm nhân viên"; hai tab, nút "Cột" ở cuối hàng tab (chỉ hiện ở tab Nhân viên):
+  - **Nhân viên (n):** Mã (ẩn mặc định) · Họ tên, dưới là tên đăng nhập · Vai trò · SĐT (ẩn mặc định) · Email (ẩn mặc định) · Trạng thái (Hoạt động / Đã khóa) · Đang giữ / tối đa ("3 / 5" kèm thanh nhỏ, chỉ nhân viên CSKH; vai trò khác "—") · nút "Sửa", "Khóa" hoặc "Mở khóa" trên dòng (chỉ Admin).
   - **Phiếu đang giữ (n):** Mã · Tiêu đề · Người xử lý · Trạng thái · Hạn SLA (nhãn); bấm dòng mở `frm104_nv_ticket_process?id=`.
-- **Modal "Thêm phòng ban" / "Sửa phòng ban":** `Input.Code`, `Input.Name`.
-- **Modal "Thêm nhân viên" / "Sửa nhân viên":** `Input.FullName`, `Input.Username`, `Input.Phone`, `Input.Email`, `Input.Role` (Admin, Quản lý, Lễ tân, Nhân viên CSKH), `Input.DepartmentId`, `Input.Password` (bắt buộc khi thêm; khi sửa để trống là giữ mật khẩu cũ).
+- **Modal "Thêm phòng ban", modal "Sửa phòng ban"** (hai modal, chung handler): `DepartmentForm.Code`, `DepartmentForm.Name`. Khi sửa, mã chỉ hiện để đọc, vì mã dùng để chuyển phiếu tới bộ phận xử lý (Q2).
+- **Modal "Thêm nhân viên" / "Sửa nhân viên":** `EmployeeForm.FullName`, `Username`, `Password` (bắt buộc khi thêm; khi sửa để trống là giữ mật khẩu cũ), `Phone`, `Email`, `Role` (Admin, Quản lý, Lễ tân, Nhân viên CSKH), `DepartmentId`.
 - **Modal "Khóa tài khoản {họ tên}?":** nút "Khóa tài khoản" màu đỏ, nút "Quay lại" (sửa 09/12; tag helper modal đặt được nhãn nút bằng `hc-modal-submit-text`); câu phụ "Phiếu đang giao cho người này giữ nguyên; Quản lý phân công lại ở trang Tra cứu & phân công." Mở khóa dùng modal thường.
-- **Kiểm tra ở trang:** mã, tên phòng ban; họ tên, tên đăng nhập, vai trò, bộ phận bắt buộc; mật khẩu bắt buộc khi thêm; SĐT 10 chữ số bắt đầu bằng 0, email đúng dạng (cùng quy tắc của lớp `Person`, Q7). Domain kiểm lại; trùng tên đăng nhập: "Tên đăng nhập {tên} đã được dùng.".
-- **Nút ↔ vai trò:** "Thêm phòng ban", "Sửa", "Thêm nhân viên", "Khóa"/"Mở khóa": chỉ Admin. Quản lý thấy nút khóa với dòng lý do "Chỉ Admin thêm, sửa phòng ban, nhân viên và tài khoản."; service vẫn chặn bằng "Bạn không có quyền thêm, sửa tài khoản, phòng ban, nhân viên.". Lễ tân, CSKH không mở trang.
-- **Handler → Service:** `OnGet` → `EmployeeService.GetDepartments(actor)` (danh sách) hoặc `GetEmployees(actor, departmentId)` (chi tiết); `OnPostSaveDepartment` → `SaveDepartment`; `OnPostSaveEmployee` → `SaveEmployee`; `OnPostSetActive` → `SetActive(actor, employeeId, isActive)`.
+- **Kiểm tra ở trang:** mã, tên phòng ban; họ tên, tên đăng nhập, vai trò, bộ phận bắt buộc; mật khẩu bắt buộc khi thêm; SĐT 10 chữ số bắt đầu bằng 0, email đúng dạng (cùng quy tắc của lớp `Person`, Q7). Domain kiểm lại; trùng tên đăng nhập: "Tên đăng nhập {tên} đã được dùng."; trùng SĐT hoặc email với nhân viên khác, kể cả người đã khóa: "Đã có nhân viên khác dùng số điện thoại, email này." (chỉ nêu ô bị trùng; thêm 23/12, `Employee.EnsureContactFree`).
+- **Nút ↔ vai trò:** "Thêm phòng ban", "Sửa", "Thêm nhân viên", "Khóa"/"Mở khóa": chỉ Admin. Quản lý chỉ xem, không thấy nút nào; service vẫn chặn bằng "Bạn không có quyền thêm, sửa tài khoản, phòng ban, nhân viên.". Lễ tân, CSKH không mở trang.
+- **Handler → Service:** `OnGet` → `EmployeeService.GetDepartments(actor)` (cột trái) và `GetEmployees(actor, departmentId)` (cột phải); `OnPostSaveDepartment` → `SaveDepartment`; `OnPostSaveEmployee` → `SaveEmployee`; `OnPostSetActive` → `SetActive(actor, employeeId, isActive)`.
 - **Tổng tính động:** số nhân viên, số đang hoạt động, phiếu đang giữ của từng người và của phòng ban; đếm bằng một truy vấn `GROUP BY AssignedAgentId` khi tải trang, không lưu CSDL.
 - **Khác bản mẫu:** bản mẫu chỉ có nút "Thêm nhân viên"; thiếu "Thêm/Sửa phòng ban", "Sửa", "Khóa/Mở khóa" trên dòng và cột "Trạng thái". Bản mẫu gọi bộ phận xử lý yêu cầu dịch vụ là "Dịch vụ phòng"; trang thật dùng "Buồng phòng" (`HOUSE`) như Q2.
 
@@ -152,26 +155,26 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
 
 ![frm102 – phiếu Sửa chữa của khách VIP, vai trò Lễ tân](giao-dien/frm102.png)
 
-- **Bố cục:** trái là thẻ "Phiếu yêu cầu (BM1)" gồm các ô nhập; phải là thẻ "Hạn SLA dự kiến" tính lại mỗi khi đổi loại, khách hoặc mức ưu tiên.
+- **Bố cục:** trái là thẻ gồm các ô nhập; phải là thẻ "Hạn xử lý dự kiến" tính lại mỗi khi đổi loại, khách hoặc mức ưu tiên, kèm nút "Lập phiếu", "Làm lại".
 - **Ô ↔ BM1** (đầy đủ ở `01-khao-sat.md` mục 4.1):
 
   | Ô trên trang | Ô trên BM1 | Cột | Ghi chú |
   |---|---|---|---|
-  | `Input.Type`: 3 thẻ chọn Khiếu nại / Yêu cầu dịch vụ / Sửa chữa, ghi giờ chuẩn 24 / 8 / 12 | Loại | `tickets.Type` | quyết định factory tạo lớp con nào (Factory Method) |
-  | `Input.CustomerId`: ô tìm khách theo tên hoặc SĐT, chọn một dòng (mã · họ tên · SĐT · nhãn hạng) | Khách hàng, SĐT | `tickets.CustomerId` | tìm qua `ICustomerDirectory` (L1) |
-  | `Input.RoomId`: ô chọn, chỉ gồm phòng khách đang ở | Phòng | `tickets.RoomId` | bắt buộc với Sửa chữa (Q4); danh sách lấy từ `IStayLookup.GetActiveRooms`; khách không ở phòng nào thì ô trống kèm dòng "Khách hiện không lưu trú" |
+  | `Input.TypeKey`: 3 thẻ chọn Khiếu nại / Sửa chữa / Yêu cầu dịch vụ, có biểu tượng, ghi giờ chuẩn 24 / 12 / 8 | Loại | `tickets.Type` | quyết định factory tạo lớp con nào (Factory Method) |
+  | `Input.CustomerId`: một ô, gõ tên, SĐT hoặc email (từ 2 ký tự) thì danh sách xổ ngay bên dưới (họ tên · SĐT · nhãn hạng); chọn xong ô đổi thành tên, hạng, SĐT, phòng đang ở và nút "Đổi" | Khách hàng, SĐT | `tickets.CustomerId` | tìm qua `ICustomerDirectory` (L1), không cần gõ dấu (sửa 23/12) |
+  | `Input.RoomId`: ô chọn, chỉ gồm phòng khách đang ở | Phòng | `tickets.RoomId` | bắt buộc với Sửa chữa (Q4); danh sách lấy từ `IStayLookup.GetActiveRooms`; khách không ở phòng nào thì cạnh SĐT ghi "không lưu trú"; khách ở đúng một phòng thì chọn sẵn phòng đó |
   | `Input.Title` | Tiêu đề | `tickets.Title` | bắt buộc |
   | `Input.Description` | Nội dung | `tickets.Description` | bắt buộc với Khiếu nại |
   | `Input.Priority`: Thấp / Trung bình / Cao / Khẩn | Mức độ | `tickets.Priority` | lưu mức đã nâng theo hạng (Q3) |
   | Người lập (chỉ đọc) | Người nhận | `tickets.CreatedById` | `actor` |
-  | Thẻ "Hạn SLA dự kiến": giờ chuẩn; ưu tiên chọn → ưu tiên sau khi nâng; hệ số hạng; số giờ; hạn `dd/MM/yyyy HH:mm` | Hạn xử lý (ô mới) | `tickets.DueAt` | tính bằng đúng hàm Domain lúc lưu, không có công thức thứ hai ở trang |
+  | Thẻ "Hạn xử lý dự kiến": số giờ; hạn `dd/MM/yyyy HH:mm`; giờ chuẩn; ưu tiên chọn → ưu tiên sau khi nâng; hệ số hạng | Hạn xử lý (ô mới) | `tickets.DueAt` | tính bằng đúng hàm Domain lúc lưu, không có công thức thứ hai ở trang |
 
-- **Kiểm tra ở trang** (lỗi cạnh ô): chưa chọn khách; tiêu đề trống. Hai quy tắc riêng của từng loại (Sửa chữa chưa chọn phòng, Khiếu nại thiếu mô tả) chỉ kiểm ở Domain (`Validate` của lớp con) và báo bằng toast, các ô giữ nguyên: trang không biết loại nào cần gì, nên thêm loại phiếu mới không phải sửa trang (P3-M9, 05/12).
+- **Kiểm tra ở trang** (lỗi cạnh ô): chưa chọn loại; chưa chọn khách; tiêu đề trống. Ô bắt buộc riêng của từng loại (Sửa chữa cần phòng, Khiếu nại cần mô tả) trang hỏi factory của loại đó (`RequiresRoom`, `RequiresDescription`), hiện chữ "(bắt buộc)" cạnh nhãn và báo lỗi cạnh ô; không `switch` theo loại nên thêm loại phiếu mới không phải sửa trang. Domain (`Validate` của lớp con) kiểm lại.
 - **Kiểm tra ở Domain/Service** (toast lỗi hoặc cạnh ô): "Cần nhập tiêu đề phiếu yêu cầu.", "Phiếu khiếu nại phải mô tả sự việc.", "Phiếu sửa chữa phải chọn phòng cần sửa." (`ValidationException`); "Phòng đã chọn không thuộc lượt lưu trú đang ở của khách này.", "Không tìm thấy khách hàng 31." (`BusinessRuleException`).
 - **Nút ↔ vai trò:** "Làm lại", "Lập phiếu": mọi vai trò. Không có nút bị khóa. "Về danh sách phiếu" mở `frm103`.
 - **Handler → Service:**
-  - `OnGet`: form trống, loại mặc định Khiếu nại, mức Trung bình.
-  - `OnGetCustomers(keyword)` → `TicketService.FindCustomers(keyword)` (qua `ICustomerDirectory.Search`); `OnGetActiveRooms(customerId)` → `GetActiveRooms`; `OnGetPreview(type, customerId, priority)` → `PreviewDueAt`. Ba handler trả JSON cho ô tìm khách, ô chọn phòng và thẻ hạn SLA (`wwwroot/js/frm102.js` gọi `fetch`). Không có script thì nút "Tìm" (`OnPostSearch`) cho cùng kết quả qua một lần tải lại trang. Ba thẻ chọn loại lấy từ bảng factory (`TicketService.GetTicketTypes`).
+  - `OnGet`: form trống, chưa chọn loại, mức Trung bình.
+  - `OnGetCustomers(keyword)` → `TicketService.FindCustomers(keyword)` (qua `ICustomerDirectory.Search`); `OnGetActiveRooms(customerId)` → `GetActiveRooms`; `OnGetPreview(type, customerId, priority)` → `PreviewDueAt`. Ba handler trả JSON cho ô tìm khách, ô chọn phòng và thẻ hạn SLA (`wwwroot/js/frm102.js` gọi `fetch`). Mỗi lần hỏi mang một số thứ tự, câu trả lời của lần hỏi cũ bị bỏ. Ba thẻ chọn loại lấy từ bảng factory (`TicketService.GetTicketTypes`).
   - `OnPostCreate` → `TicketService.CreateTicket(actor, request)` (trang chép InputModel sang record `NewTicketRequest` của BLL; `07-thiet-ke-lop.md` mục 3.2): factory theo loại → nâng ưu tiên, tính hạn (Q3) → `Validate` (Q4, mô tả khiếu nại) → lưu phiếu + một dòng nhật ký "Lập phiếu". Toast "Đã lập phiếu yêu cầu 12, hạn SLA 20/11/2026 17:00.", rồi chuyển sang `frm104_nv_ticket_process?id=12`.
 - **Tổng tính động:** thẻ hạn SLA dự kiến (không lưu tới khi bấm "Lập phiếu").
 - **Khác bản mẫu:** ô Phòng của bản mẫu là ô gõ tự do và ô Khách là danh sách thả; trang thật dùng ô chọn phòng (chỉ phòng khách đang ở, lớp chặn ở trang của Q4) và ô tìm khách. Bản mẫu chuyển Lễ tân sang `frm103` sau khi lập; trang thật chuyển mọi vai trò sang `frm104` (Lễ tân xem chỉ đọc).
@@ -180,63 +183,69 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
 - **Nút BFD / UC / loại:** F3.1 (F3.1.1–F3.1.3) / UC03 / nghiệp vụ, không Master-Detail (bấm dòng mở `frm104`).
 - **Đường dẫn:** `/frm103_nv_ticket_search?state=&priority=&type=&agent=&from=&to=&q=&late=&p=&sort=`. Bộ lọc nằm trên đường dẫn (GET) nên quay lại hay gửi link vẫn giữ kết quả.
 
-![frm103, vai trò Lễ tân: nút phân công bị khóa kèm lý do](giao-dien/frm103.png)
+![frm103, vai trò Lễ tân: chỉ xem, không có nút Phân công](giao-dien/frm103.png)
 
 - **Thanh lọc (7 bộ lọc), nút "Lọc" và "Xóa lọc":**
 
   | # | Bộ lọc | Ô | Mặc định | Lọc trên |
   |---|---|---|---|---|
-  | 1 | Trạng thái | chọn: Tất cả, Mới, Đang xử lý, Đã giải quyết, Đã đóng | Tất cả | `tickets.State` |
+  | 1 | Trạng thái | chọn: Tất cả, Chưa xong (Mới, Đang xử lý), Mới, Đang xử lý, Đã giải quyết, Đã đóng | Tất cả | `tickets.State` |
   | 2 | Ưu tiên | chọn: Tất cả, Thấp, Trung bình, Cao, Khẩn | Tất cả | `tickets.Priority` (mức đã nâng) |
   | 3 | Loại | chọn: Tất cả, Khiếu nại, Yêu cầu dịch vụ, Sửa chữa | Tất cả | `tickets.Type` |
-  | 4 | Nhân viên | chọn: Tất cả, Chưa giao, từng nhân viên CSKH đang hoạt động | Tất cả | `tickets.AssignedAgentId` |
+  | 4 | Nhân viên | chọn: Tất cả, Chưa giao, từng nhân viên CSKH đang hoạt động; thêm người đã khóa mà còn giữ phiếu chưa xong, ghi "(đã khóa)", để Quản lý tìm và giao lại (sửa 23/12) | Tất cả | `tickets.AssignedAgentId` |
   | 5 | Khoảng ngày lập | hai ô ngày "Từ ngày", "Đến ngày" | trống | `tickets.CreatedAt` trong [từ 00:00, đến 23:59] |
-  | 6 | Từ khóa | ô chữ: mã phiếu, tiêu đề, tên, SĐT hoặc email khách | trống | `Id`, `Title`; khách qua `ICustomerDirectory.FindIds` |
+  | 6 | Từ khóa | ô chữ: mã phiếu, tiêu đề, tên, SĐT hoặc email khách; tiêu đề và tên không phân biệt hoa thường, dấu (sửa 23/12) | trống | `Id`, `Title`; khách qua `ICustomerDirectory.FindIds` |
   | 7 | Chỉ phiếu trễ SLA | ô đánh dấu | bỏ trống | định nghĩa trễ ở Q3: phiếu Mới, Đang xử lý có bây giờ > hạn; phiếu Đã giải quyết, Đã đóng có lần giải quyết gần nhất > hạn |
 
   "Xóa lọc" là liên kết về `/frm103_nv_ticket_search` (mọi ô về mặc định, trang 1). Kiểm tra ở trang: "Đến ngày" trước "Từ ngày" → lỗi cạnh ô "Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.".
 - **Bảng phiếu ↔ BM1:** Mã (Số phiếu; liên kết sang `frm104`) · Ngày lập (Ngày giờ nhận, ẩn mặc định) · Loại (ẩn mặc định) · Khách + nhãn hạng (Khách hàng) · Phòng (ẩn mặc định) · Tiêu đề · Ưu tiên (Mức độ; mức đã nâng theo hạng, Q3; không có dòng phụ "nâng từ …" vì `tickets` chỉ lưu mức sau khi nâng, chốt 05/12 ở P3-M9) · Trạng thái (nhãn) · Người xử lý (Người được giao; "Chưa giao") · Hạn SLA (nhãn "Còn 3 giờ" / "Còn 40 phút" khi dưới 4 giờ / "Quá hạn 2 giờ" / "Đạt SLA" / "Trễ 2 giờ 4 phút", dòng phụ là hạn `dd/MM/yyyy HH:mm`) · Thao tác (nút "Phân công").
   - Cột sắp xếp được (danh sách cho phép): Mã, Ngày lập, Ưu tiên, Trạng thái, Hạn SLA (khóa `id`, `created`, `priority`, `state`, `due`); mặc định Ngày lập giảm dần. Khách, tiêu đề không sắp xếp.
-  - Dòng đếm trên bảng: "n dòng · m trễ hoặc quá hạn".
+  - Dòng đếm ở chân bảng: "Dòng 1–10 / 40, 13 phiếu trễ SLA". Nút "Cột" ở cuối thanh lọc.
   - Bảng rỗng: "Không có phiếu nào khớp bộ lọc. Bấm "Xóa lọc" để xem tất cả phiếu."
 - **Modal "Phân công phiếu yêu cầu 12"** (mở từ nút "Phân công" trên dòng phiếu Mới hoặc Đang xử lý):
   - Đầu modal: loại phiếu, bộ phận xử lý, người đang được giao (nếu có).
   - Ô `Input.AgentId` "Giao cho": dòng đầu "Tự động: người ít phiếu nhất của bộ phận xử lý loại phiếu này" (Q2; trang thật không đoán trước tên người sẽ nhận, vì chọn người là việc của `Department.PickAssignee` lúc lưu; loại phiếu và người đang giữ ghi ở tiêu đề modal); các dòng sau là nhân viên CSKH đang hoạt động của mọi bộ phận, ghi "họ tên · bộ phận · đang giữ n/5"; người đã giữ 5 phiếu vẫn hiện nhưng không chọn được, ghi "đủ 5 phiếu".
   - "Thực hiện" / "Hủy bỏ". Lỗi từ server (ví dụ người được chọn vừa đủ 5 phiếu do người khác vừa giao) thì mở lại modal kèm lỗi.
-- **Nút ↔ vai trò:** "Phân công": Quản lý, Admin; Lễ tân và CSKH thấy nút khóa với dòng lý do "Chỉ Quản lý và Admin phân công phiếu yêu cầu.". Phiếu Đã giải quyết, Đã đóng không có nút "Phân công" (Q2 chỉ phân công phiếu Mới, Đang xử lý). "Lập phiếu yêu cầu" (đầu trang): mọi vai trò.
+- **Nút ↔ vai trò:** "Phân công": Quản lý, Admin; Lễ tân và CSKH không thấy nút này. Phiếu Đã giải quyết, Đã đóng không có nút "Phân công" (Q2 chỉ phân công phiếu Mới, Đang xử lý). "Lập phiếu yêu cầu" (đầu trang): mọi vai trò.
 - **Thông báo lỗi:** "Bạn không có quyền phân công phiếu yêu cầu." (gửi request thẳng); "Nhân viên Trần Văn Bình đang giữ 5 phiếu yêu cầu chưa xong; mỗi nhân viên giữ tối đa 5 phiếu."; "Bộ phận Kỹ thuật không còn nhân viên nào nhận thêm được phiếu yêu cầu."; "Phiếu yêu cầu 12 đang ở trạng thái Đã đóng, không thể phân công.".
 - **Handler → Service:**
   - `OnGet` → `TicketService.Search(actor, filter, page)`: một truy vấn có `LIMIT/OFFSET` trên `tickets`, rồi một lời gọi `ICustomerDirectory.GetSummaries` lấy tên, hạng của các khách trên trang và một lời gọi `IStayLookup.GetRoomNumbers` lấy số phòng của các phiếu có phòng: ba truy vấn cho cả trang.
   - `OnPostAssign(ticketId)`: `Input.AgentId` trống (chọn "Tự động") → `AutoAssign(actor, ticketId)`; có giá trị → `AssignManually(actor, ticketId, agentId)`. Toast "Đã giao phiếu yêu cầu 12 cho Trần Văn Bình.".
 - **Tổng tính động:** số dòng khớp lọc, số phiếu trễ hoặc quá hạn; nhãn hạn SLA tính lúc tải trang theo `IClock`.
-- **Khác bản mẫu:** bản mẫu có 6 bộ lọc (thiếu khoảng ngày lập) và lọc ngay khi đổi ô; trang thật có đủ 7 bộ lọc và nút "Lọc". Bản mẫu có nút "Phân công tự động" ở đầu trang (giao mọi phiếu Mới một lượt) và phân công ở `frm104`; trang thật phân công từng phiếu ở đây, "Tự động" là một lựa chọn trong modal, vì `AutoAssign(actor, ticketId)` làm trên một phiếu, mỗi lần là một giao dịch, và BM1 ghi "Người được giao" ở `frm103`.
+- **Khác bản mẫu:** bản mẫu có 6 bộ lọc (thiếu khoảng ngày lập) và lọc ngay khi đổi ô; trang thật có đủ 7 bộ lọc và nút "Lọc". Bản mẫu có nút "Phân công tự động" ở đầu trang (giao mọi phiếu Mới một lượt) và phân công ở `frm104`; trang thật phân công từng phiếu ở đây hoặc ở `frm104`, "Tự động" là một lựa chọn trong modal, vì `AutoAssign(actor, ticketId)` làm trên một phiếu, mỗi lần là một giao dịch, và BM1 ghi "Người được giao" ở `frm103`.
 
 ### 3.6 frm104_nv_ticket_process – Xử lý phiếu yêu cầu (Master-Detail)
 - **Nút BFD / UC / loại:** F3.2 (F3.2.1–F3.2.5) / UC04 (đặc tả `03-use-case.md` mục 5.1) / nghiệp vụ, Master-Detail: phiếu (Master) → nhật ký xử lý (Detail). Biểu mẫu BM2.
-- **Đường dẫn:** `/frm104_nv_ticket_process?id=12`. Không có `?id=` (bấm menu) thì chuyển sang `frm103` với bộ lọc sẵn theo vai trò: CSKH "Nhân viên = tôi" + "Trạng thái = Chưa xong" (một lựa chọn của ô Trạng thái, gồm Mới và Đang xử lý; chọn trạng thái khác là bỏ nó); Quản lý, Admin "Trạng thái = Đã giải quyết" (phiếu chờ đóng).
+- **Đường dẫn:** `/frm104_nv_ticket_process?id=12`. Không có `?id=` (bấm menu) thì hiện danh sách việc của người dùng, lấy từ `TicketService.GetTodoList(actor)` như trang chủ (sửa 23/12): Quản lý, Admin có ba tab Chờ đóng, Chưa phân công, Quá hạn; CSKH có tab Phiếu của tôi. Tab đầu tiên có phiếu được mở sẵn. Cột: Mã · Khách, dưới là hạng · Tiêu đề · Trạng thái · Người xử lý · Hạn SLA · nút "Mở phiếu".
 
 | CSKH được giao, phiếu Đang xử lý | Quản lý, phiếu Đã giải quyết | Tab Nhật ký |
 |---|---|---|
 | ![frm104 xử lý](giao-dien/frm104-xu-ly.png) | ![frm104 đóng, mở lại](giao-dien/frm104-dong-mo-lai.png) | ![frm104 nhật ký](giao-dien/frm104-nhat-ky.png) |
 
-- **Đầu trang (Master, ↔ BM1 và đầu BM2):** link "‹ Tra cứu & phân công"; thẻ phiếu: mã · loại, tiêu đề, nhãn trạng thái, nhãn hạn SLA; thông tin: Ưu tiên (mức đã nâng; không có dòng phụ "nâng từ …", xem mục 3.5), Người xử lý, Khách (+ nhãn hạng), Phòng, Lập lúc, Hạn SLA.
-- **Dải số liệu (tổng tính động, không lưu):** Số bước xử lý (số dòng nhật ký) · Thời gian xử lý (giờ, từ lúc lập tới lần giải quyết gần nhất, một chữ số thập phân; chưa giải quyết thì "—") · Hạn SLA còn lại / quá hạn.
+- **Đầu trang (Master, ↔ BM1 và đầu BM2):** link "‹ Tra cứu & phân công"; khung đầu trang: tiêu đề phiếu và nhãn trạng thái, dòng "Phiếu n, loại, lập lúc …", các nút bên phải; lưới thông tin: Khách (+ nhãn hạng), Số điện thoại, Phòng, Người xử lý, Ưu tiên (mức đã nâng; không có dòng phụ "nâng từ …", xem mục 3.5), Hạn xử lý (nhãn SLA + thời điểm). Ngay dưới khung là một dòng ghi chú: phiếu đang chờ ai, hoặc vì sao nút bị mờ.
+- **Số liệu tính động, không lưu:** số bước xử lý (số dòng nhật ký) ở tên tab "Nhật ký (n)"; thời gian xử lý (giờ, từ lúc lập tới lần giải quyết gần nhất, một chữ số thập phân) ở dòng "Giải quyết lúc …, sau … giờ"; hạn SLA còn lại / quá hạn ở lưới thông tin.
 - **Ba tab:**
-  - **Xử lý:** nội dung phiếu và các nút của trạng thái hiện tại (bảng dưới). Phiếu Đã giải quyết, Đã đóng hiện thêm "Cách giải quyết" và "Giải quyết lúc".
+  - **Nội dung xử lý:** nội dung khách phản ánh; "Cách giải quyết" và "Giải quyết lúc" khi đã giải quyết. Phiếu được mở lại hiện thêm lý do mở lại và lần giải quyết trước.
   - **Nhật ký (n) (Detail, ↔ dòng BM2):** Thời điểm (`ticket_logs.At`) · Người thực hiện (`EmployeeId` → họ tên) · Thao tác (`Action`: Lập phiếu, Phân công, Bắt đầu, Giải quyết, Đóng, Mở lại) · Trạng thái trước → sau (`FromState`, `ToState`) · Ghi chú (`Note`). Mới nhất ở trên.
-  - **Khách hàng:** họ tên + nhãn hạng, SĐT, phòng đang ở, hệ số SLA và số bậc nâng ưu tiên của hạng (lấy qua `ICustomerDirectory`, `IStayLookup`); nút "Mở hồ sơ 360" sang `frm201_dm_customer?id=`.
+  - **Khách hàng:** phòng đang ở, hệ số SLA và số bậc nâng ưu tiên của hạng (lấy qua `ICustomerDirectory`, `IStayLookup`); nút "Mở hồ sơ khách" sang `frm201_dm_customer?id=`.
 - **Nút theo trạng thái và vai trò:**
 
-  | Trạng thái | Nút | Ai bấm được | Khóa khi | Dòng lý do khi khóa |
-  |---|---|---|---|---|
-  | Mới | Bắt đầu xử lý | người được giao, Admin | chưa phân công | "Phiếu chưa được phân công; Quản lý phân công ở trang Tra cứu & phân công." |
-  | | | | không phải người được giao (CSKH khác, Quản lý, Lễ tân) | "Chỉ nhân viên được giao mới bắt đầu, giải quyết được phiếu yêu cầu này." |
-  | Đang xử lý | Đã giải quyết (mở modal) | người được giao, Admin | như trên | như trên |
-  | Đã giải quyết | Đóng phiếu (mở modal) | Quản lý, Admin | CSKH, Lễ tân | "Chỉ Quản lý và Admin đóng, mở lại phiếu yêu cầu." |
-  | | Mở lại (mở modal) | Quản lý, Admin | CSKH, Lễ tân; hoặc đã quá `ReopenDays` | như trên; hoặc "Đã quá 7 ngày sau khi giải quyết (hạn 17/11/2026 10:00). Khách phản ánh lại thì lập phiếu mới." |
-  | Đã đóng | không có nút | – | – | dòng "Phiếu đã đóng, không thay đổi được nữa." |
+  | Trạng thái | Nút | Ai thấy nút | Nút mờ khi |
+  |---|---|---|---|
+  | Mới, Đang xử lý | Phân công (mở modal như mục 3.5) | Quản lý, Admin | – |
+  | Mới | Bắt đầu xử lý | người được giao, Admin | phiếu chưa phân công (chỉ gặp ở Admin) |
+  | Đang xử lý | Giải quyết phiếu (mở modal) | người được giao, Admin | – |
+  | Đã giải quyết | Đóng phiếu (mở modal) | Quản lý, Admin | – |
+  | | Mở lại (mở modal) | Quản lý, Admin | đã quá `ReopenDays` |
+  | Đã đóng | không có nút | – | – |
 
-  Cạnh nút "Mở lại" có dòng "Mở lại được đến 17/11/2026 10:00." Admin bấm được cả trên phiếu giao cho người khác (giám sát can thiệp); nhật ký ghi tên Admin.
+  Dòng ghi chú dưới khung đầu trang theo trạng thái:
+  - Mới, chưa giao: Quản lý, Admin thấy "Phiếu chưa được phân công; bấm "Phân công" để giao cho nhân viên."; vai trò khác thấy "Phiếu chưa được phân công; Quản lý sẽ giao cho nhân viên xử lý.".
+  - Mới, Đang xử lý, người xem không xử lý được: "{họ tên} đang giữ phiếu và sẽ xử lý.".
+  - Đã giải quyết: Quản lý, Admin thấy "Mở lại được đến 17/11/2026 10:00." hoặc "Đã quá 7 ngày sau khi giải quyết (hạn 17/11/2026 10:00) nên không mở lại được. Khách phản ánh lại thì lập phiếu mới."; vai trò khác thấy "Đã giải quyết, chờ Quản lý đóng phiếu.".
+  - Đã đóng: "Phiếu đã đóng, không thay đổi được nữa.".
+
+  Admin bấm được cả trên phiếu giao cho người khác (giám sát can thiệp); nhật ký ghi tên Admin.
 - **Modal "Giải quyết phiếu yêu cầu 12"** (UC04 luồng B): ô `Input.Note` "Cách giải quyết" (bắt buộc, ghi vào "Kết quả cuối cùng" của BM2). Trống hoặc chỉ có khoảng trắng → lỗi cạnh ô "Cần nhập ghi chú cách giải quyết.", modal giữ nguyên.
 - **Modal "Đóng phiếu yêu cầu 12?"** (UC04 luồng C, L2): câu "Khách Trần Minh Đức sẽ được cộng 50 điểm thiện chí." (khiếu nại 50, loại khác 10, lấy từ `SupportTicket.GoodwillPoints`); "Thực hiện" / "Hủy bỏ".
 - **Modal "Mở lại phiếu yêu cầu 12?"** (UC04 luồng D, Q1, Q2):
@@ -246,14 +255,14 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
   - Server báo lỗi E8 (người được chọn đủ 5 phiếu) thì mở lại modal kèm lỗi để Quản lý chọn người khác (luồng D1a).
 - **Kiểm tra ở trang:** ghi chú giải quyết không trống (sau khi cắt khoảng trắng); ô "Giao cho" của modal mở lại đã chọn.
 - **Thông báo:** thành công (toast): "Đã bắt đầu xử lý phiếu yêu cầu 12.", "Đã giải quyết phiếu yêu cầu 12; chờ Quản lý đóng.", "Đã đóng phiếu yêu cầu 12; khách được cộng 50 điểm thiện chí.", "Đã mở lại phiếu yêu cầu 12.". Lỗi: E1–E10 ở `03-use-case.md` mục 5.1, ví dụ "Phiếu yêu cầu 12 đang ở trạng thái Đang xử lý, không thể đóng.", "Phiếu yêu cầu 12 chỉ mở lại được trong 7 ngày sau khi giải quyết (đến 17/11/2026 10:00).", "Không tìm thấy phiếu yêu cầu 99.".
-- **Handler → Service:** `OnGet(id)` → `TicketService.GetDetail(actor, id)` (phiếu, nhật ký, khách qua `ICustomerDirectory`, phòng qua `IStayLookup`, danh sách CSKH kèm số phiếu đang giữ cho ô "Giao cho"); `OnPostStart(id)` → `Start`; `OnPostResolve(id)` → `Resolve(actor, id, note)`; `OnPostClose(id)` → `Close` (L2: đóng + nhật ký + observer của TV2 trong một giao dịch); `OnPostReopen(id)` → `Reopen(actor, id, agentId, reason)`. Mọi handler bọc `ErrorHandler.Run`; xong thì chuyển lại `?id=` (Post/Redirect/Get) để bấm F5 không gửi lại.
+- **Handler → Service:** `OnGet(id)` → `TicketService.GetDetail(actor, id)` (phiếu, nhật ký, khách qua `ICustomerDirectory`, phòng qua `IStayLookup`, danh sách CSKH kèm số phiếu đang giữ cho ô "Giao cho"); `OnPostStart(id)` → `Start`; `OnPostResolve(id)` → `Resolve(actor, id, note)`; `OnPostClose(id)` → `Close` (L2: đóng + nhật ký + observer của TV2 trong một giao dịch); `OnPostReopen(id)` → `Reopen(actor, id, agentId, reason)`; `OnPostAssign(id)` → `AutoAssign` hoặc `AssignManually` như mục 3.5. Mọi handler bọc `ErrorHandler.Run`; xong thì chuyển lại `?id=` (Post/Redirect/Get) để bấm F5 không gửi lại.
 - **Tổng tính động:** số bước, thời gian xử lý, hạn SLA còn lại; tính khi tải trang.
 - **Khác bản mẫu:**
-  - Bản mẫu có ô "Giao cho" + nút "Phân công" ở tab Xử lý khi phiếu Mới; trang thật chỉ phân công ở `frm103` (UC03, luồng phụ A1a của UC04).
+  - Bản mẫu có ô "Giao cho" + nút "Phân công" ở tab Xử lý khi phiếu Mới; trang thật phân công bằng modal, ở `frm103` (UC03) hoặc ngay trên đầu trang này.
   - "Giải quyết" của bản mẫu nhập ghi chú ngay trên tab; trang thật dùng modal (UC04 luồng B).
   - "Mở lại" của bản mẫu không có modal và xóa thời điểm giải quyết; trang thật có modal lý do + "Giao cho" và giữ ghi chú, thời điểm giải quyết cũ tới lần giải quyết sau (Q1).
   - Tab Khách hàng của bản mẫu có "Số dư điểm"; trang thật bỏ, vì `ICustomerDirectory` không trả số dư (xem ở `frm201`).
-  - Bản mẫu không có dải số liệu; số bước, thời gian xử lý nằm ở đầu tab Nhật ký.
+  - Bản mẫu đặt số bước, thời gian xử lý ở đầu tab Nhật ký; trang thật ghi số bước ở tên tab, thời gian xử lý ở tab Nội dung xử lý.
 
 ### 3.7 frm105_nv_survey – Phiếu khảo sát (Master-Detail)
 - **Nút BFD / UC / loại:** F4.1 (F4.1.2–F4.1.5; F4.1.1 chạy tự động lúc trả phòng) / UC05 (đặc tả `03-use-case.md` mục 5.2) / nghiệp vụ, Master-Detail: phiếu khảo sát (Master) → điểm từng tiêu chí (Detail). Biểu mẫu BM3.
@@ -263,17 +272,17 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
 |---|---|
 | ![frm105 danh sách](giao-dien/frm105-list.png) | ![frm105 chi tiết](giao-dien/frm105-detail.png) |
 
-- **Thanh lọc:** Trạng thái (nút ba lựa chọn Tất cả / Chờ / Đã khảo sát, mặc định Chờ) · Tên khách · Khoảng ngày trả phòng (Từ–Đến) · "Lọc", "Xóa lọc". Dòng nhắc: "Phiếu Chờ được tạo tự động khi khách trả phòng."
-- **Bảng phiếu ↔ BM3:** Mã phiếu (Số phiếu; liên kết) · Khách (Họ tên khách) · Phòng · Ngày trả phòng (Ngày trả; lúc trả phòng thật, `surveys.CreatedAt`, bộ lọc và sắp xếp cũng theo giá trị này; tab Thông tin lưu trú ghi ngày đã đặt) · Số ngày đã chờ (ô mới: bây giờ − ngày tạo phiếu, chỉ phiếu Chờ) · Trạng thái (nhãn Chờ / Đã khảo sát) · Điểm TB (phiếu Đã khảo sát, một chữ số thập phân). Mặc định sắp xếp ngày trả phòng giảm dần. Khách, phòng, ngày trả lấy một lần cho cả trang qua `IStayLookup` (hàm theo lô chốt ở M6). Bảng rỗng: "Chưa có phiếu khảo sát chờ. Phiếu được tạo tự động khi khách trả phòng."
-- **Trang chi tiết:** đầu trang (link "‹ Phiếu khảo sát", thẻ có mã phiếu, tên khách, nhãn trạng thái, nhãn hạng); dải số liệu: Mã đặt phòng · Ngày trả phòng · Số tiêu chí · Đã chấm n/5; hai tab:
-  - **Điểm tiêu chí (Detail):** mỗi tiêu chí đang dùng (`survey_criteria.IsActive`) một dòng: tên tiêu chí, nhóm 5 nút chọn 1–5 (`Input.Scores[criterionId]`, nhóm radio có nhãn là tên tiêu chí), điểm đã chọn. Dưới cùng: "Điểm trung bình (tính ngay, không lưu)" dạng `4,2 /5`, ô `Input.Comment` "Ý kiến khác" (không bắt buộc), nút "Lưu khảo sát".
-  - **Thông tin lưu trú:** mã đặt phòng, phòng, ngày nhận – ngày trả (số đêm), khách (lấy qua `IStayLookup`, `ICustomerDirectory`; `surveys` chỉ có `BookingId`).
+- **Thanh lọc:** Trạng thái (ô chọn Tất cả / Chờ / Đã khảo sát, mặc định Chờ) · Tên khách (không phân biệt hoa thường, dấu; sửa 23/12) · Khoảng ngày trả phòng (Từ–Đến) · "Lọc", "Xóa lọc". Dòng nhắc: "Phiếu Chờ được tạo tự động khi khách trả phòng. "Đã khảo sát" và "Tất cả" mặc định lấy 30 ngày trả phòng gần nhất."
+- **Bảng phiếu ↔ BM3:** Mã phiếu (Số phiếu; liên kết) · Khách (Họ tên khách) · Phòng · Ngày trả phòng (Ngày trả; lúc trả phòng thật, `surveys.CreatedAt`, bộ lọc và sắp xếp cũng theo giá trị này; đầu trang chi tiết ghi thêm ngày đã đặt) · Số ngày đã chờ (ô mới: bây giờ − ngày tạo phiếu, chỉ phiếu Chờ) · Trạng thái (nhãn Chờ / Đã khảo sát) · Điểm TB (phiếu Đã khảo sát, một chữ số thập phân). Mặc định sắp xếp ngày trả phòng giảm dần. Khách, phòng, ngày trả lấy một lần cho cả trang qua `IStayLookup` (hàm theo lô chốt ở M6). Bảng rỗng: "Chưa có phiếu khảo sát khớp bộ lọc. Phiếu được tạo tự động khi khách trả phòng; bấm "Xóa lọc" để xem phiếu Chờ."
+- **Trang chi tiết (sửa 23/12, bỏ hai tab):** link "‹ Phiếu khảo sát"; khung đầu trang có "Khảo sát của {tên khách}", nhãn trạng thái, dòng "Phiếu n, đặt phòng m, trả phòng …" và lưới thông tin lưu trú: hạng khách, điện thoại, phòng, ngày nhận, ngày trả đã đặt, số đêm (lấy qua `IStayLookup`, `ICustomerDirectory`; `surveys` chỉ có `BookingId`). Bên dưới:
+  - **Điểm tiêu chí (Detail):** mỗi tiêu chí đang dùng (`survey_criteria.IsActive`) một dòng: tên tiêu chí, nhóm 5 nút chọn 1–5 (`Input.Scores[criterionId]`, nhóm radio có nhãn là tên tiêu chí), cuối thẻ là ô `Input.Comment` "Ý kiến khác" (không bắt buộc).
+  - **Thẻ bên phải:** "Điểm trung bình" dạng `4,2 / 5` tính ngay khi chọn điểm, "Đã chấm n trên 5 tiêu chí", nút "Lưu khảo sát".
   - Phiếu Đã khảo sát: chỉ đọc (thanh điểm từng tiêu chí, điểm TB, người ghi, thời điểm ghi, ý kiến); không có nút lưu.
 - **Kiểm tra ở trang:** mỗi tiêu chí phải chọn đúng một điểm; tiêu chí chưa chấm có lỗi cạnh nhóm nút và con trỏ nhảy tới tiêu chí chưa chấm đầu tiên.
 - **Kiểm tra ở Domain** (`SatisfactionSurvey.Complete`, Q5): "Chưa chấm điểm tiêu chí: Ăn uống, Giá trị so với giá tiền."; "Điểm tiêu chí "Sạch sẽ" phải từ 1 đến 5."; "Tiêu chí 9 không còn dùng trong phiếu khảo sát."; "Tiêu chí "Sạch sẽ" được chấm hai lần." (`ValidationException`); "Phiếu khảo sát 7 đã được ghi ngày 20/11/2026, không ghi lại được."; "Không tìm thấy phiếu khảo sát 99." (`BusinessRuleException`).
 - **Nút ↔ vai trò:** "Lưu khảo sát": mọi vai trò (Q6 không chặn); không có nút bị khóa theo vai trò.
 - **Handler → Service:** `OnGet` → `SurveyService.GetPending(actor, filter)` (danh sách) hoặc `GetDetail(actor, id)` (chi tiết phiếu kèm tiêu chí đang dùng, `?id=`); `OnPostComplete(id)` → `Complete(actor, id, answers, comment)`; toast "Đã ghi phiếu khảo sát 7, điểm trung bình 4,2." rồi về danh sách (phiếu rời khỏi danh sách Chờ).
-- **Tổng tính động:** điểm TB (tính ở trình duyệt khi chọn điểm; khi đọc phiếu đã ghi thì server tính từ `survey_answers`), "Đã chấm n/5", "Số ngày đã chờ".
+- **Tổng tính động:** điểm TB (tính ở trình duyệt khi chọn điểm; khi đọc phiếu đã ghi thì server tính từ `survey_answers`), "Đã chấm n trên 5 tiêu chí", "Số ngày đã chờ".
 - **Khác bản mẫu:** bản mẫu chỉ lọc theo trạng thái, thiếu lọc tên khách, khoảng ngày trả phòng và cột "Số ngày đã chờ"; lỗi chưa chấm hiện một dòng dưới cùng, trang thật hiện cạnh từng tiêu chí.
 
 ### 3.8 frm106_bc_customer_care – Báo cáo CSKH (R1, R2)
@@ -297,9 +306,9 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
   - **Theo loại:** Loại · Số phiếu · Giải quyết đúng hạn · Giải quyết trễ · Đang mở, còn hạn · Đang mở, quá hạn · Trễ SLA · Tỷ lệ trễ (`0.0%`).
   - **Theo tháng** (tháng của ngày lập, `MM/yyyy`): Tháng · Số phiếu · Trễ SLA · Tỷ lệ trễ.
   - **Theo hạng khách:** Hạng (nhãn) · Số phiếu · Trễ SLA · Tỷ lệ trễ. Hạng là hạng hiện tại của khách, lấy theo lô qua `ICustomerDirectory` (một lời gọi cho mọi khách trong kết quả).
-  - **Biểu đồ** (Chart.js, hàm vẽ dùng chung của TV2): cột chồng theo loại phiếu, 4 phần Đúng hạn / Trễ / Đang mở còn hạn / Đang mở quá hạn; chú thích bằng chữ dưới biểu đồ, không chỉ dựa vào màu.
+  - **Biểu đồ** (Chart.js, hàm vẽ dùng chung của TV2; nằm bên trái, bảng theo tháng và bảng theo hạng xếp chồng bên phải, sửa 23/12): cột chồng theo loại phiếu, 4 phần Đúng hạn / Trễ / Đang mở còn hạn / Đang mở quá hạn; chú thích bằng chữ dưới biểu đồ, không chỉ dựa vào màu.
   - Dòng tổng tính trên toàn bộ kết quả lọc; tỷ lệ trễ ở dòng tổng = tổng trễ / tổng phiếu, không phải trung bình các dòng.
-- **Xuất Excel:** nút "Xuất Excel R1", "Xuất Excel R2" → trình duyệt tải file `.xlsx` (tiêu đề báo cáo, khoảng ngày lọc, ngày xuất, dòng tổng; tiền và số căn phải). File R2 có 3 trang tính ứng với 3 bảng.
+- **Xuất Excel:** nút "Xuất Excel hiệu suất" (R1), "Xuất Excel SLA" (R2) → trình duyệt tải file `.xlsx` (tiêu đề báo cáo, khoảng ngày lọc, ngày xuất, dòng tổng; tiền và số căn phải). File R2 có 3 trang tính ứng với 3 bảng.
 - **Nút ↔ vai trò:** trang và hai nút xuất: Quản lý, Admin. Lễ tân, CSKH không mở trang; gửi request thẳng thì "Bạn không có quyền xem báo cáo.".
 - **Handler → Service:** `OnGet` → `CustomerCareReportService.GetAgentPerformance(actor, from, to)` (R1), `GetTicketSla(actor, from, to)` (R2; một truy vấn `GROUP BY` loại, tháng lập, khách trên `tickets`, service gộp thành ba bảng, cộng một lời gọi `ICustomerDirectory` cho hạng; đổi 06/12, `PROGRESS.md` mục 8); `OnGetExportR1`, `OnGetExportR2` → cùng hàm trên → `IReportExporter.Export(tables, output)` (TV2 cài `ExcelReportExporter`): R1 một bảng, R2 ba bảng thành ba trang tính, `Subtitle` ghi khoảng ngày lọc; trang ghi vào `MemoryStream` rồi trả file `.xlsx` cho trình duyệt tải về, không ghi file tạm (hợp đồng M6, `07-thiet-ke-lop.md` mục 6.3).
 - **Tổng tính động:** mọi số tính khi tải trang theo khoảng lọc và `IClock` (phiếu đang mở quá hạn phụ thuộc thời điểm xem).
