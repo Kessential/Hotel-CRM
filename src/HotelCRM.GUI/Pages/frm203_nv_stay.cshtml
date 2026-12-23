@@ -27,7 +27,7 @@
     <div class="hc-dtop">
         <a class="hc-back" asp-page="/frm203_nv_stay" asp-route-id="">‹ Đặt phòng &amp; lưu trú</a>
         <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-service-use"
-                data-hc-title="Ghi nhận dịch vụ cho đặt phòng @stay.Id" data-hc-values="@frm203_nv_stayModel.ServiceDefaults()"
+                data-hc-title="Ghi nhận dịch vụ cho đặt phòng @stay.Id" data-hc-values="@frm203_nv_stayModel.ServiceDefaults(Model.Usages.Count)"
                 disabled="@(!inHouse)"
                 aria-describedby="@(inHouse ? null : "service-use-locked")">
             <i class="bi bi-plus-lg" aria-hidden="true"></i> Ghi nhận dịch vụ
@@ -98,6 +98,7 @@
     {
         <form method="post" asp-page-handler="RecordService" asp-route-id="@stay.Id"
               hc-modal="m-service-use" hc-modal-title="Ghi nhận dịch vụ cho đặt phòng @stay.Id">
+            <input type="hidden" asp-for="ServiceForm.ExpectedUsageCount" />
             <div class="row g-3">
                 <div class="col-12">
                     <label asp-for="ServiceForm.ServiceId" class="form-label">Dịch vụ</label>

@@ -89,16 +89,17 @@ public sealed class HotelServiceService
     /// 2. finds the booking and the service;
     /// 3. <see cref="HotelService.RecordUsage"/> checks that the guest is in the house, the service is still
     ///    offered and the quantity is positive, and copies the current price;
-    /// 4. saves the usage.
+    /// 4. saves only if the booking still has the usage count shown on the form.
     /// </summary>
     /// <returns>The Id of the saved usage.</returns>
     /// <exception cref="AuthorizationException">The actor may not work on stays.</exception>
     /// <exception cref="ValidationException">The quantity is not positive.</exception>
     /// <exception cref="BusinessRuleException">
-    /// No booking or service has this Id, the booking is not checked in, or the service is no longer offered.
+    /// No booking or service has this Id, the booking is not checked in, the service is no longer offered,
+    /// or the usage count is missing or stale.
     /// </exception>
     /// <exception cref="DataAccessException">The database could not be read or written.</exception>
-    public int RecordUsage(Employee actor, int bookingId, int serviceId, int quantity)
+    public int RecordUsage(Employee actor, int bookingId, int serviceId, int quantity, int? expectedUsageCount)
     {
         actor.EnsureCanManageStays();
 
@@ -109,6 +110,9 @@ public sealed class HotelServiceService
             HotelService service = FindService(serviceId);
 
             ServiceUsage usage = service.RecordUsage(booking, quantity, _clock.Now, actor.Id);
+            // Q14 allows repeated services. Only reject submissions based on an outdated list.
+            booking.EnsureUsagesUnchanged(_services.GetUsagesByBooking(bookingId).Count, expectedUsageCount);
+
             return _services.AddUsage(usage);
         });
     }

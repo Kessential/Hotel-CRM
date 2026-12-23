@@ -139,7 +139,8 @@ public sealed class frm203_nv_stayModel : PageModel
             }
 
             _hotelServices.RecordUsage(
-                HttpContext.GetActor(), id, serviceForm.ServiceId!.Value, serviceForm.Quantity!.Value);
+                HttpContext.GetActor(), id, serviceForm.ServiceId!.Value, serviceForm.Quantity!.Value,
+                serviceForm.ExpectedUsageCount);
             TempData[ToastKeys.Success] = $"Đã ghi nhận dịch vụ cho đặt phòng {id}.";
             return RedirectToPage("/frm203_nv_stay", new { id });
         }, () => ErrorHandler.Run(this, () => ShowDetail(id), () => RedirectToPage("/frm001_main")));
@@ -274,9 +275,13 @@ public sealed class frm203_nv_stayModel : PageModel
     }
 
     /// <summary>Values "Ghi nhận dịch vụ" puts in the empty modal: one unit.</summary>
-    public static string ServiceDefaults()
+    public static string ServiceDefaults(int usageCount)
     {
-        return JsonSerializer.Serialize(new Dictionary<string, string> { ["ServiceForm.Quantity"] = "1" });
+        return JsonSerializer.Serialize(new Dictionary<string, string>
+        {
+            ["ServiceForm.Quantity"] = "1",
+            ["ServiceForm.ExpectedUsageCount"] = usageCount.ToString(CultureInfo.InvariantCulture),
+        });
     }
 
     /// <summary>Values a row button puts in its modal (form.js).</summary>
@@ -475,6 +480,9 @@ public sealed class frm203_nv_stayModel : PageModel
     /// <summary>Form of the "Ghi nhận dịch vụ" modal.</summary>
     public sealed class ServiceInput
     {
+        /// <summary>Number of entries shown for this booking when the page loaded.</summary>
+        public int? ExpectedUsageCount { get; set; }
+
         /// <summary>Service chosen in the list.</summary>
         [Required(ErrorMessage = "Chọn dịch vụ.")]
         public int? ServiceId { get; set; }
