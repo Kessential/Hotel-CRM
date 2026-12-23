@@ -24,6 +24,20 @@ public static class TicketBadges
         [ClosedState.StateName] = Tone.Neutral,
     };
 
+    // Only a decoration of the choice on frm102: a kind that is not listed gets the plain ticket.
+    private static readonly IReadOnlyDictionary<string, string> TypeIcons = new Dictionary<string, string>
+    {
+        ["Complaint"] = "chat-left-dots",
+        ["Maintenance"] = "tools",
+        ["ServiceRequest"] = "bell",
+    };
+
+    /// <summary>Bootstrap icon of a kind of ticket, by its key.</summary>
+    public static string TypeIcon(string typeKey)
+    {
+        return TypeIcons.GetValueOrDefault(typeKey, "ticket-perforated");
+    }
+
     /// <summary>Every priority, lowest first, for the filter and the form of frm102.</summary>
     public static IReadOnlyList<TicketPriority> Priorities { get; } = Enum.GetValues<TicketPriority>();
 
