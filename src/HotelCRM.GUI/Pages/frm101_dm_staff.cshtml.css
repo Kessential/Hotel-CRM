@@ -1,0 +1,51 @@
+/* frm101 only (CSS isolation): the departments beside the chosen one. ::deep because the links are written by the asp-page
+   tag helper, which does not carry the scope of this file. */
+.hc-split {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    align-items: start;
+    gap: 16px;
+}
+
+.hc-depts {
+    overflow: hidden;
+}
+
+.hc-depts ::deep .hc-dept {
+    display: block;
+    padding: 13px 18px;
+    border-bottom: 1px solid var(--hc-line);
+    color: var(--hc-ink);
+    text-decoration: none;
+}
+
+.hc-depts ::deep .hc-dept:last-of-type {
+    border-bottom: 0;
+}
+
+.hc-depts ::deep .hc-dept b,
+.hc-depts ::deep .hc-dept span {
+    display: block;
+}
+
+.hc-depts ::deep .hc-dept span {
+    color: var(--hc-mut);
+    font-size: 12.5px;
+}
+
+.hc-depts ::deep .hc-dept:hover {
+    background: var(--hc-hover);
+}
+
+.hc-depts ::deep .hc-dept[aria-current="true"] {
+    background: var(--hc-brand);
+    color: #fff;
+}
+
+.hc-depts ::deep .hc-dept[aria-current="true"] span {
+    color: #d5deee;
+}
+
+.nav-tabs:has(#tab-tickets.active) .hc-tabs-tool {
+    display: none;
+}
