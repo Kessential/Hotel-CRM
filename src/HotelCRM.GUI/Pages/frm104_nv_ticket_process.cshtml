@@ -3,9 +3,73 @@
 @using HotelCRM.Domain.Tickets.States
 @using HotelCRM.GUI.Tickets
 @{
-    ViewData["Title"] = "Xử lý phiếu yêu cầu";
-    ViewData["Trace"] = "F3.2 · UC04 · BM2";
     var detail = Model.Detail;
+    ViewData["Title"] = detail is null ? "Xử lý phiếu yêu cầu" : detail.Ticket.Title;
+    ViewData["HideHeading"] = detail is not null;
+}
+
+@if (detail is null)
+{
+    @* The menu entry: the tickets waiting for this employee, one tab per reason (TicketService.GetTodoList, the list of the
+       home page). A tab that has something to do is the one shown first. *@
+    var shown = Model.TodoTabs.FirstOrDefault(tab => tab.Rows.Count > 0) ?? Model.TodoTabs[0];
+    <div class="card">
+        <ul class="nav nav-tabs" role="tablist">
+            @foreach (var tab in Model.TodoTabs)
+            {
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link @(tab == shown ? "active" : null)" id="tab-@tab.Reason" data-bs-toggle="tab" data-bs-target="#pane-@tab.Reason"
+                            type="button" role="tab" aria-controls="pane-@tab.Reason" aria-selected="@(tab == shown ? "true" : "false")">@tab.Label (@Fmt.Number(tab.Rows.Count))</button>
+                </li>
+            }
+        </ul>
+        <div class="tab-content">
+            @foreach (var tab in Model.TodoTabs)
+            {
+                <div class="tab-pane fade @(tab == shown ? "show active" : null)" id="pane-@tab.Reason" role="tabpanel" aria-labelledby="tab-@tab.Reason">
+                    <div class="hc-tw">
+                        <table class="hc-t">
+                            <thead>
+                                <tr>
+                                    <th>Mã</th>
+                                    <th>Khách</th>
+                                    <th>Tiêu đề</th>
+                                    <th>Trạng thái</th>
+                                    <th>Người xử lý</th>
+                                    <th>Hạn SLA</th>
+                                    <th><span class="visually-hidden">Thao tác</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in tab.Rows)
+                                {
+                                    <tr>
+                                        <td class="fw-medium">@row.Ticket.Id</td>
+                                        <td><span class="hc-guest">@row.CustomerName</span><partial name="_TierBadge" model="row.TierName" /></td>
+                                        <td>@row.Ticket.Title</td>
+                                        <td><partial name="_StatusBadge" model="TicketBadges.State(row.Ticket.State)" /></td>
+                                        <td>@(row.AgentName ?? "Chưa giao")</td>
+                                        <td class="hc-nw">
+                                            <partial name="_StatusBadge" model="TicketBadges.Sla(row.Ticket, Model.Now)" />
+                                            <span class="hc-under">@Fmt.DateAndTime(row.Ticket.DueAt)</span>
+                                        </td>
+                                        <td class="text-end">
+                                            <a class="btn btn-outline-primary btn-sm" asp-page="/frm104_nv_ticket_process" asp-route-id="@row.Ticket.Id"
+                                               aria-label="Mở phiếu @row.Ticket.Id">Mở phiếu</a>
+                                        </td>
+                                    </tr>
+                                }
+                                @if (tab.Rows.Count == 0)
+                                {
+                                    <tr><td colspan="7" class="hc-empty">Không có phiếu nào ở mục này.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
 }
 
 @if (detail is not null)
@@ -14,33 +78,69 @@
     string state = t.State.Name;
     var reopen = Model.LastReopen;
 
-    <div class="hc-dtop">
-        <a class="hc-back" asp-page="/frm103_nv_ticket_search">‹ Tra cứu &amp; phân công</a>
-    </div>
-    <div class="hc-dcard">
-        <span class="hc-dcode">Phiếu @t.Id · @detail.TypeName</span>
-        <h2 class="hc-dname">@t.Title</h2>
-        <partial name="_StatusBadge" model="TicketBadges.State(t.State)" />
-        <partial name="_StatusBadge" model="TicketBadges.Sla(t, Model.Now)" />
-        <dl class="hc-dinfo">
-            <div><dt>Ưu tiên</dt><dd><partial name="_StatusBadge" model="TicketBadges.Priority(t.Priority)" /></dd></div>
+    <a class="hc-back" asp-page="/frm103_nv_ticket_search" asp-route-id="">‹ Tra cứu &amp; phân công</a>
+    <section class="card hc-head">
+        <div class="hc-head-top">
+            <div>
+                <h1>@t.Title <partial name="_StatusBadge" model="TicketBadges.State(t.State)" /></h1>
+                <p class="hc-sub">Phiếu @t.Id, @detail.TypeName, lập lúc @Fmt.DateAndTime(t.CreatedAt)</p>
+            </div>
+            @* The actions of the current state (09-giao-dien.md 3.6) that this employee may do; one that a rule stops for now is
+               locked and points at the line saying why. *@
+            <div class="hc-head-act">
+                @if (Model.CanAssign)
+                {
+                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#m-assign">
+                        <i class="bi bi-person-check" aria-hidden="true"></i> Phân công
+                    </button>
+                }
+                @if (state == OpenState.StateName && Model.CanWork)
+                {
+                    bool unassigned = t.AssignedAgentId is null; // only the administrator gets here
+                    <form method="post" asp-page-handler="Start" asp-route-id="@t.Id">
+                        <button type="submit" class="btn btn-primary" disabled="@unassigned" aria-describedby="@(unassigned ? "ticket-note" : null)">
+                            <i class="bi bi-play-fill" aria-hidden="true"></i> Bắt đầu xử lý
+                        </button>
+                    </form>
+                }
+                else if (state == InProgressState.StateName && Model.CanWork)
+                {
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-resolve">
+                        <i class="bi bi-check2-circle" aria-hidden="true"></i> Giải quyết phiếu
+                    </button>
+                }
+                else if (state == ResolvedState.StateName && Model.CanFinish)
+                {
+                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#m-reopen"
+                            data-hc-values="@Model.ReopenValues()"
+                            disabled="@Model.ReopenExpired" aria-describedby="ticket-note">
+                        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Mở lại
+                    </button>
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-close">
+                        <i class="bi bi-check2-all" aria-hidden="true"></i> Đóng phiếu
+                    </button>
+                }
+            </div>
+        </div>
+        <dl class="hc-facts">
+            <div><dt>Khách</dt><dd>@detail.Customer.FullName <partial name="_TierBadge" model="detail.Customer.TierName" /></dd></div>
+            <div><dt>Số điện thoại</dt><dd class="hc-tnum">@detail.Customer.Phone</dd></div>
+            <div><dt>Phòng</dt><dd>@(detail.RoomNumber ?? "Không gắn phòng")</dd></div>
             <div><dt>Người xử lý</dt><dd>@(detail.AssignedAgentName ?? "Chưa giao")</dd></div>
-            <div><dt>Khách</dt><dd>@detail.Customer.FullName <partial name="_StatusBadge" model="TicketBadges.Tier(detail.Customer.TierName)" /></dd></div>
-            <div><dt>Phòng</dt><dd class="hc-mono">@(detail.RoomNumber ?? "—")</dd></div>
-            <div><dt>Lập lúc</dt><dd>@Fmt.DateAndTime(t.CreatedAt)</dd></div>
-            <div><dt>Hạn SLA</dt><dd>@Fmt.DateAndTime(t.DueAt)</dd></div>
-            @if (t.ResolvedAt is not null)
-            {
-                <div><dt>Thời gian xử lý</dt><dd>@Model.HandlingTime()</dd></div>
-            }
+            <div><dt>Ưu tiên</dt><dd><partial name="_StatusBadge" model="TicketBadges.Priority(t.Priority)" /></dd></div>
+            <div><dt>Hạn xử lý</dt><dd><partial name="_StatusBadge" model="TicketBadges.Sla(t, Model.Now)" /> @Fmt.DateAndTime(t.DueAt)</dd></div>
         </dl>
-    </div>
+    </section>
+    @if (Model.Note is not null)
+    {
+        <p class="hc-note" id="ticket-note">@Model.Note</p>
+    }
 
     <div class="card">
-        <ul class="nav nav-tabs px-3 pt-2" role="tablist">
+        <ul class="nav nav-tabs" role="tablist">
             <li class="nav-item" role="presentation">
                 <button class="nav-link active" id="tab-work" data-bs-toggle="tab" data-bs-target="#pane-work"
-                        type="button" role="tab" aria-controls="pane-work" aria-selected="true">Xử lý</button>
+                        type="button" role="tab" aria-controls="pane-work" aria-selected="true">Nội dung xử lý</button>
             </li>
             <li class="nav-item" role="presentation">
                 <button class="nav-link" id="tab-log" data-bs-toggle="tab" data-bs-target="#pane-log"
@@ -52,9 +152,9 @@
             </li>
         </ul>
         <div class="tab-content">
-            <div class="tab-pane fade show active p-3" id="pane-work" role="tabpanel" aria-labelledby="tab-work">
-                <h3 class="fs-6 fw-semibold">Nội dung</h3>
-                <p class="mb-3" style="white-space: pre-line">@(string.IsNullOrEmpty(t.Description) ? "—" : t.Description)</p>
+            <div class="tab-pane fade show active hc-pane" id="pane-work" role="tabpanel" aria-labelledby="tab-work">
+                <h2>Nội dung khách phản ánh</h2>
+                <p style="white-space: pre-line">@(string.IsNullOrEmpty(t.Description) ? "Không ghi nội dung." : t.Description)</p>
                 @if (reopen is not null)
                 {
                     <div class="alert alert-warning py-2 mb-3">
@@ -62,78 +162,15 @@
                         Mở lại lúc @Fmt.DateAndTime(reopen.At) bởi @reopen.EmployeeName@(string.IsNullOrWhiteSpace(reopen.Note) ? "." : $". {reopen.Note}")
                     </div>
                 }
+                <h2>@(reopen is null ? "Cách giải quyết" : "Lần giải quyết trước")</h2>
                 @if (t.ResolvedAt is DateTime resolvedAt)
                 {
-                    @if (reopen is not null)
-                    {
-                        <h3 class="fs-6 fw-semibold">Lần giải quyết trước</h3>
-                    }
-                    <dl class="row mb-3">
-                        <dt class="col-2 fw-normal text-body-secondary">Cách giải quyết</dt>
-                        <dd class="col-10" style="white-space: pre-line">@t.ResolutionNote</dd>
-                        <dt class="col-2 fw-normal text-body-secondary">Giải quyết lúc</dt>
-                        <dd class="col-10">@Fmt.DateAndTime(resolvedAt)</dd>
-                    </dl>
-                }
-
-                @* The buttons of the current state (09-giao-dien.md 3.6); a locked one points at the line saying why. *@
-                @if (Model.CanAssign)
-                {
-                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#m-assign">
-                        <i class="bi bi-person-check" aria-hidden="true"></i> Phân công
-                    </button>
-                }
-                @if (state == OpenState.StateName)
-                {
-                    <form method="post" asp-page-handler="Start" asp-route-id="@t.Id" class="d-inline">
-                        <button type="submit" class="btn btn-primary" disabled="@(Model.WorkLock is not null)"
-                                aria-describedby="@(Model.WorkLock is null ? null : "work-locked")">
-                            <i class="bi bi-play-fill" aria-hidden="true"></i> Bắt đầu xử lý
-                        </button>
-                    </form>
-                }
-                else if (state == InProgressState.StateName)
-                {
-                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-resolve"
-                            disabled="@(Model.WorkLock is not null)" aria-describedby="@(Model.WorkLock is null ? null : "work-locked")">
-                        <i class="bi bi-check2-circle" aria-hidden="true"></i> Giải quyết phiếu
-                    </button>
-                }
-                else if (state == ResolvedState.StateName)
-                {
-                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-close"
-                            disabled="@(Model.CloseLock is not null)" aria-describedby="@(Model.CloseLock is null ? null : "close-locked")">
-                        <i class="bi bi-check2-all" aria-hidden="true"></i> Đóng phiếu
-                    </button>
-                    @* The agent and the front desk get the same line for both buttons; past the window, its own line. *@
-                    string? reopenLockId = Model.ReopenLock is null ? null
-                        : Model.ReopenLock == Model.CloseLock ? "close-locked" : "reopen-locked";
-                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#m-reopen"
-                            data-hc-values="@Model.ReopenValues()"
-                            disabled="@(Model.ReopenLock is not null)" aria-describedby="@reopenLockId">
-                        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Mở lại
-                    </button>
-                    @if (Model.ReopenLock is null)
-                    {
-                        <p class="form-text mt-2 mb-0">Mở lại được đến @Fmt.DateAndTime(detail.ReopenDeadline!.Value).</p>
-                    }
+                    <p class="mb-1" style="white-space: pre-line">@t.ResolutionNote</p>
+                    <p class="hc-note mb-0">Giải quyết lúc @Fmt.DateAndTime(resolvedAt), sau @Model.HandlingTime() kể từ lúc lập phiếu.</p>
                 }
                 else
                 {
-                    <p class="hc-locked mb-0"><i class="bi bi-lock" aria-hidden="true"></i> Phiếu đã đóng, không thay đổi được nữa.</p>
-                }
-
-                @if ((state == OpenState.StateName || state == InProgressState.StateName) && Model.WorkLock is not null)
-                {
-                    <p class="hc-locked mt-2 mb-0" id="work-locked"><i class="bi bi-lock" aria-hidden="true"></i> @Model.WorkLock</p>
-                }
-                @if (state == ResolvedState.StateName && Model.CloseLock is not null)
-                {
-                    <p class="hc-locked mt-2 mb-0" id="close-locked"><i class="bi bi-lock" aria-hidden="true"></i> @Model.CloseLock</p>
-                }
-                @if (state == ResolvedState.StateName && Model.ReopenLock is not null && Model.ReopenLock != Model.CloseLock)
-                {
-                    <p class="hc-locked mt-2 mb-0" id="reopen-locked"><i class="bi bi-lock" aria-hidden="true"></i> @Model.ReopenLock</p>
+                    <p class="hc-note mb-0">Chưa có. Nhập khi giải quyết phiếu.</p>
                 }
             </div>
 
@@ -172,21 +209,14 @@
                 </div>
             </div>
 
-            <div class="tab-pane fade p-3" id="pane-customer" role="tabpanel" aria-labelledby="tab-customer">
-                <dl class="row mb-3">
-                    <dt class="col-3 fw-normal text-body-secondary">Họ tên</dt>
-                    <dd class="col-9">@detail.Customer.FullName <partial name="_StatusBadge" model="TicketBadges.Tier(detail.Customer.TierName)" /></dd>
-                    <dt class="col-3 fw-normal text-body-secondary">SĐT</dt>
-                    <dd class="col-9 hc-mono">@detail.Customer.Phone</dd>
-                    <dt class="col-3 fw-normal text-body-secondary">Phòng đang ở</dt>
-                    <dd class="col-9">@(detail.ActiveRooms.Count == 0 ? "Khách hiện không lưu trú" : string.Join(", ", detail.ActiveRooms.Values.Order()))</dd>
-                    <dt class="col-3 fw-normal text-body-secondary">Hệ số SLA của hạng</dt>
-                    <dd class="col-9">@detail.SlaProfile.SlaFactor.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</dd>
-                    <dt class="col-3 fw-normal text-body-secondary">Nâng ưu tiên</dt>
-                    <dd class="col-9">@(detail.SlaProfile.PriorityBoost == 0 ? "Không nâng" : $"{detail.SlaProfile.PriorityBoost} bậc")</dd>
+            <div class="tab-pane fade hc-pane" id="pane-customer" role="tabpanel" aria-labelledby="tab-customer">
+                <dl class="hc-facts px-0">
+                    <div><dt>Phòng đang ở</dt><dd>@(detail.ActiveRooms.Count == 0 ? "Khách hiện không lưu trú" : string.Join(", ", detail.ActiveRooms.Values.Order()))</dd></div>
+                    <div><dt>Hệ số SLA của hạng</dt><dd>@detail.SlaProfile.SlaFactor.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</dd></div>
+                    <div><dt>Nâng ưu tiên</dt><dd>@(detail.SlaProfile.PriorityBoost == 0 ? "Không nâng" : $"{detail.SlaProfile.PriorityBoost} bậc")</dd></div>
                 </dl>
                 <a class="btn btn-outline-secondary" href="/frm201_dm_customer?id=@detail.Customer.Id">
-                    <i class="bi bi-person-vcard" aria-hidden="true"></i> Mở hồ sơ 360
+                    <i class="bi bi-person-vcard" aria-hidden="true"></i> Mở hồ sơ khách
                 </a>
             </div>
         </div>
@@ -218,7 +248,7 @@
         </form>
     }
 
-    @if (state == InProgressState.StateName && Model.WorkLock is null)
+    @if (state == InProgressState.StateName && Model.CanWork)
     {
         <form method="post" asp-page-handler="Resolve" asp-route-id="@t.Id" hc-modal="m-resolve"
               hc-modal-title="Giải quyết phiếu yêu cầu @t.Id">
@@ -228,7 +258,7 @@
         </form>
     }
 
-    @if (state == ResolvedState.StateName && Model.CloseLock is null)
+    @if (state == ResolvedState.StateName && Model.CanFinish)
     {
         <form method="post" asp-page-handler="Close" asp-route-id="@t.Id" hc-modal="m-close"
               hc-modal-title="Đóng phiếu yêu cầu @t.Id?">
@@ -236,7 +266,7 @@
         </form>
     }
 
-    @if (state == ResolvedState.StateName && Model.ReopenLock is null)
+    @if (state == ResolvedState.StateName && Model.CanFinish && !Model.ReopenExpired)
     {
         <form method="post" asp-page-handler="Reopen" asp-route-id="@t.Id" hc-modal="m-reopen"
               hc-modal-title="Mở lại phiếu yêu cầu @t.Id?">

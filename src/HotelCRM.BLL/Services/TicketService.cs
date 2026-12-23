@@ -213,9 +213,9 @@ public sealed class TicketService
     }
 
     /// <summary>
-    /// frm001, "Việc cần làm". An employee who may assign tickets (Q6) sees what needs following up: new
-    /// unassigned tickets, then tickets still being handled past their deadline, then resolved tickets waiting to
-    /// be closed. Everyone else sees the unfinished tickets assigned to them, which is none for a role that
+    /// frm001, "Việc cần làm", and the list of frm104. An employee who may assign tickets (Q6) sees what needs
+    /// following up: new unassigned tickets, then tickets still being handled past their deadline, then resolved
+    /// tickets waiting to be closed. Everyone else sees the unfinished tickets assigned to them, which is none for a role that
     /// receives no tickets (Q2). Each ticket is listed once, earliest deadline first within its group.
     /// </summary>
     /// <param name="actor">The logged-in employee.</param>
@@ -227,12 +227,17 @@ public sealed class TicketService
             ? _tickets.GetForFollowUp(_clock.Now)
             : _tickets.GetActiveByAgent(actor.Id);
         IReadOnlyDictionary<int, CustomerSummary> customers = GetCustomersOf(tickets);
+        // One query for the names of the whole list (frm104 shows who holds each ticket).
+        IReadOnlyDictionary<int, string> agents = _employees.GetFullNames(
+            tickets.Select(ticket => ticket.AssignedAgentId).OfType<int>().Distinct().ToList());
 
         return tickets
             .Select(ticket => new TodoTicketRow(
                 ticket,
                 followsUp ? FollowUpReason(ticket) : TodoReason.Assigned,
-                customers[ticket.CustomerId].FullName))
+                customers[ticket.CustomerId].FullName,
+                customers[ticket.CustomerId].TierName,
+                ticket.AssignedAgentId is int agentId ? agents.GetValueOrDefault(agentId) : null))
             // OrderBy is stable: inside a group the repository's order (deadline) stays.
             .OrderBy(row => row.Reason)
             .ToList();
