@@ -13,6 +13,40 @@ namespace HotelCRM.Tests.Integration;
 public class StayHomeStatsTests
 {
     [Fact]
+    public void GetHomeStats_BeyondOnePage_ListsAllDeparturesAndArrivals()
+    {
+        using TestDatabase database = CustomerReportTestData.Create();
+        Run(database, """
+            WITH RECURSIVE numbers(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM numbers WHERE i < 102)
+            INSERT INTO bookings (CustomerId, RoomId, CheckInDate, CheckOutDate, RatePerNight, Status,
+                                  CreatedById, CreatedAt, CheckedInAt)
+            SELECT 1, 3, '2026-12-05', '2026-12-07', 1500000, 'Reserved', 1, '2026-12-01 08:00:00', NULL FROM numbers
+            UNION ALL
+            SELECT 1, 4, '2026-12-04', '2026-12-05', 1500000, 'CheckedIn', 1, '2026-12-01 08:00:00',
+                   '2026-12-04 14:00:00' FROM numbers;
+            """);
+        using UnitOfWork unitOfWork = database.CreateUnitOfWork();
+        var service = new StayService(
+            new RoomRepository(unitOfWork),
+            new BookingRepository(unitOfWork),
+            new CustomerRepository(unitOfWork),
+            new PointTransactionRepository(unitOfWork),
+            new InteractionRepository(unitOfWork),
+            new FakeSurveyScheduler(),
+            unitOfWork,
+            new FixedClock(new DateTime(2026, 12, 5, 9, 0, 0)));
+
+        // Act
+        StayHomeStats stats = service.GetHomeStats();
+
+        Assert.Equal(103, stats.InHouseCount);
+        Assert.Equal(stats.InHouseCount, stats.InHouse.Count);
+        Assert.Equal(102, stats.ArrivingToday.Count);
+        Assert.Equal(Enumerable.Range(7, 102), stats.ArrivingToday.Select(row => row.Id));
+        Assert.Equal(102, stats.DueOut.Count(row => row.RoomId == 4 && row.Id > 6));
+    }
+
+    [Fact]
     public void GetHomeStats_OnTheFifthOfDecember_CountsInHouseAndTodaysArrivals()
     {
         // Arrange: 7 arrives today, 8 should have arrived yesterday, 9 arrives tomorrow, 10 is cancelled.

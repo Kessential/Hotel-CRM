@@ -117,7 +117,8 @@ public class HotelServiceServiceTests
         int original = otherTab.GetUsages(58).Count;
 
         NewService(first).RecordUsage(actor, 58, 2, 2, original);
-        Assert.Throws<BusinessRuleException>(() => otherTab.RecordUsage(actor, 58, 2, 2, original));
+        var refusal = Assert.Throws<BusinessRuleException>(() => otherTab.RecordUsage(actor, 58, 2, 2, original));
+        Assert.Contains("Đóng hộp thoại, kiểm tra danh sách", refusal.Message);
 
         using UnitOfWork read = database.CreateUnitOfWork();
         var saved = NewService(read).GetUsages(58);

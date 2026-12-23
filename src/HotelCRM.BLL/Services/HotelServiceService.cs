@@ -95,7 +95,8 @@ public sealed class HotelServiceService
     /// <exception cref="AuthorizationException">The actor may not work on stays.</exception>
     /// <exception cref="ValidationException">The quantity is not positive.</exception>
     /// <exception cref="BusinessRuleException">
-    /// No booking or service has this Id, the booking is not checked in, or the service is no longer offered.
+    /// No booking or service has this Id, the booking is not checked in, the service is no longer offered,
+    /// or the usage count is missing or stale.
     /// </exception>
     /// <exception cref="DataAccessException">The database could not be read or written.</exception>
     public int RecordUsage(Employee actor, int bookingId, int serviceId, int quantity, int? expectedUsageCount)
@@ -110,11 +111,7 @@ public sealed class HotelServiceService
 
             ServiceUsage usage = service.RecordUsage(booking, quantity, _clock.Now, actor.Id);
             // Q14 allows repeated services. Only reject submissions based on an outdated list.
-            if (_services.GetUsagesByBooking(bookingId).Count != expectedUsageCount)
-            {
-                throw new BusinessRuleException(
-                    "Danh sách dịch vụ đã thay đổi. Tải lại trang và kiểm tra trước khi ghi thêm.");
-            }
+            booking.EnsureUsagesUnchanged(_services.GetUsagesByBooking(bookingId).Count, expectedUsageCount);
 
             return _services.AddUsage(usage);
         });

@@ -221,7 +221,7 @@
             </div>
             @if (Model.Preview is { } preview)
             {
-                <div class="col-12" role="status">
+                <div id="campaign-preview" class="col-12" role="status">
                     <p class="fw-semibold mb-1">
                         @Fmt.Number(preview.Customers.Count) khách · loại @Fmt.Number(preview.WithoutConsentCount) không đồng ý
                         · loại @Fmt.Number(preview.OpenComplaintCount) đang khiếu nại
@@ -243,4 +243,11 @@
             }
         </div>
     </form>
+}
+
+@section Scripts {
+    @if (Model.Preview is not null)
+    {
+        <script src="~/js/frm206.js" asp-append-version="true"></script>
+    }
 }
