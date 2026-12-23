@@ -170,6 +170,13 @@ public sealed class TicketService
         return _tickets.GetAgentLoads();
     }
 
+    /// <summary>frm103, the "Nhân viên" filter: locked agents whose unfinished tickets wait for another agent.</summary>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
+    public IReadOnlyList<AgentLoadRow> GetLockedHolders()
+    {
+        return _tickets.GetLockedHolders();
+    }
+
     /// <summary>
     /// UC03: one page of the ticket grid of frm103. Every role may look, so no permission is asked.
     /// 1. asks the customer subsystem for the customers matching the keyword;

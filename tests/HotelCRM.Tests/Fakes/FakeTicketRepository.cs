@@ -97,6 +97,11 @@ internal sealed class FakeTicketRepository : ITicketRepository
         throw new NotSupportedException();
     }
 
+    public IReadOnlyList<AgentLoadRow> GetLockedHolders()
+    {
+        throw new NotSupportedException();
+    }
+
     public TicketHomeStats GetHomeStats(DateTime now, DateTime resolvedSince)
     {
         throw new NotSupportedException();

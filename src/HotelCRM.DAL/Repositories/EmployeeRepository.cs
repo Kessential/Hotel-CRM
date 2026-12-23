@@ -46,6 +46,13 @@ public sealed class EmployeeRepository : IEmployeeRepository
         WHERE Id IN (SELECT value FROM json_each($ids));
         """;
 
+    private const string SelectContactClashes = """
+        SELECT COALESCE(SUM(Phone = $phone), 0) AS PhoneCount,
+               COALESCE(SUM(Email = $email COLLATE NOCASE), 0) AS EmailCount
+        FROM employees
+        WHERE Id <> $exceptId;
+        """;
+
     private const string InsertEmployee = """
         INSERT INTO employees (Username, PasswordHash, Salt, FullName, Phone, Email, Role, DepartmentId, IsActive)
         VALUES ($username, $passwordHash, $salt, $fullName, $phone, $email, $role, $departmentId, $isActive)
@@ -82,6 +89,25 @@ public sealed class EmployeeRepository : IEmployeeRepository
     {
         // employees.Username is declared COLLATE NOCASE, so "=" ignores case and uses its UNIQUE index.
         return FindOne(SelectEmployee + " WHERE e.Username = $username;", "$username", username);
+    }
+
+    /// <inheritdoc />
+    public (bool PhoneTaken, bool EmailTaken) FindContactClashes(string phone, string email, int exceptId)
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand(SelectContactClashes);
+        command.AddParameter("$phone", phone);
+        command.AddParameter("$email", email);
+        command.AddParameter("$exceptId", exceptId);
+        try
+        {
+            using SqliteDataReader reader = command.ExecuteReader();
+            reader.Read();
+            return (reader.GetInt32("PhoneCount") > 0, reader.GetInt32("EmailCount") > 0);
+        }
+        catch (SqliteException exception)
+        {
+            throw new DataAccessException("Không đọc được dữ liệu nhân viên.", exception);
+        }
     }
 
     /// <inheritdoc />

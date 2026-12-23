@@ -22,6 +22,15 @@ public interface IEmployeeRepository
     IReadOnlyList<Employee> GetByDepartment(int departmentId);
 
     /// <summary>
+    /// Whether another employee, locked ones included, already has this phone number or this email (case ignored).
+    /// </summary>
+    /// <param name="phone">Phone number to look for.</param>
+    /// <param name="email">Email to look for.</param>
+    /// <param name="exceptId">Employee being saved, who does not clash with themselves; 0 for a new one.</param>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
+    (bool PhoneTaken, bool EmailTaken) FindContactClashes(string phone, string email, int exceptId);
+
+    /// <summary>
     /// Every employee with the number of tickets they hold (Open or InProgress, Q2), 0 included, locked
     /// employees included (their tickets stay assigned to them). One query, counted per
     /// <c>tickets.AssignedAgentId</c>; frm101 adds the rows up per department.

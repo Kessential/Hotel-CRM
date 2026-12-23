@@ -84,6 +84,17 @@ public sealed class TicketRepository : ITicketRepository
         ORDER BY d.Name, e.FullName;
         """;
 
+    // The locked agents who still hold unfinished tickets: a manager looks for those tickets to give them away.
+    private const string SelectLockedHolders = """
+        SELECT e.Id AS AgentId, e.FullName, d.Name AS DepartmentName, COUNT(t.Id) AS ActiveCount
+        FROM employees e
+        JOIN departments d ON d.Id = e.DepartmentId
+        JOIN tickets t ON t.AssignedAgentId = e.Id AND t.State IN ($open, $inProgress)
+        WHERE e.Role = $agentRole AND e.IsActive = 0
+        GROUP BY e.Id
+        ORDER BY e.FullName;
+        """;
+
     // Two result sets in one command. A comparison is 1 or 0 in SQLite, so SUM counts the rows that match;
     // COALESCE turns the NULL of an empty table into 0. Overdue is the "still being handled" half of Q3
     // (SupportTicket.IsOverdue); dates are stored as yyyy-MM-dd HH:mm:ss, so text order is time order.
@@ -123,7 +134,8 @@ public sealed class TicketRepository : ITicketRepository
         """;
 
     // frm103. The text never changes: a filter that is not used is passed as NULL or 0, which makes its line true.
-    // A keyword finds a ticket by number, by title, or by the customers the customer subsystem matched.
+    // A keyword finds a ticket by number, by title (accents and case ignored, hc_fold), or by the customers the
+    // customer subsystem matched.
     private const string WhereFilter = $"""
          WHERE ($state IS NULL OR t.State = $state)
            AND ($activeOnly = 0 OR t.State IN ($open, $inProgress))
@@ -133,7 +145,7 @@ public sealed class TicketRepository : ITicketRepository
            AND ($unassignedOnly = 0 OR t.AssignedAgentId IS NULL)
            AND ($from IS NULL OR t.CreatedAt >= $from)
            AND ($to IS NULL OR t.CreatedAt <= $to)
-           AND ($pattern IS NULL OR t.Id = $number OR t.Title LIKE $pattern ESCAPE '\'
+           AND ($pattern IS NULL OR t.Id = $number OR hc_fold(t.Title) LIKE hc_fold($pattern) ESCAPE '\'
                 OR t.CustomerId IN (SELECT value FROM json_each($customerIds)))
            AND ($overdueOnly = 0 OR {IsOverdue})
         """;
@@ -395,7 +407,18 @@ public sealed class TicketRepository : ITicketRepository
     /// <inheritdoc />
     public IReadOnlyList<AgentLoadRow> GetAgentLoads()
     {
-        using SqliteCommand command = _unitOfWork.CreateCommand(SelectAgentLoads);
+        return ReadLoads(SelectAgentLoads);
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<AgentLoadRow> GetLockedHolders()
+    {
+        return ReadLoads(SelectLockedHolders);
+    }
+
+    private List<AgentLoadRow> ReadLoads(string sql)
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand(sql);
         command.AddParameter("$open", OpenState.StateName);
         command.AddParameter("$inProgress", InProgressState.StateName);
         command.AddParameter("$agentRole", nameof(EmployeeRole.Agent));
@@ -467,6 +490,7 @@ public sealed class TicketRepository : ITicketRepository
         // orderBy is built from the allow-list above and two fixed words, never from the request text.
         using SqliteCommand command = _unitOfWork.CreateCommand(
             CountMatches + SelectMatches + WhereFilter + $" ORDER BY {orderBy} LIMIT $size OFFSET $skip;");
+        command.AddFoldFunction();
         AddFilter(command, filter, keywordCustomerIds);
         command.AddParameter("$now", now);
         command.AddParameter("$size", page.Size);
