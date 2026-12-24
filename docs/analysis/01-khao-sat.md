@@ -183,7 +183,7 @@ Phân hệ quản lý mọi thứ khách sạn biết về một khách và dùn
 Nội dung khảo sát (What):
 1. Quy trình nghiệp vụ hiện tại ở quầy lễ tân và bộ phận CSKH: lập hồ sơ, đặt–nhận–trả phòng, cộng điểm, đổi quà, gửi ưu đãi, ghi phản hồi (mục "Cách làm hiện tại").
 2. Biểu mẫu đang dùng: BM4–BM7 (mục 4.2).
-3. Quy tắc nghiệp vụ: giá phòng, cách tính điểm, ngưỡng hạng, điều kiện đổi quà, điều kiện nhận ưu đãi (Q7–Q13, `04-quy-tac.md`).
+3. Quy tắc nghiệp vụ: giá phòng, cách tính điểm, ngưỡng hạng, điều kiện đổi quà, điều kiện nhận ưu đãi và cách chốt đơn giá dịch vụ khi khách đang ở (Q7–Q14, `04-quy-tac.md`).
 4. Báo cáo người quản lý cần: khách theo hạng, hiệu quả chương trình chăm sóc, toàn cảnh một khách (R3–R5).
 5. Các hệ thống cùng loại đang có trên thị trường, để tách phần chung (hệ thống nào cũng có, nên làm) và phần riêng (không đưa vào, có lý do).
 

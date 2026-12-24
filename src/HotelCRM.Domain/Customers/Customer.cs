@@ -248,11 +248,17 @@ public sealed class Customer : Person
     /// <param name="points">Points earned; must be greater than 0 (a zero result is not recorded at all).</param>
     /// <returns>True when the tier changed, so the caller can tell the user.</returns>
     /// <exception cref="ValidationException"><paramref name="points"/> is zero or negative.</exception>
+    /// <exception cref="BusinessRuleException">The award would overflow lifetime points.</exception>
     public bool EarnPoints(int points)
     {
         if (points <= 0)
         {
             throw new ValidationException("Số điểm cộng phải lớn hơn 0.");
+        }
+
+        if (points > int.MaxValue - LifetimePoints)
+        {
+            throw new BusinessRuleException("Tổng điểm tích lũy của khách vượt giới hạn cho phép.");
         }
 
         LifetimePoints += points;
@@ -264,6 +270,16 @@ public sealed class Customer : Person
         }
 
         return Tier != before;
+    }
+
+    /// <summary>Counts cancelled redemptions too so cancellation cannot revive an old form.</summary>
+    /// <exception cref="BusinessRuleException">The form value is missing or out of date.</exception>
+    public void EnsureRedemptionsUnchanged(int currentCount, int? expectedCount)
+    {
+        if (currentCount != expectedCount)
+        {
+            throw new BusinessRuleException("Lịch sử đổi quà đã thay đổi. Kiểm tra lại trước khi đổi tiếp.");
+        }
     }
 
     /// <summary>

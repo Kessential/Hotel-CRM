@@ -310,7 +310,7 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
 | Q11 | Chọn khách cho chương trình chăm sóc, ghi phản hồi đúng hạn | ✓ L4 (`ITicketQuery`) | `Campaign`, `ISegmentStrategy` | có | TC2-08, TC2-09, TC2-14 |
 | Q12 | Đóng phiếu yêu cầu → điểm thiện chí, cùng giao dịch | ✓ L2 (`ITicketObserver`) | `GoodwillPointsObserver`, `PointTransaction` | `ForGoodwill` có; observer P3 | integration L2 của TV1 |
 | Q13 | Không xóa khách đã có lưu trú, phiếu yêu cầu, tương tác hoặc đã nằm trong chương trình chăm sóc | ✓ L5 (`ITicketQuery`) | `Customer` | có | TC2-10 |
-| Q14 | Ghi nhận dịch vụ khách sạn chỉ cho khách đang ở, dịch vụ còn cung cấp, giá chốt lúc dùng | | `HotelService`, `ServiceUsage` | có | ngoài 14 ca của PLAN 5.8 (`HotelServiceTests`) |
+| Q14 | Ghi nhận dịch vụ khách sạn chỉ cho khách đang ở, dịch vụ còn cung cấp, giá chốt lúc dùng | | `HotelService`, `ServiceUsage` | có | ngoài 14 mã TC2, xem mục 3.1 của `10-kiem-thu.md` |
 
 ### Q7 – Hồ sơ khách hợp lệ và không trùng
 - **Phát biểu:**
@@ -336,6 +336,7 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
 
 ### Q8 – Đặt phòng, nhận phòng, trả phòng, hủy
 - **Phát biểu:**
+  - Khi đặt hoặc nhận phòng, kiểm tra hạn mức điểm theo Q9 trong cùng giao dịch. Từ chối nhận thì booking vẫn ở trạng thái Đã đặt và có thể hủy.
   - Ngày trả > ngày nhận; chỉ xét phần ngày.
   - Một phòng không có hai booking chưa hủy (Đã đặt hoặc Đang ở) chồng khoảng ngày. Khoảng ngày là nửa mở [nhận, trả): booking trả ngày 10 và booking nhận ngày 10 không chồng nhau.
   - Khách Đang ở đã qua ngày trả mà chưa trả phòng ("Quá hạn") vẫn giữ phòng hết đêm nay: khoảng của booking đó kéo tới [nhận, hôm nay + 1) cho tới khi lễ tân trả phòng (sửa 08/12). Đêm mai không bị giữ, vì khách quá hạn thường trả phòng trong ngày. Booking Đã đặt mà khách không đến thì không giữ phòng sau ngày trả.
@@ -356,6 +357,8 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
 
 ### Q9 – Tích điểm và hạng thành viên
 - **Phát biểu:**
+  - Khi đặt và nhận, cộng điểm đã tích với điểm dự kiến của lượt mới và mọi lượt Đang ở của khách. Dùng giá đã chốt, hệ số VIP 2,0 và làm tròn xuống từng lượt. Tổng không được vượt 2.146.483.647 để dành 1.000.000 điểm thiện chí. Không tính các lượt Đã đặt khác.
+  - Khi trả, kiểm lại điểm thực nhận và tổng tích lũy với giới hạn 2.147.483.647. Nếu vượt thì hoàn tác giao dịch.
   - Khi trả phòng, điểm = thành tiền / 10.000đ × hệ số tích điểm của hạng khách đang có trước khi trả phòng, làm tròn xuống (quyết định ở `docs/PROGRESS.md` mục 8).
   - Điểm đã tích = tổng các dòng sổ điểm lý do Lưu trú và Thiện chí. Điểm đã đổi quà không bị trừ khỏi con số này.
   - Hạng = hạng cao nhất có ngưỡng ≤ điểm đã tích (Standard 0, Silver 1.000, Gold 5.000, VIP 15.000). Một lần cộng điểm có thể lên nhiều bậc. Hạng không bao giờ hạ.
@@ -412,6 +415,7 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
 - **Phát biểu:**
   - Khi một phiếu yêu cầu chuyển sang Đã đóng, khách của phiếu được cộng điểm thiện chí theo loại phiếu (khiếu nại 50, loại khác 10) và được ghi một tương tác gắn với phiếu.
   - Hai việc này nằm trong cùng giao dịch với việc đóng phiếu.
+  - Khi đóng phiếu, chỉ cộng điểm đã tích và điểm thiện chí sắp cấp, không tính điểm dự kiến của các lượt Đang ở. Nếu tổng vượt 2.147.483.647, hủy toàn bộ giao dịch đóng phiếu. Nếu khách dùng hết dự phòng 1.000.000 điểm và việc trả phòng làm vượt giới hạn, hủy toàn bộ giao dịch trả phòng (Q9).
   - Phiếu Đã đóng không mở lại được (Q1), nên mỗi phiếu cho điểm thiện chí tối đa một lần.
 - **Tiền điều kiện:** phân hệ TV1 đã đổi trạng thái phiếu và phát sự kiện `ITicketObserver` bên trong giao dịch.
 - **Hậu điều kiện:** sổ điểm có một dòng lý do Thiện chí gắn `TicketId`; điểm đã tích tăng nên hạng có thể được nâng (Q9); có một tương tác.
@@ -439,13 +443,15 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
 - **Ca test:** TC2-10.
 - **Giá trị biên:** không có booking, phiếu yêu cầu, chương trình (xóa được) / 1 booking Đã hủy (lỗi) / 1 phiếu Đã đóng (lỗi) / chỉ nằm trong 1 chương trình, chưa phản hồi (lỗi) / chỉ có 1 tương tác ghi tay (lỗi).
 
-### Q14 – Ghi nhận dịch vụ khách sạn (thêm 07/12)
+### Q14 – Ghi nhận dịch vụ khách sạn (F6.3, UC08)
+- **Trang áp dụng** — Admin quản lý danh mục tại `frm208_dm_service`. Người có quyền ghi lượt dùng tại chi tiết `frm203_nv_stay`.
 - **Phát biểu:**
   - Nhân viên ghi nhận khách đã dùng một dịch vụ của khách sạn (giặt ủi, spa, ăn uống, đưa đón) trong lần ở của họ. Chỉ ghi nhận khi booking đang ở trạng thái Đang ở, dịch vụ còn cung cấp và số lượng lớn hơn 0.
   - Giá một đơn vị được chép từ danh mục vào lượt dùng (`service_usages.UnitPrice`) và giữ nguyên, nên đổi giá danh mục không làm đổi tiền dịch vụ của các lần ở cũ (`06-erd.md` mục 6).
   - Phạm vi: chỉ ghi nhận và hiện tổng tiền dịch vụ ở chi tiết lưu trú. Không gộp vào hóa đơn trả phòng, không đụng luồng L3 (việc thu tiền vẫn ngoài phạm vi, `01-khao-sat.md` mục 7).
 - **Tiền điều kiện:** ghi nhận do Admin, Quản lý hoặc Lễ tân (`CanManageStays`); thêm, sửa danh mục dịch vụ do Admin (`CanManageCatalogs`), cùng quyền với danh mục phòng và quà (Q6). Dùng lại hai quyền sẵn có nên không thêm hàm quyền cho `Employee`.
-- **Hậu điều kiện:** có thêm một dòng `service_usages`, hoặc không có gì thay đổi. Lượt dùng chỉ được thêm, không sửa, không xóa.
+- **Hậu điều kiện:** có thêm một dòng `service_usages`, hoặc không có gì thay đổi. Mỗi lượt lưu mã nhân viên thao tác (`RecordedById`) và thời điểm ghi (`UsedAt`). Lượt dùng chỉ được thêm, không sửa, không xóa. Khách có thể dùng lại cùng dịch vụ trong một lần ở.
+- **Kiểm tra khi gửi lại (D8)** — Trong giao dịch ghi, hệ thống đối chiếu số lượt dịch vụ trên biểu mẫu với số lượt hiện tại của đặt phòng trong CSDL. Nếu hai số khác nhau, hệ thống từ chối ghi và yêu cầu đóng hộp thoại, kiểm tra danh sách rồi ghi lại nếu cần.
 - **Vi phạm:**
   - Booking chưa nhận phòng hoặc đã trả phòng → `BusinessRuleException` "Chỉ ghi nhận dịch vụ cho khách đang ở khách sạn."
   - Dịch vụ đã ngừng cung cấp → `BusinessRuleException` "Dịch vụ {tên} đã ngừng cung cấp."

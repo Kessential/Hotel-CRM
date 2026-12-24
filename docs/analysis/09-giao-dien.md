@@ -272,7 +272,7 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
 - **Kiểm tra ở trang:** mỗi tiêu chí phải chọn đúng một điểm; tiêu chí chưa chấm có lỗi cạnh nhóm nút và con trỏ nhảy tới tiêu chí chưa chấm đầu tiên.
 - **Kiểm tra ở Domain** (`SatisfactionSurvey.Complete`, Q5): "Chưa chấm điểm tiêu chí: Ăn uống, Giá trị so với giá tiền."; "Điểm tiêu chí "Sạch sẽ" phải từ 1 đến 5."; "Tiêu chí 9 không còn dùng trong phiếu khảo sát."; "Tiêu chí "Sạch sẽ" được chấm hai lần." (`ValidationException`); "Phiếu khảo sát 7 đã được ghi ngày 20/11/2026, không ghi lại được."; "Không tìm thấy phiếu khảo sát 99." (`BusinessRuleException`).
 - **Nút ↔ vai trò:** "Lưu khảo sát": mọi vai trò (Q6 không chặn); không có nút bị khóa theo vai trò.
-- **Handler → Service:** `OnGet` → `SurveyService.GetPending(actor, filter)` (danh sách) hoặc `GetCriteria` + chi tiết phiếu (`?id=`); `OnPostComplete(id)` → `Complete(actor, id, answers, comment)`; toast "Đã ghi phiếu khảo sát 7, điểm trung bình 4,2." rồi về danh sách (phiếu rời khỏi danh sách Chờ).
+- **Handler → Service:** `OnGet` → `SurveyService.GetPending(actor, filter)` (danh sách) hoặc `GetDetail(actor, id)` (chi tiết phiếu kèm tiêu chí đang dùng, `?id=`); `OnPostComplete(id)` → `Complete(actor, id, answers, comment)`; toast "Đã ghi phiếu khảo sát 7, điểm trung bình 4,2." rồi về danh sách (phiếu rời khỏi danh sách Chờ).
 - **Tổng tính động:** điểm TB (tính ở trình duyệt khi chọn điểm; khi đọc phiếu đã ghi thì server tính từ `survey_answers`), "Đã chấm n/5", "Số ngày đã chờ".
 - **Khác bản mẫu:** bản mẫu chỉ lọc theo trạng thái, thiếu lọc tên khách, khoảng ngày trả phòng và cột "Số ngày đã chờ"; lỗi chưa chấm hiện một dòng dưới cùng, trang thật hiện cạnh từng tiêu chí.
 
@@ -313,14 +313,14 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
 |---|---|---|---|---|---|---|
 | `frm201_dm_customer` | F5.1, F5.2 | UC07 | BM4 | danh mục | khách → lưu trú, tương tác, giao dịch điểm, phiếu yêu cầu | `CustomerService` |
 | `frm202_dm_room` | F6.1 | UC08 | – | danh mục | loại phòng → phòng | `StayService` |
-| `frm203_nv_stay` | F6.2 | UC08 | BM5 | nghiệp vụ | – | `StayService` |
+| `frm203_nv_stay` | F6.2, F6.3.3, F6.3.4 | UC08 | BM5 | nghiệp vụ | đặt phòng → lượt dùng dịch vụ | `StayService`, `HotelServiceService` |
 | `frm204_dm_reward` | F7.1 | UC09 | – | danh mục | – | `LoyaltyService` |
 | `frm205_nv_loyalty` | F7.2 | UC09 | BM6 | nghiệp vụ | khách → giao dịch điểm, lượt đổi | `LoyaltyService` |
 | `frm206_nv_campaign` | F8.1 | UC10 | BM7 | nghiệp vụ | chương trình → khách nhận | `CampaignService` |
 | `frm207_bc_customer_360` | F8.2 | UC11 | – | báo cáo | – | `CustomerReportService`, `DashboardService` |
-| `frm208_dm_service` | F6.3 | UC08 | – | danh mục | – | `HotelServiceService` |
+| `frm208_dm_service` | F6.3.1, F6.3.2 | UC08 | – | danh mục | – | `HotelServiceService` |
 
-7 trang; 4 trang Master-Detail (frm201, frm202, frm205, frm206); 3 trang danh mục (frm201, frm202, frm204), trong đó chỉ frm204 là danh mục một bảng không có Detail.
+Phân hệ có 8 trang. Năm trang có Master-Detail (frm201, frm202, frm203, frm205, frm206). Trong 4 trang danh mục (frm201, frm202, frm204, frm208), frm204 và frm208 là danh mục một bảng.
 
 ### 4.2 Quyền theo vai trò
 
@@ -333,6 +333,7 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
 | frm205 | đổi, hủy | đổi, hủy | đổi, hủy | không mở |
 | frm206 | tạo, ghi phản hồi | tạo, ghi phản hồi | ghi phản hồi | ghi phản hồi |
 | frm207 | xem, xuất | xem, xuất | không mở | không mở |
+| frm208 | thêm, sửa, ngừng cung cấp | chỉ xem | chỉ xem | chỉ xem |
 
 Ô "không mở": thanh bên không hiện trang đó cho vai trò này; gõ thẳng đường dẫn thì service vẫn chặn (Q6). Nút không được phép thì khóa theo quy ước ở mục 1.
 
@@ -390,7 +391,7 @@ Chi tiết:   ‹ Loại phòng        Thẻ loại phòng: tên · giá/đêm �
 - **Handler → Service:** `OnGet` → `StayService.GetRoomTypes`, `GetRoomMap` (một câu JOIN, ngày lấy từ `IClock`); `OnPostSaveRoomType` → `SaveRoomType`; `OnPostSaveRoom` → `SaveRoom`; `OnPostCheckIn`, `OnPostCheckOut` (L3) → `CheckIn`, `CheckOut`.
 
 ### 4.5 frm203_nv_stay – Đặt phòng, nhận/trả phòng
-- **Nút BFD / UC / loại:** F6.2 / UC08 / nghiệp vụ.
+- **Nút BFD / UC / loại:** F6.2 và F6.3 / UC08 / nghiệp vụ, Master-Detail.
 - **Bố cục:**
 ```
 ┌ Lọc: [Từ ngày]–[Đến ngày] [Trạng thái] [Khách]                  (Lọc) (Xóa lọc) ┐
@@ -411,6 +412,7 @@ Modal Đặt phòng: 1. Khách  [Tìm theo tên/SĐT, gợi ý khi gõ] → th�
 - **Thao tác theo dòng (sửa 08/12):** mỗi dòng chỉ hiện nút trạng thái cho phép (bảng 4.1 của `08-hanh-vi.md`): "Đã đặt" → "Nhận phòng", "Hủy" (modal "Hủy đặt phòng …?"); "Đang ở" → "Trả phòng"; "Đã trả phòng", "Đã hủy" không có nút. Không dùng nút khóa và dòng lý do ở bảng này: ba nút mỗi dòng, hai nút luôn khóa, làm bảng tràn 1366px. Service vẫn kiểm trạng thái.
 - Trả phòng xong có toast "Đã trả phòng, cộng N điểm", kèm "Khách lên hạng …" nếu có.
 - **Chi tiết lưu trú (thêm 07/12, F6.3):** mã đặt phòng trên bảng là liên kết tới `/frm203_nv_stay?id=…`. Trang chi tiết có `‹ Đặt phòng & lưu trú`, thẻ (khách, phòng, ngày nhận, ngày trả, số đêm, trạng thái), bảng "Dịch vụ đã dùng" (thời điểm, dịch vụ, nhóm, số lượng, đơn giá, thành tiền) có dòng "Tổng dịch vụ", và nút "Ghi nhận dịch vụ". Nút mở modal `ServiceForm.ServiceId` (chỉ dịch vụ còn cung cấp), `ServiceForm.Quantity` (mặc định 1); chỉ bật khi booking "Đang ở", ngược lại khóa kèm dòng "Chỉ ghi nhận dịch vụ khi khách đang ở". Tiền dịch vụ chỉ hiện ở đây, không gộp vào thành tiền phòng hay hóa đơn trả phòng (Q14).
+- **Ghi nhận dịch vụ** — `OnPostRecordService` gọi `HotelServiceService.RecordUsage`. Trang đọc các lượt qua `GetUsages`. Xem danh mục và quản lý giá tại `frm208_dm_service` (mục 4.10).
 - **Nút ↔ vai trò:** mọi nút cho Admin, Quản lý, Lễ tân; CSKH không mở trang.
 - **Handler → Service:** `OnGet` (lưới, hoặc chi tiết khi có `?id=`) → `StayService.Search`, `FindStay`, `HotelServiceService.GetUsages`, `GetCatalog`; `OnPostRecordService` → `HotelServiceService.RecordUsage`; `OnGetCustomers` → `SearchCustomers`, `OnGetFreeRooms` → `FindAvailableRooms` (trả JSON, kiểm quyền đặt phòng); `OnPostBook`, `OnPostCheckIn`, `OnPostCheckOut` (L3), `OnPostCancel` → `Book`, `CheckIn`, `CheckOut`, `Cancel`.
 

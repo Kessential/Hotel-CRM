@@ -65,11 +65,16 @@ function showMessage(text) {
     preview.replaceChildren(p);
 }
 
-// Answers can come back out of order when the customer changes quickly: each refresh takes a number, and an
-// answer is shown only if no later refresh has started (review of PR #84).
+// Answers can come back out of order when the customer changes quickly: each request takes a number, and an
+// answer is shown only if no later request of the same kind has started (review of PR #84). One counter per
+// kind: a new priority asks for a new SLA card, and must not discard the rooms that are still loading.
 let searchTimer;
 let searchAsk = 0;
-let refreshAsk = 0;
+let roomsAsk = 0;
+let previewAsk = 0;
+
+// The option the user chose last. A search replaces the list and may drop it; emptying the box brings it back.
+let chosen = customer.selectedOptions[0];
 
 async function search() {
     clearTimeout(searchTimer);
@@ -78,9 +83,14 @@ async function search() {
         // An empty box keeps the chosen customer (as the server does); one letter is too little to search.
         if (keyword.value.trim().length === 1) {
             customerHint.textContent = "Gõ ít nhất 2 ký tự để tìm.";
-        } else if (customer.options.length === 0) {
-            // Cleared box and no customer listed: a "no match" line from the last search is no longer true (review of PR #100).
-            customerHint.textContent = defaultCustomerHint;
+        } else {
+            if (chosen && !customer.value) {
+                customer.replaceChildren(chosen);
+                customer.value = chosen.value;
+                refresh();
+            }
+            // The line of the last search ("no match", "one letter") is no longer true (review of PR #100).
+            customerHint.textContent = customer.value ? "Giữ khách đã chọn." : defaultCustomerHint;
         }
         return;
     }
@@ -95,12 +105,15 @@ async function search() {
             : "Không có khách nào khớp từ khóa.";
         await refresh();
     } catch (e) {
-        showMessage(e.message);
+        if (asked === searchAsk) {
+            showMessage(e.message);
+        }
     }
 }
 
 keyword.addEventListener("input", () => {
     clearTimeout(searchTimer);
+    searchAsk++; // at once, not after the 300 ms: an answer to the previous keyword is already out of date
     searchTimer = setTimeout(search, 300);
 });
 
@@ -114,30 +127,34 @@ keyword.addEventListener("keydown", e => {
 });
 
 // The rooms belong to the customer, the card to the kind, customer and priority.
-customer.addEventListener("change", refresh);
+customer.addEventListener("change", () => {
+    chosen = customer.selectedOptions[0];
+    refresh();
+});
 form.querySelectorAll("[data-hc-preview]:not(select[name='Input.CustomerId'])")
-    .forEach(f => f.addEventListener("change", () => refreshPreview(++refreshAsk)));
+    .forEach(f => f.addEventListener("change", refreshPreview));
 
 async function refresh() {
-    const asked = ++refreshAsk;
-    try {
-        await refreshRooms(asked);
-    } catch (e) {
-        if (asked === refreshAsk) {
-            roomHint.textContent = e.message;
-        }
-    }
-    await refreshPreview(asked);
+    await Promise.all([refreshRooms(), refreshPreview()]);
 }
 
-async function refreshRooms(asked) {
+async function refreshRooms() {
+    const asked = ++roomsAsk;
     room.replaceChildren(option("", "— Không chọn phòng —"));
     roomHint.textContent = defaultRoomHint;
     if (!customer.value) {
         return;
     }
-    const rooms = await getJson("ActiveRooms", { customerId: customer.value });
-    if (asked !== refreshAsk) {
+    let rooms;
+    try {
+        rooms = await getJson("ActiveRooms", { customerId: customer.value });
+    } catch (e) {
+        if (asked === roomsAsk) {
+            roomHint.textContent = e.message;
+        }
+        return;
+    }
+    if (asked !== roomsAsk) {
         return;
     }
     room.append(...rooms.map(r => option(r.id, r.number)));
@@ -151,7 +168,8 @@ async function refreshRooms(asked) {
     }
 }
 
-async function refreshPreview(asked) {
+async function refreshPreview() {
+    const asked = ++previewAsk;
     const type = form.querySelector("input[name='Input.TypeKey']:checked");
     if (!customer.value || !type) {
         showMessage("Chọn loại phiếu và khách để xem hạn xử lý.");
@@ -163,7 +181,7 @@ async function refreshPreview(asked) {
             customerId: customer.value,
             priority: form.elements.namedItem("Input.Priority").value,
         });
-        if (asked !== refreshAsk) {
+        if (asked !== previewAsk) {
             return;
         }
         const dl = document.createElement("dl");
@@ -181,7 +199,7 @@ async function refreshPreview(asked) {
         const due = lines.find(line => line.key === "Hạn SLA");
         slaLive.textContent = due ? `Hạn SLA ${due.value}` : "";
     } catch (e) {
-        if (asked === refreshAsk) {
+        if (asked === previewAsk) {
             showMessage(e.message);
         }
     }
