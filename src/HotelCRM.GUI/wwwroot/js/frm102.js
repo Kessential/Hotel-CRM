@@ -75,7 +75,10 @@ let searchAsk = 0;
 let roomsAsk = 0;
 let previewAsk = 0;
 
+// Closing also drops the search that is waiting or on its way, so its answer cannot open the list again.
 function closeList() {
+    clearTimeout(searchTimer);
+    searchAsk++;
     list.hidden = true;
     list.replaceChildren();
     search.setAttribute("aria-expanded", "false");
@@ -124,8 +127,7 @@ async function find() {
 }
 
 search.addEventListener("input", () => {
-    clearTimeout(searchTimer);
-    searchAsk++; // at once, not after the 300 ms: an answer to the previous keyword is already out of date
+    closeList(); // at once, not after the 300 ms: Enter must not take a customer found with the previous keyword
     searchTimer = setTimeout(find, 300);
 });
 
@@ -159,7 +161,6 @@ document.addEventListener("click", e => {
 });
 
 function choose(c) {
-    searchAsk++;
     customer.value = c.id;
     document.getElementById("picked-name").textContent = c.name;
     document.getElementById("picked-phone").textContent = c.phone;
