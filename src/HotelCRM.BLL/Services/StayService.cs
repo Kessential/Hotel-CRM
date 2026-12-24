@@ -226,7 +226,7 @@ public sealed class StayService
     /// 3. lets the room refuse dates another booking holds (Q8), checked again here because the room may have been
     ///    taken since the search;
     /// 4. builds the booking, which checks the dates and fixes the price per night (Q8);
-    /// 5. saves it.
+    /// 5. checks point capacity and saves it.
     /// </summary>
     /// <returns>The Id of the new booking.</returns>
     /// <exception cref="AuthorizationException">The actor may not manage stays.</exception>
@@ -239,13 +239,14 @@ public sealed class StayService
 
         return _unitOfWork.Execute(() =>
         {
-            FindCustomer(customerId);
+            Customer customer = FindCustomer(customerId);
             Room room = FindRoom(roomId);
             room.EnsureAvailable(
                 checkInDate, checkOutDate, _bookings.FindForDates(checkInDate, checkOutDate, roomId), _clock.Now.Date);
 
             // Id 0: the database gives the real one.
             var booking = new Booking(0, customerId, room, checkInDate, checkOutDate, actor.Id, _clock.Now);
+            EnsurePointCapacity(customer, booking);
             return _bookings.Add(booking);
         });
     }
@@ -256,7 +257,7 @@ public sealed class StayService
     /// 2. finds the booking;
     /// 3. lets it check in, which checks the status and today's date (Q8);
     /// 4. lets the room check that no other guest is still in it (Q8);
-    /// 5. saves it.
+    /// 5. rechecks point capacity and saves it.
     /// </summary>
     /// <exception cref="AuthorizationException">The actor may not manage stays.</exception>
     /// <exception cref="BusinessRuleException">No booking has this Id, or it cannot be checked in (Q8).</exception>
@@ -271,17 +272,49 @@ public sealed class StayService
             DateTime today = _clock.Now.Date;
             booking.CheckIn(_clock.Now);
             FindRoom(booking.RoomId).EnsureVacant(_bookings.FindForDates(today, today, booking.RoomId));
+            EnsurePointCapacity(FindCustomer(booking.CustomerId), booking);
             _bookings.Update(booking);
         });
+    }
+
+    private const int GoodwillReserve = 1_000_000;
+
+    // Other reservations do not consume capacity. Recheck under the write lock at admission.
+    // A guest may upgrade before checkout. Round each stay separately at the highest rate.
+    private void EnsurePointCapacity(Customer customer, Booking candidate)
+    {
+        var highestTier = new VipTier();
+        int remaining = int.MaxValue - customer.LifetimePoints - GoodwillReserve;
+        int required = highestTier.PointsFor(candidate.TotalAmount);
+        foreach (BookingRow stay in _bookings.GetByCustomer(customer.Id))
+        {
+            if (stay.Status != BookingStatus.CheckedIn || stay.Id == candidate.Id)
+            {
+                continue;
+            }
+
+            int points = highestTier.PointsFor(stay.Amount);
+            if (points > remaining)
+            {
+                throw new BusinessRuleException("Điểm các lượt đang ở vượt giới hạn tích lũy của khách.");
+            }
+
+            remaining -= points;
+        }
+
+        if (required > remaining)
+        {
+            throw new BusinessRuleException("Khách không còn đủ hạn mức tích điểm cho lượt lưu trú này.");
+        }
     }
 
     /// <summary>
     /// F6.2.4, check-out (flow L3, one transaction):
     /// 1. <c>actor.EnsureCanManageStays()</c>;
-    /// 2. finds the booking, lets it check out (Q8) and saves it;
+    /// 2. finds the booking and lets it check out (Q8);
     /// 3. loads the customer, before any new ledger line, so the lifetime points do not count this stay yet;
-    /// 4. computes the points with the tier the customer has now (Q9);
-    /// 5. when there are points: writes the ledger line, lets the customer earn them and move up, saves the customer;
+    /// 4. computes the points with the current tier, applies any award and promotion (Q9);
+    /// 5. saves the booking and, for a positive award, the ledger line and customer;
     /// 6. records the check-out as a System interaction;
     /// 7. asks the survey subsystem for the survey of this stay.
     /// An exception at any step, the survey included, leaves nothing written.
@@ -301,16 +334,16 @@ public sealed class StayService
             DateTime now = _clock.Now;
             Booking booking = FindBooking(bookingId);
             booking.CheckOut(now);
-            _bookings.Update(booking);
 
             Customer customer = FindCustomer(booking.CustomerId);
             int points = customer.Tier.PointsFor(booking.TotalAmount);
-            bool upgraded = false;
+            bool upgraded = points > 0 && customer.EarnPoints(points);
+            _bookings.Update(booking);
+
             // A ledger line is never 0, and a stay too small to earn a point is not an error (Q9).
             if (points > 0)
             {
                 _points.Add(PointTransaction.ForStay(0, customer.Id, points, booking.Id, now));
-                upgraded = customer.EarnPoints(points);
                 _customers.Update(customer);
             }
 
