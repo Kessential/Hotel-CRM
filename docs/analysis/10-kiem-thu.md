@@ -155,7 +155,7 @@ Các lớp sau kiểm tra dịch vụ khách sạn ngoài 14 mã TC2.
 
 **Đối chiếu bằng tay.** Booking 58 có 3 lượt, tổng 1.710.000 đồng. Lễ tân ghi thêm 2 đơn vị dịch vụ mã 2, mỗi đơn vị 60.000 đồng. Chi tiết phải có 4 lượt với tổng 1.830.000 đồng. Kiểm tra trong `RecordUsage_ReceptionistForGuestInTheHouse_StoresUsageAtCurrentPriceAndClockTime`.
 
-**Chờ T2-07 (D8).** Mở cùng chi tiết ở hai tab. Ghi ở tab đầu, sau đó gửi biểu mẫu cũ ở tab thứ hai. Kỳ vọng không tăng số lượt ở lần gửi thứ hai. Tải lại rồi ghi thêm cùng dịch vụ phải thành công.
+**Kiểm tra gửi lại biểu mẫu cũ (D8, #129).** Mở cùng chi tiết ở hai tab. Ghi ở tab đầu, sau đó gửi biểu mẫu cũ ở tab thứ hai. Lần gửi thứ hai không tăng số lượt và hiển thị “Danh sách dịch vụ đã thay đổi. Đóng hộp thoại, kiểm tra danh sách rồi ghi lại nếu cần.” Đóng hộp thoại, kiểm tra danh sách rồi mở lại để ghi thêm cùng dịch vụ. Lần ghi mới phải thành công.
 
 ## 4. Bảng tính tay R2 [TV1]
 Đáp án cho TC1-13 (integration) và cho trang `frm106_bc_customer_care` (`09-giao-dien.md` mục 3.8). Cột theo `docs/PLAN.md` mục 5.2 (`tickets`: `Id`, `Type`, `CustomerId`, `RoomId`, `Priority`, `State`, `AssignedAgentId`, `CreatedAt`, `DueAt`, `ResolvedAt`, `ResolutionNote`, `ClosedAt`). Đã đối chiếu với `06-erd.md` mục 2.4 (PR #13): khớp cột và mọi `CHECK` (phiếu 8 Mới chưa giao; phiếu 6 mở lại vẫn giữ `ResolvedAt`, `ResolutionNote`).

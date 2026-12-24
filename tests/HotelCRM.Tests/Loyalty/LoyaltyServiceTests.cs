@@ -33,7 +33,7 @@ public class LoyaltyServiceTests
         _points.Balance = 5100;
 
         // Act
-        RedeemResult result = NewService().Redeem(Receptionist(), CustomerId, RewardId);
+        RedeemResult result = NewService().Redeem(Receptionist(), CustomerId, RewardId, expectedCount: 0);
 
         // Assert
         Assert.Equal(4500, result.BalanceAfter);
@@ -52,7 +52,7 @@ public class LoyaltyServiceTests
         _rewards.Put(NewReward(pointsCost: 600, quantity: 3));
         _points.Balance = 5100;
 
-        NewService().Redeem(Receptionist(), CustomerId, RewardId);
+        NewService().Redeem(Receptionist(), CustomerId, RewardId, expectedCount: 0);
 
         RewardRedemption redemption = _redemptions.FindById(1)!;
         Assert.Equal(ReceptionistId, redemption.ProcessedById);
@@ -71,7 +71,7 @@ public class LoyaltyServiceTests
         _rewards.Put(NewReward(pointsCost: 600, quantity: 3));
         _points.Balance = 599;
 
-        Assert.Throws<BusinessRuleException>(() => NewService().Redeem(Receptionist(), CustomerId, RewardId));
+        Assert.Throws<BusinessRuleException>(() => NewService().Redeem(Receptionist(), CustomerId, RewardId, expectedCount: 0));
 
         Assert.Equal(0, _redemptions.Count);
         Assert.Empty(_points.Added);
@@ -85,7 +85,7 @@ public class LoyaltyServiceTests
         _rewards.Put(NewReward(pointsCost: 600, quantity: 3));
         _points.Balance = 5100;
 
-        Assert.Throws<AuthorizationException>(() => NewService().Redeem(Agent(), CustomerId, RewardId));
+        Assert.Throws<AuthorizationException>(() => NewService().Redeem(Agent(), CustomerId, RewardId, expectedCount: 0));
 
         Assert.Equal(0, _redemptions.Count);
         Assert.Empty(_points.Added);
@@ -97,7 +97,7 @@ public class LoyaltyServiceTests
         _customers.Put(GoldCustomer());
         _rewards.Put(NewReward(pointsCost: 600, quantity: 3));
         _points.Balance = 5100;
-        NewService().Redeem(Receptionist(), CustomerId, RewardId);
+        NewService().Redeem(Receptionist(), CustomerId, RewardId, expectedCount: 0);
 
         NewService().CancelRedemption(Receptionist(), 1);
 
@@ -113,7 +113,7 @@ public class LoyaltyServiceTests
         _customers.Put(GoldCustomer());
         _rewards.Put(NewReward(pointsCost: 600, quantity: 3));
         _points.Balance = 5100;
-        NewService().Redeem(Receptionist(), CustomerId, RewardId);
+        NewService().Redeem(Receptionist(), CustomerId, RewardId, expectedCount: 0);
         NewService().CancelRedemption(Receptionist(), 1);
 
         Assert.Throws<BusinessRuleException>(() => NewService().CancelRedemption(Receptionist(), 1));
@@ -141,7 +141,7 @@ public class LoyaltyServiceTests
     {
         _rewards.Put(NewReward(pointsCost: 600, quantity: 3));
 
-        NewService().SaveReward(Admin(), RewardId, "Voucher spa", 900, new SilverTier(), 10, false);
+        NewService().SaveReward(Admin(), RewardId, "Voucher spa", 900, new SilverTier(), 10, false, originalQuantity: 3);
 
         Reward saved = _rewards.FindById(RewardId)!;
         Assert.Equal(900, saved.PointsCost);

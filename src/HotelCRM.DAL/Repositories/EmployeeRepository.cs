@@ -167,15 +167,8 @@ public sealed class EmployeeRepository : IEmployeeRepository
     {
         using SqliteCommand command = _unitOfWork.CreateCommand(InsertEmployee);
         AddColumns(command, employee);
-        try
-        {
-            // RETURNING Id gives the number SQLite chose in the same statement (no second query).
-            return Convert.ToInt32(command.ExecuteScalar());
-        }
-        catch (SqliteException exception)
-        {
-            throw new DataAccessException("Không lưu được nhân viên mới.", exception);
-        }
+        // RETURNING Id gives the number SQLite chose in the same statement (no second query).
+        return command.ExecuteInt32("Không lưu được nhân viên mới.");
     }
 
     /// <inheritdoc />
@@ -184,14 +177,7 @@ public sealed class EmployeeRepository : IEmployeeRepository
         using SqliteCommand command = _unitOfWork.CreateCommand(UpdateEmployee);
         AddColumns(command, employee);
         command.AddParameter("$id", employee.Id);
-        try
-        {
-            command.ExecuteNonQuery();
-        }
-        catch (SqliteException exception)
-        {
-            throw new DataAccessException($"Không lưu được nhân viên {employee.Id}.", exception);
-        }
+        command.ExecuteWrite($"Không lưu được nhân viên {employee.Id}.");
     }
 
     // Every column but Id, for INSERT and UPDATE alike. Role is the enum name, as the CHECK on Role expects.

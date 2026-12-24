@@ -147,18 +147,7 @@ public sealed class CampaignService
             foreach (CustomerSegmentSource customer in chosen)
             {
                 bool hasComplaint = complaining.Contains(customer.CustomerId);
-                CampaignExclusion? reason = null;
-                if (!segment.Includes(ToCandidate(customer), campaign.StartDate))
-                {
-                    reason = CampaignExclusion.NotInSegment;
-                }
-                else if (!Campaign.IsEligible(customer.MarketingConsent, hasComplaint))
-                {
-                    reason = customer.MarketingConsent
-                        ? CampaignExclusion.OpenComplaint
-                        : CampaignExclusion.NoConsent;
-                }
-
+                CampaignExclusion? reason = FindExclusion(customer, segment, campaign.StartDate, hasComplaint);
                 if (reason is { } why)
                 {
                     excluded.Add(new ExcludedCustomer(customer.CustomerId, customer.FullName, why));
@@ -194,6 +183,22 @@ public sealed class CampaignService
             campaign.RecordResponse(customerId, response, actor.Id, _clock.Now);
             _campaigns.SaveResponse(campaignId, campaign.Targets.Single(t => t.CustomerId == customerId));
         });
+    }
+
+    private static CampaignExclusion? FindExclusion(
+        CustomerSegmentSource customer, ISegmentStrategy segment, DateTime startDate, bool hasComplaint)
+    {
+        if (!segment.Includes(ToCandidate(customer), startDate))
+        {
+            return CampaignExclusion.NotInSegment;
+        }
+
+        if (Campaign.IsEligible(customer.MarketingConsent, hasComplaint))
+        {
+            return null;
+        }
+
+        return customer.MarketingConsent ? CampaignExclusion.OpenComplaint : CampaignExclusion.NoConsent;
     }
 
     private List<CustomerSegmentSource> FindMembers(ISegmentStrategy segment, DateTime startDate)

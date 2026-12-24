@@ -22,6 +22,7 @@ package "Domain.Customers" {
     + EnsureCanBeDeleted(hasStays, hasTickets, inCampaigns, hasInteractions) : void
     + {static} NextBirthday(dateOfBirth, today) : DateTime
     + EarnPoints(points) : bool
+    + EnsureRedemptionsUnchanged(currentCount, expectedCount) : void
   }
   abstract class MembershipTier {
     + {static} VndPerPoint : decimal
@@ -99,6 +100,7 @@ package "Domain.Hotel" {
     + BlocksRoom : bool
     + Booking(id, customerId, room, checkInDate, checkOutDate, createdById, now)
     + {static} EnsureValidDates(checkInDate, checkOutDate) : void
+    + EnsureUsagesUnchanged(currentCount, expectedCount) : void
     ~ {static} Restore(id, customerId, roomId, checkInDate, checkOutDate, ratePerNight, status, createdById, createdAt, checkedInAt, checkedOutAt) : Booking
     + HoldsRoomUntil(today) : DateTime
     + IsOverdue(today) : bool
@@ -167,6 +169,7 @@ package "Domain.Loyalty" {
     + EnsureNameUnique(nameTaken) : void
     + FindRedeemBlock(customerTier, pointBalance) : RedemptionBlock?
     + EnsureCanRedeem(customerTier, pointBalance) : void
+    + EnsureStockUnchanged(originalQuantity) : void
     + Redeem(redemptionId, customerId, customerTier, pointBalance, processedById, now) : RewardRedemption
     + CancelRedemption(redemption) : void
   }

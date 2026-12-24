@@ -447,7 +447,7 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
   - Phạm vi: chỉ ghi nhận và hiện tổng tiền dịch vụ ở chi tiết lưu trú. Không gộp vào hóa đơn trả phòng, không đụng luồng L3 (việc thu tiền vẫn ngoài phạm vi, `01-khao-sat.md` mục 7).
 - **Tiền điều kiện:** ghi nhận do Admin, Quản lý hoặc Lễ tân (`CanManageStays`); thêm, sửa danh mục dịch vụ do Admin (`CanManageCatalogs`), cùng quyền với danh mục phòng và quà (Q6). Dùng lại hai quyền sẵn có nên không thêm hàm quyền cho `Employee`.
 - **Hậu điều kiện:** có thêm một dòng `service_usages`, hoặc không có gì thay đổi. Mỗi lượt lưu mã nhân viên thao tác (`RecordedById`) và thời điểm ghi (`UsedAt`). Lượt dùng chỉ được thêm, không sửa, không xóa. Khách có thể dùng lại cùng dịch vụ trong một lần ở.
-- **Kiểm tra khi gửi lại (D8)** — Khi triển khai T2-07, đối chiếu số lượt trên biểu mẫu với số lượt trong CSDL ngay trong giao dịch ghi. Nếu số lượt đã thay đổi, yêu cầu tải lại chi tiết trước khi ghi tiếp. Đây là việc còn chờ tích hợp.
+- **Kiểm tra khi gửi lại (D8)** — Trong giao dịch ghi, hệ thống đối chiếu số lượt dịch vụ trên biểu mẫu với số lượt hiện tại của đặt phòng trong CSDL. Nếu hai số khác nhau, hệ thống từ chối ghi và yêu cầu đóng hộp thoại, kiểm tra danh sách rồi ghi lại nếu cần.
 - **Vi phạm:**
   - Booking chưa nhận phòng hoặc đã trả phòng → `BusinessRuleException` "Chỉ ghi nhận dịch vụ cho khách đang ở khách sạn."
   - Dịch vụ đã ngừng cung cấp → `BusinessRuleException` "Dịch vụ {tên} đã ngừng cung cấp."
