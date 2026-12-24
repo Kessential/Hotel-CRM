@@ -27,10 +27,10 @@
 @if (profile is null)
 {
     <form method="get" class="hc-filter">
-        <div>
-            <label class="form-label" for="keyword">Từ khóa</label>
+        <div class="hc-grow">
+            <label class="form-label" for="keyword">Tìm khách (hỗ trợ tên không dấu)</label>
             <input class="form-control" id="keyword" name="keyword" value="@Model.Keyword"
-                   placeholder="Tên, SĐT, email, giấy tờ" />
+                   type="search" placeholder="Tên, SĐT, email hoặc giấy tờ" />
         </div>
         <div>
             <label class="form-label" for="tier">Hạng</label>
@@ -50,7 +50,7 @@
             <input class="form-check-input" type="checkbox" id="consent" name="consent" value="true" checked="@Model.ConsentOnly" />
             <label class="form-check-label" for="consent">Đồng ý nhận ưu đãi</label>
         </div>
-        <partial name="_FilterActions" />
+        <partial name="_FilterActions" model="CustomerTable" />
     </form>
 }
 else
@@ -105,10 +105,6 @@ else
 @if (profile is null && Model.Customers is { } customers)
 {
     <div class="card">
-        @* The column menu opens leftwards from its button, so the button sits at the right end of the bar. *@
-        <div class="hc-tb justify-content-end">
-            <partial name="_ColumnChooser" model="CustomerTable" />
-        </div>
         <div class="hc-tw">
             <table class="hc-t" data-hc-table="customers">
                 <thead>
@@ -138,7 +134,7 @@ else
                     }
                     @if (customers.Items.Count == 0)
                     {
-                        <tr><td colspan="7" class="hc-empty">Không có khách phù hợp. Bấm "Xóa lọc".</td></tr>
+                        <tr><td colspan="7" class="hc-empty">Không tìm thấy khách phù hợp. Bấm “Xóa lọc” để xem tất cả khách.</td></tr>
                     }
                 </tbody>
             </table>
@@ -174,12 +170,12 @@ else
     </div>
 
     <div class="card">
-        <ul class="nav nav-tabs px-3 pt-2" role="tablist">
+        <ul class="nav nav-tabs" role="tablist">
             @foreach (var (tab, label) in tabs)
             {
                 <li class="nav-item" role="presentation">
                     <button class="nav-link @(Model.Tab == tab ? "active" : null)" id="tab-@tab" data-bs-toggle="tab" data-bs-target="#pane-@tab"
-                            type="button" role="tab" aria-controls="pane-@tab">@label</button>
+                            type="button" role="tab" aria-controls="pane-@tab" aria-selected="@(Model.Tab == tab ? "true" : "false")">@label</button>
                 </li>
             }
         </ul>
