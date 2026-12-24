@@ -337,6 +337,7 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
 
 ### Q8 – Đặt phòng, nhận phòng, trả phòng, hủy
 - **Phát biểu:**
+  - Khi đặt hoặc nhận phòng, kiểm tra hạn mức điểm theo Q9 trong cùng giao dịch. Từ chối nhận thì booking vẫn ở trạng thái Đã đặt và có thể hủy.
   - Ngày trả > ngày nhận; chỉ xét phần ngày.
   - Một phòng không có hai booking chưa hủy (Đã đặt hoặc Đang ở) chồng khoảng ngày. Khoảng ngày là nửa mở [nhận, trả): booking trả ngày 10 và booking nhận ngày 10 không chồng nhau.
   - Khách Đang ở đã qua ngày trả mà chưa trả phòng ("Quá hạn") vẫn giữ phòng hết đêm nay: khoảng của booking đó kéo tới [nhận, hôm nay + 1) cho tới khi lễ tân trả phòng (sửa 08/12). Đêm mai không bị giữ, vì khách quá hạn thường trả phòng trong ngày. Booking Đã đặt mà khách không đến thì không giữ phòng sau ngày trả.
@@ -357,6 +358,8 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
 
 ### Q9 – Tích điểm và hạng thành viên
 - **Phát biểu:**
+  - Khi đặt và nhận, cộng điểm đã tích với điểm dự kiến của lượt mới và mọi lượt Đang ở của khách. Dùng giá đã chốt, hệ số VIP 2,0 và làm tròn xuống từng lượt. Tổng không được vượt 2.146.483.647 để dành 1.000.000 điểm thiện chí. Không tính các lượt Đã đặt khác.
+  - Khi trả, kiểm lại điểm thực nhận và tổng tích lũy với giới hạn 2.147.483.647. Nếu vượt thì hoàn tác giao dịch.
   - Khi trả phòng, điểm = thành tiền / 10.000đ × hệ số tích điểm của hạng khách đang có trước khi trả phòng, làm tròn xuống (quyết định ở `docs/PROGRESS.md` mục 8).
   - Điểm đã tích = tổng các dòng sổ điểm lý do Lưu trú và Thiện chí. Điểm đã đổi quà không bị trừ khỏi con số này.
   - Hạng = hạng cao nhất có ngưỡng ≤ điểm đã tích (Standard 0, Silver 1.000, Gold 5.000, VIP 15.000). Một lần cộng điểm có thể lên nhiều bậc. Hạng không bao giờ hạ.
@@ -413,6 +416,7 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
 - **Phát biểu:**
   - Khi một phiếu yêu cầu chuyển sang Đã đóng, khách của phiếu được cộng điểm thiện chí theo loại phiếu (khiếu nại 50, loại khác 10) và được ghi một tương tác gắn với phiếu.
   - Hai việc này nằm trong cùng giao dịch với việc đóng phiếu.
+  - Khi đóng phiếu, chỉ cộng điểm đã tích và điểm thiện chí sắp cấp, không tính điểm dự kiến của các lượt Đang ở. Nếu tổng vượt 2.147.483.647, hủy toàn bộ giao dịch đóng phiếu. Nếu khách dùng hết dự phòng 1.000.000 điểm và việc trả phòng làm vượt giới hạn, hủy toàn bộ giao dịch trả phòng (Q9).
   - Phiếu Đã đóng không mở lại được (Q1), nên mỗi phiếu cho điểm thiện chí tối đa một lần.
 - **Tiền điều kiện:** phân hệ TV1 đã đổi trạng thái phiếu và phát sự kiện `ITicketObserver` bên trong giao dịch.
 - **Hậu điều kiện:** sổ điểm có một dòng lý do Thiện chí gắn `TicketId`; điểm đã tích tăng nên hạng có thể được nâng (Q9); có một tương tác.

@@ -105,8 +105,8 @@ public sealed class CustomerReportQuery : ICustomerReportQuery
                         tier,
                         reader.GetInt32("CustomerCount"),
                         reader.GetInt64(reader.GetOrdinal("TotalSpent")),
-                        reader.GetInt32("PointsEarned"),
-                        reader.GetInt32("PointsRedeemed"));
+                        reader.GetInt64(reader.GetOrdinal("PointsEarned")),
+                        reader.GetInt64(reader.GetOrdinal("PointsRedeemed")));
                 }
             }
 
