@@ -23,8 +23,6 @@ namespace HotelCRM.GUI.Pages;
 /// </remarks>
 public sealed class frm202_dm_roomModel : PageModel
 {
-    /// <summary>Line under the page header when the buttons are locked.</summary>
-    public const string LockedReason = "Chỉ Admin thêm, sửa loại phòng và phòng.";
 
     private readonly StayService _stays;
     private readonly IClock _clock;
@@ -252,23 +250,32 @@ public sealed class frm202_dm_roomModel : PageModel
     }
 
     /// <summary>
-    /// Values a room cell puts in the room info modal (form.js fills the elements marked <c>data-hc-field</c>): the
-    /// guest and the dates of the deciding booking, "—" when the room is free.
+    /// What the read-only info modal shows for a room: its kind and floor, and for a room with a booking the guest, the
+    /// dates and the link to the booking.
     /// </summary>
-    public static string RoomInfoValues(RoomMapRow room)
+    public string RoomInfoValues(RoomMapRow room)
     {
-        bool occupied = room.State == RoomState.Occupied;
-        bool free = room.State == RoomState.Free;
-        return JsonSerializer.Serialize(new Dictionary<string, string>
+        StatusBadge badge = CellBadge(room, Today);
+        var values = new Dictionary<string, string>
         {
-            ["Type"] = room.RoomTypeName,
-            ["State"] = StateBadge(room.State).Text,
-            ["Guest"] = room.CustomerName ?? "—",
-            ["FromLabel"] = occupied ? "Nhận phòng" : "Ngày đến",
-            ["From"] = free ? "—" : Fmt.Date(room.CheckInDate!.Value),
-            ["ToLabel"] = occupied ? "Trả phòng (dự kiến)" : "Ngày đi",
-            ["To"] = free ? "—" : Fmt.Date(room.CheckOutDate!.Value),
-        });
+            ["Type"] = $"{room.RoomTypeName}, tầng {room.Floor}",
+            ["State"] = badge.Text,
+            ["StateClass"] = $"hc-badge {ToneCss.Class(badge.Tone)} ms-2",
+        };
+        if (room.CheckInDate is DateTime from && room.CheckOutDate is DateTime to)
+        {
+            bool occupied = room.State == RoomState.Occupied;
+            values["Guest"] = room.CustomerName ?? "";
+            values["Booking"] = $"Đặt phòng {room.BookingId}";
+            values["FromLabel"] = occupied ? "Nhận phòng" : "Ngày đến";
+            values["From"] = Fmt.Date(from);
+            values["Nights"] = $"{(to.Date - from.Date).Days} đêm";
+            values["ToLabel"] = occupied ? "Trả phòng (dự kiến)" : "Ngày đi";
+            values["To"] = Fmt.Date(to);
+            values["Link"] = $"/frm203_nv_stay?id={room.BookingId}";
+        }
+
+        return JsonSerializer.Serialize(values);
     }
 
     /// <summary>Values the "Sửa" button of a room type puts in its modal (form.js).</summary>
