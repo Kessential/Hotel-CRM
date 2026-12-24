@@ -61,7 +61,7 @@ public sealed class CustomerReportQuery : ICustomerReportQuery
                    AS TotalSpent
         FROM customers c
         LEFT JOIN bookings b ON b.CustomerId = c.Id AND b.Status = $checkedOut
-        WHERE ($pattern IS NULL OR c.FullName LIKE $pattern ESCAPE '\' OR c.Phone LIKE $pattern ESCAPE '\'
+        WHERE ($pattern IS NULL OR hc_fold(c.FullName) LIKE hc_fold($pattern) ESCAPE '\' OR c.Phone LIKE $pattern ESCAPE '\'
                OR c.Email LIKE $pattern ESCAPE '\')
           AND ($tier IS NULL OR c.Tier = $tier)
         GROUP BY c.Id
@@ -129,6 +129,7 @@ public sealed class CustomerReportQuery : ICustomerReportQuery
     public IReadOnlyList<CustomerSpendingRow> GetCustomerSpending(string? keyword, string? tierName)
     {
         using SqliteCommand command = _unitOfWork.CreateCommand(SelectCustomerSpending);
+        command.AddFoldFunction();
         command.AddParameter("$checkedOut", nameof(BookingStatus.CheckedOut));
         if (string.IsNullOrWhiteSpace(keyword))
         {

@@ -50,7 +50,7 @@ public interface IBookingRepository
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
     BookingRow? FindRow(int id);
 
-    /// <summary>All checked-in stays and today's reserved arrivals, ordered by room.</summary>
+    /// <summary>All checked-in stays and reservations eligible for check-in today, ordered by room.</summary>
     IReadOnlyList<BookingRow> GetHomeBookings(DateTime today);
 
     /// <summary>Every booking of one customer, latest check-in first ("Lưu trú" tab of frm201).</summary>

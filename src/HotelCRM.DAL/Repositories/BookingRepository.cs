@@ -63,7 +63,7 @@ public sealed class BookingRepository : IBookingRepository
          WHERE ($from IS NULL OR b.CheckOutDate > $from)
            AND ($to IS NULL OR b.CheckInDate <= $to)
            AND ($status IS NULL OR b.Status = $status)
-           AND ($pattern IS NULL OR c.FullName LIKE $pattern ESCAPE '\' OR c.Phone LIKE $pattern ESCAPE '\')
+           AND ($pattern IS NULL OR hc_fold(c.FullName) LIKE hc_fold($pattern) ESCAPE '\' OR c.Phone LIKE $pattern ESCAPE '\')
         """;
 
     // Allow-list of sort keys (property names of BookingRow) to SQL; any other key sorts by Id.
@@ -177,6 +177,7 @@ public sealed class BookingRepository : IBookingRepository
         using SqliteCommand count = _unitOfWork.CreateCommand("""
             SELECT COUNT(*) FROM bookings b JOIN customers c ON c.Id = b.CustomerId
             """ + WhereFilter + ";");
+        count.AddFoldFunction();
         AddFilter(count, filter);
 
         string sortColumn = page.Sort is not null && SortColumns.TryGetValue(page.Sort, out string? column)
@@ -220,7 +221,7 @@ public sealed class BookingRepository : IBookingRepository
     public IReadOnlyList<BookingRow> GetHomeBookings(DateTime today)
     {
         using SqliteCommand command = _unitOfWork.CreateCommand(
-            SelectRows + " WHERE b.Status = $inHouse OR (b.Status = $reserved AND b.CheckInDate = $today)" +
+            SelectRows + " WHERE b.Status = $inHouse OR (b.Status = $reserved AND b.CheckInDate <= $today AND b.CheckOutDate > $today)" +
             " ORDER BY r.Number, b.Id;");
         command.AddParameter("$inHouse", nameof(BookingStatus.CheckedIn));
         command.AddParameter("$reserved", nameof(BookingStatus.Reserved));

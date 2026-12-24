@@ -12,7 +12,8 @@ internal sealed class FakeBookingRepository : IBookingRepository
     public IReadOnlyList<BookingRow> GetHomeBookings(DateTime today)
     {
         return Rows.Where(row => row.Status == BookingStatus.CheckedIn
-                || (row.Status == BookingStatus.Reserved && row.CheckInDate.Date == today.Date))
+                || (row.Status == BookingStatus.Reserved && row.CheckInDate.Date <= today.Date
+                    && row.CheckOutDate.Date > today.Date))
             .OrderBy(row => row.RoomNumber).ThenBy(row => row.Id).ToList();
     }
 
