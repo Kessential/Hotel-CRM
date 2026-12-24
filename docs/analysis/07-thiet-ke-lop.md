@@ -144,7 +144,9 @@ Sơ đồ: `diagrams/class-tv1.iuml`. Phân hệ CSKH gồm hai cụm: phiếu y
 | 3 strategy phân công (`Assignment/`) | bỏ; một quy tắc phân công cố định trong `TicketService.AutoAssign` | PLAN 3.1 việc 2; `04-quy-tac.md` Q2 |
 
 ## 4. Lớp phân hệ quan hệ khách hàng [TV2]
-Sơ đồ: `diagrams/class-tv2.iuml`. Cột "Trạng thái": «đã có» là lớp đã có code (PR #2 hoặc đợt 2, nhánh `tv2/domain-2`); các lớp còn lại là thiết kế cho P2–P3.
+Sơ đồ [lớp TV2](diagrams/class-tv2.iuml) dùng `+` cho thành viên public và `~` cho internal. Tham số theo thứ tự khai báo trong C#. Các hàm `Restore` dựng lại trạng thái đã lưu. Chẳng hạn, `Booking.Restore` giữ đơn giá và mốc nhận, trả phòng của lượt cũ.
+
+Trong `Domain.Hotel`, `HotelService` giữ giá danh mục. Khi ghi nhận dịch vụ (F6.3, Q14), `HotelService.RecordUsage` kiểm tra trạng thái lưu trú và dịch vụ rồi tạo `ServiceUsage`. Constructor của `ServiceUsage` kiểm tra số lượng và giữ đơn giá, thời điểm, mã nhân viên. `Total` bằng `Quantity × UnitPrice`.
 
 ### 4.1 Lớp Domain
 | Lớp | Vai trò | Hành vi chính (quyết định quy tắc) | Trạng thái |
@@ -158,7 +160,7 @@ Sơ đồ: `diagrams/class-tv2.iuml`. Cột "Trạng thái": «đã có» là l�
 | `HotelService`, `ServiceUsage` | danh mục dịch vụ khách sạn, lượt khách dùng (thêm 07/12) | `HotelService.RecordUsage(booking, quantity, now, recordedById)` (Q14: booking Đang ở, dịch vụ còn cung cấp, số lượng > 0, chép giá lúc dùng); `HotelService.EnsureNameUnique`; `ServiceUsage.Total`; `ServiceUsage` chỉ tạo qua `RecordUsage`, DAL không dựng lại, đọc dạng `ServiceUsageRow` | đã có |
 | `Reward`, `RewardRedemption` | quà, lượt đổi | `EnsureCanRedeem`, `Redeem`, `CancelRedemption` (Q10); `Reward.EnsureNameUnique` (không trùng tên quà) | đã có |
 | `Campaign`, `CampaignTarget` (hợp thành ◆) | chương trình chăm sóc, khách nhận | `IsEligible`, `AddTarget`, `EnsureHasTargets`, `RecordResponse` (Q11) | đã có |
-| `Receptionist` : `Employee` | vai trò Lễ tân | override các hàm quyền mà TV1 khai báo ở `Employee` | đợt 2, sau khi TV1 viết lại `Employee` |
+| `Receptionist` : `Employee` | vai trò Lễ tân | override các hàm quyền mà TV1 khai báo ở `Employee` | đã có |
 | enum `ContactChannel`, `BookingStatus`, `PointReason`, `RedemptionStatus`, `CampaignResponse` | | | |
 
 Một chỗ lệch so với PLAN 5.3 (ghi ở `docs/PROGRESS.md` mục 8, TV1 + TV2 duyệt trong PR #3) và một ghi chú thiết kế:

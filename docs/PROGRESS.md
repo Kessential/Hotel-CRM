@@ -144,6 +144,7 @@ Các dòng dưới chưa sửa theo quyết định chuyển sang web (phần d�
 ## 6. Việc đang dở
 | Việc | Ai | Trạng thái |
 |---|---|---|
+| T2-03 · tv2/uml-members | TV2 | 22/12 · Đồng bộ 11 lớp, ERD 12 bảng TV2, liên kết người ghi dịch vụ, UC08, F6.3, Q14, frm203 và frm208. Đã đối chiếu 21 khóa ngoại với SQLite và chạy 35/35 test HotelService trên Windows Release. PlantUML 1.2026.10 xuất được SVG lớp, ERD và use case trên v2 và bản ghép thử #120. Đã gộp v2 có #120, bổ sung ba hàm kiểm tra thay đổi từ #128 và #129, cập nhật D8 và xuất lại class.png từ nguồn chung. |
 | PR #2 `tv2/domain` → `v2` (Domain P2 đợt 1: hệ số tích điểm, sổ điểm, đổi quà, chiến dịch, 3 phân khúc + test) | TV2 mở 25/11, TV1 review | ~~chờ merge~~ đã merge 26/11 (`45f9df8`); 5 góp ý của TV1 xử lý ở `tv2/domain-2` |
 | PR #3 `tv2/p1-analysis` → `v2` (M2–M8 phần TV2) | TV2 mở 25/11, TV1 review | ~~chờ merge~~ đã merge 26/11 (`e6264a3`) sau khi sửa 3 việc TV1 yêu cầu |
 | PR `tv1/web-plan` → `v2` (đưa quyết định chuyển sang web vào `CLAUDE.md`, `docs/PLAN.md`, `docs/PROGRESS.md`, file task P1) | TV1 mở 27/11, TV2 review | ~~chờ TV2 duyệt lại~~ đã merge 28/11 (PR #6) |
