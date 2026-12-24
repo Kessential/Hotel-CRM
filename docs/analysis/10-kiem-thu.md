@@ -136,6 +136,7 @@ Unit test không cần CSDL, dùng Fake cho interface của phân hệ TV1 và `
 **Trạng thái so với code:**
 - Đã có test trong PR #2: TC2-05 (phần `MembershipTierTests`, 11 trường hợp), TC2-07 (`RewardTests` 6, `PointTransactionTests` 3), TC2-08 (`SegmentStrategyTests` 11), phần Domain của TC2-09 (`CampaignTests` 10).
 - Đợt 2 (nhánh `tv2/domain-2`, viết lại thay test v1): TC2-01 và TC2-02 (`CustomerTests`), phần `CustomerTests` của TC2-05, TC2-03 (`RoomTests`), TC2-04 (`BookingTests`), phần Domain của TC2-10 (`CustomerTests`, có ca "chỉ nằm trong chiến dịch"). Thêm `InteractionTests`.
+- C-09 (22/12), kiểm thử bổ sung trong `StayPointSafetyTests` và `StayPointLimitTests`. Khách VIP 1 ở phòng 502 được nhận 2.146.468 đêm, từ chối thêm một đêm. Kiểm tra cả hai lượt đồng thời, hai lượt nối tiếp, lên hạng, rollback, khôi phục trên CSDL tạm và R3 với 2,4 tỷ điểm tích, 2,2 tỷ điểm đổi khi đọc lại Excel.
 - P3 (04–05/12): phần service của TC2-10 (`CustomerServiceTests`), TC2-11 và TC2-12 (`StayServiceIntegrationTests`), TC2-06 (`LoyaltyServiceTests`).
 - 05/12: phần service của TC2-09 (`CampaignServiceTests`), TC2-14 (`RbacIntegrationTests`).
 - 05/12: TC2-13 (`DashboardServiceIntegrationTests`, với `FakeCustomerCareStats`). 14 mã TC2 đều đã có test.

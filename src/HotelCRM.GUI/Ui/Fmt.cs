@@ -19,7 +19,10 @@ public static class Fmt
     }
 
     /// <summary>Whole number with thousands separators: 15000 gives "15.000".</summary>
-    public static string Number(int value)
+    public static string Number(int value) => Number((long)value);
+
+    /// <summary>Formats whole numbers, including tier totals above Int32.MaxValue.</summary>
+    public static string Number(long value)
     {
         return value.ToString("#,##0", Vietnamese);
     }
