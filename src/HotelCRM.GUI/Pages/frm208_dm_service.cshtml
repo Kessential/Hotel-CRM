@@ -2,34 +2,23 @@
 @model frm208_dm_serviceModel
 @{
     ViewData["Title"] = "Dịch vụ khách sạn";
-    ViewData["Trace"] = "F6.3 · UC08";
-    // Locked buttons point at the line that says why (09-giao-dien.md 1, "Phân quyền trên trang").
-    string? lockedBy = Model.CanManage ? null : "service-locked";
     // Id of the table for the shared column chooser (table.js).
     const string ServiceTable = "services";
 }
 
 @section PageActions {
-    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-service"
-            data-hc-title="Thêm dịch vụ" data-hc-values="@frm208_dm_serviceModel.NewValues()"
-            disabled="@(!Model.CanManage)" aria-describedby="@lockedBy">
-        <i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm dịch vụ
-    </button>
-}
-
-@if (!Model.CanManage)
-{
-    <p class="hc-locked" id="service-locked">
-        <i class="bi bi-lock" aria-hidden="true"></i> @frm208_dm_serviceModel.LockedReason
-    </p>
+    @if (Model.CanManage)
+    {
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-service"
+                data-hc-title="Thêm dịch vụ" data-hc-values="@frm208_dm_serviceModel.NewValues()">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm dịch vụ
+        </button>
+    }
+    <partial name="_ColumnChooser" model="ServiceTable" />
 }
 
 @* A short catalogue shown whole: no filter, no paging (IHotelServiceRepository.GetAll). *@
 <div class="card">
-    @* The column menu opens leftwards from its button, so the button sits at the right end of the bar. *@
-    <div class="hc-tb justify-content-end">
-        <partial name="_ColumnChooser" model="ServiceTable" />
-    </div>
     <div class="hc-tw">
         <table class="hc-t" data-hc-table="services">
             <thead>
@@ -45,23 +34,18 @@
                 @foreach (var service in Model.Services)
                 {
                     <tr>
-                        <td data-col="name" class="fw-semibold">@service.Name</td>
+                        <td data-col="name" class="fw-medium">@service.Name</td>
                         <td data-col="category">@service.Category</td>
                         <td data-col="price" class="num">@Fmt.Money(service.Price)</td>
                         <td data-col="active">
-                            @if (frm208_dm_serviceModel.ActiveBadge(service) is { } badge)
-                            {
-                                <partial name="_StatusBadge" model="badge" />
-                            }
-                            else
-                            {
-                                <span class="text-secondary">Đang cung cấp</span>
-                            }
+                            <partial name="_StatusBadge" model="frm208_dm_serviceModel.ActiveBadge(service)" />
                         </td>
                         <td class="hc-nw text-end">
-                            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#m-service"
-                                    data-hc-title="Sửa dịch vụ @service.Name" data-hc-values="@frm208_dm_serviceModel.EditValues(service)"
-                                    disabled="@(!Model.CanManage)" aria-describedby="@lockedBy">Sửa</button>
+                            @if (Model.CanManage)
+                            {
+                                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#m-service"
+                                        data-hc-title="Sửa dịch vụ @service.Name" data-hc-values="@frm208_dm_serviceModel.EditValues(service)">Sửa</button>
+                            }
                         </td>
                     </tr>
                 }
@@ -85,7 +69,7 @@
                 <input asp-for="Input.Name" class="form-control" maxlength="100" />
                 <hc-error for="Input.Name" />
             </div>
-            <div class="col-7">
+            <div class="col-12 col-sm-6">
                 <label asp-for="Input.Category" class="form-label">Nhóm</label>
                 <input asp-for="Input.Category" class="form-control" maxlength="50" list="service-categories" />
                 <datalist id="service-categories">
@@ -96,14 +80,15 @@
                 </datalist>
                 <hc-error for="Input.Category" />
             </div>
-            <div class="col-5">
+            <div class="col-12 col-sm-6">
                 <label asp-for="Input.Price" class="form-label">Giá (đ)</label>
                 <input asp-for="Input.Price" class="form-control" min="1" aria-describedby="service-price-hint" />
                 <hc-error for="Input.Price" />
                 <div class="form-text" id="service-price-hint">Đổi giá chỉ áp dụng cho lượt dùng mới.</div>
             </div>
             <div class="col-12">
-                <div class="form-check">
+                <span class="form-label d-block">Trạng thái</span>
+                <div class="form-check hc-check">
                     <input asp-for="Input.IsActive" class="form-check-input" />
                     <label asp-for="Input.IsActive" class="form-check-label">Còn cung cấp</label>
                 </div>
