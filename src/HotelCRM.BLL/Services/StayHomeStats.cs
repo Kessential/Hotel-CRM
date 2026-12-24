@@ -4,7 +4,7 @@ namespace HotelCRM.BLL.Services;
 
 /// <summary>The stay figures of the home page (frm001).</summary>
 /// <param name="InHouseCount">Bookings that are checked in now.</param>
-/// <param name="InHouse">Those bookings, by room number; at most one page of 100.</param>
+/// <param name="InHouse">All checked-in bookings, by room number.</param>
 /// <param name="ArrivingToday">Reserved bookings whose check-in day is today, by room number.</param>
 /// <param name="DueOut">
 /// Checked-in bookings that leave today or are overdue (<see cref="BookingRow.IsDueOut"/>), the earliest check-out
