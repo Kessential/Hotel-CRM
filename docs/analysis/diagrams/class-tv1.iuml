@@ -28,6 +28,9 @@ package "Domain.Tickets" {
     + {abstract} HandlingDepartmentCode : string
     + GoodwillPoints : int  (virtual, 10)
     + CalculateDueAt(slaFactor) : DateTime
+    + {static} CalculateDueAt(createdAt, baseSlaHours, priority, slaFactor) : DateTime
+    + {static} RaisePriority(requested, boost) : TicketPriority
+    + ReopenDeadline(reopenDays) : DateTime?
     + IsOverdue(now) : bool
     + Validate(roomInActiveStay) : void  (virtual)
     + AssignTo(agent : Agent, activeCount, maxActive) : void
@@ -37,27 +40,41 @@ package "Domain.Tickets" {
     + Reopen(now, reopenDays, agent : Agent, activeCount, maxActive) : void
     + Attach(observer : ITicketObserver) : void
     ~ MoveTo(next : TicketState, now) : void
+    ~ RecordAssignment(agentId) : void
+    ~ RecordResolution(note, now) : void
+    ~ RecordClosure(now) : void
   }
   class ComplaintTicket <<đã có>> {
+    + TypeKey = "Complaint", DepartmentCode = "GUEST", SlaHours = 24  {const}
     + BaseSlaHours = 24, GoodwillPoints = 50
     + Validate(roomInActiveStay) : void  (phải có mô tả)
+    + {static} Restore(snapshot) : ComplaintTicket
   }
   class ServiceRequestTicket <<đã có>> {
+    + TypeKey = "ServiceRequest", DepartmentCode = "HOUSE", SlaHours = 8  {const}
     + BaseSlaHours = 8
+    + {static} Restore(snapshot) : ServiceRequestTicket
   }
   class MaintenanceTicket <<sửa P2>> {
+    + TypeKey = "Maintenance", DepartmentCode = "ENG", SlaHours = 12  {const}
     + BaseSlaHours = 12  (RoomId bắt buộc)
     + Validate(roomInActiveStay) : void  (Q4)
+    + {static} Restore(snapshot) : MaintenanceTicket
+  }
+  class TicketSnapshot <<record, P2>> {
+    Id, CustomerId, RoomId, Title, Description, Priority,
+    State, AssignedAgentId, CreatedById, CreatedAt, DueAt,
+    ResolvedAt, ResolutionNote, ClosedAt
   }
   class TicketLog <<P2>> {
-    + Id : int
     + TicketId : int
     + EmployeeId : int
     + Action : TicketAction
-    + FromState : string?
-    + ToState : string
+    + FromState : TicketState?
+    + ToState : TicketState
     + Note : string
     + At : DateTime
+    + TicketLog(ticketId, employeeId, action, fromState, toState, note, at)  (Resolve phải có ghi chú)
   }
   enum TicketPriority <<đã có>> {
     Low
@@ -85,26 +102,34 @@ package "Domain.Tickets.States" {
     + {abstract} DisplayName : string
     + {abstract} IsActive : bool
     + {abstract} IsClosed : bool
+    + {static} FromName(name) : TicketState
+    ~ Refusal(ticket, action) : BusinessRuleException
     ~ Start(ticket, now) : void  (mặc định: từ chối)
     ~ Resolve(ticket, note, now) : void  (từ chối)
     ~ Close(ticket, now) : void  (từ chối)
     ~ Reopen(ticket, now, reopenDays, agent, activeCount, maxActive) : void  (từ chối)
   }
   class OpenState <<đã có>> {
+    + StateName = "Open"  {const}
     ~ Start(ticket, now) : void
   }
   class InProgressState <<đã có>> {
+    + StateName = "InProgress"  {const}
     ~ Resolve(ticket, note, now) : void
   }
   class ResolvedState <<sửa P2>> {
+    + StateName = "Resolved"  {const}
     ~ Close(ticket, now) : void
     ~ Reopen(ticket, now, reopenDays, agent, activeCount, maxActive) : void
   }
-  class ClosedState <<đã có>>
+  class ClosedState <<đã có>> {
+    + StateName = "Closed"  {const}
+  }
 }
 
 package "Domain.Surveys" {
   class SatisfactionSurvey <<P2>> {
+    + MinScore = 1, MaxScore = 5  {const}
     + Id : int
     + BookingId : int
     + Status : SurveyStatus
@@ -114,8 +139,10 @@ package "Domain.Surveys" {
     + Comment : string
     + Answers : IReadOnlyList<SurveyAnswer>
     + AverageScore : decimal?
+    + {static} EnsureNoSurveyYet(bookingId, hasSurvey) : void
     + {static} CreatePending(bookingId, createdAt) : SatisfactionSurvey
     + Complete(answers, activeCriteria, comment, recordedById, now) : void
+    ~ {static} Restore(id, bookingId, status, createdAt, completedAt, recordedById, comment, answers) : SatisfactionSurvey
   }
   class SurveyAnswer <<P2>> {
     + CriterionId : int
@@ -127,7 +154,7 @@ package "Domain.Surveys" {
     + IsActive : bool
   }
   class SurveyDetail <<record, P3>> {
-    Survey, Stay, TierName, Criteria, RecorderName
+    Survey, Stay, TierName, CustomerPhone, Criteria, RecorderName
   }
   enum SurveyStatus <<P2>> {
     Pending
@@ -174,6 +201,11 @@ package "BLL.Factories (TV1)" {
   abstract class TicketFactory <<sửa P2>> {
     + {abstract} TypeKey : string
     + {abstract} DisplayName : string
+    + {abstract} HandlingDepartmentCode : string
+    + {abstract} BaseSlaHours : int
+    + RequiresDescription : bool  (virtual, false)
+    + RequiresRoom : bool  (virtual, false)
+    + {static} Find(factories, typeKey) : TicketFactory
     + {abstract} Create(customerId, title, description, priority, slaProfile, createdById, now, roomId) : SupportTicket
     + {abstract} Restore(snapshot) : SupportTicket
   }
@@ -186,10 +218,16 @@ package "BLL (TV1)" {
   class TicketService <<sửa P2>> {
     + CreateTicket(actor, request : NewTicketRequest) : int
     + FindCustomers(keyword) : IReadOnlyList<CustomerSummary>
+    + GetCustomer(customerId) : CustomerSummary
+    + GetTicketTypes() : IReadOnlyList<TicketFactory>
+    + GetActiveRooms(customerId) : IReadOnlyDictionary<int, string>
+    + PreviewDueAt(typeKey, customerId, priority) : DueAtPreview
+    + GetAgentLoads() : IReadOnlyList<AgentLoadRow>
     + Search(actor, filter, page) : TicketSearchResult<TicketRow>
     + GetDetail(actor, ticketId) : TicketDetail
     + GetTodoList(actor) : IReadOnlyList<TodoTicketRow>
-    + GetHomeStats(actor)
+    + GetHomeStats(actor) : TicketHomeStats
+    + PreviewAutoAssign(actor, ticketId) : AutoAssignPreview
     + AutoAssign(actor, ticketId) : void
     + AssignManually(actor, ticketId, agentId) : void
     + Start(actor, ticketId) : void
@@ -201,12 +239,28 @@ package "BLL (TV1)" {
     + GetPending(actor, filter) : IReadOnlyList<SurveyRow>
     + GetDetail(actor, surveyId) : SurveyDetail
     + GetCriteria() : IReadOnlyList<SurveyCriterion>
-    + GetHomeStats(actor)
+    + GetHomeStats(actor) : SurveyHomeStats
     + Complete(actor, surveyId, answers, comment) : void
   }
   class CustomerCareReportService <<P3>> {
     + GetAgentPerformance(actor, from, to) : IReadOnlyList<AgentPerformanceRow>
     + GetTicketSla(actor, from, to) : TicketSlaReport
+  }
+  class AuthService <<sửa P2>> {
+    + Login(username, password) : Employee
+    + ChangePassword(actor, currentPassword, newPassword) : void
+  }
+  class EmployeeService <<P3>> {
+    + GetDepartments(actor) : IReadOnlyList<DepartmentSummary>
+    + GetEmployees(actor, departmentId) : DepartmentStaff
+    + SaveDepartment(actor, id, code, name) : Department
+    + SaveEmployee(actor, draft : EmployeeDraft) : int
+    + SetActive(actor, employeeId, isActive) : Employee
+  }
+  class PasswordHasher <<static, đã có>> {
+    + {static} GenerateSalt() : string
+    + {static} Hash(password, salt) : string
+    + {static} Verify(password, passwordHash, salt) : bool
   }
   class TicketQuery <<sửa P2>>
   class SurveyScheduler <<P2>>
@@ -249,6 +303,10 @@ CustomerCareReportService --> ICustomerCareReportQuery : R1, R2
 CustomerCareReportService --> ICustomerDirectory : hạng theo lô (R2)
 CustomerCareReportService --> "1..*" TicketFactory : tên, thứ tự loại (R2)
 
+TicketLog "0..*" --> "0..1" TicketState : FromState
+TicketLog "0..*" --> "1" TicketState : ToState
+EmployeeService --> "1..*" TicketFactory : loại phiếu mỗi phòng ban xử lý
+
 ' Aggregation
 SupportTicket "0..*" o-- "0..*" ITicketObserver : observers (L2)
 
@@ -268,4 +326,11 @@ TicketService ..> IClock
 SurveyService ..> SurveyDetail : <<create>>
 SurveyDetail --> SatisfactionSurvey
 CustomerCareReportService ..> IClock
+TicketFactory ..> TicketSnapshot : Restore
+AuthService ..> PasswordHasher
+AuthService ..> Employee : EnsureLoginValid
+EmployeeService ..> PasswordHasher
+EmployeeService ..> Department : <<create>>
+EmployeeService ..> Employee : <<create>> 4 vai trò
+EmployeeService ..> IUnitOfWork
 !endsub

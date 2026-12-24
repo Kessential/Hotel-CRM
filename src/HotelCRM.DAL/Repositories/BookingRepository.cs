@@ -217,6 +217,25 @@ public sealed class BookingRepository : IBookingRepository
     }
 
     /// <inheritdoc />
+    public IReadOnlyList<BookingRow> GetHomeBookings(DateTime today)
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand(
+            SelectRows + " WHERE b.Status = $inHouse OR (b.Status = $reserved AND b.CheckInDate = $today)" +
+            " ORDER BY r.Number, b.Id;");
+        command.AddParameter("$inHouse", nameof(BookingStatus.CheckedIn));
+        command.AddParameter("$reserved", nameof(BookingStatus.Reserved));
+        command.AddDateParameter("$today", today);
+        try
+        {
+            return ReadRows(command);
+        }
+        catch (SqliteException exception)
+        {
+            throw new DataAccessException("Không đọc được danh sách lưu trú trên trang chính.", exception);
+        }
+    }
+
+    /// <inheritdoc />
     public IReadOnlyList<BookingRow> GetByCustomer(int customerId)
     {
         using SqliteCommand command = _unitOfWork.CreateCommand(
