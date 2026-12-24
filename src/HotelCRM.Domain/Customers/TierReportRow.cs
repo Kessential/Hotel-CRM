@@ -17,5 +17,5 @@ public sealed record TierReportRow(
     string TierName,
     int CustomerCount,
     decimal TotalSpent,
-    int PointsEarned,
-    int PointsRedeemed);
+    long PointsEarned,
+    long PointsRedeemed);
