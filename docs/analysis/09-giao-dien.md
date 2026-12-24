@@ -3,16 +3,16 @@
 Module M8 của P1 (`docs/tasks/v2-p1-analysis.md` mục 3.7). Giao diện là web ASP.NET Core Razor Pages, chạy tại máy (chốt 27/11). Tên trang theo `docs/PLAN.md` mục 5.1 (đối chiếu HuongdanXDHTTTQL ở mục 5).
 
 ## 1. Quy ước giao diện chung [Chung – TV2]
-Để hai phân hệ trông như một tác giả. TV2 viết thành phần dùng chung (hạn 7/12 để TV1 dùng): bảng, thanh lọc, khung modal, báo lỗi cạnh ô, nhãn trạng thái, ô số liệu, `site.css`, hàm định dạng tiền/ngày, hàm vẽ Chart.js. TV2 cũng viết `_Layout` (thanh bên, thanh trên, menu, toast) và khung `Program.cs` (từ 28/11, PR #10); đăng nhập, lọc menu theo vai trò và `ErrorHandler` do TV1 viết.
+Hai phân hệ dùng chung bố cục, bảng, thanh lọc, hộp thoại, nhãn trạng thái, cách định dạng số và ngày. TV2 phụ trách các thành phần này cùng _Layout và khung khởi động ứng dụng. TV1 phụ trách đăng nhập, menu theo vai trò và xử lý lỗi.
 
 - **Bố cục:** thanh bên trái nhóm theo phân hệ, thu gọn còn icon (nhớ bằng localStorage); thanh trên có tên trang, ô tìm khách, bộ phận và vai trò người dùng, số phiên bản, Đăng xuất. Chỉ giao diện sáng, chỉ máy tính (từ 1280px), mật độ vừa (cỡ mặc định của Bootstrap 5); hiệu ứng khoảng 150 ms, tắt khi máy đặt giảm chuyển động.
 - **Màu và chữ:** tông Navy & đồng thau (thanh bên `#16213a`, màu chính `#1f3a68`, màu nhấn `#b08d57`, nền `#f2f4f8`) ghi đè biến `--bs-*` trong `site.css`. Cormorant Garamond cho tiêu đề trang, tên khách, trang đăng nhập; Be Vietnam Pro cho mọi chữ khác (mã như `KH001` dùng chữ không chân). Icon Bootstrap Icons. Thư viện và font là file tĩnh trong `wwwroot/lib`.
 - **Chữ trên giao diện:** tiêu đề trang, nhãn, tiêu đề cột, thông báo đều bằng tiếng Việt; dùng "phiếu yêu cầu", "chương trình chăm sóc". Trang có `lang="vi"`.
 - **Tên:** file `Pages/frm201_dm_customer.cshtml`, lớp `frm201_dm_customerModel`, đường dẫn `/frm201_dm_customer`, trang chi tiết thêm `?id=`. Ô nhập là thuộc tính của lớp InputModel (`Input.FullName`), không gắn thẳng vào Entity; handler tên `OnGet…`, `OnPost…`. Không dùng tiền tố control kiểu `txt`, `m_txt_`; bảng đối chiếu quy ước đặt tên ở `07-thiet-ke-lop.md` (TV1).
-- **Bảng dùng chung:** phân trang và sắp xếp ở server (`?p=&sort=`, `LIMIT/OFFSET`; tham số số trang là `p` vì `page` là tên Razor Pages dành cho đường dẫn của trang; cột sắp xếp chỉ lấy từ danh sách cho phép, không ghép chuỗi SQL), chọn cột (JS + localStorage), tiêu đề đứng yên khi cuộn (`position: sticky`), tiêu đề cột có `aria-sort`. Trang có trang chi tiết thì cột đầu là liên kết tới đó. Bảng rỗng có câu hướng dẫn "Bấm Xóa lọc".
-- **Thanh lọc:** nút "Lọc" và "Xóa lọc" (đưa mọi ô lọc về mặc định rồi nạp lại). [TV2, 08/12] Phần nút dùng chung `_FilterActions` (frm201, frm203, frm205) chỉ hiện "Xóa lọc" khi địa chỉ có ít nhất một ô lọc (không tính trang và thứ tự sắp xếp).
+- **Bảng dùng chung:** phân trang và sắp xếp ở server (`?p=&sort=`, `LIMIT/OFFSET`; tham số số trang là `p` vì `page` là tên Razor Pages dành cho đường dẫn của trang; cột sắp xếp chỉ lấy từ danh sách cho phép, không ghép chuỗi SQL), chọn cột (JS + localStorage), tiêu đề đứng yên khi cuộn (`position: sticky`), tiêu đề cột có `aria-sort`. Trang có trang chi tiết thì mã hoặc tên là liên kết tới đó. Khi bảng rỗng, thông báo tùy theo bộ lọc hoặc tab đang xem.
+- **Thanh lọc** dùng _FilterActions. “Lọc” áp dụng điều kiện cho tab hiện tại. “Xóa lọc” đưa trang về bộ lọc và thứ tự mặc định, giữ tab. “Cột” xuất hiện khi trang truyền mã bảng. Ô ngày cho phép nhập ngày hoặc chọn trên lịch và gửi giá trị yyyy-MM-dd. Ô chọn cho phép gõ để thu hẹp danh sách.
 - **Thêm, sửa, xóa:** Bootstrap modal chứa form gửi về handler của trang; nút "Thực hiện" / "Hủy bỏ". Modal xác nhận xóa, hủy hoặc khóa có tiêu đề dạng câu hỏi; nút xác nhận màu đỏ ghi đúng hành động ("Hủy đặt phòng", "Khóa tài khoản"), nút đóng ghi "Quay lại" (sửa 09/12, PLAN 5.1). Server báo lỗi thì mở lại modal kèm lỗi. Modal giữ focus bên trong; đóng thì focus về nút đã mở.
-- **Master-Detail:** trang danh sách → trang chi tiết `?id=` có tab (`nav-tabs`). Đầu trang chi tiết cùng một kiểu: link quay lại (nút thao tác bên phải), thẻ có tên, nhãn, thông tin. Ô số liệu tổng tính khi tải trang, không lưu CSDL.
+- **Trang chi tiết** có liên kết quay lại danh sách, thẻ tiêu đề gồm tên, nhãn trạng thái và thao tác được phép. Dải số liệu hiển thị kết quả tính khi tải trang. Các tab bên dưới chia lịch sử theo loại.
 - **Định dạng:**
   - Tiền VND: `#,##0`, căn phải, không có chữ "đ" trong ô (tiêu đề cột ghi "(đ)").
   - Ngày: `dd/MM/yyyy`. Thời điểm: `dd/MM/yyyy HH:mm`.
@@ -22,7 +22,7 @@ Module M8 của P1 (`docs/tasks/v2-p1-analysis.md` mục 3.7). Giao diện là w
   - Trang báo lỗi cạnh ô (`is-invalid` + `invalid-feedback`, gắn `aria-describedby`); con trỏ nhảy tới ô lỗi đầu tiên.
   - Domain/Service kiểm tra lại và là nơi quyết định.
 - **Thông báo và xử lý lỗi:** lưu thành công thì toast ở góc (đọc `TempData`); toast lỗi không tự tắt, có nút đóng, `role="alert"`. Mọi handler bọc `ErrorHandler.Run`; PageModel không `try/catch`, không SQL, không quy tắc nghiệp vụ. Lỗi không lường trước: trang lỗi chung, ghi `logs/error.log`, không lộ stack trace.
-- **Phân quyền trên trang:** trang không được mở thì ẩn khỏi thanh bên; nút bị khóa theo vai trò hoặc quy tắc có một dòng nêu lý do dưới đầu trang, không chỉ dựa vào tooltip. Đây (cùng `[Authorize]`) chỉ là lớp chặn thứ hai; service vẫn kiểm quyền (Q6).
+- **Phân quyền** ẩn trang và thao tác ngoài quyền của vai trò. Khi một thao tác thuộc quyền nhưng chưa đủ điều kiện, trang có thể vô hiệu hóa nút và giải thích ngay bên cạnh. Service kiểm tra lại quyền và điều kiện khi nhận yêu cầu (Q6).
 - **Bảo mật:** giữ antiforgery mặc định cho form POST; không dùng `Html.Raw` với dữ liệu người dùng nhập.
 - **Tiếp cận:** tương phản đạt WCAG 2.1 AA (chữ ≥ 4,5:1; viền ô nhập và vòng focus ≥ 3:1); nhãn trạng thái đọc được bằng chữ, không chỉ bằng màu.
 - **Biểu đồ và xuất file:** Chart.js (PageModel trả dữ liệu, trình duyệt vẽ); nút "Xuất Excel" tải file `.xlsx` về máy.
@@ -343,7 +343,7 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
 | frm206 | tạo, ghi phản hồi | tạo, ghi phản hồi | ghi phản hồi | ghi phản hồi |
 | frm207 | xem, xuất | xem, xuất | không mở | không mở |
 
-Ô "không mở": thanh bên không hiện trang đó cho vai trò này; gõ thẳng đường dẫn thì service vẫn chặn (Q6). Nút không được phép thì khóa theo quy ước ở mục 1.
+Ô "không mở": thanh bên không hiện trang đó cho vai trò này; gõ thẳng đường dẫn thì service vẫn chặn (Q6). Nút không được phép thì ẩn theo quy ước ở mục 1.
 
 ### 4.3 frm201_dm_customer – Hồ sơ khách 360 (Master-Detail)
 - **Nút BFD / UC / loại:** F5.1, F5.2 / UC07 / danh mục, Master-Detail.
@@ -351,24 +351,24 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
 - **Bố cục:**
 ```
 Danh sách
-┌ Lọc: [Từ khóa] [Hạng] [Quốc tịch] [☐ Đồng ý ưu đãi]            (Lọc) (Xóa lọc) ┐
-│ (Thêm khách)                                                          (Cột ▾)   │
+┌ Lọc [Từ khóa] [Hạng] [Quốc tịch] [☐ Đồng ý ưu đãi]      (Lọc) (Xóa lọc) (Cột ▾) ┐
+│ (Thêm khách)                                                                    │
 │ Bảng khách                                                                      │
 └ ‹ 1 2 3 ›                                                                       ┘
 Chi tiết ?id=
 ┌ ‹ Danh sách khách                                (Ghi tương tác) (Sửa) (Xóa) ┐
 │ Thẻ khách: Họ tên · hạng · SĐT · email · giấy tờ · quốc tịch · ngày sinh        │
-│ [Số lần ở] [Tổng chi tiêu (đ)] [Điểm đã tích] [Số dư] [Số phiếu yêu cầu]        │
+│ [Số lần ở] [Tổng chi tiêu (đ)] [Điểm đã tích] [Điểm còn dùng được] [Phiếu yêu cầu]        │
 │ [ Lưu trú | Tương tác | Sổ điểm | Phiếu yêu cầu ]                               │
 └ Bảng của tab đang chọn                                                          ┘
 ```
-- **Lọc:** từ khóa (tên, SĐT, email, giấy tờ), hạng (Tất cả + 4 hạng), quốc tịch, chỉ khách đồng ý ưu đãi.
+- **Lọc:** từ khóa (tên có dấu hoặc không dấu, SĐT, email, giấy tờ), hạng (Tất cả + 4 hạng), quốc tịch, chỉ khách đồng ý ưu đãi.
 - **Bảng khách:** Mã KH · Họ tên (liên kết, sửa 08/12: mắt tìm theo tên, và cột mã có thể ẩn) · SĐT · Email · Quốc tịch · Hạng · Đồng ý ưu đãi. Mỗi cột ↔ một ô của BM4 (`01-khao-sat.md` mục 4.2).
 - **Modal thêm/sửa (BM4):** `Input.FullName`, `Input.Phone`, `Input.Email`, `Input.IdentityNumber`, `Input.Nationality`, `Input.DateOfBirth` (không bắt buộc), `Input.MarketingConsent`, `Input.Notes`. Modal xóa hỏi "Xóa khách …?".
 - **Modal ghi tương tác (F5.2.5):** `InteractionForm.Channel` (Tại quầy, Điện thoại, Email; không có kênh Hệ thống), `InteractionForm.Summary` (bắt buộc). Thời điểm lấy từ `IClock`, nhân viên là người đang đăng nhập.
-- **Kiểm tra ở trang:** ô bắt buộc còn trống; SĐT không đủ 10 số; CCCD không đủ 12 số khi quốc tịch là Việt Nam.
+- **Kiểm tra nhập liệu** gồm các ô bắt buộc, SĐT 10 chữ số và ngày sinh không sau hôm nay. Chọn Việt Nam để nhập CCCD 12 chữ số. Quốc tịch khác dùng hộ chiếu 6–9 chữ cái Latin không dấu hoặc chữ số. Khi sửa, danh sách giữ cả quốc tịch cũ ngoài danh mục.
 - **Tab (trang chi tiết):**
-  - Lưu trú: Mã ĐP · Phòng · Ngày nhận · Ngày trả · Số đêm · Giá/đêm (đ) · Thành tiền (đ) · Trạng thái.
+  - Lưu trú: Mã ĐP · Phòng · Ngày ở · Số đêm · Giá/đêm (đ) · Thành tiền (đ) · Trạng thái.
   - Tương tác: Thời điểm · Kênh · Nội dung · Nhân viên · Phiếu yêu cầu.
   - Sổ điểm: Ngày · Lý do · Điểm (+/−) · Liên kết (mã booking, phiếu hoặc lượt đổi).
   - Phiếu yêu cầu (mới nhất trước): Mã phiếu · Ngày lập · Loại · Tiêu đề · Trạng thái.
@@ -387,7 +387,7 @@ Danh sách:  Sơ đồ phòng hôm nay: mỗi tầng một hàng, mỗi phòng m
 Chi tiết:   ‹ Loại phòng        Thẻ loại phòng: tên · giá/đêm · sức chứa · số phòng
             (Thêm phòng)        Bảng phòng của loại … mỗi dòng (Sửa)
 ```
-- **Sơ đồ phòng (thêm 07/12):** đầu trang danh sách, cả khách sạn trên một màn hình. Tầng cao nhất ở trên, như tòa nhà. Mỗi ô là một nút: số phòng, trạng thái (Trống, Đang ở, Đã đặt; chữ luôn ghi rõ, màu chỉ nhắc lại) và một dòng ngày ("trả dd/MM" với phòng đang ở, "đến dd/MM" với phòng đã đặt). Bấm vào ô mở cửa sổ chỉ đọc "Phòng 503": loại phòng, trạng thái, khách, ngày nhận/đến, ngày trả/đi. Phần chú thích đếm số phòng theo trạng thái.
+- **Sơ đồ phòng (thêm 07/12):** đầu trang danh sách, cả khách sạn trên một màn hình. Tầng cao nhất ở trên, như tòa nhà. Mỗi ô là một nút: số phòng, trạng thái (Trống, Đang ở, Đã đặt; chữ luôn ghi rõ, màu chỉ nhắc lại) và một dòng ngày ("trả dd/MM" với phòng đang ở, "đến dd/MM" với phòng đã đặt). Hộp thông tin hiện loại phòng và trạng thái. Nếu có đặt phòng, hộp hiện thêm khách, ngày đến và đi, số đêm và liên kết xem đặt phòng cho người có quyền. Phần chú thích đếm số phòng theo trạng thái.
 - **Quá hạn và thao tác trên ô (sửa 08/12):** khách Đang ở mà ngày trả trước hôm nay thì ô ghi "Quá hạn", tô đỏ (`RoomMapRow.IsOverdue`); chú thích đếm riêng, nên tổng các mục bằng số phòng. Với người được thao tác đặt phòng (Admin, Quản lý, Lễ tân): ô Đang ở hay Quá hạn mở modal "Trả phòng 402 · khách (02/12 → 04/12)?", ô Đã đặt đã tới ngày nhận (`IsArrivalDue`) mở "Nhận phòng …?"; "Thực hiện" gọi `StayService.CheckOut`/`CheckIn` như frm203 rồi quay về sơ đồ kèm toast. Ô Trống (sửa 08/12) là liên kết sang frm203 (`?room=`): trang mở sẵn cửa sổ "Đặt phòng" đã chọn phòng đó, ngày nhận hôm nay, ngày trả ngày mai; người dùng chỉ còn tìm khách. Các ô khác, và mọi ô với CSKH, mở cửa sổ chỉ đọc như trên.
 - **Trạng thái một phòng hôm nay:** có booking Đang ở thì Đang ở; nếu không, có booking Đã đặt có ngày trả sau hôm nay (ngày đến sớm nhất, gồm cả khách đến muộn chưa nhận phòng) thì Đã đặt; còn lại Trống. Ô chỉ nêu một booking; chống trùng lịch vẫn do Q8 ở frm203.
 - **Bảng loại phòng:** Tên loại (liên kết) · Giá/đêm (đ) · Sức chứa · Số phòng (tính).
@@ -402,9 +402,9 @@ Chi tiết:   ‹ Loại phòng        Thẻ loại phòng: tên · giá/đêm �
 - **Nút BFD / UC / loại:** F6.2 / UC08 / nghiệp vụ.
 - **Bố cục:**
 ```
-┌ Lọc: [Từ ngày]–[Đến ngày] [Trạng thái] [Khách]                  (Lọc) (Xóa lọc) ┐
+┌ Lọc: [Từ ngày]–[Đến ngày] [Trạng thái] [Khách]          (Lọc) (Xóa lọc) (Cột ▾) ┐
 │ (Đặt phòng)                                                                     │
-│ [Cần nhận phòng hôm nay] [Đang ở]                                     (Cột ▾)   │
+│ [Tất cả] [Cần nhận phòng hôm nay] [Đang ở]                                      │
 │ Bảng đặt phòng            … mỗi dòng chỉ các nút trạng thái cho phép            │
 └ ‹ 1 2 3 ›                                                                       ┘
 Modal Đặt phòng: 1. Khách  [Tìm theo tên/SĐT, gợi ý khi gõ] → thẻ khách (Đổi khách)
@@ -412,14 +412,14 @@ Modal Đặt phòng: 1. Khách  [Tìm theo tên/SĐT, gợi ý khi gõ] → th�
                            [Phòng trống: 305 – Deluxe đôi – 1.250.000]
                            Số đêm × giá = tiền phòng dự kiến         (Thực hiện) (Hủy bỏ)
 ```
-- **Lọc:** từ ngày, đến ngày (khoảng ngày lưu trú giao nhau), trạng thái, từ khóa khách.
-- **Xem nhanh (thêm 08/12):** hai liên kết trên bảng đặt sẵn bộ lọc. "Cần nhận phòng hôm nay" = trạng thái "Đã đặt", từ ngày = đến ngày = hôm nay (gồm cả khách đến trễ chưa nhận). "Đang ở" = trạng thái "Đang ở", sắp theo ngày trả tăng dần (khách quá hạn lên đầu). Khách Đang ở đã quá ngày trả có nhãn đỏ "Quá hạn" cạnh ngày trả (`BookingRow.IsOverdue`). Liên kết đang xem tô nền navy; xem nhanh không có dòng nào thì báo "Không có đặt phòng nào ở mục …", không bảo xóa lọc.
+- **Lọc:** từ ngày, đến ngày (khoảng ngày lưu trú giao nhau), trạng thái, từ khóa khách. Nếu ngày kết thúc trước ngày bắt đầu, trang báo lỗi ngay dưới ô ngày kết thúc.
+- **Xem nhanh (thêm 08/12):** tab “Tất cả” và hai tab lọc sẵn. "Cần nhận phòng hôm nay" = trạng thái "Đã đặt", từ ngày = đến ngày = hôm nay (gồm cả khách đến trễ chưa nhận). "Đang ở" = trạng thái "Đang ở", sắp theo ngày trả tăng dần (khách quá hạn lên đầu). Khách Đang ở đã quá ngày trả có nhãn đỏ "Quá hạn" cạnh ngày trả (`BookingRow.IsOverdue`). Tab đang xem được đánh dấu, xem nhanh không có dòng nào thì báo "Không có đặt phòng nào ở mục …", không bảo xóa lọc.
 - **Bảng:** Mã ĐP · Khách · Phòng · Loại phòng · Ngày nhận · Ngày trả · Số đêm · Giá/đêm (đ) · Thành tiền (đ) · Trạng thái. Cột ↔ ô của BM5 (`01-khao-sat.md` mục 4.2); "Giá/đêm" là giá đã chốt. "Loại phòng", "Số đêm" và "Giá/đêm" ẩn mặc định (bật lại ở "Cột") để bảng vừa 1280px. Sắp xếp mặc định giữ mã mới nhất trước, để sau khi đặt phòng dòng đầu là đặt phòng vừa tạo.
 - **Modal đặt phòng (BM5, sửa 07/12):** `Input.CustomerKeyword` gợi ý tối đa 8 khách khi gõ từ 2 ký tự (theo tên không cần dấu, SĐT, email, CCCD); không có ai thì báo "Không tìm thấy khách …" kèm liên kết sang hồ sơ khách. Chọn một gợi ý đặt `Input.CustomerId` và hiện thẻ khách có nút "Đổi khách". Đặt đủ `Input.CheckInDate`, `Input.CheckOutDate` thì ô `Input.RoomId` tự nạp phòng trống; chọn phòng hiện dòng "ngày → ngày: số đêm × giá = tiền phòng dự kiến" (`Room.PriceFor`, tính ở server). "Thực hiện" đặt phòng. Script `wwwroot/js/booking.js` chỉ hiển thị câu trả lời của server. Mở từ ô Trống của sơ đồ phòng frm202 (`?room=`, sửa 08/12) thì modal mở cùng trang, đã chọn phòng đó cho đêm nay (hôm nay → ngày mai); trang chuyển ngay về địa chỉ không có `?room=` (phòng đi qua `TempData`), nên F5, sắp xếp, phân trang không mở lại modal.
 - **Kiểm tra ở trang:** chưa chọn khách hoặc phòng; ngày trả ≤ ngày nhận.
 - **Thao tác theo dòng (sửa 08/12):** mỗi dòng chỉ hiện nút trạng thái cho phép (bảng 4.1 của `08-hanh-vi.md`): "Đã đặt" → "Nhận phòng", "Hủy" (modal "Hủy đặt phòng …?"); "Đang ở" → "Trả phòng"; "Đã trả phòng", "Đã hủy" không có nút. Không dùng nút khóa và dòng lý do ở bảng này: ba nút mỗi dòng, hai nút luôn khóa, làm bảng tràn 1366px. Service vẫn kiểm trạng thái.
 - Trả phòng xong có toast "Đã trả phòng, cộng N điểm", kèm "Khách lên hạng …" nếu có.
-- **Chi tiết lưu trú (thêm 07/12, F6.3):** mã đặt phòng trên bảng là liên kết tới `/frm203_nv_stay?id=…`. Trang chi tiết có `‹ Đặt phòng & lưu trú`, thẻ (khách, phòng, ngày nhận, ngày trả, số đêm, trạng thái), bảng "Dịch vụ đã dùng" (thời điểm, dịch vụ, nhóm, số lượng, đơn giá, thành tiền) có dòng "Tổng dịch vụ", và nút "Ghi nhận dịch vụ". Nút mở modal `ServiceForm.ServiceId` (chỉ dịch vụ còn cung cấp), `ServiceForm.Quantity` (mặc định 1); chỉ bật khi booking "Đang ở", ngược lại khóa kèm dòng "Chỉ ghi nhận dịch vụ khi khách đang ở". Tiền dịch vụ chỉ hiện ở đây, không gộp vào thành tiền phòng hay hóa đơn trả phòng (Q14).
+- **Chi tiết lưu trú (thêm 07/12, F6.3):** mã đặt phòng trên bảng là liên kết tới `/frm203_nv_stay?id=…`. Trang chi tiết có `‹ Đặt phòng & lưu trú`, thẻ (khách, phòng, ngày nhận, ngày trả, số đêm, giá mỗi đêm, tiền phòng, trạng thái), bảng "Dịch vụ đã dùng" (thời điểm, dịch vụ, nhóm, số lượng, đơn giá, thành tiền) có dòng "Tổng dịch vụ", và nút "Ghi nhận dịch vụ". Nút mở modal `ServiceForm.ServiceId` (chỉ dịch vụ còn cung cấp), `ServiceForm.Quantity` (mặc định 1); chỉ bật khi booking "Đang ở", ngược lại khóa kèm dòng "Chỉ ghi nhận dịch vụ khi khách đang ở". Tiền dịch vụ chỉ hiện ở đây, không gộp vào thành tiền phòng hay hóa đơn trả phòng (Q14).
 - **Nút ↔ vai trò:** mọi nút cho Admin, Quản lý, Lễ tân; CSKH không mở trang.
 - **Handler → Service:** `OnGet` (lưới, hoặc chi tiết khi có `?id=`) → `StayService.Search`, `FindStay`, `HotelServiceService.GetUsages`, `GetCatalog`; `OnPostRecordService` → `HotelServiceService.RecordUsage`; `OnGetCustomers` → `SearchCustomers`, `OnGetFreeRooms` → `FindAvailableRooms` (trả JSON, kiểm quyền đặt phòng); `OnPostBook`, `OnPostCheckIn`, `OnPostCheckOut` (L3), `OnPostCancel` → `Book`, `CheckIn`, `CheckOut`, `Cancel`.
 
@@ -442,14 +442,14 @@ Bảng quà                         … mỗi dòng (Sửa)
 - **Bố cục:**
 ```
 Danh sách:  Lọc [Từ khóa] (Lọc) (Xóa lọc)    Bảng khách
-Chi tiết:   ‹ Chọn khách     Thẻ khách: tên · hạng     [Điểm đã tích] [Số dư]
+Chi tiết    ‹ Chọn khách     Tên · hạng · điểm còn dùng được · tiến độ lên hạng
             [ Sổ điểm | Đổi quà | Lượt đổi ]
             Bảng của tab đang chọn
 Modal đổi quà: "Đổi quà …?  Số dư sau khi đổi: N"        (Thực hiện) (Hủy bỏ)
 ```
 - **Bảng khách:** Mã KH (liên kết) · Họ tên · SĐT · Hạng.
 - **Tab Sổ điểm:** Ngày · Lý do · Điểm (+/−) · Số dư sau giao dịch (lũy kế, tính trên toàn bộ sổ trước khi phân trang). Số dư hiện tại là số dư sau giao dịch mới nhất.
-- **Tab Đổi quà:** Tên quà · Điểm quy đổi · Hạng tối thiểu · Còn · Đổi được? (Có / Thiếu điểm / Chưa đủ hạng / Hết quà) · nút "Đổi quà" kiểu viền, khóa kèm lý do.
+- **Tab Đổi quà** gồm tên quà, điểm quy đổi, hạng tối thiểu, số lượng còn và thao tác. Nếu chưa đổi được, vị trí nút hiển thị số điểm còn thiếu, hạng cần đạt hoặc thông báo hết quà. Thanh tiến độ tính từ mốc hạng hiện tại đến mốc kế tiếp và đầy ở hạng cao nhất.
 - **Tab Lượt đổi:** Mã · Ngày · Quà · Điểm đã đổi · Trạng thái · (Hủy lượt đổi, modal xác nhận). Cột ↔ ô của BM6 (`01-khao-sat.md` mục 4.2); "Điểm đã đổi" là điểm đã chốt.
 - **Kiểm tra ở trang:** yêu cầu đổi quà thiếu mã khách hoặc mã quà.
 - **Tổng tính động:** số dư, số dư sau khi đổi, cột số dư lũy kế.
@@ -469,7 +469,7 @@ Modal Tạo:  Tên, Ưu đãi, Từ ngày, Đến ngày, [Phân khúc] [Kênh]  
             N khách · loại X · loại Y                (Thực hiện) (Hủy bỏ)
 ```
 - **Bảng chương trình:** Tên (liên kết) · Phân khúc · Từ ngày · Đến ngày · Số khách · Tỷ lệ phản hồi · Trạng thái (Đang chạy / Đã kết thúc).
-- **Modal tạo (BM7 phần đầu):** `Input.Name`, `Input.Offer`, `Input.StartDate`, `Input.EndDate`, `Input.SegmentCode` (nạp từ các Strategy đã đăng ký), `Input.Channel`. "Xem trước" mở lại modal kèm "N khách · loại X không đồng ý · loại Y đang khiếu nại"; nút "Thực hiện" chỉ bật sau khi đã xem trước.
+- **Modal tạo (BM7 phần đầu):** `Input.Name`, `Input.Offer`, `Input.StartDate`, `Input.EndDate`, `Input.SegmentCode` (nạp từ các Strategy đã đăng ký), `Input.Channel`. Khung xem trước liệt kê tên và hạng từng khách, tổng số người nhận và số khách bị loại theo lý do. Đổi phân khúc hoặc ngày bắt đầu sẽ xóa kết quả cũ và khóa nút “Thực hiện” cho tới khi xem trước lại và có người nhận.
 - **Bảng khách nhận:** Khách · SĐT · Kênh · Ngày gửi · Phản hồi · Ngày phản hồi · Người ghi. Cột ↔ dòng của BM7.
 - **Ghi phản hồi:** modal chọn `Input.Response`. Chương trình đã kết thúc thì không hiện nút "Ghi phản hồi" (sửa 08/12, như frm203 chỉ hiện nút được phép); dòng "Chương trình đã kết thúc ngày …, không ghi được phản hồi nữa" nêu lý do.
 - **Kiểm tra ở trang:** tên, ưu đãi trống; chưa chọn phân khúc; ngày kết thúc trước ngày bắt đầu.
@@ -481,7 +481,7 @@ Modal Tạo:  Tên, Ưu đãi, Từ ngày, Đến ngày, [Phân khúc] [Kênh]  
 
 ### 4.9 frm207_bc_customer_360 – Báo cáo khách hàng và dashboard 360
 - **Nút BFD / UC / loại:** F8.2 / UC11 / báo cáo.
-- **Bố cục:** ba tab; mỗi tab có thanh lọc ở trên, bảng dùng chung có dòng tổng ở giữa, nút "Xuất Excel"; tab R3 có biểu đồ cột bên phải bảng.
+- **Bố cục** gồm ba tab. Mỗi tab đặt bộ lọc và bảng trong cùng một khung, với nút viền “Xuất Excel”. Khi khoảng ngày sai, trang chỉ hiện tab và bộ lọc kèm lỗi. Hai biểu đồ của R3 nằm dưới bảng.
 - Nút "Xuất Excel" gọi `IReportExporter` rồi trả file cho trình duyệt tải về. File có tiêu đề, ngày xuất, dòng tổng, định dạng như trên bảng. Dòng tổng tính trên toàn bộ kết quả lọc, không chỉ trang đang xem.
 
 | Tab | Báo cáo | Lọc | Cột | Biểu đồ |
@@ -505,10 +505,10 @@ Mọi báo cáo bỏ qua booking Đã hủy; chi tiêu chỉ tính booking Đã 
 (Thêm dịch vụ)                               (Cột ▾)
 Bảng dịch vụ                     … mỗi dòng (Sửa)
 ```
-- **Bảng:** Tên dịch vụ · Nhóm · Giá (đ) · Trạng thái (sửa 08/12: chữ mờ "Đang cung cấp"; chỉ dịch vụ ngừng có nhãn "Ngừng cung cấp", để vài dòng ngoại lệ nổi lên). Dịch vụ không xóa, chỉ bỏ chọn "Còn cung cấp", vì lượt dùng cũ còn trỏ tới.
+- **Bảng** gồm tên dịch vụ, nhóm, giá (đ) và nhãn “Đang cung cấp” hoặc “Ngừng cung cấp”. Bỏ chọn “Còn cung cấp” để ngừng dịch vụ và giữ lịch sử sử dụng.
 - **Modal:** `Input.Name`, `Input.Category` (gợi ý các nhóm đang có), `Input.Price`, `Input.IsActive`. Dưới ô giá có dòng nhắc "Đổi giá chỉ áp dụng cho lượt dùng mới".
 - **Kiểm tra ở trang:** tên, nhóm không trống; giá > 0.
-- **Nút ↔ vai trò:** thêm, sửa chỉ Admin; vai trò khác chỉ xem, nút khóa kèm dòng "Chỉ Admin thêm, sửa danh mục dịch vụ.".
+- **Quyền thao tác** chỉ cho Admin thấy nút thêm và sửa. Các vai trò khác được xem danh mục.
 - **Handler → Service:** `OnGet` → `HotelServiceService.GetCatalog`; `OnPostSave` → `SaveService`.
 
 ## 5. Đối chiếu tên Form với HuongdanXDHTTTQL [Chung – TV1]

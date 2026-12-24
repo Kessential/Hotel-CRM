@@ -197,7 +197,6 @@
 
     // form.js has just emptied and filled the fields of the modal being opened: show their new values.
     document.addEventListener("show.bs.modal", () => syncs.forEach(sync => sync()));
-    document.addEventListener("reset", () => queueMicrotask(() => syncs.forEach(sync => sync())));
     // "Back" gives the fields the values they had when the page was left.
     window.addEventListener("pageshow", () => syncs.forEach(sync => sync()));
 })();

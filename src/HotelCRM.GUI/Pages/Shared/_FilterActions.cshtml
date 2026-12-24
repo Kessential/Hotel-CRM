@@ -1,6 +1,6 @@
-@model object?
+@model string?
 @{
-    // Only explicit table ids enable the chooser. Legacy pages pass a page model.
+    // A null model means the table has no column chooser.
     var query = Context.Request.Query;
     string? sort = query[TableQuery.SortKey];
     string? descending = query[TableQuery.DescendingKey];
@@ -30,7 +30,7 @@
     {
         <a class="btn btn-outline-secondary" href="@(resetUrl + keepTab)">Xóa lọc</a>
     }
-    @if (Model is string tableId)
+    @if (Model is { Length: > 0 } tableId)
     {
         <partial name="_ColumnChooser" model="tableId" />
     }

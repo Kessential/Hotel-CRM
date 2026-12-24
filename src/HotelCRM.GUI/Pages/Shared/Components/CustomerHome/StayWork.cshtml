@@ -33,7 +33,7 @@
                     @foreach (var booking in group.Rows)
                     {
                         <tr>
-                            <td class="hc-mono fw-semibold">@booking.RoomNumber</td>
+                            <td class="hc-tnum fw-semibold">@booking.RoomNumber</td>
                             <td>@booking.CustomerName</td>
                             <td>@Fmt.Date(booking.CheckOutDate)</td>
                         </tr>

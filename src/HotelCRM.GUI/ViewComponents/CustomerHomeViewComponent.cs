@@ -33,8 +33,8 @@ public sealed class CustomerHomeViewComponent : ViewComponent
             case CustomerHomeBlock.StayTile:
                 StayHomeStats stats = _stays.GetHomeStats();
                 return View("StayTile", new StatTile(
-                    "Khách đang lưu trú", Fmt.Number(stats.InHouseCount), "door-open",
-                    $"{Fmt.Number(stats.ArrivingToday.Count)} khách nhận phòng hôm nay · {Fmt.Number(stats.LateArrivals.Count)} khách đến trễ"));
+                    "Khách đang lưu trú", Fmt.Number(stats.InHouseCount),
+                    Note: $"{Fmt.Number(stats.ArrivingToday.Count)} khách nhận phòng hôm nay · {Fmt.Number(stats.LateArrivals.Count)} khách đến trễ"));
             case CustomerHomeBlock.StayWork:
                 // A to-do list for those who check guests in and out; the others see nothing here.
                 return HttpContext.GetActor().CanManageStays()
