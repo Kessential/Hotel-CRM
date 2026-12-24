@@ -179,7 +179,7 @@ Ghi chú cho M4, M6: v1 ném `BusinessRuleException` khi người không đượ
 | Trang | `frm105_nv_survey` (Master-Detail: danh sách phiếu Chờ → điểm từng tiêu chí, điểm trung bình tính ngay; trang chi tiết `?id=`) |
 | Biểu mẫu | BM3 Phiếu khảo sát hài lòng |
 | Liên phân hệ | Phiếu "Chờ" do L3 tạo: `StayService.CheckOut` (TV2) gọi `ISurveyScheduler.ScheduleFor(bookingId, checkedOutAt)` (TV2 khai báo, TV1 cài `SurveyScheduler`) trong giao dịch trả phòng. Danh sách phiếu Chờ hỏi thông tin lần ở qua `IStayLookup` (TV1 khai báo, TV2 cài; hàm theo lô `GetStays`, `07-thiet-ke-lop.md` mục 6.1.3). Kết quả được đọc lại ở L6 |
-| Service | `SurveyService` (`GetPending`, `GetCriteria`, `Complete`; `07-thiet-ke-lop.md` mục 3.2) |
+| Service | `SurveyService` (`GetPending`, `GetDetail`, `Complete`; `07-thiet-ke-lop.md` mục 3.2) |
 
 **Luồng chính**
 1. Nhân viên mở trang "Phiếu khảo sát". Hệ thống hiện danh sách phiếu "Chờ": số phiếu, khách, phòng, ngày trả phòng, số ngày đã chờ; lọc theo tên khách và khoảng ngày trả phòng. Thông tin khách và phòng lấy một lần cho cả trang qua `IStayLookup`, không hỏi từng dòng.

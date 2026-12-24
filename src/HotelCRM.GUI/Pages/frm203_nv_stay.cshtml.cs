@@ -7,6 +7,7 @@ using HotelCRM.Domain.Hotel;
 using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Paging;
 using HotelCRM.Domain.Staff;
+using HotelCRM.GUI.Customers;
 using HotelCRM.GUI.Ui;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -94,7 +95,7 @@ public sealed class frm203_nv_stayModel : PageModel
     public BookingInput Input { get; set; } = new();
 
     /// <summary>Field of the row modals (check in, check out, cancel).</summary>
-    public RowInput RowForm { get; set; } = new();
+    public BookingRowInput RowForm { get; set; } = new();
 
     /// <summary>The filters, sort and page of the address, which the forms and redirects carry along.</summary>
     public Dictionary<string, string> ListQuery => Request.Query
@@ -138,7 +139,8 @@ public sealed class frm203_nv_stayModel : PageModel
             }
 
             _hotelServices.RecordUsage(
-                HttpContext.GetActor(), id, serviceForm.ServiceId!.Value, serviceForm.Quantity!.Value);
+                HttpContext.GetActor(), id, serviceForm.ServiceId!.Value, serviceForm.Quantity!.Value,
+                serviceForm.ExpectedUsageCount);
             TempData[ToastKeys.Success] = $"Đã ghi nhận dịch vụ cho đặt phòng {id}.";
             return RedirectToPage("/frm203_nv_stay", new { id });
         }, () => ErrorHandler.Run(this, () => ShowDetail(id), () => RedirectToPage("/frm001_main")));
@@ -226,28 +228,19 @@ public sealed class frm203_nv_stayModel : PageModel
     }
 
     /// <summary>"Nhận phòng" on a row → <see cref="StayService.CheckIn"/>.</summary>
-    public IActionResult OnPostCheckIn([Bind(Prefix = nameof(RowForm))] RowInput rowForm)
+    public IActionResult OnPostCheckIn([Bind(Prefix = nameof(RowForm))] BookingRowInput rowForm)
     {
-        return RunRowAction(rowForm, bookingId =>
-        {
-            _stays.CheckIn(HttpContext.GetActor(), bookingId);
-            return $"Đã nhận phòng cho đặt phòng {bookingId}.";
-        });
+        return RunRowAction(rowForm, bookingId => StayActions.CheckIn(_stays, HttpContext.GetActor(), bookingId));
     }
 
     /// <summary>"Trả phòng" on a row → <see cref="StayService.CheckOut"/> (flow L3).</summary>
-    public IActionResult OnPostCheckOut([Bind(Prefix = nameof(RowForm))] RowInput rowForm)
+    public IActionResult OnPostCheckOut([Bind(Prefix = nameof(RowForm))] BookingRowInput rowForm)
     {
-        return RunRowAction(rowForm, bookingId =>
-        {
-            CheckOutResult result = _stays.CheckOut(HttpContext.GetActor(), bookingId);
-            string upgrade = result.Upgraded ? $" Khách lên hạng {result.TierName}." : "";
-            return $"Đã trả phòng, cộng {Fmt.Number(result.Points)} điểm.{upgrade}";
-        });
+        return RunRowAction(rowForm, bookingId => StayActions.CheckOut(_stays, HttpContext.GetActor(), bookingId));
     }
 
     /// <summary>"Hủy" on a row → <see cref="StayService.Cancel"/>.</summary>
-    public IActionResult OnPostCancel([Bind(Prefix = nameof(RowForm))] RowInput rowForm)
+    public IActionResult OnPostCancel([Bind(Prefix = nameof(RowForm))] BookingRowInput rowForm)
     {
         return RunRowAction(rowForm, bookingId =>
         {
@@ -282,9 +275,13 @@ public sealed class frm203_nv_stayModel : PageModel
     }
 
     /// <summary>Values "Ghi nhận dịch vụ" puts in the empty modal: one unit.</summary>
-    public static string ServiceDefaults()
+    public static string ServiceDefaults(int usageCount)
     {
-        return JsonSerializer.Serialize(new Dictionary<string, string> { ["ServiceForm.Quantity"] = "1" });
+        return JsonSerializer.Serialize(new Dictionary<string, string>
+        {
+            ["ServiceForm.Quantity"] = "1",
+            ["ServiceForm.ExpectedUsageCount"] = usageCount.ToString(CultureInfo.InvariantCulture),
+        });
     }
 
     /// <summary>Values a row button puts in its modal (form.js).</summary>
@@ -302,7 +299,7 @@ public sealed class frm203_nv_stayModel : PageModel
         return RowForm.BookingId is int id ? $"{question} {id}?" : $"{question}?";
     }
 
-    private IActionResult RunRowAction(RowInput rowForm, Func<int, string> action)
+    private IActionResult RunRowAction(BookingRowInput rowForm, Func<int, string> action)
     {
         RowForm = rowForm;
         return ErrorHandler.Run(this, () =>
@@ -409,8 +406,14 @@ public sealed class frm203_nv_stayModel : PageModel
     // asks for a room like any other refused choice. StayService.Book checks again.
     private void OfferRoom(int roomId)
     {
-        Input = new BookingInput { RoomId = roomId, CheckInDate = Today, CheckOutDate = Today.AddDays(1) };
-        FreeRooms = RoomChoices(Today, Today.AddDays(1));
+        DateTime tomorrow = Today.AddDays(1);
+        FreeRooms = RoomChoices(Today, tomorrow);
+        Input = new BookingInput
+        {
+            RoomId = FreeRooms.Any(room => room.Id == roomId) ? roomId : null,
+            CheckInDate = Today,
+            CheckOutDate = tomorrow,
+        };
         OpenBooking = true;
     }
 
@@ -477,6 +480,9 @@ public sealed class frm203_nv_stayModel : PageModel
     /// <summary>Form of the "Ghi nhận dịch vụ" modal.</summary>
     public sealed class ServiceInput
     {
+        /// <summary>Number of entries shown for this booking when the page loaded.</summary>
+        public int? ExpectedUsageCount { get; set; }
+
         /// <summary>Service chosen in the list.</summary>
         [Required(ErrorMessage = "Chọn dịch vụ.")]
         public int? ServiceId { get; set; }
@@ -485,12 +491,5 @@ public sealed class frm203_nv_stayModel : PageModel
         [Required(ErrorMessage = "Nhập số lượng.")]
         [Range(1, 1000, ErrorMessage = "Số lượng phải từ 1 đến 1.000.")]
         public int? Quantity { get; set; }
-    }
-
-    /// <summary>Form of the row modals.</summary>
-    public sealed class RowInput
-    {
-        /// <summary>Booking of the row.</summary>
-        public int? BookingId { get; set; }
     }
 }

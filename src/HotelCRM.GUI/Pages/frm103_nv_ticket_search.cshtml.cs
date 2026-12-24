@@ -8,6 +8,7 @@ using HotelCRM.Domain.Staff;
 using HotelCRM.Domain.Tickets;
 using HotelCRM.GUI.Ui;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace HotelCRM.GUI.Pages;
@@ -125,7 +126,10 @@ public sealed class frm103_nv_ticket_searchModel : PageModel
         AssignForm = assignForm;
         return ErrorHandler.Run(this, () =>
         {
-            if (assignForm.TicketId is not int ticketId)
+            // An AgentId that is not a number binds to null, which would read as "Tự động". Only the modal's own
+            // fields count: a wrong filter in the address must not block an assignment.
+            if (ModelState.GetFieldValidationState(nameof(AssignForm)) == ModelValidationState.Invalid
+                || assignForm.TicketId is not int ticketId)
             {
                 return ShowPage();
             }

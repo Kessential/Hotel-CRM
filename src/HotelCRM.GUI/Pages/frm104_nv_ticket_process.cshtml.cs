@@ -180,6 +180,12 @@ public sealed class frm104_nv_ticket_processModel : PageModel
         AssignForm = assignForm;
         return ErrorHandler.Run(this, () =>
         {
+            // An AgentId that is not a number binds to null, which would read as "Tự động".
+            if (!ModelState.IsValid)
+            {
+                return ShowPage(id);
+            }
+
             Employee actor = HttpContext.GetActor();
             if (assignForm.AgentId is int agentId)
             {

@@ -415,6 +415,7 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
 - **Phát biểu:**
   - Khi một phiếu yêu cầu chuyển sang Đã đóng, khách của phiếu được cộng điểm thiện chí theo loại phiếu (khiếu nại 50, loại khác 10) và được ghi một tương tác gắn với phiếu.
   - Hai việc này nằm trong cùng giao dịch với việc đóng phiếu.
+  - Khi đóng phiếu, chỉ cộng điểm đã tích và điểm thiện chí sắp cấp, không tính điểm dự kiến của các lượt Đang ở. Nếu tổng vượt 2.147.483.647, hủy toàn bộ giao dịch đóng phiếu. Nếu khách dùng hết dự phòng 1.000.000 điểm và việc trả phòng làm vượt giới hạn, hủy toàn bộ giao dịch trả phòng (Q9).
   - Phiếu Đã đóng không mở lại được (Q1), nên mỗi phiếu cho điểm thiện chí tối đa một lần.
 - **Tiền điều kiện:** phân hệ TV1 đã đổi trạng thái phiếu và phát sự kiện `ITicketObserver` bên trong giao dịch.
 - **Hậu điều kiện:** sổ điểm có một dòng lý do Thiện chí gắn `TicketId`; điểm đã tích tăng nên hạng có thể được nâng (Q9); có một tương tác.
