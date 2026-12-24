@@ -25,9 +25,6 @@ namespace HotelCRM.GUI.Pages;
 /// </remarks>
 public sealed class frm206_nv_campaignModel : PageModel
 {
-    /// <summary>Line under the page header for those who may not create.</summary>
-    public const string LockedReason = "Chỉ Admin, Quản lý xem trước và tạo chương trình.";
-
     private readonly CampaignService _campaigns;
     private readonly IClock _clock;
 
