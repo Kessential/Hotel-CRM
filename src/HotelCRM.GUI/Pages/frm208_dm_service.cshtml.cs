@@ -18,9 +18,6 @@ namespace HotelCRM.GUI.Pages;
 /// </summary>
 public sealed class frm208_dm_serviceModel : PageModel
 {
-    /// <summary>Line under the page header when the buttons are locked.</summary>
-    public const string LockedReason = "Chỉ Admin thêm, sửa danh mục dịch vụ.";
-
     private readonly HotelServiceService _services;
 
     /// <summary>Creates the page with the request's HotelServiceService.</summary>
@@ -73,12 +70,12 @@ public sealed class frm208_dm_serviceModel : PageModel
     }
 
     /// <summary>
-    /// Badge of the "Trạng thái" column, only for a service no longer offered: most services are offered, and a
-    /// green badge on every row would hide the few that are not. Null for an offered service.
+    /// Returns the badge for the "Trạng thái" column based on service.IsActive:
+    /// "Đang cung cấp" when true, or "Ngừng cung cấp" when false.
     /// </summary>
-    public static StatusBadge? ActiveBadge(HotelService service)
+    public static StatusBadge ActiveBadge(HotelService service)
     {
-        return service.IsActive ? null : new StatusBadge("Ngừng cung cấp", Tone.Neutral);
+        return service.IsActive ? new StatusBadge("Đang cung cấp", Tone.Success) : new StatusBadge("Ngừng cung cấp", Tone.Neutral);
     }
 
     /// <summary>Values "Thêm dịch vụ" puts in the empty modal: the service is offered.</summary>

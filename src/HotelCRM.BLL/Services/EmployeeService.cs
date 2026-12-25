@@ -157,16 +157,17 @@ public sealed class EmployeeService
     ///    a typed one is checked and hashed with a new salt;
     /// 4. builds the employee as the subclass of the chosen role (its constructor checks name, phone, email);
     ///    the Id and the lock of an edited employee are kept;
-    /// 5. looks up the account with the same username for <see cref="Employee.EnsureUsernameFree"/>; when editing,
-    ///    looks up the tickets the employee holds for <see cref="Employee.EnsureCanChangeRoleTo"/>;
+    /// 5. looks up the account with the same username for <see cref="Employee.EnsureUsernameFree"/> and the employees
+    ///    with the same phone or email for <see cref="Employee.EnsureContactFree"/>; when editing, looks up the tickets
+    ///    the employee holds for <see cref="Employee.EnsureCanChangeRoleTo"/>;
     /// 6. saves.
     /// </summary>
     /// <returns>Id of the saved employee.</returns>
     /// <exception cref="AuthorizationException">The actor is not an administrator.</exception>
     /// <exception cref="ValidationException">A field is missing or malformed, or the password is too short.</exception>
     /// <exception cref="BusinessRuleException">
-    /// The employee or department does not exist, the username is taken, or the role changes on the actor's own
-    /// account or on an agent who still holds tickets.
+    /// The employee or department does not exist, the username, phone or email is taken, or the role changes on the
+    /// actor's own account or on an agent who still holds tickets.
     /// </exception>
     /// <exception cref="DataAccessException">The database could not be read or written.</exception>
     public int SaveEmployee(Employee actor, EmployeeDraft draft)
@@ -205,6 +206,8 @@ public sealed class EmployeeService
                 existing?.IsActive ?? true);
 
             employee.EnsureUsernameFree(_employees.FindByUsername(employee.Username));
+            (bool phoneTaken, bool emailTaken) = _employees.FindContactClashes(employee.Phone, employee.Email, employee.Id);
+            employee.EnsureContactFree(phoneTaken, emailTaken);
             if (existing is null)
             {
                 return _employees.Add(employee);

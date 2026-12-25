@@ -1,6 +1,8 @@
 @model SortHeader
 @{
     // A click on the active column flips the direction; a click on another column sorts it ascending.
+    // The arrow is out of the text flow (site.css): it takes no room, shows on hover or focus, and stays on the
+    // sorted column.
     // The page number is dropped so the new order starts from page 1.
     bool nextDescending = Model.Active && !Model.Current.Descending;
     string href = QueryLinks.With(Context.Request,
@@ -13,6 +15,6 @@
     @(Model.HiddenByDefault ? "data-hc-default-hidden" : "")>
     <a class="hc-sort" href="@href">
         @Model.Label
-        <span class="hc-arr" aria-hidden="true">@(!Model.Active ? "▲▼" : Model.Current.Descending ? "▼" : "▲")</span>
+        <span class="hc-arr" aria-hidden="true">@(Model.Active && Model.Current.Descending ? "↓" : "↑")</span>
     </a>
 </th>

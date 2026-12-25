@@ -199,7 +199,7 @@ public sealed class frm207_bc_customer_360Model : PageModel
         // The page-side check of the range (09-giao-dien.md 4.9).
         if (From is { } from && To is { } to && to.Date < from.Date)
         {
-            ModelState.AddModelError("to", "Ngày \"đến\" phải bằng hoặc sau ngày \"từ\".");
+            ModelState.AddModelError("to", "Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.");
         }
 
         if (!ModelState.IsValid)

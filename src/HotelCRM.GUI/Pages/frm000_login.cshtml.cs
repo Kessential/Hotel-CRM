@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Security.Claims;
 using HotelCRM.BLL.Services;
+using HotelCRM.Domain.Common;
 using HotelCRM.Domain.Staff;
 using HotelCRM.GUI.Ui;
 using Microsoft.AspNetCore.Authentication;
@@ -73,8 +74,8 @@ public sealed class frm000_loginModel : PageModel
     /// F1.1.2: the modal <c>_ChangePasswordModal</c> (shown from the top bar of every page) posts here, so F1.1
     /// stays one page (09-giao-dien.md 2.1). This page has no layout, so the handler always goes back to the page
     /// the modal was opened on (<paramref name="returnUrl"/>): with the success toast "Đã đổi mật khẩu.", or with the
-    /// field errors in TempData, which make the modal open again with them. A refusal of the service (wrong
-    /// current password) is an error toast, and the modal opens again too.
+    /// field errors in TempData, which make the modal open again with them; a wrong current password is one of them.
+    /// Any other refusal is an error toast, and the modal opens again too.
     /// </summary>
     /// <param name="changePassword">
     /// The three fields, under the same <c>Input.</c> prefix as 09 names them. Only their own ModelState entries
@@ -102,7 +103,21 @@ public sealed class frm000_loginModel : PageModel
                 return LocalRedirect(back);
             }
 
-            _auth.ChangePassword(actor, changePassword.CurrentPassword!, changePassword.NewPassword!);
+            try
+            {
+                _auth.ChangePassword(actor, changePassword.CurrentPassword!, changePassword.NewPassword!);
+            }
+            catch (BusinessRuleException refusal)
+            {
+                // The one rule of a password change: the current password is wrong. Said under its box, like the other
+                // errors of this form, not in the corner of the page.
+                TempData[ChangePasswordErrorsKey] = new Dictionary<string, string>
+                {
+                    [nameof(ChangePasswordInput.CurrentPassword)] = refusal.Message,
+                };
+                return LocalRedirect(back);
+            }
+
             TempData[ToastKeys.Success] = "Đã đổi mật khẩu.";
             return LocalRedirect(back);
         }, () =>

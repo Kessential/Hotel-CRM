@@ -390,6 +390,12 @@ public sealed class frm203_nv_stayModel : PageModel
             page = new PageRequest(page.Page, page.Size, nameof(BookingRow.Id), descending: true);
         }
 
+        if (From is DateTime from && To is DateTime to && to.Date < from.Date)
+        {
+            ModelState.AddModelError(nameof(To), "Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.");
+            return Page();
+        }
+
         Bookings = _stays.Search(actor, new BookingFilter(From, To, Status, Customer), page);
         Today = _clock.Now.Date;
         QuickViews = BuildQuickViews(Today);
@@ -425,6 +431,8 @@ public sealed class frm203_nv_stayModel : PageModel
         string day = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         return
         [
+            new QuickView(
+                "Tất cả", [], Status is null && From is null && To is null && string.IsNullOrEmpty(Customer)),
             new QuickView(
                 "Cần nhận phòng hôm nay",
                 new Dictionary<string, string> { ["status"] = nameof(BookingStatus.Reserved), ["from"] = day, ["to"] = day },

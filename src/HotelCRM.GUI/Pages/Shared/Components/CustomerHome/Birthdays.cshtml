@@ -22,11 +22,11 @@
                         </td>
                         <td><a class="hc-rowlink fw-semibold" asp-page="/frm201_dm_customer" asp-route-id="@birthday.CustomerId">@birthday.FullName</a></td>
                         <td class="hc-nw text-end">
-                            <a class="btn btn-outline-secondary btn-sm" href="tel:@birthday.Phone" aria-label="Gọi @birthday.FullName">
-                                <i class="bi bi-telephone" aria-hidden="true"></i> Gọi
+                            <a class="btn btn-outline-secondary btn-sm" href="tel:@birthday.Phone" title="Gọi @birthday.FullName" aria-label="Gọi @birthday.FullName">
+                                <i class="bi bi-telephone" aria-hidden="true"></i>
                             </a>
-                            <a class="btn btn-outline-secondary btn-sm" href="mailto:@birthday.Email" aria-label="Gửi email cho @birthday.FullName">
-                                <i class="bi bi-envelope" aria-hidden="true"></i> Email
+                            <a class="btn btn-outline-secondary btn-sm" href="mailto:@birthday.Email" title="Gửi email cho @birthday.FullName" aria-label="Gửi email cho @birthday.FullName">
+                                <i class="bi bi-envelope" aria-hidden="true"></i>
                             </a>
                         </td>
                     </tr>

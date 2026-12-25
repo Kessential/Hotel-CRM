@@ -18,9 +18,6 @@ namespace HotelCRM.GUI.Pages;
 /// </summary>
 public sealed class frm204_dm_rewardModel : PageModel
 {
-    /// <summary>Line under the page header when the buttons are locked.</summary>
-    public const string LockedReason = "Chỉ Admin thêm, sửa danh mục quà.";
-
     private readonly LoyaltyService _loyalty;
 
     /// <summary>Creates the page with the request's LoyaltyService.</summary>

@@ -59,6 +59,7 @@ package "Domain.Staff" {
     + ChangePassword(currentPasswordMatches, newPassword, newPasswordHash, newSalt) : void
     + SetActive(isActive, actorId) : void
     + EnsureUsernameFree(sameUsername : Employee?) : void
+    + EnsureContactFree(phoneTaken, emailTaken) : void
     + EnsureCanChangeRoleTo(newRole, activeTicketCount, actorId) : void
   }
 

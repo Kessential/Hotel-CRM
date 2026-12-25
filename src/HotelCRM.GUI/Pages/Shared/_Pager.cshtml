@@ -3,7 +3,7 @@
     string PageLink(int page) => QueryLinks.With(Context.Request, (TableQuery.PageKey, page.ToString()));
 }
 <nav class="hc-pg" aria-label="Phân trang">
-    <span>Dòng @Model.First–@Model.Last / @Fmt.Number(Model.TotalCount)</span>
+    <span>Dòng @Model.First–@Model.Last / @Fmt.Number(Model.TotalCount)@(Model.Note is null ? "" : $", {Model.Note}")</span>
     @if (Model.PageCount > 1)
     {
         @if (Model.Page > 1)

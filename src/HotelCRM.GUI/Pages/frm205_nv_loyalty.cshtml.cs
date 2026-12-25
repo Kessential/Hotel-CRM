@@ -141,16 +141,15 @@ public sealed class frm205_nv_loyaltyModel : PageModel
         return points > 0 ? "+" + Fmt.Number(points) : Fmt.Number(points);
     }
 
-    /// <summary>Badge of the "Đổi được?" column, from the answer of the reward (Q10).</summary>
-    public static StatusBadge RedeemBadge(RedemptionBlock? block)
+    /// <summary>Why a reward cannot be redeemed now (Q10), in the place of its button.</summary>
+    public static string BlockText(Reward reward, RedemptionBlock block, int balance)
     {
         return block switch
         {
-            null => new StatusBadge("Có", Tone.Success),
-            RedemptionBlock.Inactive => new StatusBadge("Ngừng áp dụng", Tone.Neutral),
-            RedemptionBlock.OutOfStock => new StatusBadge("Hết quà", Tone.Danger),
-            RedemptionBlock.TierTooLow => new StatusBadge("Chưa đủ hạng", Tone.Warning),
-            _ => new StatusBadge("Thiếu điểm", Tone.Warning),
+            RedemptionBlock.Inactive => "Ngừng áp dụng",
+            RedemptionBlock.OutOfStock => "Hết quà",
+            RedemptionBlock.TierTooLow => $"Cần hạng {reward.MinTier.Name}",
+            _ => $"Thiếu {Fmt.Number(reward.PointsCost - balance)} điểm",
         };
     }
 

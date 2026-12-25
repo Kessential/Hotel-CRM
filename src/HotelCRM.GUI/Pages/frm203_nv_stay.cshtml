@@ -2,8 +2,8 @@
 @model frm203_nv_stayModel
 @using HotelCRM.Domain.Hotel
 @{
+    ViewData["HideHeading"] = Model.Detail is not null;
     ViewData["Title"] = "Đặt phòng & lưu trú";
-    ViewData["Trace"] = "F6.2 · UC08";
     // Id of the booking table for the shared column chooser (table.js).
     const string StayTable = "stays";
     var bookings = Model.Bookings;
@@ -22,36 +22,38 @@
 
 @if (Model.Detail is { } stay)
 {
-    @* Stay detail (09-giao-dien.md 1, "Master-Detail"): back link with the action on the right, the card, then the services. *@
     bool inHouse = stay.Status == BookingStatus.CheckedIn;
-    <div class="hc-dtop">
-        <a class="hc-back" asp-page="/frm203_nv_stay" asp-route-id="">‹ Đặt phòng &amp; lưu trú</a>
-        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-service-use"
-                data-hc-title="Ghi nhận dịch vụ cho đặt phòng @stay.Id" data-hc-values="@frm203_nv_stayModel.ServiceDefaults(Model.Usages.Count)"
-                disabled="@(!inHouse)"
-                aria-describedby="@(inHouse ? null : "service-use-locked")">
-            <i class="bi bi-plus-lg" aria-hidden="true"></i> Ghi nhận dịch vụ
-        </button>
-    </div>
-    <div class="hc-dcard">
-        <h2 class="hc-dname">Đặt phòng @stay.Id · @stay.CustomerName</h2>
-        <dl class="hc-dinfo">
-            <div><dt>Phòng</dt><dd class="hc-mono">@stay.RoomNumber · @stay.RoomTypeName</dd></div>
+    <a class="hc-back" asp-page="/frm203_nv_stay" asp-route-id="">‹ Đặt phòng &amp; lưu trú</a>
+    <section class="card hc-head">
+        <div class="hc-head-top">
+            <div>
+                <h1 class="text-break">@stay.CustomerName <partial name="_StatusBadge" model="frm203_nv_stayModel.Badge(stay.Status)" /></h1>
+                <p class="hc-sub">Đặt phòng @stay.Id</p>
+            </div>
+            <div class="hc-head-act">
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-service-use"
+                        data-hc-values="@frm203_nv_stayModel.ServiceDefaults(Model.Usages.Count)"
+                        disabled="@(!inHouse)" aria-describedby="@(inHouse ? null : "service-use-note")">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i> Ghi nhận dịch vụ
+                </button>
+            </div>
+        </div>
+        <dl class="hc-facts">
+            <div><dt>Phòng</dt><dd>@stay.RoomNumber, @stay.RoomTypeName</dd></div>
             <div><dt>Ngày nhận</dt><dd>@Fmt.Date(stay.CheckInDate)</dd></div>
             <div><dt>Ngày trả</dt><dd>@Fmt.Date(stay.CheckOutDate)</dd></div>
             <div><dt>Số đêm</dt><dd>@Fmt.Number(stay.Nights)</dd></div>
-            <div><dt>Trạng thái</dt><dd><partial name="_StatusBadge" model="frm203_nv_stayModel.Badge(stay.Status)" /></dd></div>
+            <div><dt>Giá/đêm</dt><dd>@Fmt.Money(stay.RatePerNight) đ</dd></div>
+            <div><dt>Tiền phòng</dt><dd>@Fmt.Money(stay.Amount) đ</dd></div>
         </dl>
-    </div>
+    </section>
     @if (!inHouse)
     {
-        <p class="hc-locked" id="service-use-locked">
-            <i class="bi bi-lock" aria-hidden="true"></i> Chỉ ghi nhận dịch vụ khi khách đang ở ("Đang ở").
-        </p>
+        <p class="hc-note" id="service-use-note">Chỉ ghi nhận dịch vụ khi khách đang ở.</p>
     }
 
     <div class="card">
-        <h2 class="hc-map-title px-3 pt-3">Dịch vụ đã dùng</h2>
+        <h2 class="hc-map-title px-3 py-3">Dịch vụ đã dùng</h2>
         <div class="hc-tw">
             <table class="hc-t">
                 <thead>
@@ -69,7 +71,7 @@
                     {
                         <tr>
                             <td>@Fmt.DateAndTime(usage.UsedAt)</td>
-                            <td class="fw-semibold">@usage.ServiceName</td>
+                            <td class="fw-medium">@usage.ServiceName</td>
                             <td>@usage.Category</td>
                             <td class="num">@Fmt.Number(usage.Quantity)</td>
                             <td class="num">@Fmt.Money(usage.UnitPrice)</td>
@@ -111,7 +113,7 @@
                     </select>
                     <hc-error for="ServiceForm.ServiceId" />
                 </div>
-                <div class="col-6">
+                <div class="col-12">
                     <label asp-for="ServiceForm.Quantity" class="form-label">Số lượng</label>
                     <input asp-for="ServiceForm.Quantity" class="form-control" min="1" max="1000" />
                     <hc-error for="ServiceForm.Quantity" />
@@ -130,7 +132,8 @@ else
     </div>
     <div>
         <label class="form-label" for="to">Đến ngày</label>
-        <input type="date" class="form-control" id="to" name="to" value="@Day(Model.To)" />
+        <input asp-for="To" type="date" class="form-control" id="to" name="to" value="@Day(Model.To)" />
+        <hc-error for="To" />
     </div>
     <div>
         <label class="form-label" for="status">Trạng thái</label>
@@ -146,29 +149,28 @@ else
         <label class="form-label" for="customer">Khách</label>
         <input class="form-control" id="customer" name="customer" value="@Model.Customer" placeholder="Tên hoặc SĐT" />
     </div>
-    <partial name="_FilterActions" />
+    <partial name="_FilterActions" model="StayTable" />
 </form>
 
 @* A refused request shows the page without its data. *@
 @if (bookings is not null)
 {
     <div class="card">
-        @* Quick views on the left; the column menu opens leftwards from its button, so it sits at the right end. *@
-        <div class="hc-tb">
-            <nav class="hc-quick" aria-label="Xem nhanh">
-                @foreach (var view in Model.QuickViews)
-                {
-                    <a class="hc-quick-link" asp-page="/frm203_nv_stay" asp-all-route-data="view.Query"
+        @* The quick views are links that set the filters, drawn as the tabs of the other pages. *@
+        <ul class="nav nav-tabs" aria-label="Xem nhanh">
+            @foreach (var view in Model.QuickViews)
+            {
+                <li class="nav-item">
+                    <a class="nav-link @(view.Active ? "active" : null)" asp-page="/frm203_nv_stay" asp-route-id="" asp-all-route-data="view.Query"
                        aria-current="@(view.Active ? "true" : null)">@view.Label</a>
-                }
-            </nav>
-            <partial name="_ColumnChooser" model="StayTable" />
-        </div>
+                </li>
+            }
+        </ul>
         <div class="hc-tw">
             <table class="hc-t" data-hc-table="stays">
                 <thead>
                     <tr>
-                        <partial name="_SortHeader" model='new SortHeader("Id", "Mã ĐP", bookings.Request, Numeric: true)' />
+                        <partial name="_SortHeader" model='new SortHeader("Id", "Mã", bookings.Request)' />
                         <partial name="_SortHeader" model='new SortHeader("CustomerName", "Khách", bookings.Request)' />
                         <partial name="_SortHeader" model='new SortHeader("RoomNumber", "Phòng", bookings.Request)' />
                         @* Room type, nights and nightly price are hidden at first so the grid fits 1280px; the column menu shows them. *@
@@ -186,9 +188,9 @@ else
                     @foreach (var row in bookings.Items)
                     {
                         <tr>
-                            <td data-col="Id" class="num"><a class="hc-rowlink" asp-page="/frm203_nv_stay" asp-route-id="@row.Id">@row.Id</a></td>
-                            <td data-col="CustomerName" class="fw-semibold">@row.CustomerName</td>
-                            <td data-col="RoomNumber" class="hc-mono">@row.RoomNumber</td>
+                            <td data-col="Id"><a class="hc-rowlink" asp-page="/frm203_nv_stay" asp-route-id="@row.Id">@row.Id</a></td>
+                            <td data-col="CustomerName" class="fw-medium">@row.CustomerName</td>
+                            <td data-col="RoomNumber" class="hc-tnum">@row.RoomNumber</td>
                             <td data-col="RoomTypeName">@row.RoomTypeName</td>
                             <td data-col="CheckInDate">@Fmt.Date(row.CheckInDate)</td>
                             <td data-col="CheckOutDate">
@@ -243,7 +245,7 @@ else
         bool picked = Model.Input.CustomerId is not null;
         bool noCustomer = ViewData.ModelState.TryGetValue("Input.CustomerId", out var entry) && entry.Errors.Count > 0;
     }
-    <h3 class="h6 fw-semibold">1. Khách</h3>
+    <h3 class="h6 fw-medium">1. Khách</h3>
     <div class="row g-3 mb-4">
         <div class="col-12">
             <div data-booking="search" class="@(picked ? "d-none" : "")">
@@ -263,14 +265,14 @@ else
         </div>
     </div>
 
-    <h3 class="h6 fw-semibold">2. Phòng</h3>
+    <h3 class="h6 fw-medium">2. Phòng</h3>
     <div class="row g-3">
-        <div class="col-6">
+        <div class="col-12 col-sm-6">
             <label asp-for="Input.CheckInDate" class="form-label">Ngày nhận</label>
             <input asp-for="Input.CheckInDate" type="date" class="form-control" />
             <hc-error for="Input.CheckInDate" />
         </div>
-        <div class="col-6">
+        <div class="col-12 col-sm-6">
             <label asp-for="Input.CheckOutDate" class="form-label">Ngày trả</label>
             <input asp-for="Input.CheckOutDate" type="date" class="form-control" />
             <hc-error for="Input.CheckOutDate" />

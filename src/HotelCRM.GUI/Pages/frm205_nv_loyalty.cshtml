@@ -1,11 +1,11 @@
 @page
 @model frm205_nv_loyaltyModel
+@using HotelCRM.Domain.Customers
 @using HotelCRM.Domain.Loyalty
-@using HotelCRM.GUI.Customers
 @{
     var account = Model.Account;
     ViewData["Title"] = account is null ? "Sổ điểm & đổi quà" : account.Customer.FullName;
-    ViewData["Trace"] = "F7.2 · UC09";
+    ViewData["HideHeading"] = account is not null;
 }
 
 @if (account is null)
@@ -13,12 +13,12 @@
     var customers = Model.Customers;
 
     <form method="get" class="hc-filter">
-        <div>
+        <div class="hc-grow">
             <label class="form-label" for="keyword">Từ khóa</label>
             <input class="form-control" id="keyword" name="keyword" value="@Model.Keyword"
                    placeholder="Tên, SĐT, email, giấy tờ" />
         </div>
-        <partial name="_FilterActions" />
+        <partial name="_FilterActions" model="null" />
     </form>
 
     @* A refused request shows the page without its data. *@
@@ -29,7 +29,7 @@
                 <table class="hc-t">
                     <thead>
                         <tr>
-                            <partial name="_SortHeader" model='new SortHeader("Id", "Mã KH", customers.Request, Numeric: true)' />
+                            <partial name="_SortHeader" model='new SortHeader("Id", "Mã", customers.Request)' />
                             <partial name="_SortHeader" model='new SortHeader("FullName", "Họ tên", customers.Request)' />
                             <partial name="_SortHeader" model='new SortHeader("Phone", "SĐT", customers.Request)' />
                             <partial name="_SortHeader" model='new SortHeader("TierName", "Hạng", customers.Request)' />
@@ -39,10 +39,10 @@
                         @foreach (var customer in customers.Items)
                         {
                             <tr>
-                                <td class="num"><a class="hc-rowlink hc-mono fw-semibold" asp-page="/frm205_nv_loyalty" asp-route-id="@customer.Id">@customer.Id</a></td>
-                                <td><a class="hc-rowlink fw-semibold" asp-page="/frm205_nv_loyalty" asp-route-id="@customer.Id">@customer.FullName</a></td>
-                                <td class="hc-mono">@customer.Phone</td>
-                                <td><partial name="_StatusBadge" model="CustomerBadges.Tier(customer.TierName)" /></td>
+                                <td><a class="hc-rowlink fw-medium" asp-page="/frm205_nv_loyalty" asp-route-id="@customer.Id">@customer.Id</a></td>
+                                <td><a class="hc-rowlink fw-medium" asp-page="/frm205_nv_loyalty" asp-route-id="@customer.Id">@customer.FullName</a></td>
+                                <td class="hc-tnum">@customer.Phone</td>
+                                <td><partial name="_TierBadge" model="customer.TierName" /></td>
                             </tr>
                         }
                         @if (customers.Items.Count == 0)
@@ -60,32 +60,36 @@ else
 {
     var tier = account.Customer.Tier;
     var offers = Model.Rewards.Select(reward => (Reward: reward, Block: reward.FindRedeemBlock(tier, account.Balance))).ToList();
-    var tiles = new[]
-    {
-        new StatTile("Điểm đã tích", Fmt.Number(account.Customer.LifetimePoints), "graph-up-arrow"),
-        new StatTile("Số dư", Fmt.Number(account.Balance), "star"),
-    };
+    // How far the points earned are on the way from this tier to the next; full at the top tier.
+    MembershipTier? next = tier.Next();
+    int earned = account.Customer.LifetimePoints;
+    int percent = next is null ? 100 : Math.Clamp((earned - tier.MinPoints) * 100 / (next.MinPoints - tier.MinPoints), 0, 100);
     string Active(string tab) => Model.Tab == tab ? "active" : "";
     string Shown(string tab) => Model.Tab == tab ? "show active" : "";
 
-    <div class="hc-dtop">
-        <a class="hc-back" asp-page="/frm205_nv_loyalty" asp-route-id="">‹ Chọn khách</a>
-    </div>
-    <div class="hc-dcard">
-        <span class="hc-dcode">@account.Customer.Id</span>
-        <h2 class="hc-dname">@account.Customer.FullName</h2>
-        <partial name="_StatusBadge" model="CustomerBadges.Tier(tier.Name)" />
-    </div>
-
-    <div class="hc-stats">
-        @foreach (var tile in tiles)
-        {
-            <partial name="_StatTile" model="tile" />
-        }
-    </div>
+    <a class="hc-back" asp-page="/frm205_nv_loyalty" asp-route-id="">‹ Chọn khách khác</a>
+    <section class="card hc-head">
+        <div class="hc-head-top">
+            <div>
+                <h1 class="text-break">@account.Customer.FullName <partial name="_TierBadge" model="tier.Name" /></h1>
+                <p class="hc-sub">Mã khách @account.Customer.Id, SĐT @account.Customer.Phone</p>
+            </div>
+            <div class="text-end">
+                <span class="hc-sub">Điểm còn dùng được</span>
+                <b class="hc-big">@Fmt.Number(account.Balance)</b>
+            </div>
+        </div>
+        <div class="px-4 pb-4">
+            <div class="d-flex justify-content-between hc-sub mb-2">
+                <span>Đã tích @Fmt.Number(earned) điểm</span>
+                <span>@(next is null ? "Hạng cao nhất" : $"Còn {Fmt.Number(Math.Max(0, next.MinPoints - earned))} điểm để lên {next.Name}")</span>
+            </div>
+            <span class="hc-meter w-100" role="progressbar" aria-label="Tiến độ lên hạng" aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100"><span style="width: @percent%"></span></span>
+        </div>
+    </section>
 
     <div class="card">
-        <ul class="nav nav-tabs px-3 pt-2" role="tablist">
+        <ul class="nav nav-tabs" role="tablist">
             <li class="nav-item" role="presentation">
                 <button class="nav-link @Active(frm205_nv_loyaltyModel.LedgerTab)" id="tab-ledger" data-bs-toggle="tab" data-bs-target="#pane-ledger"
                         type="button" role="tab" aria-controls="pane-ledger">Sổ điểm (@account.Ledger.Count)</button>
@@ -132,12 +136,6 @@ else
             </div>
 
             <div class="tab-pane fade @Shown(frm205_nv_loyaltyModel.RedeemTab)" id="pane-redeem" role="tabpanel" aria-labelledby="tab-redeem">
-                @if (offers.Any(offer => offer.Block is not null))
-                {
-                    <p class="hc-locked m-3">
-                        <i class="bi bi-lock" aria-hidden="true"></i> Nút "Đổi quà" bị khóa ở quà khách chưa đổi được; lý do ở cột "Đổi được?".
-                    </p>
-                }
                 <div class="hc-tw">
                     <table class="hc-t">
                         <thead>
@@ -146,7 +144,6 @@ else
                                 <th class="num">Điểm quy đổi</th>
                                 <th>Hạng tối thiểu</th>
                                 <th class="num">Còn</th>
-                                <th>Đổi được?</th>
                                 <th><span class="visually-hidden">Thao tác</span></th>
                             </tr>
                         </thead>
@@ -154,21 +151,26 @@ else
                             @foreach (var (reward, block) in offers)
                             {
                                 <tr>
-                                    <td class="fw-semibold">@reward.Name</td>
+                                    <td class="fw-medium">@reward.Name</td>
                                     <td class="num">@Fmt.Number(reward.PointsCost)</td>
-                                    <td>@reward.MinTier.Name</td>
+                                    <td><partial name="_TierBadge" model="reward.MinTier.Name" /></td>
                                     <td class="num">@Fmt.Number(reward.Quantity)</td>
-                                    <td id="offer-@reward.Id"><partial name="_StatusBadge" model="frm205_nv_loyaltyModel.RedeemBadge(block)" /></td>
                                     <td class="hc-nw text-end">
-                                        <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#m-redeem-@reward.Id"
-                                                data-hc-values="@frm205_nv_loyaltyModel.RedeemValues(reward, account.Redemptions.Count)"
-                                                disabled="@(block is not null)" aria-describedby="offer-@reward.Id">Đổi quà</button>
+                                        @if (block is null)
+                                        {
+                                            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#m-redeem-@reward.Id"
+                                                    data-hc-values="@frm205_nv_loyaltyModel.RedeemValues(reward, account.Redemptions.Count)">Đổi quà</button>
+                                        }
+                                        else
+                                        {
+                                            <span class="hc-sub">@frm205_nv_loyaltyModel.BlockText(reward, block.Value, account.Balance)</span>
+                                        }
                                     </td>
                                 </tr>
                             }
                             @if (offers.Count == 0)
                             {
-                                <tr><td colspan="6" class="hc-empty">Chưa có quà trong danh mục.</td></tr>
+                                <tr><td colspan="5" class="hc-empty">Chưa có quà trong danh mục.</td></tr>
                             }
                         </tbody>
                     </table>
@@ -180,7 +182,7 @@ else
                     <table class="hc-t">
                         <thead>
                             <tr>
-                                <th class="num">Mã</th>
+                                <th>Mã</th>
                                 <th>Ngày</th>
                                 <th>Quà</th>
                                 <th class="num">Điểm đã đổi</th>
@@ -192,15 +194,17 @@ else
                             @foreach (var row in account.Redemptions)
                             {
                                 <tr>
-                                    <td class="num">@row.Id</td>
+                                    <td>@row.Id</td>
                                     <td>@Fmt.DateAndTime(row.RedeemedAt)</td>
                                     <td>@row.RewardName</td>
                                     <td class="num">@Fmt.Number(row.PointsSpent)</td>
-                                    <td id="redemption-@row.Id"><partial name="_StatusBadge" model="frm205_nv_loyaltyModel.RedemptionBadge(row.Status)" /></td>
+                                    <td><partial name="_StatusBadge" model="frm205_nv_loyaltyModel.RedemptionBadge(row.Status)" /></td>
                                     <td class="hc-nw text-end">
-                                        <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#m-cancel"
-                                                data-hc-title="Hủy lượt đổi @row.Id (@row.RewardName)?" data-hc-values="@frm205_nv_loyaltyModel.CancelValues(row)"
-                                                disabled="@(row.Status == RedemptionStatus.Cancelled)" aria-describedby="redemption-@row.Id">Hủy lượt đổi</button>
+                                        @if (row.Status != RedemptionStatus.Cancelled)
+                                        {
+                                            <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#m-cancel"
+                                                    data-hc-title="Hủy lượt đổi @row.Id (@row.RewardName)?" data-hc-values="@frm205_nv_loyaltyModel.CancelValues(row)">Hủy lượt đổi</button>
+                                        }
                                     </td>
                                 </tr>
                             }

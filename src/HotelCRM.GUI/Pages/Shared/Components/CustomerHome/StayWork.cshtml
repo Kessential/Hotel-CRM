@@ -5,6 +5,8 @@
     {
         (Title: "Cần trả phòng (hôm nay, quá hạn)", Count: Model.DueOut.Count, Rows: Model.DueOut,
             Empty: "Không có khách cần trả phòng."),
+        (Title: "Khách đến trễ", Count: Model.LateArrivals.Count, Rows: Model.LateArrivals,
+            Empty: "Không có khách đến trễ."),
         (Title: "Khách nhận phòng hôm nay", Count: Model.ArrivingToday.Count, Rows: Model.ArrivingToday,
             Empty: "Hôm nay không có khách nhận phòng."),
         (Title: "Khách đang ở", Count: Model.InHouseCount, Rows: Model.InHouse, Empty: "Không có khách đang ở."),
@@ -31,7 +33,7 @@
                     @foreach (var booking in group.Rows)
                     {
                         <tr>
-                            <td class="hc-mono fw-semibold">@booking.RoomNumber</td>
+                            <td class="hc-tnum fw-semibold">@booking.RoomNumber</td>
                             <td>@booking.CustomerName</td>
                             <td>@Fmt.Date(booking.CheckOutDate)</td>
                         </tr>

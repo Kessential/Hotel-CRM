@@ -26,18 +26,6 @@ namespace HotelCRM.GUI.Pages;
 /// </remarks>
 public sealed class frm104_nv_ticket_processModel : PageModel
 {
-    /// <summary>Lock line when nobody holds the ticket yet, for an employee who cannot assign it.</summary>
-    public const string UnassignedReason = "Phiếu chưa được phân công; Quản lý sẽ giao cho nhân viên xử lý.";
-
-    /// <summary>The same line for Quản lý and Admin, who assign it from this page.</summary>
-    public const string UnassignedAssignReason = "Phiếu chưa được phân công; bấm \"Phân công\" để giao cho nhân viên.";
-
-    /// <summary>Lock line when the employee is not the one the ticket is assigned to.</summary>
-    public const string NotAssigneeReason = "Chỉ nhân viên được giao mới bắt đầu, giải quyết được phiếu yêu cầu này.";
-
-    /// <summary>Lock line of "Đóng phiếu" and "Mở lại" for the agent and the front desk.</summary>
-    public const string CloseReason = "Chỉ Quản lý và Quản trị hệ thống đóng, mở lại phiếu yêu cầu.";
-
     private readonly TicketService _tickets;
     private readonly IClock _clock;
     private readonly BusinessSettings _settings;
@@ -56,14 +44,20 @@ public sealed class frm104_nv_ticket_processModel : PageModel
     /// <summary>Time the page was loaded, for the SLA labels.</summary>
     public DateTime Now { get; private set; }
 
-    /// <summary>Why "Bắt đầu xử lý" and "Đã giải quyết" are locked; null when they are not.</summary>
-    public string? WorkLock { get; private set; }
+    /// <summary>Whether the employee may start or resolve this ticket: its agent, or the administrator (Q6).</summary>
+    public bool CanWork { get; private set; }
 
-    /// <summary>Why "Đóng phiếu" is locked; null when it is not.</summary>
-    public string? CloseLock { get; private set; }
+    /// <summary>Whether the employee may close and reopen tickets (Q6).</summary>
+    public bool CanFinish { get; private set; }
 
-    /// <summary>Why "Mở lại" is locked; null when it is not.</summary>
-    public string? ReopenLock { get; private set; }
+    /// <summary>Whether the days to reopen the resolved ticket are over (Q1); the button is then locked.</summary>
+    public bool ReopenExpired { get; private set; }
+
+    /// <summary>What the ticket waits for, or why an action is locked; null when the buttons say enough.</summary>
+    public string? Note { get; private set; }
+
+    /// <summary>The list of the menu entry (no ticket in the address): what waits for this employee, by reason.</summary>
+    public IReadOnlyList<TodoTab> TodoTabs { get; private set; } = [];
 
     /// <summary>Field of the resolve modal.</summary>
     public ResolveInput ResolveForm { get; set; } = new();
@@ -87,25 +81,14 @@ public sealed class frm104_nv_ticket_processModel : PageModel
     public TicketLogRow? LastReopen { get; private set; }
 
     /// <summary>
-    /// The ticket of <paramref name="id"/>. Without one (the menu entry), frm103 opens with the list of the role:
-    /// tickets waiting to be closed for whoever closes them, the agent's own unfinished tickets otherwise.
+    /// The ticket of <paramref name="id"/>. Without one (the menu entry), the tickets waiting for the employee: to close,
+    /// to assign and overdue for whoever follows up, their own unfinished ones for an agent.
     /// A refusal (unknown ticket) goes back to frm103 with the toast.
     /// </summary>
     public IActionResult OnGet(int? id)
     {
-        return ErrorHandler.Run(this, () =>
-        {
-            if (id is null)
-            {
-                Employee actor = HttpContext.GetActor();
-                return actor.CanClose()
-                    ? RedirectToPage("/frm103_nv_ticket_search", new { state = ResolvedState.StateName })
-                    : RedirectToPage("/frm103_nv_ticket_search",
-                        new { agent = actor.Id, state = frm103_nv_ticket_searchModel.ActiveStates });
-            }
-
-            return ShowPage(id.Value);
-        }, () => RedirectToPage("/frm103_nv_ticket_search"));
+        return ErrorHandler.Run(
+            this, () => id is null ? ShowList() : ShowPage(id.Value), () => RedirectToPage("/frm103_nv_ticket_search"));
     }
 
     /// <summary>"Bắt đầu xử lý" → <see cref="TicketService.Start"/>.</summary>
@@ -236,6 +219,18 @@ public sealed class frm104_nv_ticket_processModel : PageModel
         return JsonSerializer.Serialize(values);
     }
 
+    private IActionResult ShowList()
+    {
+        Employee actor = HttpContext.GetActor();
+        Now = _clock.Now;
+        ILookup<TodoReason, TodoTicketRow> rows = _tickets.GetTodoList(actor).ToLookup(row => row.Reason);
+        (TodoReason Reason, string Label)[] tabs = actor.CanAssign()
+            ? [(TodoReason.AwaitingClosure, "Chờ đóng"), (TodoReason.Unassigned, "Chưa phân công"), (TodoReason.Overdue, "Quá hạn")]
+            : [(TodoReason.Assigned, "Phiếu của tôi")];
+        TodoTabs = tabs.Select(tab => new TodoTab(tab.Reason, tab.Label, rows[tab.Reason].ToList())).ToList();
+        return Page();
+    }
+
     private IActionResult ShowPage(int id)
     {
         Employee actor = HttpContext.GetActor();
@@ -245,18 +240,14 @@ public sealed class frm104_nv_ticket_processModel : PageModel
         int? assigned = Detail.Ticket.AssignedAgentId;
         CanAssign = actor.CanAssign() && Detail.Ticket.State.IsActive;
         AutoPreview = CanAssign ? _tickets.PreviewAutoAssign(actor, id) : null;
-        WorkLock = assigned is null ? (CanAssign ? UnassignedAssignReason : UnassignedReason)
-            : actor.CanWorkOn(assigned) ? null : NotAssigneeReason;
+        CanWork = actor.CanWorkOn(assigned);
+        CanFinish = actor.CanClose() && actor.CanReopen();
         // A reopened ticket is handled again but still carries its previous resolution (ResolvedAt is kept).
         LastReopen = Detail.Ticket.State.Name == InProgressState.StateName && Detail.Ticket.ResolvedAt is not null
             ? Detail.Log.FirstOrDefault(line => line.Action == TicketAction.Reopen)
             : null;
-        CloseLock = actor.CanClose() ? null : CloseReason;
-        ReopenLock = !actor.CanReopen()
-            ? CloseReason
-            : Now > Detail.ReopenDeadline
-                ? $"Đã quá {_settings.ReopenDays} ngày sau khi giải quyết (hạn {Fmt.DateAndTime(Detail.ReopenDeadline!.Value)}). Khách phản ánh lại thì lập phiếu mới."
-                : null;
+        ReopenExpired = Detail.ReopenDeadline is DateTime deadline && Now > deadline;
+        Note = NoteOf(Detail, assigned is null);
         if (ReopenForm.AgentId is null && assigned is not null)
         {
             ReopenForm.AgentId = assigned;
@@ -265,12 +256,39 @@ public sealed class frm104_nv_ticket_processModel : PageModel
         return Page();
     }
 
+    // One line under the head of the page. A right the employee does not have is not explained button by button: the line
+    // says who does the next step instead.
+    private string? NoteOf(TicketDetail detail, bool unassigned)
+    {
+        switch (detail.Ticket.State.Name)
+        {
+            case OpenState.StateName when unassigned:
+                return CanAssign
+                    ? "Phiếu chưa được phân công; bấm \"Phân công\" để giao cho nhân viên."
+                    : "Phiếu chưa được phân công; Quản lý sẽ giao cho nhân viên xử lý.";
+            case OpenState.StateName or InProgressState.StateName:
+                return CanWork ? null : $"{detail.AssignedAgentName} đang giữ phiếu và sẽ xử lý.";
+            case ResolvedState.StateName when !CanFinish:
+                return "Đã giải quyết, chờ Quản lý đóng phiếu.";
+            case ResolvedState.StateName:
+                string until = Fmt.DateAndTime(detail.ReopenDeadline!.Value);
+                return ReopenExpired
+                    ? $"Đã quá {_settings.ReopenDays} ngày sau khi giải quyết (hạn {until}) nên không mở lại được. Khách phản ánh lại thì lập phiếu mới."
+                    : $"Mở lại được đến {until}.";
+            default:
+                return "Phiếu đã đóng, không thay đổi được nữa.";
+        }
+    }
+
     // After a refused POST the page and its modal are drawn again. If even loading is refused (the ticket does
     // not exist), go back to the list.
     private IActionResult ShowPageAfterRefusal(int id)
     {
         return ErrorHandler.Run(this, () => ShowPage(id), () => RedirectToPage("/frm103_nv_ticket_search"));
     }
+
+    /// <summary>One tab of the list: the reason the tickets wait for, its caption and the tickets.</summary>
+    public sealed record TodoTab(TodoReason Reason, string Label, IReadOnlyList<TodoTicketRow> Rows);
 
     /// <summary>Field of the resolve modal (UC04 B).</summary>
     public sealed class ResolveInput

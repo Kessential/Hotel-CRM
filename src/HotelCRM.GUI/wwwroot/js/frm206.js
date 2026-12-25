@@ -2,12 +2,18 @@
 const campaignModal = document.getElementById("m-campaign");
 
 function clearCampaignPreview() {
-    document.getElementById("campaign-preview")?.remove();
+    campaignModal.querySelectorAll("[data-hc-preview]").forEach(e => e.remove());
+    campaignModal.querySelector(".hc-preview")?.classList.remove("hc-preview");
     document.getElementById("Input_CustomerIds").value = "";
     document.getElementById("Input_PreviewedFor").value = "";
     campaignModal.querySelector(".modal-footer button[type=submit]").disabled = true;
 }
 
-document.getElementById("Input_SegmentCode").addEventListener("change", clearCampaignPreview);
-document.getElementById("Input_StartDate").addEventListener("input", clearCampaignPreview);
+// By name, not by Id: date.js and combo.js put a box of their own over the field, and a date picked in the calendar
+// reaches the page only as "change" of the field that keeps the name.
+campaignModal.addEventListener("change", e => {
+    if (e.target.name === "Input.SegmentCode" || e.target.name === "Input.StartDate") {
+        clearCampaignPreview();
+    }
+});
 campaignModal.addEventListener("hidden.bs.modal", clearCampaignPreview);

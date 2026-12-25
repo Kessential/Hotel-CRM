@@ -4,6 +4,7 @@ using System.Text.Json;
 using HotelCRM.BLL.Services;
 using HotelCRM.Domain.Common;
 using HotelCRM.Domain.Customers;
+using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Paging;
 using HotelCRM.Domain.Staff;
 using HotelCRM.GUI.Ui;
@@ -36,13 +37,17 @@ public sealed class frm201_dm_customerModel : PageModel
     public const string TicketTab = "tickets";
 
     private const int CitizenIdLength = 12;
+    private const int PassportMinLength = 6;
+    private const int PassportMaxLength = 9;
 
     private readonly CustomerService _customers;
+    private readonly IClock _clock;
 
-    /// <summary>Creates the page with the request's CustomerService.</summary>
-    public frm201_dm_customerModel(CustomerService customers)
+    /// <summary>Creates the page with the request's CustomerService and the app clock, for the date of birth.</summary>
+    public frm201_dm_customerModel(CustomerService customers, IClock clock)
     {
         _customers = customers;
+        _clock = clock;
     }
 
     /// <summary>Filter: part of the name, phone, email or identity number.</summary>
@@ -90,14 +95,6 @@ public sealed class frm201_dm_customerModel : PageModel
     public Dictionary<string, string> ListQuery => Request.Query
         .Where(pair => pair.Key is not ("handler" or "id"))
         .ToDictionary(pair => pair.Key, pair => pair.Value.ToString());
-
-    /// <summary>Why buttons are locked, or null when none is.</summary>
-    public string? LockedReason => (CanEdit, CanDelete) switch
-    {
-        (false, _) => "Chỉ Admin, Quản lý, Lễ tân thêm, sửa khách và ghi tương tác; chỉ Admin, Quản lý xóa khách.",
-        (true, false) => "Chỉ Admin, Quản lý xóa khách.",
-        _ => null,
-    };
 
     /// <summary>Every tier name, lowest first, for the filter.</summary>
     public static IEnumerable<string> TierNames
@@ -262,6 +259,20 @@ public sealed class frm201_dm_customerModel : PageModel
         if (vietnamese && identity.Length > 0 && (identity.Length != CitizenIdLength || !identity.All(char.IsAsciiDigit)))
         {
             ModelState.AddModelError($"{nameof(Input)}.{nameof(input.IdentityNumber)}", "Số CCCD gồm đúng 12 chữ số.");
+        }
+
+        // Small letters are accepted: the Domain stores the number in capitals.
+        bool foreign = !vietnamese && !string.IsNullOrWhiteSpace(input.Nationality);
+        if (foreign && identity.Length > 0
+            && (identity.Length is < PassportMinLength or > PassportMaxLength || !identity.All(char.IsAsciiLetterOrDigit)))
+        {
+            ModelState.AddModelError($"{nameof(Input)}.{nameof(input.IdentityNumber)}",
+                $"Số hộ chiếu gồm {PassportMinLength} đến {PassportMaxLength} ký tự, chỉ chữ A–Z và số.");
+        }
+
+        if (input.DateOfBirth?.Date > _clock.Now.Date)
+        {
+            ModelState.AddModelError($"{nameof(Input)}.{nameof(input.DateOfBirth)}", "Ngày sinh không được sau ngày hiện tại.");
         }
     }
 

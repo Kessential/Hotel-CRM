@@ -223,6 +223,7 @@ package "BLL (TV1)" {
     + GetActiveRooms(customerId) : IReadOnlyDictionary<int, string>
     + PreviewDueAt(typeKey, customerId, priority) : DueAtPreview
     + GetAgentLoads() : IReadOnlyList<AgentLoadRow>
+    + GetLockedHolders() : IReadOnlyList<AgentLoadRow>
     + Search(actor, filter, page) : TicketSearchResult<TicketRow>
     + GetDetail(actor, ticketId) : TicketDetail
     + GetTodoList(actor) : IReadOnlyList<TodoTicketRow>
