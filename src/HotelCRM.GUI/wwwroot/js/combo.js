@@ -252,6 +252,13 @@
             }
         });
 
+        // Chặn trình duyệt thu gọn vùng chọn khi nhả chuột trên ô đang đóng
+        text.addEventListener("mouseup", function (e) {
+            if (list.hidden && document.activeElement === text) {
+                e.preventDefault();
+            }
+        });
+
         // Mở toàn bộ danh sách khi nhấn vào ô đang đóng
         text.addEventListener("click", function () {
             if (list.hidden) {
