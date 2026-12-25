@@ -70,8 +70,8 @@ public sealed class frm208_dm_serviceModel : PageModel
     }
 
     /// <summary>
-    /// Badge of the "Trạng thái" column, only for a service no longer offered: most services are offered, and a
-    /// green badge on every row would hide the few that are not. Null for an offered service.
+    /// Returns the badge for the "Trạng thái" column based on service.IsActive:
+    /// "Đang cung cấp" when true, or "Ngừng cung cấp" when false.
     /// </summary>
     public static StatusBadge ActiveBadge(HotelService service)
     {
