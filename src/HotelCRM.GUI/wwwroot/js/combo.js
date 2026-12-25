@@ -63,6 +63,7 @@
         }
 
         // Giữ select gốc để bảo toàn dữ liệu và các sự kiện của form
+        const hadFocus = document.activeElement === select;
         select.setAttribute("aria-hidden", "true");
         select.tabIndex = -1;
         select.before(wrap);
@@ -368,8 +369,8 @@
         // Hiển thị dữ liệu ban đầu từ select gốc
         sync();
 
-        // Chuyển focus sang ô nhập nếu select đang được focus
-        if (document.activeElement === select) {
+        // Chuyển focus từ select gốc sang ô nhập sau khi khởi tạo
+        if (hadFocus) {
             text.focus();
         }
     }
