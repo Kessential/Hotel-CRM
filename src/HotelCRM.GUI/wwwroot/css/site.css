@@ -548,15 +548,6 @@ h3,
     white-space: nowrap;
 }
 
-/* Table toolbar: row count on the left, column chooser on the right. */
-.hc-tb {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 16px;
-}
-
 /* Quick views in the table bar (frm203): links that set the filters; the one on screen is filled navy. */
 
 
