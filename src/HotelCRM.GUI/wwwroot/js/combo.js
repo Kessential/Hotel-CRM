@@ -40,6 +40,7 @@
         const icon = element("i", "bi bi-chevron-down");
         const list = element("div", "hc-pick-list");
         const id = select.id || `hc-combo-${number}`;
+        let filter = "";
 
         // Thiết lập ô nhập tìm kiếm
         text.type = "text";
@@ -141,6 +142,7 @@
 
         // Xây dựng và hiển thị danh sách theo từ khóa
         function open(typed) {
+            filter = typed;
             list.replaceChildren();
             let group = null;
             const options = Array.from(select.options);
@@ -337,7 +339,22 @@
         select.addEventListener("change", sync);
 
         // Theo dõi thay đổi option và trạng thái validation
-        const observer = new MutationObserver(sync);
+        const observer = new MutationObserver(function (records) {
+            const optionsChanged = records.some(record => record.type === "childList");
+            if (optionsChanged && !list.hidden &&
+                rows().some(row => !select.contains(row.option))) {
+                close();
+                return;
+            }
+            if (optionsChanged && !list.hidden) {
+                if (filter === "") {
+                    const selected = select.selectedOptions[0];
+                    text.value = selected ? selected.textContent.trim() : "";
+                }
+                open(filter);
+            }
+            sync();
+        });
         observer.observe(select, {
             childList: true,
             subtree: true,
