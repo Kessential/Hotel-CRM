@@ -9,15 +9,15 @@
     const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     const shown = value => value ? value.split("-").reverse().join("/") : "";
 
-    // "5/1/2027", "05-01-2027" or "05012027" -> "2027-01-05"; null when it is not a real date.
+    // Trả về value dạng ISO nếu hợp lệ, hoặc error mô tả nguyên nhân.
     function parse(text) {
         const parts = text.trim().match(/^(\d{1,2})[/.\- ](\d{1,2})[/.\- ](\d{4})$/) ?? text.trim().match(/^(\d{2})(\d{2})(\d{4})$/);
         if (!parts) {
-            return null;
+            return { error: "Gõ ngày theo dạng dd/mm/yyyy." };
         }
         const [day, month, year] = parts.slice(1).map(Number);
         const date = new Date(year, month - 1, day);
-        return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? iso(date) : null;
+        return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? { value: iso(date) } : { error: "Ngày không tồn tại. Vui lòng kiểm tra lại ngày, tháng và năm." };
     }
 
     function element(tag, className, text) {
@@ -173,9 +173,9 @@
             // Reads what was typed into the hidden field. False when it is not a date.
             read() {
                 const typed = text.value.trim();
-                const value = typed === "" ? "" : parse(typed);
-                if (value === null) {
-                    box.mark("Gõ ngày theo dạng dd/mm/yyyy.");
+                const { value, error } = typed === "" ? { value: "" } : parse(typed);
+                if (error) {
+                    box.mark(error);
                     return false;
                 }
                 if (value !== field.value) {
