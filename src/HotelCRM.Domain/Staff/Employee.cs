@@ -305,6 +305,31 @@ public abstract class Employee : Person
     }
 
     /// <summary>
+    /// F1.2: a phone number and an email lead to one employee, as Q7 asks for customers. The service looked both up.
+    /// </summary>
+    /// <param name="phoneTaken">Another employee already has this phone number.</param>
+    /// <param name="emailTaken">Another employee already has this email.</param>
+    /// <exception cref="BusinessRuleException">At least one flag is true; the message names every duplicated field.</exception>
+    public void EnsureContactFree(bool phoneTaken, bool emailTaken)
+    {
+        List<string> taken = new();
+        if (phoneTaken)
+        {
+            taken.Add("số điện thoại");
+        }
+
+        if (emailTaken)
+        {
+            taken.Add("email");
+        }
+
+        if (taken.Count > 0)
+        {
+            throw new BusinessRuleException($"Đã có nhân viên khác dùng {string.Join(", ", taken)} này.");
+        }
+    }
+
+    /// <summary>
     /// F1.2: two role changes are refused. Nobody changes the role of the account they are logged in with, so an
     /// administrator cannot demote themselves and leave nobody able to manage accounts. An employee who still holds
     /// active tickets keeps the role that lets them work on those tickets; only agents are given tickets (Q2), so

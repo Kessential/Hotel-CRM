@@ -10,6 +10,11 @@ namespace HotelCRM.BLL.Services;
 /// </summary>
 public sealed class AuthService
 {
+    // An unknown username is checked against this hash (of an empty password, with a random salt made once), so it
+    // costs the same 100 000 PBKDF2 rounds as a wrong password: the response time does not tell which usernames exist.
+    private static readonly string DummySalt = PasswordHasher.GenerateSalt();
+    private static readonly string DummyHash = PasswordHasher.Hash(string.Empty, DummySalt);
+
     private readonly IEmployeeRepository _employees;
 
     /// <summary>Creates the service on the request's employee repository.</summary>
@@ -22,7 +27,8 @@ public sealed class AuthService
     /// <summary>
     /// Logs an employee in (09-giao-dien.md 2.1):
     /// 1. looks the account up by username, ignoring case and surrounding spaces;
-    /// 2. hashes the entered password with the account's salt (PBKDF2) and compares it with the stored hash;
+    /// 2. hashes the entered password with the account's salt (PBKDF2) and compares it with the stored hash; with no
+    ///    account, against a dummy hash, so that both refusals take as long;
     /// 3. lets <see cref="Employee.EnsureLoginValid"/> decide: the employee, or the error to show.
     /// </summary>
     /// <returns>The employee who logged in.</returns>
@@ -33,10 +39,11 @@ public sealed class AuthService
     public Employee Login(string username, string password)
     {
         Employee? account = _employees.FindByUsername((username ?? string.Empty).Trim());
-        bool passwordMatches = account is not null
-            && PasswordHasher.Verify(password ?? string.Empty, account.PasswordHash, account.Salt);
+        // Verify always runs, before "account is not null" is looked at: no short-circuit skips the hashing.
+        bool hashMatches = PasswordHasher.Verify(
+            password ?? string.Empty, account?.PasswordHash ?? DummyHash, account?.Salt ?? DummySalt);
 
-        return Employee.EnsureLoginValid(account, passwordMatches);
+        return Employee.EnsureLoginValid(account, account is not null && hashMatches);
     }
 
     /// <summary>

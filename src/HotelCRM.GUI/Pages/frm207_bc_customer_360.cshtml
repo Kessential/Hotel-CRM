@@ -1,9 +1,7 @@
 @page
 @model frm207_bc_customer_360Model
-@using HotelCRM.GUI.Customers
 @{
     ViewData["Title"] = "Báo cáo & dashboard 360";
-    ViewData["Trace"] = "F8.2 · UC11";
     // Id of the customer table for the shared column chooser (table.js).
     const string CustomerTable = "customers360";
     (string Tab, string Label)[] tabs =
@@ -26,118 +24,104 @@
 @section PageActions {
     @if (loaded)
     {
-        <a class="btn btn-primary" asp-page="/frm207_bc_customer_360" asp-page-handler="Export" asp-all-route-data="exportQuery">
+        <a class="btn btn-outline-secondary" asp-page="/frm207_bc_customer_360" asp-page-handler="Export" asp-all-route-data="exportQuery">
             <i class="bi bi-file-earmark-excel" aria-hidden="true"></i> Xuất Excel
         </a>
     }
 }
 
-<ul class="nav nav-tabs mb-3">
-    @foreach (var (tab, label) in tabs)
-    {
-        <li class="nav-item">
-            <a class="nav-link @(Model.Tab == tab ? "active" : null)" aria-current="@(Model.Tab == tab ? "page" : null)"
-               asp-page="/frm207_bc_customer_360" asp-route-tab="@tab">@label</a>
-        </li>
-    }
-</ul>
+@* One card, as on the other pages with tabs: the tabs at its top, then the filter of the chosen tab, then its table. *@
+<div class="card">
+    <ul class="nav nav-tabs" aria-label="Báo cáo khách hàng">
+        @foreach (var (tab, label) in tabs)
+        {
+            <li class="nav-item">
+                <a class="nav-link @(Model.Tab == tab ? "active" : null)" aria-current="@(Model.Tab == tab ? "page" : null)"
+                   asp-page="/frm207_bc_customer_360" asp-route-tab="@tab">@label</a>
+            </li>
+        }
+    </ul>
 
-@* Not the shared _FilterActions: its "Xóa lọc" drops the whole query, and with it the tab. *@
-<form method="get" class="hc-filter">
-    <input type="hidden" name="tab" value="@Model.Tab" />
-    @if (byRange)
-    {
-        string what = Model.Tab == frm207_bc_customer_360Model.TierTab ? "Trả phòng" : "Bắt đầu";
-        <div>
-            <label class="form-label" for="from">@what từ ngày</label>
-            <input type="date" class="form-control @(Error("from") is null ? null : "is-invalid")" id="from" name="from"
-                   value="@Day(Model.From)" aria-describedby="from-error" />
-            <div class="invalid-feedback" id="from-error">@Error("from")</div>
-        </div>
-        <div>
-            <label class="form-label" for="to">Đến ngày</label>
-            <input type="date" class="form-control @(Error("to") is null ? null : "is-invalid")" id="to" name="to"
-                   value="@Day(Model.To)" aria-describedby="to-error" />
-            <div class="invalid-feedback" id="to-error">@Error("to")</div>
-        </div>
-    }
-    else
-    {
-        <div>
-            <label class="form-label" for="keyword">Từ khóa</label>
-            <input class="form-control" id="keyword" name="keyword" value="@Model.Keyword" placeholder="Tên, SĐT, email" />
-        </div>
-        <div>
-            <label class="form-label" for="tier">Hạng</label>
-            <select class="form-select" id="tier" name="tier">
-                <option value="">Tất cả</option>
-                @foreach (var name in frm207_bc_customer_360Model.TierNames)
-                {
-                    <option value="@name" selected="@(Model.TierName == name)">@name</option>
-                }
-            </select>
-        </div>
-    }
-    <div class="hc-filter-act">
-        <button type="submit" class="btn btn-primary"><i class="bi bi-funnel" aria-hidden="true"></i> Lọc</button>
-        <a class="btn btn-outline-secondary" asp-page="/frm207_bc_customer_360" asp-route-tab="@Model.Tab">Xóa lọc</a>
-    </div>
-</form>
-
-@if (Model.Tiers is { } tiers)
-{
-    var total = Model.TierTotal;
-    <div class="row g-3">
-        <div class="col-xl-7">
-            <div class="card">
-                <div class="hc-tw">
-                    <table class="hc-t">
-                        <thead>
-                            <tr>
-                                <th>Hạng</th>
-                                <th class="num">Số khách</th>
-                                <th class="num">Tổng chi tiêu (đ)</th>
-                                <th class="num">Điểm đã tích</th>
-                                <th class="num">Điểm đã đổi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var row in tiers)
-                            {
-                                <tr>
-                                    <td><partial name="_StatusBadge" model="CustomerBadges.Tier(row.TierName)" /></td>
-                                    <td class="num">@Fmt.Number(row.CustomerCount)</td>
-                                    <td class="num">@Fmt.Money(row.TotalSpent)</td>
-                                    <td class="num">@Fmt.Number(row.PointsEarned)</td>
-                                    <td class="num">@Fmt.Number(row.PointsRedeemed)</td>
-                                </tr>
-                            }
-                        </tbody>
-                        <tfoot>
-                            <tr>
-                                <td>@total.TierName</td>
-                                <td class="num">@Fmt.Number(total.CustomerCount)</td>
-                                <td class="num">@Fmt.Money(total.TotalSpent)</td>
-                                <td class="num">@Fmt.Number(total.PointsEarned)</td>
-                                <td class="num">@Fmt.Number(total.PointsRedeemed)</td>
-                            </tr>
-                        </tfoot>
-                    </table>
-                </div>
+    <form method="get" class="hc-filter">
+        <input type="hidden" name="@TableQuery.TabKey" value="@Model.Tab" />
+        @if (byRange)
+        {
+            string what = Model.Tab == frm207_bc_customer_360Model.TierTab ? "Trả phòng" : "Bắt đầu";
+            <div>
+                <label class="form-label" for="from">@what từ ngày</label>
+                <input type="date" class="form-control @(Error("from") is null ? null : "is-invalid")" id="from" name="from"
+                       value="@Day(Model.From)" aria-describedby="from-error" />
+                <div class="invalid-feedback" id="from-error">@Error("from")</div>
             </div>
-            <p class="form-text">Khoảng ngày giới hạn chi tiêu và điểm; số khách là số khách đang ở mỗi hạng.</p>
-        </div>
-        <div class="col-xl-5 d-flex flex-column gap-3">
-            <partial name="_Chart" model="Model.CustomerCountChart" />
-            <partial name="_Chart" model="Model.SpendingChart" />
-        </div>
-    </div>
-}
+            <div>
+                <label class="form-label" for="to">Đến ngày</label>
+                <input type="date" class="form-control @(Error("to") is null ? null : "is-invalid")" id="to" name="to"
+                       value="@Day(Model.To)" aria-describedby="to-error" />
+                <div class="invalid-feedback" id="to-error">@Error("to")</div>
+            </div>
+        }
+        else
+        {
+            <div class="hc-grow">
+                <label class="form-label" for="keyword">Từ khóa</label>
+                <input class="form-control" id="keyword" name="keyword" value="@Model.Keyword" placeholder="Tên, SĐT, email" />
+            </div>
+            <div>
+                <label class="form-label" for="tier">Hạng</label>
+                <select class="form-select" id="tier" name="tier">
+                    <option value="">Tất cả</option>
+                    @foreach (var name in frm207_bc_customer_360Model.TierNames)
+                    {
+                        <option value="@name" selected="@(Model.TierName == name)">@name</option>
+                    }
+                </select>
+            </div>
+        }
+        <partial name="_FilterActions" model="@(byRange ? null : CustomerTable)" />
+    </form>
 
-@if (Model.Campaigns is { } campaigns)
-{
-    var total = Model.CampaignTotal;
-    <div class="card">
+    @if (Model.Tiers is { } tiers)
+    {
+        var total = Model.TierTotal;
+        <div class="hc-tw">
+            <table class="hc-t">
+                <thead>
+                    <tr>
+                        <th>Hạng</th>
+                        <th class="num">Số khách</th>
+                        <th class="num">Tổng chi tiêu (đ)</th>
+                        <th class="num">Điểm đã tích</th>
+                        <th class="num">Điểm đã đổi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in tiers)
+                    {
+                        <tr>
+                            <td><partial name="_TierBadge" model="row.TierName" /></td>
+                            <td class="num">@Fmt.Number(row.CustomerCount)</td>
+                            <td class="num">@Fmt.Money(row.TotalSpent)</td>
+                            <td class="num">@Fmt.Number(row.PointsEarned)</td>
+                            <td class="num">@Fmt.Number(row.PointsRedeemed)</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td>@total.TierName</td>
+                        <td class="num">@Fmt.Number(total.CustomerCount)</td>
+                        <td class="num">@Fmt.Money(total.TotalSpent)</td>
+                        <td class="num">@Fmt.Number(total.PointsEarned)</td>
+                        <td class="num">@Fmt.Number(total.PointsRedeemed)</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    }
+
+    @if (Model.Campaigns is { } campaigns)
+    {
+        var total = Model.CampaignTotal;
         <div class="hc-tw">
             <table class="hc-t">
                 <thead>
@@ -157,7 +141,7 @@
                     {
                         <tr>
                             <td>
-                                <span class="fw-semibold">@row.Name</span>
+                                <span class="fw-medium">@row.Name</span>
                                 <div class="form-text m-0">@Fmt.Date(row.StartDate) – @Fmt.Date(row.EndDate)</div>
                             </td>
                             <td>@Model.SegmentName(row.SegmentCode)</td>
@@ -190,22 +174,16 @@
                 }
             </table>
         </div>
-    </div>
-}
+    }
 
-@if (Model.Dashboard is { } dashboard)
-{
-    var page = Model.CustomerPage!;
-    <div class="card">
-        @* The column menu opens leftwards from its button, so the button sits at the right end of the bar. *@
-        <div class="hc-tb justify-content-end">
-            <partial name="_ColumnChooser" model="CustomerTable" />
-        </div>
+    @if (Model.Dashboard is { } dashboard)
+    {
+        var page = Model.CustomerPage!;
         <div class="hc-tw">
             <table class="hc-t" data-hc-table="customers360">
                 <thead>
                     <tr>
-                        <partial name="_SortHeader" model='new SortHeader("CustomerId", "Mã KH", page.Request, Numeric: true)' />
+                        <partial name="_SortHeader" model='new SortHeader("CustomerId", "Mã", page.Request)' />
                         <partial name="_SortHeader" model='new SortHeader("FullName", "Họ tên", page.Request)' />
                         <th data-col="TierName" data-label="Hạng">Hạng</th>
                         <partial name="_SortHeader" model='new SortHeader("StayCount", "Số lần ở", page.Request, Numeric: true)' />
@@ -219,9 +197,9 @@
                     @foreach (var row in page.Items)
                     {
                         <tr>
-                            <td data-col="CustomerId" class="num">@row.CustomerId</td>
-                            <td data-col="FullName" class="fw-semibold">@row.FullName</td>
-                            <td data-col="TierName"><partial name="_StatusBadge" model="CustomerBadges.Tier(row.TierName)" /></td>
+                            <td data-col="CustomerId">@row.CustomerId</td>
+                            <td data-col="FullName" class="fw-medium">@row.FullName</td>
+                            <td data-col="TierName"><partial name="_TierBadge" model="row.TierName" /></td>
                             <td data-col="StayCount" class="num">@Fmt.Number(row.StayCount)</td>
                             <td data-col="TotalSpent" class="num">@Fmt.Money(row.TotalSpent)</td>
                             <td data-col="TicketCount" class="num">@Fmt.Number(row.TicketCount)</td>
@@ -253,5 +231,14 @@
             </table>
         </div>
         <partial name="_Pager" model="PagerInfo.From(page)" />
+    }
+</div>
+
+@if (Model.Tiers is not null)
+{
+    <p class="hc-note mt-2">Khoảng ngày giới hạn chi tiêu và điểm; số khách là số khách đang ở mỗi hạng.</p>
+    <div class="row g-3 hc-even">
+        <div class="col-12 col-lg-6"><partial name="_Chart" model="Model.CustomerCountChart" /></div>
+        <div class="col-12 col-lg-6"><partial name="_Chart" model="Model.SpendingChart" /></div>
     </div>
 }

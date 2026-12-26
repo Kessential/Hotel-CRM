@@ -320,6 +320,8 @@ Ngày 26/11 thầy yêu cầu đổi giao diện sang web; quyết định chố
 **Điều kiện xong:** mỗi Form trong PLAN 5.1 có một mục theo mẫu; mỗi người 14 ca test, ≥2 ca dùng Fake interface của người kia; bảng tính tay có số cụ thể (không ghi công thức thay số); PR merge; PROGRESS cập nhật.
 
 ### 3.8 M9 — Slide + tự đánh giá L2 (hạn 29/11, nộp 30/11)
+> Các file của mục này đã bỏ khỏi repo ngày 26/12; xem lại bằng `git show 5c613b2:<đường dẫn>`.
+
 **File đích:** `docs/slides/*.tex`, ảnh trong `docs/slides/img/`; `docs/analysis/11-tu-danh-gia-l2.md`; bảng tự đánh giá `docs/slides/Checklist_BTL_HTTTQL_v2026_TuDanhGia_L2.xlsx`.
 
 **Khung `11-tu-danh-gia-l2.md`:**

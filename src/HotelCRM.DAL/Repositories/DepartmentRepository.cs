@@ -65,14 +65,7 @@ public sealed class DepartmentRepository : IDepartmentRepository
             _unitOfWork.CreateCommand("INSERT INTO departments (Code, Name) VALUES ($code, $name) RETURNING Id;");
         command.AddParameter("$code", department.Code);
         command.AddParameter("$name", department.Name);
-        try
-        {
-            return Convert.ToInt32(command.ExecuteScalar());
-        }
-        catch (SqliteException exception)
-        {
-            throw new DataAccessException("Không lưu được phòng ban mới.", exception);
-        }
+        return command.ExecuteInt32("Không lưu được phòng ban mới.");
     }
 
     /// <inheritdoc />
@@ -82,14 +75,7 @@ public sealed class DepartmentRepository : IDepartmentRepository
         using SqliteCommand command = _unitOfWork.CreateCommand("UPDATE departments SET Name = $name WHERE Id = $id;");
         command.AddParameter("$id", department.Id);
         command.AddParameter("$name", department.Name);
-        try
-        {
-            command.ExecuteNonQuery();
-        }
-        catch (SqliteException exception)
-        {
-            throw new DataAccessException($"Không lưu được phòng ban {department.Code}.", exception);
-        }
+        command.ExecuteWrite($"Không lưu được phòng ban {department.Code}.");
     }
 
     private Department? FindOne(string sql, object value)

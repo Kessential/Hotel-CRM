@@ -18,9 +18,6 @@ namespace HotelCRM.GUI.Pages;
 /// </summary>
 public sealed class frm204_dm_rewardModel : PageModel
 {
-    /// <summary>Line under the page header when the buttons are locked.</summary>
-    public const string LockedReason = "Chỉ Admin thêm, sửa danh mục quà.";
-
     private readonly LoyaltyService _loyalty;
 
     /// <summary>Creates the page with the request's LoyaltyService.</summary>
@@ -75,7 +72,8 @@ public sealed class frm204_dm_rewardModel : PageModel
                 Input.PointsCost!.Value,
                 minTier!,
                 Input.Quantity!.Value,
-                Input.IsActive);
+                Input.IsActive,
+                Input.OriginalQuantity);
             TempData[ToastKeys.Success] = Input.Id is null
                 ? $"Đã thêm quà {Input.Name!.Trim()}."
                 : $"Đã lưu quà {Input.Name!.Trim()}.";
@@ -118,6 +116,7 @@ public sealed class frm204_dm_rewardModel : PageModel
             ["Input.Name"] = reward.Name,
             ["Input.PointsCost"] = reward.PointsCost.ToString(CultureInfo.InvariantCulture),
             ["Input.MinTier"] = reward.MinTier.Name,
+            ["Input.OriginalQuantity"] = reward.Quantity.ToString(CultureInfo.InvariantCulture),
             ["Input.Quantity"] = reward.Quantity.ToString(CultureInfo.InvariantCulture),
             ["Input.IsActive"] = reward.IsActive ? "true" : "false",
         });
@@ -154,6 +153,9 @@ public sealed class frm204_dm_rewardModel : PageModel
     {
         /// <summary>Null when adding; the reward being edited otherwise.</summary>
         public int? Id { get; set; }
+
+        /// <summary>Stock shown when editing, independent of the requested new quantity.</summary>
+        public int? OriginalQuantity { get; set; }
 
         /// <summary>Name of the gift.</summary>
         [Required(ErrorMessage = "Nhập tên quà.")]

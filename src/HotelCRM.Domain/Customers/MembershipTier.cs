@@ -31,6 +31,7 @@ public abstract class MembershipTier
     /// amount / <see cref="VndPerPoint"/> x <see cref="EarnRate"/>, rounded down.
     /// </summary>
     /// <exception cref="ValidationException">The amount is negative.</exception>
+    /// <exception cref="BusinessRuleException">The rounded award exceeds the point limit.</exception>
     public int PointsFor(decimal amountVnd)
     {
         if (amountVnd < 0)
@@ -38,7 +39,13 @@ public abstract class MembershipTier
             throw new ValidationException("Số tiền tính điểm không được âm.");
         }
 
-        return (int)decimal.Floor(amountVnd / VndPerPoint * EarnRate);
+        decimal points = decimal.Floor(amountVnd / VndPerPoint * EarnRate);
+        if (points > int.MaxValue)
+        {
+            throw new BusinessRuleException("Điểm quy đổi của lượt lưu trú vượt giới hạn cho phép.");
+        }
+
+        return (int)points;
     }
 
     /// <summary>

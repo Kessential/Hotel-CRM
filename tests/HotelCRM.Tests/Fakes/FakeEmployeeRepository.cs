@@ -44,6 +44,14 @@ internal sealed class FakeEmployeeRepository : IEmployeeRepository
         return _employees.Values.FirstOrDefault(e => string.Equals(e.Username, username, StringComparison.OrdinalIgnoreCase));
     }
 
+    public (bool PhoneTaken, bool EmailTaken) FindContactClashes(string phone, string email, int exceptId)
+    {
+        Lookups++;
+        List<Employee> others = _employees.Values.Where(e => e.Id != exceptId).ToList();
+        return (others.Any(e => e.Phone == phone),
+            others.Any(e => string.Equals(e.Email, email, StringComparison.OrdinalIgnoreCase)));
+    }
+
     public IReadOnlyList<Employee> GetByDepartment(int departmentId)
     {
         Lookups++;

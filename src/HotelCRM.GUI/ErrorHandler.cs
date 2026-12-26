@@ -88,14 +88,15 @@ public static class ErrorHandler
     }
 
     // "GET /frm102_nv_ticket, nhân viên 3": the request and who sent it. The login cookie holds only the
-    // employee Id (NameIdentifier); before login there is none.
+    // employee Id (NameIdentifier); before login there is none. The query string is left out: the search boxes put
+    // customers' names, phones and emails in it.
     private static string Describe(PageModel page)
     {
         HttpRequest request = page.HttpContext.Request;
         string employee = page.User.FindFirstValue(ClaimTypes.NameIdentifier) is string id
             ? $"nhân viên {id}"
             : "chưa đăng nhập";
-        return $"{request.Method} {request.Path}{request.QueryString}, {employee}";
+        return $"{request.Method} {request.Path}, {employee}";
     }
 
     private static void Write(string text)

@@ -74,7 +74,7 @@ public sealed class Department : IEntity
     /// the ticket to somebody else.
     /// </summary>
     /// <param name="agents">Active agents of this department, looked up by the service.</param>
-    /// <param name="activeCounts">Agent Id → tickets the agent holds now; has every agent of <paramref name="agents"/>.</param>
+    /// <param name="activeCounts">Agent Id → tickets the agent holds now. An agent without a count is not a candidate.</param>
     /// <param name="maxActive"><see cref="BusinessSettings.MaxActiveTickets"/>.</param>
     /// <param name="holderId">Agent who holds the ticket now; null when nobody does.</param>
     /// <exception cref="BusinessRuleException">No other agent of the department can take another ticket (or it has none).</exception>
@@ -91,13 +91,16 @@ public sealed class Department : IEntity
     /// <summary>
     /// The agent <see cref="PickAssignee"/> would choose, or null when nobody can take the ticket. frm104 shows
     /// it next to "Tự động" before anything is saved, so the page does not have to provoke the refusal.
+    /// The agents and the counts come from two queries: an agent who joined the department between them has no
+    /// count yet and is skipped, because nobody can say whether they are full.
     /// </summary>
     public Agent? FindAssignee(
         IReadOnlyList<Agent> agents, IReadOnlyDictionary<int, int> activeCounts, int maxActive,
         int? holderId = null)
     {
         return agents
-            .Where(agent => agent.Id != holderId && agent.CanTake(activeCounts[agent.Id], maxActive))
+            .Where(agent => agent.Id != holderId
+                && activeCounts.TryGetValue(agent.Id, out int count) && agent.CanTake(count, maxActive))
             .OrderBy(agent => activeCounts[agent.Id])
             .ThenBy(agent => agent.Id)
             .FirstOrDefault();

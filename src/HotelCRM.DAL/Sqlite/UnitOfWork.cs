@@ -55,9 +55,20 @@ public sealed class UnitOfWork : IUnitOfWork, IDisposable
             Commit(transaction);
             return result;
         }
-        catch
+        catch (Exception failure)
         {
-            transaction.Rollback();
+            try
+            {
+                transaction.Rollback();
+            }
+            catch (Exception rollbackFailure)
+            {
+                // The rollback itself failed (I/O error, connection lost), so what the file holds is unknown. Both
+                // errors go into the log through the inner exception; the user sees the database message.
+                throw new DataAccessException(
+                    "Không hủy được giao dịch với cơ sở dữ liệu.", new AggregateException(failure, rollbackFailure));
+            }
+
             throw;
         }
         finally

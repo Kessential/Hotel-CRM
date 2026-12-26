@@ -219,6 +219,16 @@ public sealed class Booking : IEntity
         Status = BookingStatus.Cancelled;
     }
 
+    /// <summary>Allows repeat orders only after the latest list of usages has been reviewed.</summary>
+    /// <exception cref="BusinessRuleException">The form value is missing or out of date.</exception>
+    public void EnsureUsagesUnchanged(int currentCount, int? expectedCount)
+    {
+        if (currentCount != expectedCount)
+        {
+            throw new BusinessRuleException("Danh sách dịch vụ đã thay đổi. Đóng hộp thoại, kiểm tra danh sách rồi ghi lại nếu cần.");
+        }
+    }
+
     /// <summary>Throws when the booking is not in the status an action starts from.</summary>
     private void EnsureStatus(BookingStatus required, string action)
     {

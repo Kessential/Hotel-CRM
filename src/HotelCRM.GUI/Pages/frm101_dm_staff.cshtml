@@ -3,255 +3,193 @@
 @using HotelCRM.Domain.Staff
 @{
     var detail = Model.Detail;
-    // The detail page names its department in the card below, so the page heading stays the same on both.
     ViewData["Title"] = "Phòng ban & nhân viên";
-    ViewData["Trace"] = "F1.2 · UC01";
-    // Only the administrator changes this page: other roles see it read-only, without a column of locked
-    // buttons, and one line says why.
     int? departmentId = detail?.Summary.Department.Id;
     // Id of the employee table for the shared column chooser (table.js).
     const string StaffTable = "staff";
     var roles = new[] { EmployeeRole.Administrator, EmployeeRole.Manager, EmployeeRole.Receptionist, EmployeeRole.Agent };
 }
 
+@* Only the administrator changes this page: the other roles see no button at all. *@
 @section PageActions {
-    @if (detail is null && Model.CanManage)
+    @if (Model.CanManage)
     {
-        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-dept"
-                data-hc-title="Thêm phòng ban">
+        <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#m-dept">
             <i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm phòng ban
         </button>
     }
 }
 
-@if (detail is not null)
-{
-    @* Detail header (09-giao-dien.md 1, "Master-Detail"): back link with the actions on the right, then the
-       card with the code and the name. *@
-    <div class="hc-dtop">
-        <a class="hc-back" asp-page="/frm101_dm_staff">‹ Phòng ban &amp; nhân viên</a>
-        @if (Model.CanManage)
+@* Master and detail side by side: the departments on the left, the chosen one on the right (the first one when the address
+   names none), so going from one to another needs no way back. *@
+<div class="hc-split">
+    <nav class="card hc-depts" aria-label="Phòng ban">
+        @foreach (var row in Model.Departments)
         {
-            <div class="d-flex gap-2">
-                <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#m-dept"
-                        data-hc-title="Sửa phòng ban" data-hc-values="@frm101_dm_staffModel.DepartmentValues(detail.Summary.Department)">
-                    <i class="bi bi-pencil" aria-hidden="true"></i> Sửa phòng ban
-                </button>
-                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-emp"
-                        data-hc-title="Thêm nhân viên" data-hc-values="@Model.NewEmployeeValues()">
-                    <i class="bi bi-person-plus" aria-hidden="true"></i> Thêm nhân viên
-                </button>
-            </div>
+            <a class="hc-dept" asp-page="/frm101_dm_staff" asp-route-id="@row.Department.Id"
+               aria-current="@(row.Department.Id == departmentId ? "true" : null)">
+                <b>@row.Department.Name</b>
+                <span>@(row.HandledTicketTypes.Count == 0 ? "Không xử lý loại phiếu nào" : $"Xử lý: {string.Join(", ", row.HandledTicketTypes)}")</span>
+                <span>@Fmt.Number(row.EmployeeCount) nhân viên, giữ @Fmt.Number(row.ActiveTicketCount) phiếu</span>
+            </a>
         }
-    </div>
-    <div class="hc-dcard">
-        <span class="hc-dcode">@detail.Summary.Department.Code</span>
-        <h2 class="hc-dname">@detail.Summary.Department.Name</h2>
-    </div>
-}
+        @if (Model.Departments.Count == 0)
+        {
+            <p class="hc-empty mb-0">Chưa có phòng ban. Bấm "Thêm phòng ban".</p>
+        }
+    </nav>
 
-@if (!Model.CanManage)
-{
-    <p class="hc-locked" id="staff-locked">
-        <i class="bi bi-lock" aria-hidden="true"></i> @frm101_dm_staffModel.LockedReason
-    </p>
-}
-
-@if (detail is null)
-{
-    @* Master: the departments (4 rows, no filter, no paging). *@
-    <div class="card">
-        <div class="hc-tw">
-            <table class="hc-t">
-                <thead>
-                    <tr>
-                        <th>Mã</th>
-                        <th>Phòng ban</th>
-                        <th>Xử lý loại phiếu</th>
-                        <th class="num">Số nhân viên</th>
-                        <th class="num">Phiếu đang giữ</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var row in Model.Departments)
-                    {
-                        <tr>
-                            <td><a class="hc-rowlink hc-mono fw-semibold" asp-page="/frm101_dm_staff" asp-route-id="@row.Department.Id">@row.Department.Code</a></td>
-                            <td>@row.Department.Name</td>
-                            <td>@frm101_dm_staffModel.HandledText(row)</td>
-                            <td class="num">@Fmt.Number(row.EmployeeCount)</td>
-                            <td class="num">@Fmt.Number(row.ActiveTicketCount)</td>
-                        </tr>
-                    }
-                    @if (Model.Departments.Count == 0)
-                    {
-                        <tr><td colspan="5" class="hc-empty">Chưa có phòng ban. Bấm "Thêm phòng ban".</td></tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    </div>
-}
-else
-{
-    var summary = detail.Summary;
-    var tiles = new[]
+    @if (detail is not null)
     {
-        new StatTile("Nhân viên", Fmt.Number(summary.EmployeeCount), "people"),
-        new StatTile("Đang hoạt động", Fmt.Number(summary.ActiveEmployeeCount), "person-check"),
-        new StatTile("Phiếu đang giữ", Fmt.Number(summary.ActiveTicketCount), "ticket-detailed"),
-        new StatTile("Xử lý loại phiếu", frm101_dm_staffModel.HandledText(summary), "diagram-3"),
-    };
-    <div class="hc-stats">
-        @foreach (var tile in tiles)
-        {
-            <partial name="_StatTile" model="tile" />
-        }
-    </div>
-
-    <div class="card">
-        <ul class="nav nav-tabs px-3 pt-2" role="tablist">
-            <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="tab-staff" data-bs-toggle="tab" data-bs-target="#pane-staff"
-                        type="button" role="tab" aria-controls="pane-staff" aria-selected="true">
-                    Nhân viên (@detail.Employees.Count)
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-tickets" data-bs-toggle="tab" data-bs-target="#pane-tickets"
-                        type="button" role="tab" aria-controls="pane-tickets" aria-selected="false">
-                    Phiếu đang giữ (@detail.Tickets.Count)
-                </button>
-            </li>
-        </ul>
-        <div class="tab-content">
-            <div class="tab-pane fade show active" id="pane-staff" role="tabpanel" aria-labelledby="tab-staff">
-                @if (Model.CanManage && detail.Employees.Any(r => r.Employee.Id == Model.ActorId))
-                {
-                    @* A disabled button shows no tooltip, so the reason is a line, and the actor's row has no "Khóa" (review of PR #104). *@
-                    <p class="hc-locked">
-                        <i class="bi bi-lock" aria-hidden="true"></i> Dòng của bạn không có nút "Khóa": không tự khóa tài khoản của mình.
-                    </p>
-                }
-                @* The column menu opens leftwards from its button, so the button sits at the right end of the bar. *@
-                <div class="hc-tb justify-content-end">
-                    <partial name="_ColumnChooser" model="StaffTable" />
+        var summary = detail.Summary;
+        <section class="card">
+            <div class="hc-head-top pb-1">
+                <div>
+                    <h2 class="hc-map-title">@summary.Department.Name</h2>
+                    <p class="hc-sub">Mã @summary.Department.Code, @Fmt.Number(summary.ActiveEmployeeCount) nhân viên đang hoạt động</p>
                 </div>
-                <div class="hc-tw">
-                    <table class="hc-t" data-hc-table="staff">
-                        <thead>
-                            <tr>
-                                <th data-col="id" data-label="Mã" class="num">Mã</th>
-                                <th data-col="name" data-label="Họ tên">Họ tên</th>
-                                <th data-col="username" data-label="Tên đăng nhập">Tên đăng nhập</th>
-                                <th data-col="role" data-label="Vai trò">Vai trò</th>
-                                <th data-col="phone" data-label="SĐT" data-hc-default-hidden>SĐT</th>
-                                <th data-col="email" data-label="Email" data-hc-default-hidden>Email</th>
-                                <th data-col="status" data-label="Trạng thái">Trạng thái</th>
-                                <th data-col="held" data-label="Đang giữ / tối đa" class="num">Đang giữ / tối đa</th>
-                                @if (Model.CanManage)
-                                {
-                                    <th><span class="visually-hidden">Thao tác</span></th>
-                                }
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var row in detail.Employees)
-                            {
-                                var e = row.Employee;
+                @if (Model.CanManage)
+                {
+                    <div class="hc-head-act">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#m-dept-edit"
+                                data-hc-values="@frm101_dm_staffModel.DepartmentValues(summary.Department)">
+                            <i class="bi bi-pencil" aria-hidden="true"></i> Sửa phòng ban
+                        </button>
+                        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#m-emp"
+                                data-hc-title="Thêm nhân viên" data-hc-values="@Model.NewEmployeeValues()">
+                            <i class="bi bi-person-plus" aria-hidden="true"></i> Thêm nhân viên
+                        </button>
+                    </div>
+                }
+            </div>
+            <ul class="nav nav-tabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="tab-staff" data-bs-toggle="tab" data-bs-target="#pane-staff"
+                            type="button" role="tab" aria-controls="pane-staff" aria-selected="true">
+                        Nhân viên (@detail.Employees.Count)
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="tab-tickets" data-bs-toggle="tab" data-bs-target="#pane-tickets"
+                            type="button" role="tab" aria-controls="pane-tickets" aria-selected="false">
+                        Phiếu đang giữ (@detail.Tickets.Count)
+                    </button>
+                </li>
+                @* The columns are those of the employees: hidden while the other tab is on screen (frm101_dm_staff.cshtml.css). *@
+                <li class="hc-tabs-tool" role="presentation"><partial name="_ColumnChooser" model="StaffTable" /></li>
+            </ul>
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="pane-staff" role="tabpanel" aria-labelledby="tab-staff">
+                    <div class="hc-tw">
+                        <table class="hc-t" data-hc-table="staff">
+                            <thead>
                                 <tr>
-                                    <td data-col="id" class="num">@e.Id</td>
-                                    <td data-col="name" class="fw-semibold">@e.FullName</td>
-                                    <td data-col="username" class="hc-mono">@e.Username</td>
-                                    <td data-col="role"><partial name="_StatusBadge" model="frm101_dm_staffModel.RoleBadge(e.Role)" /></td>
-                                    <td data-col="phone" class="hc-mono">@e.Phone</td>
-                                    <td data-col="email">@e.Email</td>
-                                    <td data-col="status"><partial name="_StatusBadge" model="frm101_dm_staffModel.AccountBadge(e)" /></td>
-                                    <td data-col="held" class="num">@Model.HeldText(row)</td>
+                                    <th data-col="id" data-label="Mã" data-hc-default-hidden>Mã</th>
+                                    <th data-col="name" data-label="Họ tên">Họ tên</th>
+                                    <th data-col="role" data-label="Vai trò">Vai trò</th>
+                                    <th data-col="phone" data-label="SĐT" data-hc-default-hidden>SĐT</th>
+                                    <th data-col="email" data-label="Email" data-hc-default-hidden>Email</th>
+                                    <th data-col="status" data-label="Trạng thái">Trạng thái</th>
+                                    <th data-col="held" data-label="Đang giữ / tối đa">Đang giữ / tối đa</th>
                                     @if (Model.CanManage)
                                     {
-                                        <td class="hc-nw text-end">
-                                            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#m-emp"
-                                                    data-hc-title="Sửa nhân viên @e.FullName" data-hc-values="@frm101_dm_staffModel.EditValues(e)">Sửa</button>
-                                            @if (e.Id == Model.ActorId)
-                                            {
-                                                @* The Domain refuses to lock one's own account: no button, the line above the table says why. *@
-                                            }
-                                            else if (e.IsActive)
-                                            {
-                                                <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#m-lock"
-                                                        data-hc-title="Khóa tài khoản @e.FullName?" data-hc-values="@frm101_dm_staffModel.ActiveValues(e, false)">Khóa</button>
-                                            }
-                                            else
-                                            {
-                                                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#m-unlock"
-                                                        data-hc-title="Mở khóa tài khoản @e.FullName?" data-hc-values="@frm101_dm_staffModel.ActiveValues(e, true)">Mở khóa</button>
-                                            }
-                                        </td>
+                                        <th><span class="visually-hidden">Thao tác</span></th>
                                     }
                                 </tr>
-                            }
-                            @if (detail.Employees.Count == 0)
-                            {
-                                <tr><td colspan="9" class="hc-empty">Phòng ban chưa có nhân viên. Bấm "Thêm nhân viên".</td></tr>
-                            }
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in detail.Employees)
+                                {
+                                    var e = row.Employee;
+                                    <tr>
+                                        <td data-col="id">@e.Id</td>
+                                        <td data-col="name"><span class="fw-medium">@e.FullName</span><span class="hc-under">@e.Username</span></td>
+                                        <td data-col="role">@RoleNames.Of(e.Role)</td>
+                                        <td data-col="phone" class="hc-tnum">@e.Phone</td>
+                                        <td data-col="email">@e.Email</td>
+                                        <td data-col="status"><partial name="_StatusBadge" model="frm101_dm_staffModel.AccountBadge(e)" /></td>
+                                        <td data-col="held" class="hc-nw">
+                                            @if (row.HoldsTickets)
+                                            {
+                                                <span class="hc-meter me-1" aria-hidden="true"><span style="width: @Model.HeldPercent(row)%"></span></span>
+                                            }
+                                            @Model.HeldText(row)
+                                        </td>
+                                        @if (Model.CanManage)
+                                        {
+                                            <td class="hc-nw text-end">
+                                                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#m-emp"
+                                                        data-hc-title="Sửa nhân viên @e.FullName" data-hc-values="@frm101_dm_staffModel.EditValues(e)">Sửa</button>
+                                                @* Nobody locks their own account (the Domain refuses it too): no button on that row. *@
+                                                @if (e.Id != Model.ActorId && e.IsActive)
+                                                {
+                                                    <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#m-lock"
+                                                            data-hc-title="Khóa tài khoản @e.FullName?" data-hc-values="@frm101_dm_staffModel.ActiveValues(e, false)">Khóa</button>
+                                                }
+                                                else if (!e.IsActive)
+                                                {
+                                                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#m-unlock"
+                                                            data-hc-title="Mở khóa tài khoản @e.FullName?" data-hc-values="@frm101_dm_staffModel.ActiveValues(e, true)">Mở khóa</button>
+                                                }
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                                @if (detail.Employees.Count == 0)
+                                {
+                                    <tr><td colspan="8" class="hc-empty">Phòng ban chưa có nhân viên.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
-            </div>
 
-            <div class="tab-pane fade" id="pane-tickets" role="tabpanel" aria-labelledby="tab-tickets">
-                <div class="hc-tw">
-                    <table class="hc-t">
-                        <thead>
-                            <tr>
-                                <th class="num">Mã</th>
-                                <th>Tiêu đề</th>
-                                <th>Người xử lý</th>
-                                <th>Trạng thái</th>
-                                <th>Hạn SLA</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var ticket in detail.Tickets)
-                            {
+                <div class="tab-pane fade" id="pane-tickets" role="tabpanel" aria-labelledby="tab-tickets">
+                    <div class="hc-tw">
+                        <table class="hc-t">
+                            <thead>
                                 <tr>
-                                    <td class="num"><a class="hc-rowlink fw-semibold" href="/frm104_nv_ticket_process?id=@ticket.Id">@ticket.Id</a></td>
-                                    <td>@ticket.Title</td>
-                                    <td>@ticket.AgentName</td>
-                                    <td><partial name="_StatusBadge" model="frm101_dm_staffModel.StateBadge(ticket)" /></td>
-                                    <td><partial name="_StatusBadge" model="Model.SlaBadge(ticket)" />
-                                        <div class="small text-body-secondary">@Fmt.DateAndTime(ticket.DueAt)</div></td>
+                                    <th>Mã</th>
+                                    <th>Tiêu đề</th>
+                                    <th>Người xử lý</th>
+                                    <th>Trạng thái</th>
+                                    <th>Hạn SLA</th>
                                 </tr>
-                            }
-                            @if (detail.Tickets.Count == 0)
-                            {
-                                <tr><td colspan="5" class="hc-empty">Nhân viên phòng ban này không giữ phiếu yêu cầu nào đang mở.</td></tr>
-                            }
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                @foreach (var ticket in detail.Tickets)
+                                {
+                                    <tr>
+                                        <td><a class="hc-rowlink fw-medium" href="/frm104_nv_ticket_process?id=@ticket.Id">@ticket.Id</a></td>
+                                        <td>@ticket.Title</td>
+                                        <td>@ticket.AgentName</td>
+                                        <td><partial name="_StatusBadge" model="frm101_dm_staffModel.StateBadge(ticket)" /></td>
+                                        <td><partial name="_StatusBadge" model="Model.SlaBadge(ticket)" />
+                                            <span class="hc-under">@Fmt.DateAndTime(ticket.DueAt)</span></td>
+                                    </tr>
+                                }
+                                @if (detail.Tickets.Count == 0)
+                                {
+                                    <tr><td colspan="5" class="hc-empty">Nhân viên phòng ban này không giữ phiếu yêu cầu nào đang mở.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
-        </div>
-    </div>
-}
+        </section>
+    }
+</div>
 
 @if (Model.CanManage)
 {
-    @* Add / edit department. On the detail page the modal edits that department, and its code is read-only
-       (the code routes tickets, Q2). *@
-    <form method="post" asp-page-handler="SaveDepartment" asp-route-id="@departmentId"
-          hc-modal="m-dept" hc-modal-title="@(Model.DepartmentForm.Id is null ? "Thêm phòng ban" : "Sửa phòng ban")">
-        <input type="hidden" asp-for="DepartmentForm.Id" />
+    @* Two modals, one handler: a new department needs a code; the code of an existing one is only shown, because it routes
+       the tickets (Q2). *@
+    <form method="post" asp-page-handler="SaveDepartment" asp-route-id="@departmentId" hc-modal="m-dept" hc-modal-title="Thêm phòng ban">
         <div class="mb-3">
             <label asp-for="DepartmentForm.Code" class="form-label">Mã phòng ban</label>
-            <input asp-for="DepartmentForm.Code" class="form-control hc-mono" maxlength="20" readonly="@(detail is not null)"
-                   placeholder="ví dụ: FRONT" />
+            <input asp-for="DepartmentForm.Code" class="form-control" maxlength="20" placeholder="ví dụ: FRONT" />
             <hc-error for="DepartmentForm.Code" />
-            @if (detail is not null)
-            {
-                <div class="form-text">Mã dùng để chuyển phiếu tới bộ phận xử lý nên không sửa được.</div>
-            }
         </div>
         <div class="mb-1">
             <label asp-for="DepartmentForm.Name" class="form-label">Tên phòng ban</label>
@@ -262,6 +200,20 @@ else
 
     @if (detail is not null)
     {
+        <form method="post" asp-page-handler="SaveDepartment" asp-route-id="@departmentId" hc-modal="m-dept-edit" hc-modal-title="Sửa phòng ban">
+            <input type="hidden" asp-for="DepartmentForm.Id" />
+            <div class="mb-3">
+                <label class="form-label" for="dept-edit-code">Mã phòng ban</label>
+                <input asp-for="DepartmentForm.Code" id="dept-edit-code" class="form-control" readonly />
+                <div class="form-text">Mã dùng để chuyển phiếu tới bộ phận xử lý nên không sửa được.</div>
+            </div>
+            <div class="mb-1">
+                <label class="form-label" for="dept-edit-name">Tên phòng ban</label>
+                <input asp-for="DepartmentForm.Name" id="dept-edit-name" class="form-control" maxlength="100" />
+                <hc-error for="DepartmentForm.Name" />
+            </div>
+        </form>
+
         <form method="post" asp-page-handler="SaveEmployee" asp-route-id="@departmentId"
               hc-modal="m-emp" hc-modal-title="@(Model.EmployeeForm.Id is null ? "Thêm nhân viên" : "Sửa nhân viên")">
             <input type="hidden" asp-for="EmployeeForm.Id" />
@@ -273,7 +225,7 @@ else
                 </div>
                 <div class="col-6">
                     <label asp-for="EmployeeForm.Username" class="form-label">Tên đăng nhập</label>
-                    <input asp-for="EmployeeForm.Username" class="form-control hc-mono" maxlength="50" autocomplete="off" />
+                    <input asp-for="EmployeeForm.Username" class="form-control hc-tnum" maxlength="50" autocomplete="off" />
                     <hc-error for="EmployeeForm.Username" />
                 </div>
                 <div class="col-6">
@@ -285,7 +237,7 @@ else
                 </div>
                 <div class="col-6">
                     <label asp-for="EmployeeForm.Phone" class="form-label">Số điện thoại</label>
-                    <input asp-for="EmployeeForm.Phone" class="form-control hc-mono" maxlength="10" inputmode="numeric" />
+                    <input asp-for="EmployeeForm.Phone" class="form-control hc-tnum" maxlength="10" inputmode="numeric" />
                     <hc-error for="EmployeeForm.Phone" />
                 </div>
                 <div class="col-6">

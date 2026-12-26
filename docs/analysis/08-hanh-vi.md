@@ -208,6 +208,8 @@ Quy tắc: Q8.
 
 Trạng thái nào giữ phòng: Đã đặt và Đang ở (`BlocksRoom`). Chỉ hai trạng thái này được tính khi kiểm tra trùng lịch (Q8).
 
+**Ghi nhận dịch vụ khi Đang ở (UC08, F6.3, Q14).** Thao tác này giữ nguyên trạng thái booking. Từ chi tiết `frm203_nv_stay`, `OnPostRecordService` gọi `HotelServiceService.RecordUsage`. Sau khi kiểm quyền, service đọc lại booking và dịch vụ trong cùng giao dịch, gọi `HotelService.RecordUsage` rồi lưu bằng `AddUsage`. Nếu khách đã trả phòng hoặc Admin vừa ngừng cung cấp dịch vụ tại `frm208_dm_service`, hệ thống từ chối và không thêm lượt. L3 chỉ tính điểm trên tiền phòng.
+
 ### 4.2 Vì sao booking không dùng mẫu State (câu hỏi đánh đổi)
 Phiếu yêu cầu của TV1 dùng State. Booking dùng enum `BookingStatus` và điều kiện trong từng hàm của `Booking`, vì:
 - Chỉ có 3 chuyển trạng thái, không có vòng lặp (phiếu yêu cầu có Mở lại).

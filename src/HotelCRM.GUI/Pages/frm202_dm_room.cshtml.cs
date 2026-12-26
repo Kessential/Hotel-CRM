@@ -5,6 +5,7 @@ using HotelCRM.BLL.Services;
 using HotelCRM.Domain.Hotel;
 using HotelCRM.Domain.Interfaces;
 using HotelCRM.Domain.Staff;
+using HotelCRM.GUI.Customers;
 using HotelCRM.GUI.Ui;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -22,8 +23,6 @@ namespace HotelCRM.GUI.Pages;
 /// </remarks>
 public sealed class frm202_dm_roomModel : PageModel
 {
-    /// <summary>Line under the page header when the buttons are locked.</summary>
-    public const string LockedReason = "Chỉ Admin thêm, sửa loại phòng và phòng.";
 
     private readonly StayService _stays;
     private readonly IClock _clock;
@@ -45,7 +44,7 @@ public sealed class frm202_dm_roomModel : PageModel
     public bool CanStay { get; private set; }
 
     /// <summary>Field of the check-in and check-out modals opened from a room cell.</summary>
-    public RowInput RowForm { get; set; } = new();
+    public BookingRowInput RowForm { get; set; } = new();
 
     /// <summary>Every room type with its rooms: the Master table.</summary>
     public IReadOnlyList<RoomType> RoomTypes { get; private set; } = [];
@@ -128,27 +127,18 @@ public sealed class frm202_dm_roomModel : PageModel
     /// <summary>
     /// A room cell → <see cref="StayService.CheckIn"/> for the guest due in; back to the map with a toast.
     /// </summary>
-    public IActionResult OnPostCheckIn([Bind(Prefix = nameof(RowForm))] RowInput rowForm)
+    public IActionResult OnPostCheckIn([Bind(Prefix = nameof(RowForm))] BookingRowInput rowForm)
     {
-        return RunStayAction(rowForm, bookingId =>
-        {
-            _stays.CheckIn(HttpContext.GetActor(), bookingId);
-            return $"Đã nhận phòng cho đặt phòng {bookingId}.";
-        });
+        return RunStayAction(rowForm, bookingId => StayActions.CheckIn(_stays, HttpContext.GetActor(), bookingId));
     }
 
     /// <summary>
     /// A room cell → <see cref="StayService.CheckOut"/> (flow L3) for the guest in the room; back to the map with a
     /// toast, as on frm203.
     /// </summary>
-    public IActionResult OnPostCheckOut([Bind(Prefix = nameof(RowForm))] RowInput rowForm)
+    public IActionResult OnPostCheckOut([Bind(Prefix = nameof(RowForm))] BookingRowInput rowForm)
     {
-        return RunStayAction(rowForm, bookingId =>
-        {
-            CheckOutResult result = _stays.CheckOut(HttpContext.GetActor(), bookingId);
-            string upgrade = result.Upgraded ? $" Khách lên hạng {result.TierName}." : "";
-            return $"Đã trả phòng, cộng {Fmt.Number(result.Points)} điểm.{upgrade}";
-        });
+        return RunStayAction(rowForm, bookingId => StayActions.CheckOut(_stays, HttpContext.GetActor(), bookingId));
     }
 
     /// <summary>
@@ -260,23 +250,32 @@ public sealed class frm202_dm_roomModel : PageModel
     }
 
     /// <summary>
-    /// Values a room cell puts in the room info modal (form.js fills the elements marked <c>data-hc-field</c>): the
-    /// guest and the dates of the deciding booking, "—" when the room is free.
+    /// What the read-only info modal shows for a room: its kind and floor, and for a room with a booking the guest, the
+    /// dates and the link to the booking.
     /// </summary>
-    public static string RoomInfoValues(RoomMapRow room)
+    public string RoomInfoValues(RoomMapRow room)
     {
-        bool occupied = room.State == RoomState.Occupied;
-        bool free = room.State == RoomState.Free;
-        return JsonSerializer.Serialize(new Dictionary<string, string>
+        StatusBadge badge = CellBadge(room, Today);
+        var values = new Dictionary<string, string>
         {
-            ["Type"] = room.RoomTypeName,
-            ["State"] = StateBadge(room.State).Text,
-            ["Guest"] = room.CustomerName ?? "—",
-            ["FromLabel"] = occupied ? "Nhận phòng" : "Ngày đến",
-            ["From"] = free ? "—" : Fmt.Date(room.CheckInDate!.Value),
-            ["ToLabel"] = occupied ? "Trả phòng (dự kiến)" : "Ngày đi",
-            ["To"] = free ? "—" : Fmt.Date(room.CheckOutDate!.Value),
-        });
+            ["Type"] = $"{room.RoomTypeName}, tầng {room.Floor}",
+            ["State"] = badge.Text,
+            ["StateClass"] = $"hc-badge {ToneCss.Class(badge.Tone)} ms-2",
+        };
+        if (room.CheckInDate is DateTime from && room.CheckOutDate is DateTime to)
+        {
+            bool occupied = room.State == RoomState.Occupied;
+            values["Guest"] = room.CustomerName ?? "";
+            values["Booking"] = $"Đặt phòng {room.BookingId}";
+            values["FromLabel"] = occupied ? "Nhận phòng" : "Ngày đến";
+            values["From"] = Fmt.Date(from);
+            values["Nights"] = $"{(to.Date - from.Date).Days} đêm";
+            values["ToLabel"] = occupied ? "Trả phòng (dự kiến)" : "Ngày đi";
+            values["To"] = Fmt.Date(to);
+            values["Link"] = $"/frm203_nv_stay?id={room.BookingId}";
+        }
+
+        return JsonSerializer.Serialize(values);
     }
 
     /// <summary>Values the "Sửa" button of a room type puts in its modal (form.js).</summary>
@@ -326,7 +325,7 @@ public sealed class frm202_dm_roomModel : PageModel
 
     // Check-in or check-out from a room cell; any outcome goes back to the map, where the toast tells it. A refusal
     // (the guest was checked out at the desk meanwhile) shows the map again with the error toast.
-    private IActionResult RunStayAction(RowInput rowForm, Func<int, string> action)
+    private IActionResult RunStayAction(BookingRowInput rowForm, Func<int, string> action)
     {
         RowForm = rowForm;
         return ErrorHandler.Run(this, () =>
@@ -368,13 +367,6 @@ public sealed class frm202_dm_roomModel : PageModel
         [Required(ErrorMessage = "Nhập sức chứa.")]
         [Range(1, int.MaxValue, ErrorMessage = "Sức chứa phải lớn hơn 0.")]
         public int? Capacity { get; set; }
-    }
-
-    /// <summary>Form of the check-in and check-out modals of a room cell.</summary>
-    public sealed class RowInput
-    {
-        /// <summary>The booking that decides the room's state.</summary>
-        public int? BookingId { get; set; }
     }
 
     /// <summary>Room form fields (InputModel of the GUI, not the Room entity). The type is the page's <c>?id=</c>.</summary>

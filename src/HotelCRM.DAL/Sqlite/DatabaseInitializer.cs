@@ -25,7 +25,27 @@ public static class DatabaseInitializer
             return;
         }
 
-        Build(databasePath, scriptPaths);
+        // A -wal left without its database (the file was deleted after the app was killed) would be replayed
+        // into the new one by SQLite, bringing the old data back.
+        DeleteWalFiles(databasePath);
+
+        // Two processes may get here together. Each builds its own file, and only a complete, closed one is
+        // moved to databasePath, so neither can write into or delete the other's database. Same directory:
+        // the move is then a rename within one file system, never a copy.
+        string temporaryPath = $"{databasePath}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            Build(temporaryPath, databasePath, scriptPaths);
+            File.Move(temporaryPath, databasePath);
+        }
+        catch (IOException) when (File.Exists(databasePath))
+        {
+            // Another process finished first: keep its database.
+        }
+        finally
+        {
+            DeleteFiles(temporaryPath);
+        }
     }
 
     /// <summary>
@@ -38,10 +58,11 @@ public static class DatabaseInitializer
     public static void Create(string databasePath, params string[] scriptPaths)
     {
         DeleteFiles(databasePath);
-        Build(databasePath, scriptPaths);
+        Build(databasePath, databasePath, scriptPaths);
     }
 
-    private static void Build(string databasePath, string[] scriptPaths)
+    // reportedPath is the database the caller asked for; the error names it, not a temporary file.
+    private static void Build(string databasePath, string reportedPath, string[] scriptPaths)
     {
         // Read every script before the file exists: a missing script leaves nothing to clean up.
         string[] scripts = scriptPaths.Select(File.ReadAllText).ToArray();
@@ -78,7 +99,7 @@ public static class DatabaseInitializer
         catch (SqliteException exception)
         {
             DeleteFiles(databasePath);
-            throw new DataAccessException($"Không tạo được cơ sở dữ liệu {databasePath}.", exception);
+            throw new DataAccessException($"Không tạo được cơ sở dữ liệu {reportedPath}.", exception);
         }
     }
 
@@ -93,6 +114,11 @@ public static class DatabaseInitializer
     private static void DeleteFiles(string databasePath)
     {
         File.Delete(databasePath);
+        DeleteWalFiles(databasePath);
+    }
+
+    private static void DeleteWalFiles(string databasePath)
+    {
         File.Delete(databasePath + "-wal");
         File.Delete(databasePath + "-shm");
     }

@@ -12,10 +12,9 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace HotelCRM.GUI.Pages;
 
 /// <summary>
-/// F2.1 / UC02 / BM1: files a ticket (09-giao-dien.md 3.4). Every role may do it. The page works without
-/// script: "Tìm" posts the keyword back and the page lists the matching customers, their rooms and the SLA card.
-/// frm102.js only makes the same three lists live through the JSON handlers <see cref="OnGetCustomers"/>,
-/// <see cref="OnGetActiveRooms"/> and <see cref="OnGetPreview"/>.
+/// F2.1 / UC02 / BM1: files a ticket (09-giao-dien.md 3.4). Every role may do it. frm102.js finds the customer and shows
+/// their rooms and the deadline while the employee types, through the JSON handlers <see cref="OnGetCustomers"/>,
+/// <see cref="OnGetActiveRooms"/> and <see cref="OnGetPreview"/>; the page draws the same three again after a refusal.
 /// </summary>
 /// <remarks>
 /// The page checks only what needs no knowledge of the kind (a customer is chosen, a title is typed). The rules
@@ -39,20 +38,16 @@ public sealed class frm102_nv_ticket_createModel : PageModel
     /// <summary>The kinds of ticket, from the factory table (Factory Method).</summary>
     public IReadOnlyList<TicketFactory> Types { get; private set; } = [];
 
-    /// <summary>Customers matching <see cref="TicketInput.CustomerKeyword"/>; empty before a search.</summary>
-    public IReadOnlyList<CustomerSummary> Customers { get; private set; } = [];
+    /// <summary>The chosen customer, drawn again after a refused "Lập phiếu"; null when none is chosen.</summary>
+    public CustomerSummary? Customer { get; private set; }
 
     /// <summary>Rooms the chosen customer is staying in now (Id → number); empty when none is chosen.</summary>
     public IReadOnlyDictionary<int, string> Rooms { get; private set; } = new Dictionary<int, string>();
 
-    /// <summary>Whether the chosen customer is still in the list, so <see cref="Rooms"/> holds their rooms.</summary>
-    public bool CustomerListed { get; private set; }
-
-    /// <summary>
-    /// Whether the room box shows what the user sent. After "Lập phiếu" a "no room" choice must stay as it was;
-    /// only a page drawn for a newly found customer picks their single room (review of PR #104).
-    /// </summary>
-    public bool KeepsRoomChoice { get; private set; }
+    /// <summary>", đang ở phòng 503" or ", không lưu trú", after the phone number of the chosen customer.</summary>
+    public string StayText => Rooms.Count == 0
+        ? ", không lưu trú"
+        : $", đang ở phòng {string.Join(", ", Rooms.Values.Order())}";
 
     /// <summary>The SLA card; null until a customer is chosen.</summary>
     public DueAtPreview? Preview { get; private set; }
@@ -66,21 +61,12 @@ public sealed class frm102_nv_ticket_createModel : PageModel
         return ErrorHandler.Run(this, ShowPage, () => RedirectToPage("/frm001_main"));
     }
 
-    /// <summary>"Tìm" without script: the page again with the customers of the keyword.</summary>
-    public IActionResult OnPostSearch()
-    {
-        // Nothing is saved, so the required fields are not checked yet.
-        ModelState.Clear();
-        return ErrorHandler.Run(this, ShowPage, ShowPageAfterRefusal);
-    }
-
     /// <summary>
     /// "Lập phiếu" → <see cref="TicketService.CreateTicket"/>, then frm104 of the new ticket (09-giao-dien.md 3.4:
     /// every role goes there; the front desk reads it).
     /// </summary>
     public IActionResult OnPostCreate()
     {
-        KeepsRoomChoice = true;
         return ErrorHandler.Run(this, () =>
         {
             // The kind's own required fields, asked from its factory (no switch on the kind): the Domain checks
@@ -121,7 +107,7 @@ public sealed class frm102_nv_ticket_createModel : PageModel
     public IActionResult OnGetCustomers(string? keyword)
     {
         return ErrorHandler.Run(this, () => new JsonResult(_tickets.FindCustomers(keyword ?? "")
-            .Select(customer => new { id = customer.Id, text = CustomerText(customer) })), JsonRefusal);
+            .Select(customer => new { id = customer.Id, name = customer.FullName, phone = customer.Phone, tier = customer.TierName })), JsonRefusal);
     }
 
     /// <summary>JSON for the room box: <see cref="TicketService.GetActiveRooms"/> (Q4).</summary>
@@ -136,49 +122,29 @@ public sealed class frm102_nv_ticket_createModel : PageModel
     public IActionResult OnGetPreview(string? type, int customerId, TicketPriority priority)
     {
         return ErrorHandler.Run(this, () =>
-            new JsonResult(PreviewLines(_tickets.PreviewDueAt(type ?? "", customerId, priority))), JsonRefusal);
+            new JsonResult(Words(_tickets.PreviewDueAt(type ?? "", customerId, priority))), JsonRefusal);
     }
 
-    /// <summary>A line of the customer box: "Trần Minh Đức · 0901234567 · Gold" (the Id meant nothing to users and cut the line).</summary>
-    public static string CustomerText(CustomerSummary customer)
+    /// <summary>The words of the SLA card, the same for the page and the JSON handler.</summary>
+    public static SlaWords Words(DueAtPreview preview)
     {
-        return $"{customer.FullName} · {customer.Phone} · {customer.TierName}";
-    }
-
-    /// <summary>The rows of the SLA card, label → value, the same for the page and the JSON handler.</summary>
-    public static IReadOnlyList<KeyValuePair<string, string>> PreviewLines(DueAtPreview preview)
-    {
+        string factor = preview.SlaFactor.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"));
+        // A guest of a high tier gets a higher priority than the one asked for: the line shows both.
         string priority = preview.Priority == preview.RequestedPriority
             ? TicketBadges.PriorityName(preview.Priority)
             : $"{TicketBadges.PriorityName(preview.RequestedPriority)} → {TicketBadges.PriorityName(preview.Priority)}";
-        return
-        [
-            new("Giờ chuẩn", $"{preview.BaseSlaHours} giờ"),
-            new("Ưu tiên", priority),
-            new("Hệ số hạng", preview.SlaFactor.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))),
-            new("Số giờ xử lý", TicketBadges.Duration(TimeSpan.FromHours(preview.Hours))),
-            new("Hạn SLA", Fmt.DateAndTime(preview.DueAt)),
-        ];
+        return new SlaWords(
+            TicketBadges.Duration(TimeSpan.FromHours(preview.Hours)),
+            $"Trước {Fmt.DateAndTime(preview.DueAt)}",
+            $"{preview.BaseSlaHours} giờ", priority, factor);
     }
 
     private IActionResult ShowPage()
     {
         Types = _tickets.GetTicketTypes();
-        if (!string.IsNullOrWhiteSpace(Input.CustomerKeyword))
+        if (Input.CustomerId is int customerId)
         {
-            Customers = _tickets.FindCustomers(Input.CustomerKeyword);
-        }
-
-        // A customer chosen before a new search that no longer lists them is dropped, with their room. With the
-        // search box emptied there was no new search: the chosen customer stays, alone in the list.
-        if (Input.CustomerId is int chosen && string.IsNullOrWhiteSpace(Input.CustomerKeyword))
-        {
-            Customers = [_tickets.GetCustomer(chosen)];
-        }
-
-        if (Input.CustomerId is int customerId && Customers.Any(customer => customer.Id == customerId))
-        {
-            CustomerListed = true;
+            Customer = _tickets.GetCustomer(customerId);
             Rooms = _tickets.GetActiveRooms(customerId);
             // The deadline depends on the kind: none chosen yet, no card.
             Preview = Input.TypeKey is null ? null : _tickets.PreviewDueAt(Input.TypeKey, customerId, Input.Priority);
@@ -202,15 +168,15 @@ public sealed class frm102_nv_ticket_createModel : PageModel
         return new JsonResult(new { error = message }) { StatusCode = StatusCodes.Status400BadRequest };
     }
 
+    /// <summary>The SLA card in words: how long, until when, then the three figures it was worked out from (Q3).</summary>
+    public sealed record SlaWords(string Hours, string Due, string BaseHours, string Priority, string TierFactor);
+
     /// <summary>The fields of BM1 (InputModel of the GUI, copied into <see cref="NewTicketRequest"/>).</summary>
     public sealed class TicketInput
     {
         /// <summary>Chosen kind: a key of the factory table.</summary>
         [Required(ErrorMessage = "Chọn loại phiếu.")]
         public string? TypeKey { get; set; }
-
-        /// <summary>Text typed in the customer search box; not saved.</summary>
-        public string? CustomerKeyword { get; set; }
 
         /// <summary>Chosen customer.</summary>
         [Required(ErrorMessage = "Chọn khách hàng.")]

@@ -86,8 +86,9 @@ public sealed class frm205_nv_loyaltyModel : PageModel
     /// <summary>"Thực hiện" of a redeem modal → <see cref="LoyaltyService.Redeem"/> for the customer <paramref name="id"/>.</summary>
     public IActionResult OnPostRedeem(int? id, [Bind(Prefix = nameof(RedeemForm))] RedeemInput redeemForm)
     {
-        RedeemForm = redeemForm;
-        Tab = RedeemTab;
+        // A fresh GET keeps the toast but requires a new confirmation after a refusal.
+        IActionResult BackToRewards() => RedirectToPage("/frm205_nv_loyalty", new { id, tab = RedeemTab });
+
         return ErrorHandler.Run(this, () =>
         {
             if (id is null || redeemForm.RewardId is null)
@@ -96,12 +97,12 @@ public sealed class frm205_nv_loyaltyModel : PageModel
                 return RedirectToPage("/frm205_nv_loyalty", new { id });
             }
 
-            RedeemResult result = _loyalty.Redeem(HttpContext.GetActor(), id.Value, redeemForm.RewardId.Value);
+            RedeemResult result = _loyalty.Redeem(HttpContext.GetActor(), id.Value, redeemForm.RewardId.Value, redeemForm.ExpectedCount);
             TempData[ToastKeys.Success] =
                 $"Đã đổi quà {result.RewardName}, trừ {Fmt.Number(result.PointsSpent)} điểm. " +
                 $"Số dư còn {Fmt.Number(result.BalanceAfter)} điểm.";
-            return RedirectToPage("/frm205_nv_loyalty", new { id, tab = RedeemTab });
-        }, () => ShowPageAfterRefusal(id));
+            return BackToRewards();
+        }, BackToRewards);
     }
 
     /// <summary>"Thực hiện" of the cancel modal → <see cref="LoyaltyService.CancelRedemption"/>.</summary>
@@ -140,16 +141,15 @@ public sealed class frm205_nv_loyaltyModel : PageModel
         return points > 0 ? "+" + Fmt.Number(points) : Fmt.Number(points);
     }
 
-    /// <summary>Badge of the "Đổi được?" column, from the answer of the reward (Q10).</summary>
-    public static StatusBadge RedeemBadge(RedemptionBlock? block)
+    /// <summary>Why a reward cannot be redeemed now (Q10), in the place of its button.</summary>
+    public static string BlockText(Reward reward, RedemptionBlock block, int balance)
     {
         return block switch
         {
-            null => new StatusBadge("Có", Tone.Success),
-            RedemptionBlock.Inactive => new StatusBadge("Ngừng áp dụng", Tone.Neutral),
-            RedemptionBlock.OutOfStock => new StatusBadge("Hết quà", Tone.Danger),
-            RedemptionBlock.TierTooLow => new StatusBadge("Chưa đủ hạng", Tone.Warning),
-            _ => new StatusBadge("Thiếu điểm", Tone.Warning),
+            RedemptionBlock.Inactive => "Ngừng áp dụng",
+            RedemptionBlock.OutOfStock => "Hết quà",
+            RedemptionBlock.TierTooLow => $"Cần hạng {reward.MinTier.Name}",
+            _ => $"Thiếu {Fmt.Number(reward.PointsCost - balance)} điểm",
         };
     }
 
@@ -165,10 +165,11 @@ public sealed class frm205_nv_loyaltyModel : PageModel
     /// Values the "Đổi quà" button of a reward puts in its modal. form.js empties the modal it opens, also the
     /// hidden reward id, so the button has to give it back.
     /// </summary>
-    public static string RedeemValues(Reward reward)
+    public static string RedeemValues(Reward reward, int expectedCount)
     {
         return JsonSerializer.Serialize(new Dictionary<string, string>
         {
+            ["RedeemForm.ExpectedCount"] = expectedCount.ToString(CultureInfo.InvariantCulture),
             ["RedeemForm.RewardId"] = reward.Id.ToString(CultureInfo.InvariantCulture),
         });
     }
@@ -215,6 +216,9 @@ public sealed class frm205_nv_loyaltyModel : PageModel
         /// <summary>Reward to hand over.</summary>
         [Required]
         public int? RewardId { get; set; }
+
+        /// <summary>All customer redemptions, including cancelled ones, when the page loaded.</summary>
+        public int? ExpectedCount { get; set; }
     }
 
     /// <summary>Cancel form, filled by the row button.</summary>

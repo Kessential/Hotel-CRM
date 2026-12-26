@@ -331,6 +331,8 @@ Khóa ghép `(CampaignId, CustomerId)` chính là quy tắc "mỗi khách một 
 | UsedAt | TEXT | NOT NULL |
 | RecordedById | INTEGER | NOT NULL, FK → `employees` RESTRICT |
 
+Mỗi lượt dùng có đúng một nhân viên ghi nhận qua `service_usages.RecordedById`. Một nhân viên có thể ghi từ 0 đến nhiều lượt. Khóa ngoại này tham chiếu `employees.Id` và chặn xóa nhân viên đã ghi lượt dùng.
+
 Chỉ thêm dòng, không sửa, không xóa. Quy tắc "chỉ ghi nhận cho khách đang ở" (Q14, `04-quy-tac.md`) nằm ở `HotelService.RecordUsage`; bảng chỉ giữ các CHECK của chính dòng.
 
 ### 3.3 Quan hệ trong phân hệ

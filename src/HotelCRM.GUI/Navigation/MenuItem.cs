@@ -10,9 +10,6 @@ namespace HotelCRM.GUI.Navigation;
 public sealed record MenuItem(string Path, string Title, string Group, string Icon,
     Func<Employee, bool>? VisibleTo = null)
 {
-    /// <summary>The three digits of the page code ("/frm201_dm_customer" gives "201").</summary>
-    public string Code => Path.Substring(4, 3);
-
     /// <summary>[TV1] Whether the sidebar shows this entry to the logged-in employee.</summary>
     public bool IsVisibleTo(Employee actor) => VisibleTo is null || VisibleTo(actor);
 }

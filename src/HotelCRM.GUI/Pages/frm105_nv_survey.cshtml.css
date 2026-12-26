@@ -1,0 +1,71 @@
+/* frm105 only (CSS isolation): the scores with the average and the save button beside them. */
+.hc-survey {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    align-items: start;
+    gap: 16px;
+}
+
+.hc-score-scale {
+    display: flex;
+    justify-content: space-between;
+    width: 290px;
+    margin: 0 0 4px auto;
+    color: var(--hc-mut);
+    font-size: 12px;
+}
+
+.hc-score {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 290px;
+    align-items: center;
+    gap: 4px 16px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--hc-line);
+}
+
+.hc-score legend {
+    float: left;
+    margin: 0;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.hc-score .invalid-feedback {
+    grid-column: 1 / -1;
+}
+
+.hc-score-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+}
+
+.hc-score-btn {
+    display: grid;
+    place-items: center;
+    height: 40px;
+    border: 1px solid var(--hc-field-line);
+    border-radius: 8px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.hc-score-btn:hover {
+    background: var(--hc-hover);
+}
+
+.btn-check:checked + .hc-score-btn {
+    border-color: var(--hc-brand);
+    background: var(--hc-brand);
+    color: #fff;
+}
+
+.btn-check:focus-visible + .hc-score-btn {
+    outline: 2px solid var(--hc-brand);
+    outline-offset: 2px;
+}
+
+.btn-check.is-invalid ~ .hc-score-btn {
+    border-color: var(--hc-bad);
+}

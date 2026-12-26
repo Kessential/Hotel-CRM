@@ -179,7 +179,7 @@ Ghi chú cho M4, M6: v1 ném `BusinessRuleException` khi người không đượ
 | Trang | `frm105_nv_survey` (Master-Detail: danh sách phiếu Chờ → điểm từng tiêu chí, điểm trung bình tính ngay; trang chi tiết `?id=`) |
 | Biểu mẫu | BM3 Phiếu khảo sát hài lòng |
 | Liên phân hệ | Phiếu "Chờ" do L3 tạo: `StayService.CheckOut` (TV2) gọi `ISurveyScheduler.ScheduleFor(bookingId, checkedOutAt)` (TV2 khai báo, TV1 cài `SurveyScheduler`) trong giao dịch trả phòng. Danh sách phiếu Chờ hỏi thông tin lần ở qua `IStayLookup` (TV1 khai báo, TV2 cài; hàm theo lô `GetStays`, `07-thiet-ke-lop.md` mục 6.1.3). Kết quả được đọc lại ở L6 |
-| Service | `SurveyService` (`GetPending`, `GetCriteria`, `Complete`; `07-thiet-ke-lop.md` mục 3.2) |
+| Service | `SurveyService` (`GetPending`, `GetDetail`, `Complete`; `07-thiet-ke-lop.md` mục 3.2) |
 
 **Luồng chính**
 1. Nhân viên mở trang "Phiếu khảo sát". Hệ thống hiện danh sách phiếu "Chờ": số phiếu, khách, phòng, ngày trả phòng, số ngày đã chờ; lọc theo tên khách và khoảng ngày trả phòng. Thông tin khách và phòng lấy một lần cho cả trang qua `IStayLookup`, không hỏi từng dòng.
@@ -226,6 +226,7 @@ Lỗi E2–E4 cũng được kiểm ở trang (báo lỗi cạnh ô, con trỏ n
 | Trang | `frm203_nv_stay` (mở rộng: `frm202_dm_room`, `frm208_dm_service`) |
 | Biểu mẫu | BM5 Phiếu đặt phòng / nhận–trả phòng |
 | Liên phân hệ | L3: `ISurveyScheduler.ScheduleFor` (TV1 cài), chạy trong giao dịch của `StayService.CheckOut` |
+| Ngoại lệ C-09 | Kiểm tra hạn mức điểm khi đặt và kiểm lại khi nhận (Q9). Nếu vượt, báo lý do, không tạo đơn mới hoặc giữ đơn hiện có ở trạng thái Đã đặt để lễ tân có thể hủy. |
 | Service | `StayService`; `HotelServiceService` (dịch vụ khách sạn) |
 
 **Luồng chính A – Đặt phòng**
@@ -254,7 +255,7 @@ Lỗi E2–E4 cũng được kiểm ở trang (báo lỗi cạnh ô, con trỏ n
 **Luồng phụ**
 - A2a. Không còn phòng trống trong khoảng ngày: hệ thống báo, lễ tân đổi ngày hoặc phòng.
 - D. Hủy: lễ tân chọn booking "Đã đặt", bấm Hủy; hệ thống chuyển sang "Đã hủy". Booking đã hủy không chặn phòng và không tính vào báo cáo.
-- F. Ghi nhận dịch vụ khách sạn (mở rộng, F6.3, Q14): ở chi tiết lưu trú của frm203, lễ tân chọn booking "Đang ở", bấm Ghi nhận dịch vụ, chọn dịch vụ còn cung cấp và nhập số lượng; hệ thống kiểm tra quyền và Q14, chép giá hiện tại của dịch vụ vào lượt dùng, rồi hiện lượt dùng cùng tổng tiền dịch vụ của lần ở. Admin thêm, sửa danh mục dịch vụ ở `frm208_dm_service`. Tiền dịch vụ không gộp vào hóa đơn trả phòng (L3 không đổi).
+- F. Ghi nhận dịch vụ khách sạn (mở rộng, F6.3, Q14): tại `frm203_nv_stay`, Admin, Quản lý hoặc Lễ tân chọn booking "Đang ở", bấm Ghi nhận dịch vụ, chọn dịch vụ còn cung cấp và nhập số lượng; hệ thống kiểm tra quyền và Q14, chép giá hiện tại của dịch vụ vào lượt dùng, rồi hiện lượt dùng cùng tổng tiền dịch vụ của lần ở. Ở `frm208_dm_service`, mọi vai trò được xem danh mục. Chỉ Admin được thêm, sửa hoặc ngừng cung cấp dịch vụ. Tiền dịch vụ không gộp vào hóa đơn trả phòng (L3 không đổi).
 - E. Danh mục phòng (mở rộng, frm202, Admin): thêm/sửa loại phòng (tên, giá/đêm > 0, sức chứa > 0) và phòng (số phòng, tầng > 0, loại). Đổi giá/đêm của loại phòng không làm đổi giá của các booking đã đặt.
 
 **Luồng ngoại lệ** (loại ngoại lệ → thông báo tiếng Việt; dữ liệu giữ nguyên)

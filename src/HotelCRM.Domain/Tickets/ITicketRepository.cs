@@ -68,6 +68,13 @@ public interface ITicketRepository
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database could not be read.</exception>
     IReadOnlyList<AgentLoadRow> GetAgentLoads();
 
+    /// <summary>
+    /// Locked agents who still hold Open or InProgress tickets, by name. They can be given no more tickets, so
+    /// <see cref="GetAgentLoads"/> leaves them out; the filter of frm103 needs them to find what must be reassigned.
+    /// </summary>
+    /// <exception cref="DataAccessException">The database could not be read.</exception>
+    IReadOnlyList<AgentLoadRow> GetLockedHolders();
+
     /// <summary>frm001: the ticket figures of the home page, counted in the database.</summary>
     /// <param name="now">Time the overdue tickets are judged at.</param>
     /// <param name="resolvedSince">Start of the period of the two "resolved" figures.</param>

@@ -1,16 +1,10 @@
 @model StatTile
-@* One tile; the page puts its tiles inside <div class="hc-stats">, which lays them out in a row. *@
-<div class="hc-stat">
-    <div class="hc-stat-l">
-        @if (Model.Icon is not null)
-        {
-            <i class="bi bi-@Model.Icon" aria-hidden="true"></i>
-        }
-        @Model.Label
-    </div>
-    <div class="hc-stat-v">@Model.Value</div>
+@* One figure; the page puts its figures inside <div class="hc-figures hc-figures-even">, which lays them out in a row. *@
+<div>
+    <b>@Model.Value</b>
+    <span>@Model.Label</span>
     @if (Model.Note is not null)
     {
-        <div class="hc-stat-n @ToneCss.Class(Model.NoteTone)">@Model.Note</div>
+        <small class="@ToneCss.Class(Model.NoteTone)">@Model.Note</small>
     }
 </div>

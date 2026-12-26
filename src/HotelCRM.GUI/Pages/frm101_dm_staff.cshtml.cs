@@ -23,9 +23,6 @@ namespace HotelCRM.GUI.Pages;
 /// </remarks>
 public sealed class frm101_dm_staffModel : PageModel
 {
-    /// <summary>Line under the page header when the buttons are locked (09-giao-dien.md 3.3).</summary>
-    public const string LockedReason = "Chỉ Quản trị hệ thống thêm, sửa phòng ban, nhân viên và tài khoản.";
-
     private readonly EmployeeService _staff;
     private readonly IClock _clock;
 
@@ -72,8 +69,8 @@ public sealed class frm101_dm_staffModel : PageModel
     }
 
     /// <summary>
-    /// "Thêm phòng ban" (list) or "Sửa phòng ban" (detail) → <see cref="EmployeeService.SaveDepartment"/>; a
-    /// new department goes back to the list, an edited one to its detail page.
+    /// "Thêm phòng ban" or "Sửa phòng ban" → <see cref="EmployeeService.SaveDepartment"/>; the page opens on the saved
+    /// department.
     /// </summary>
     public IActionResult OnPostSaveDepartment(int? id, [Bind(Prefix = nameof(DepartmentForm))] DepartmentInput departmentForm)
     {
@@ -90,7 +87,7 @@ public sealed class frm101_dm_staffModel : PageModel
             TempData[ToastKeys.Success] = departmentForm.Id is null
                 ? $"Đã thêm phòng ban {saved.Code}."
                 : $"Đã lưu phòng ban {saved.Name}.";
-            return RedirectToPage("/frm101_dm_staff", new { id = departmentForm.Id is null ? (int?)null : saved.Id });
+            return RedirectToPage("/frm101_dm_staff", new { id = saved.Id });
         }, () => ShowPageAfterRefusal(id));
     }
 
@@ -141,31 +138,18 @@ public sealed class frm101_dm_staffModel : PageModel
         }, () => ShowPageAfterRefusal(id));
     }
 
+    /// <summary>How full the agent is, in percent of the limit (Q2), for the small bar next to <see cref="HeldText"/>.</summary>
+    public int HeldPercent(StaffRow row)
+    {
+        return Math.Min(100, row.ActiveTicketCount * 100 / Detail!.MaxActiveTickets);
+    }
+
     /// <summary>Text of the "Phiếu đang giữ" cell: "3 / 5" for an agent, "—" for the other roles.</summary>
     public string HeldText(StaffRow row)
     {
         return row.HoldsTickets
             ? $"{Fmt.Number(row.ActiveTicketCount)} / {Fmt.Number(Detail!.MaxActiveTickets)}"
             : "—";
-    }
-
-    /// <summary>The kinds of ticket a department handles, e.g. "Khiếu nại", or "—".</summary>
-    public static string HandledText(DepartmentSummary summary)
-    {
-        return summary.HandledTicketTypes.Count == 0 ? "—" : string.Join(", ", summary.HandledTicketTypes);
-    }
-
-    /// <summary>Badge of a role; the colour only repeats the text.</summary>
-    public static StatusBadge RoleBadge(EmployeeRole role)
-    {
-        Tone tone = role switch
-        {
-            EmployeeRole.Administrator => Tone.Accent,
-            EmployeeRole.Manager => Tone.Info,
-            EmployeeRole.Agent => Tone.Success,
-            _ => Tone.Neutral,
-        };
-        return new StatusBadge(RoleNames.Of(role), tone);
     }
 
     /// <summary>Badge of an account: "Hoạt động" or "Đã khóa".</summary>
@@ -243,7 +227,9 @@ public sealed class frm101_dm_staffModel : PageModel
     {
         Employee actor = HttpContext.GetActor();
         Departments = _staff.GetDepartments(actor);
-        Detail = id is int departmentId ? _staff.GetEmployees(actor, departmentId) : null;
+        // Without a department in the address the first one is shown; no department at all leaves the right side out.
+        int? shown = id ?? Departments.FirstOrDefault()?.Department.Id;
+        Detail = shown is int departmentId ? _staff.GetEmployees(actor, departmentId) : null;
         CanManage = actor.CanManageStaff();
         ActorId = actor.Id;
         return Page();

@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Text;
 using System.Text.Json;
 using HotelCRM.DAL.Sqlite;
 using HotelCRM.Domain.Common;
@@ -29,10 +27,9 @@ public sealed class CustomerRepository : ICustomerRepository
         FROM customers c
         """;
 
-    // Name, phone or email contains the keyword. LIKE ignores case for A–Z only, not for Vietnamese letters
-    // such as "Đ"/"đ"; phone and email are plain ASCII, so those searches are fully case-insensitive.
+    // Ignore accents in names and keep literal phone and email matching.
     private const string WhereMatches = """
-         WHERE c.FullName LIKE $pattern ESCAPE '\' OR c.Phone LIKE $pattern ESCAPE '\' OR c.Email LIKE $pattern ESCAPE '\'
+         WHERE hc_fold(c.FullName) LIKE hc_fold($pattern) ESCAPE '\' OR c.Phone LIKE $pattern ESCAPE '\' OR c.Email LIKE $pattern ESCAPE '\'
         """;
 
     // Filter bar of frm201. Each condition is switched off by a NULL (or 0) parameter, so the text of the
@@ -126,6 +123,7 @@ public sealed class CustomerRepository : ICustomerRepository
     {
         // Id after the name keeps the order the same between two calls when two customers share a name.
         using SqliteCommand command = CreateSelect(WhereMatches + " ORDER BY c.FullName, c.Id LIMIT $limit;");
+        command.AddFoldFunction();
         command.AddContainsPattern("$pattern", keyword);
         command.AddParameter("$limit", limit);
         return ReadCustomers(command);
@@ -135,6 +133,7 @@ public sealed class CustomerRepository : ICustomerRepository
     public IReadOnlyList<int> FindIds(string keyword)
     {
         using SqliteCommand command = _unitOfWork.CreateCommand("SELECT c.Id FROM customers c" + WhereMatches + " ORDER BY c.Id;");
+        command.AddFoldFunction();
         command.AddContainsPattern("$pattern", keyword);
         try
         {
@@ -161,7 +160,7 @@ public sealed class CustomerRepository : ICustomerRepository
         using SqliteCommand count = _unitOfWork.CreateCommand("SELECT COUNT(*) FROM customers c" + WhereFilter + ";");
         AddFilter(count, filter);
         // The function belongs to the connection, which both statements share; registering it again replaces it.
-        count.Connection!.CreateFunction<string?, string?>("hc_fold", Fold, isDeterministic: true);
+        count.AddFoldFunction();
 
         string sortColumn = page.Sort is not null && SortColumns.TryGetValue(page.Sort, out string? column)
             ? column
@@ -318,20 +317,6 @@ public sealed class CustomerRepository : ICustomerRepository
             // Normally a RESTRICT foreign key: Q13 in Customer should have stopped the delete before this.
             throw new DataAccessException($"Không xóa được khách hàng {id}.", exception);
         }
-    }
-
-    // "Đỗ Minh" -> "do minh". Decomposing (FormD) splits an accented letter into the letter and its marks, which are
-    // then dropped; "đ" is a letter of its own and does not split, so it is replaced by hand.
-    private static string? Fold(string? text)
-    {
-        if (text is null)
-        {
-            return null;
-        }
-
-        IEnumerable<char> letters = text.Normalize(NormalizationForm.FormD)
-            .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark);
-        return string.Concat(letters).ToLowerInvariant().Replace('đ', 'd');
     }
 
     // Blank text means "no condition" (NULL), so the page does not have to tell empty boxes from missing ones.

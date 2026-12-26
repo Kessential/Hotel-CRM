@@ -47,8 +47,8 @@ public sealed class SurveyService
     /// says.
     /// 1. reads the surveys of the chosen status and check-out dates;
     /// 2. asks the stay subsystem once for the customer, room and booked dates of all of them;
-    /// 3. keeps those whose customer name contains the text typed. The name is filtered here because it belongs to
-    ///    the other subsystem (07 section 6.1).
+    /// 3. keeps those whose customer name contains the text typed, accents and case ignored. The name is filtered here
+    ///    because it belongs to the other subsystem (07 section 6.1).
     /// </summary>
     /// <param name="actor">The logged-in employee; every role sees the list.</param>
     /// <param name="filter">Values of the filter bar.</param>
@@ -60,7 +60,7 @@ public sealed class SurveyService
         IReadOnlyDictionary<int, StaySummary> stays =
             _stays.GetStays(surveys.Select(survey => survey.BookingId).ToList());
         DateTime today = _clock.Now.Date;
-        string name = filter.CustomerName?.Trim() ?? string.Empty;
+        string name = SearchText.Fold(filter.CustomerName?.Trim() ?? string.Empty);
 
         return surveys
             .Select(survey => new SurveyRow(
@@ -68,7 +68,7 @@ public sealed class SurveyService
                 stays[survey.BookingId],
                 survey.Status == SurveyStatus.Pending ? (today - survey.CreatedAt.Date).Days : null))
             // Every name contains the empty text.
-            .Where(row => row.Stay.CustomerName.Contains(name, StringComparison.OrdinalIgnoreCase))
+            .Where(row => SearchText.Fold(row.Stay.CustomerName).Contains(name, StringComparison.Ordinal))
             .ToList();
     }
 
@@ -93,13 +93,6 @@ public sealed class SurveyService
             ? _employees.GetFullNames([recorderId]).GetValueOrDefault(recorderId)
             : null;
         return new SurveyDetail(survey, stay, customer.TierName, customer.Phone, _criteria.GetActive(), recorder);
-    }
-
-    /// <summary>frm105: the criteria a survey must score now, in display order (BM3).</summary>
-    /// <exception cref="DataAccessException">The database could not be read.</exception>
-    public IReadOnlyList<SurveyCriterion> GetCriteria()
-    {
-        return _criteria.GetActive();
     }
 
     /// <summary>

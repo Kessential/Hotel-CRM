@@ -1,12 +1,14 @@
 ' [TV2] Use cases UC07-UC11 and their actor links.
 ' Included by use-case.puml (TV1) with "!include use-case-tv2.iuml"; use-case.puml declares the actors with these aliases:
 '   ADM = Admin, QL = Quản lý, LT = Lễ tân, CSKH = Nhân viên CSKH
-' Admin reaches every use case through generalization in use-case.puml, so it has no links here.
+' Admin inherits staff actions. UC08c explicitly identifies the sole editor of the service catalogue.
 rectangle "Phân hệ Quan hệ khách hàng & khách hàng thân thiết (TV2)" {
   usecase "UC07 Quản lý hồ sơ khách 360" as UC07
   usecase "UC08 Đặt phòng và lưu trú" as UC08
   usecase "Quản lý danh mục phòng" as UC08a
   usecase "Trả phòng" as UC08b
+  usecase "Quản lý danh mục dịch vụ" as UC08c
+  usecase "Ghi nhận dịch vụ đã dùng" as UC08d
   usecase "UC09 Đổi quà" as UC09
   usecase "Quản lý danh mục quà" as UC09a
   usecase "UC10 Chương trình chăm sóc" as UC10
@@ -16,6 +18,8 @@ rectangle "Phân hệ Quan hệ khách hàng & khách hàng thân thiết (TV2)"
 
 UC08 <.. UC08a : <<extend>>
 UC08 ..> UC08b : <<include>>
+UC08 <.. UC08c : <<extend>>
+UC08 <.. UC08d : <<extend>>
 UC09 <.. UC09a : <<extend>>
 UC10 <.. UC10a : <<extend>>
 
@@ -24,6 +28,9 @@ QL --> UC07
 CSKH --> UC07 : chỉ xem
 LT --> UC08
 QL --> UC08
+ADM --> UC08c : thêm, sửa
+LT --> UC08d
+QL --> UC08d
 LT --> UC09
 QL --> UC09
 QL --> UC10
