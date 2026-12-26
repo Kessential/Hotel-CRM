@@ -47,10 +47,10 @@ Linux cần thư viện ICU (`libicu`). Các bản Linux có giao diện đồ h
 dotnet test HotelCRM.sln
 ```
 
-575 test chạy trong vài giây và chỉ cần .NET 10 SDK: không phải cài CSDL, không phải bật app, không phải cấu hình.
+664 test chạy trong vài giây và chỉ cần .NET 10 SDK: không phải cài CSDL, không phải bật app, không phải cấu hình.
 
-- Unit test (313) dùng các lớp giả viết tay và đồng hồ cố định, không mở CSDL.
-- Integration test (262) chạy trên file SQLite tạm, tạo từ `Database/schema.sql` rồi nạp `Database/seed.sql` hoặc một
+- Unit test (323) dùng các lớp giả viết tay và đồng hồ cố định, không mở CSDL.
+- Integration test (341) chạy trên file SQLite tạm, tạo từ `Database/schema.sql` rồi nạp `Database/seed.sql` hoặc một
   bộ dữ liệu nhỏ của riêng test, chạy xong thì xóa. Không đụng tới `hotel.db` của app.
 
 28 ca kiểm thử trong bản thiết kế được gắn mã `TC1-01` đến `TC1-14` (chăm sóc và hỗ trợ khách hàng) và `TC2-01` đến
@@ -187,7 +187,5 @@ tổng. Số lượng và tiền vẫn là kiểu số trong file, nên cộng v
 
 ## Việc dùng AI
 
-Nhóm dùng Claude (Claude Code của Anthropic) trong suốt quá trình làm project: trao đổi về thiết kế, soạn và sửa code,
-test, tài liệu, và review pull request của nhau. Mỗi người tự điều khiển phần việc của phân hệ mình, đọc và thử kết quả
-trước khi commit bằng tài khoản của mình, và chịu trách nhiệm giải thích phần đó. Mọi thay đổi đều đi qua pull request
-có người kia đọc.
+Nhóm dùng công cụ AI trong suốt quá trình làm project: trao đổi về thiết kế, soạn và sửa code, test, tài liệu, và
+review pull request của nhau. Công cụ chính là Claude Code (Anthropic); một số lần rà soát có Codex (OpenAI).
