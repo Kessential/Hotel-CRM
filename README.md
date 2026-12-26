@@ -187,5 +187,8 @@ tổng. Số lượng và tiền vẫn là kiểu số trong file, nên cộng v
 
 ## Việc dùng AI
 
-Nhóm dùng công cụ AI trong suốt quá trình làm project: trao đổi về thiết kế, soạn và sửa code, test, tài liệu, và
-review pull request của nhau. Công cụ chính là Claude Code (Anthropic); một số lần rà soát có Codex (OpenAI).
+Nhóm sử dụng Claude Code (Anthropic) và Codex (OpenAI) để hỗ trợ thiết kế, viết và chỉnh sửa mã nguồn, kiểm thử, soạn
+tài liệu và rà soát pull request.
+
+Mỗi thành viên commit bằng tài khoản của mình, chịu trách nhiệm kiểm tra, hiểu và giải thích phần việc của mình, kể cả
+phần có AI hay code tham khảo hỗ trợ.
