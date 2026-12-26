@@ -239,7 +239,6 @@ package "BLL (TV1)" {
   class SurveyService <<P2>> {
     + GetPending(actor, filter) : IReadOnlyList<SurveyRow>
     + GetDetail(actor, surveyId) : SurveyDetail
-    + GetCriteria() : IReadOnlyList<SurveyCriterion>
     + GetHomeStats(actor) : SurveyHomeStats
     + Complete(actor, surveyId, answers, comment) : void
   }

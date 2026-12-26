@@ -95,13 +95,6 @@ public sealed class SurveyService
         return new SurveyDetail(survey, stay, customer.TierName, customer.Phone, _criteria.GetActive(), recorder);
     }
 
-    /// <summary>frm105: the criteria a survey must score now, in display order (BM3).</summary>
-    /// <exception cref="DataAccessException">The database could not be read.</exception>
-    public IReadOnlyList<SurveyCriterion> GetCriteria()
-    {
-        return _criteria.GetActive();
-    }
-
     /// <summary>
     /// frm001: average score of the surveys completed in the last 30 days (up to this time of day), how many
     /// they are, and how many surveys are still pending.
