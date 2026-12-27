@@ -169,6 +169,18 @@ public class CustomerCareReportIntegrationTests
         Assert.Equal(ladder, report.ByTier.Select(row => row.Label));
     }
 
+    [Fact]
+    public void Reports_MaximumEndDate_IncludesAllTicketsInRange()
+    {
+        using var database = NewDatabase();
+        using UnitOfWork work = database.CreateUnitOfWork();
+        var query = new CustomerCareReportQuery(work);
+
+        Assert.Equal(query.GetSlaCounts(From, To, Now), query.GetSlaCounts(From, DateTime.MaxValue, Now));
+        Assert.Equal(query.GetAgentPerformance(From, To, Now),
+            query.GetAgentPerformance(From, DateTime.MaxValue, Now));
+    }
+
     private static TestDatabase NewDatabase()
     {
         var database = new TestDatabase(TestDatabase.ScriptPath("schema.sql"));

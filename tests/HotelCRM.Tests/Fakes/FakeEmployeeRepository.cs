@@ -94,6 +94,18 @@ internal sealed class FakeEmployeeRepository : IEmployeeRepository
         return id;
     }
 
+    public bool TryUpdatePassword(Employee employee, string oldHash, string oldSalt)
+    {
+        if (!_employees.TryGetValue(employee.Id, out Employee? current) || !current.IsActive
+            || current.PasswordHash != oldHash || current.Salt != oldSalt)
+        {
+            return false;
+        }
+
+        Update(employee);
+        return true;
+    }
+
     public void Update(Employee employee)
     {
         Saved.Add(employee);

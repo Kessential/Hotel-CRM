@@ -52,10 +52,10 @@ public sealed class AuthService
     /// 1. verifies the current password against the stored hash;
     /// 2. hashes the new password with a new salt;
     /// 3. lets <see cref="Employee.ChangePassword"/> decide (current password right, new one long enough);
-    /// 4. saves the account. One UPDATE, which SQLite commits on its own.
+    /// 4. updates only the credentials if the account is still active and the password has not changed. One UPDATE, which SQLite commits on its own.
     /// </summary>
     /// <param name="actor">The logged-in employee, reloaded from the database for this request.</param>
-    /// <exception cref="BusinessRuleException">The current password is wrong.</exception>
+    /// <exception cref="BusinessRuleException">The current password is wrong or the stored credentials or account status changed.</exception>
     /// <exception cref="ValidationException">The new password is shorter than <see cref="Employee.MinPasswordLength"/>.</exception>
     /// <exception cref="DataAccessException">The database could not be written.</exception>
     public void ChangePassword(Employee actor, string currentPassword, string newPassword)
@@ -64,7 +64,10 @@ public sealed class AuthService
         string salt = PasswordHasher.GenerateSalt();
         string hash = PasswordHasher.Hash(newPassword ?? string.Empty, salt);
 
-        actor.ChangePassword(currentMatches, newPassword ?? string.Empty, hash, salt);
-        _employees.Update(actor);
+        Employee changed = actor.WithChangedPassword(currentMatches, newPassword ?? string.Empty, hash, salt);
+        if (!_employees.TryUpdatePassword(changed, actor.PasswordHash, actor.Salt))
+        {
+            throw new BusinessRuleException("Tài khoản đã thay đổi hoặc bị khóa. Vui lòng đăng nhập lại.");
+        }
     }
 }

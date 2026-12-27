@@ -9,9 +9,8 @@ namespace HotelCRM.DAL.Repositories;
 
 /// <summary>
 /// Report queries R1 and R2 of the customer care subsystem (frm106), each in one statement. The range is on the
-/// creation time: <c>CreatedAt &gt;= $from AND CreatedAt &lt; $toNext</c>, where <c>$toNext</c> is the day after the
-/// last day, so the last day is included whole and the index-friendly column comparison stays plain text order
-/// (times are stored as <c>yyyy-MM-dd HH:mm:ss</c>).
+/// creation time. Include the last second of the end date without computing the next day (which may exceed
+/// DateTime.MaxValue). SQLite stores times as <c>yyyy-MM-dd HH:mm:ss</c>, so plain text comparisons use the index.
 /// </summary>
 public sealed class CustomerCareReportQuery : ICustomerCareReportQuery
 {
@@ -29,7 +28,7 @@ public sealed class CustomerCareReportQuery : ICustomerCareReportQuery
                          OR (t.State IN ($resolved, $closed) AND t.ResolvedAt > t.DueAt)), 0) AS LateCount
         FROM employees e
         JOIN departments d ON d.Id = e.DepartmentId
-        LEFT JOIN tickets t ON t.AssignedAgentId = e.Id AND t.CreatedAt >= $from AND t.CreatedAt < $toNext
+        LEFT JOIN tickets t ON t.AssignedAgentId = e.Id AND t.CreatedAt >= $from AND t.CreatedAt <= $end
         WHERE e.Role = $agentRole
         GROUP BY e.Id, e.FullName, d.Name, e.IsActive
         HAVING e.IsActive = 1 OR COUNT(t.Id) > 0
@@ -48,7 +47,7 @@ public sealed class CustomerCareReportQuery : ICustomerCareReportQuery
                SUM(State IN ($open, $inProgress) AND DueAt >= $now) AS OpenOnTime,
                SUM(State IN ($open, $inProgress) AND DueAt < $now) AS OpenOverdue
         FROM tickets
-        WHERE CreatedAt >= $from AND CreatedAt < $toNext
+        WHERE CreatedAt >= $from AND CreatedAt <= $end
         GROUP BY Type, Year, Month, CustomerId;
         """;
 
@@ -128,7 +127,7 @@ public sealed class CustomerCareReportQuery : ICustomerCareReportQuery
         command.AddParameter("$resolved", ResolvedState.StateName);
         command.AddParameter("$closed", ClosedState.StateName);
         command.AddParameter("$from", from.Date);
-        command.AddParameter("$toNext", to.Date.AddDays(1));
+        command.AddParameter("$end", to.Date.Add(TimeOnly.MaxValue.ToTimeSpan()));
         command.AddParameter("$now", now);
     }
 }

@@ -52,6 +52,7 @@ public class ChangePasswordTests
     {
         // Arrange
         Employee an = AnWithPassword();
+        _employees.Put(an);
         string oldSalt = an.Salt;
 
         // Act

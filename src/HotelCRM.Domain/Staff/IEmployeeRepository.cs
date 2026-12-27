@@ -58,6 +58,9 @@ public interface IEmployeeRepository
     /// <exception cref="HotelCRM.Domain.Common.DataAccessException">The database refused the row or could not be written.</exception>
     void Update(Employee employee);
 
+    /// <summary>Writes credentials only if the account is still active and credentials are unchanged.</summary>
+    bool TryUpdatePassword(Employee employee, string oldHash, string oldSalt);
+
     /// <summary>
     /// Q2: returns the agent with the given Id who may receive tickets (role Agent, not locked), or null when
     /// there is none. Typed <see cref="Agent"/> because only an agent can hold a ticket

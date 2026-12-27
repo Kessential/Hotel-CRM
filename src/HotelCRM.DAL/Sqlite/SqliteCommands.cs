@@ -24,13 +24,13 @@ internal static class SqliteCommands
         }
     }
 
-    /// <summary>Runs a statement that returns no row.</summary>
+    /// <summary>Returns the number of rows affected by a write.</summary>
     /// <exception cref="DataAccessException">SQLite refused the command; the cause is the inner exception.</exception>
-    internal static void ExecuteWrite(this SqliteCommand command, string errorMessage)
+    internal static int ExecuteWrite(this SqliteCommand command, string errorMessage)
     {
         try
         {
-            command.ExecuteNonQuery();
+            return command.ExecuteNonQuery();
         }
         catch (SqliteException exception)
         {

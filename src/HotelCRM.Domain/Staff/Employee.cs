@@ -243,6 +243,14 @@ public abstract class Employee : Person
         }
     }
 
+    /// <summary>Validates a password change without mutating the current request's account.</summary>
+    public Employee WithChangedPassword(bool currentPasswordMatches, string newPassword, string hash, string salt)
+    {
+        var copy = (Employee)MemberwiseClone();
+        copy.ChangePassword(currentPasswordMatches, newPassword, hash, salt);
+        return copy;
+    }
+
     /// <summary>
     /// F1.1.2: replaces the password of this account. The service verified the current password and hashed
     /// the new one with a new salt; this method decides whether the change may happen, then stores the hash.
