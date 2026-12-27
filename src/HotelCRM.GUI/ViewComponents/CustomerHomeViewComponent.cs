@@ -7,7 +7,7 @@ namespace HotelCRM.GUI.ViewComponents;
 /// <summary>
 /// The blocks of the customer subsystem on frm001. The home page only places them:
 /// <c>@await Component.InvokeAsync("CustomerHome", new { block = CustomerHomeBlock.StayTile })</c>.
-/// Each block reads its own figures from a service of this subsystem; nothing is stored.
+/// Blocks share lazy snapshots scoped to this request.
 /// </summary>
 /// <remarks>
 /// A view component is not a page handler, so it cannot use <c>ErrorHandler.Run</c>: a database error goes to the
@@ -15,11 +15,11 @@ namespace HotelCRM.GUI.ViewComponents;
 /// </remarks>
 public sealed class CustomerHomeViewComponent : ViewComponent
 {
-    private readonly StayService _stays;
-    private readonly LoyaltyService _loyalty;
+    private readonly Lazy<StayHomeStats> _stays;
+    private readonly Lazy<CustomerHomeStats> _loyalty;
 
     /// <summary>Creates the component on the request's services.</summary>
-    public CustomerHomeViewComponent(StayService stays, LoyaltyService loyalty)
+    public CustomerHomeViewComponent(Lazy<StayHomeStats> stays, Lazy<CustomerHomeStats> loyalty)
     {
         _stays = stays;
         _loyalty = loyalty;
@@ -31,19 +31,19 @@ public sealed class CustomerHomeViewComponent : ViewComponent
         switch (block)
         {
             case CustomerHomeBlock.StayTile:
-                StayHomeStats stats = _stays.GetHomeStats();
+                StayHomeStats stats = _stays.Value;
                 return View("StayTile", new StatTile(
                     "Khách đang lưu trú", Fmt.Number(stats.InHouseCount),
                     Note: $"{Fmt.Number(stats.ArrivingToday.Count)} khách nhận phòng hôm nay · {Fmt.Number(stats.LateArrivals.Count)} khách đến trễ"));
             case CustomerHomeBlock.StayWork:
                 // A to-do list for those who check guests in and out; the others see nothing here.
                 return HttpContext.GetActor().CanManageStays()
-                    ? View("StayWork", _stays.GetHomeStats())
+                    ? View("StayWork", _stays.Value)
                     : Content(string.Empty);
             case CustomerHomeBlock.Birthdays:
-                return View("Birthdays", _loyalty.GetHomeStats().Birthdays);
+                return View("Birthdays", _loyalty.Value.Birthdays);
             default:
-                IReadOnlyList<TierCount> tiers = _loyalty.GetHomeStats().Tiers;
+                IReadOnlyList<TierCount> tiers = _loyalty.Value.Tiers;
                 return View("TierChart", new Chart(
                     "Khách theo hạng thành viên", "Hạng", ChartKind.Bar,
                     tiers.Select(tier => tier.TierName).ToList(),
