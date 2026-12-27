@@ -578,18 +578,18 @@ Viết theo bản web chốt 27/11 (`docs/PLAN.md` mục 3.1, 5.1, 5.6). Cột c
 | F3 Điều phối & xử lý | F3.1, F3.2 | `frm103_nv_ticket_search`, `frm104_nv_ticket_process` | TV1 |
 | F4 Đánh giá hài lòng | F4.1, F4.2 | `frm105_nv_survey`, `frm106_bc_customer_care` | TV1 |
 | F5 Hồ sơ khách hàng 360 | F5.1, F5.2 | `frm201_dm_customer` | TV2 |
-| F6 Lưu trú | F6.1, F6.2 | `frm202_dm_room`, `frm203_nv_stay` | TV2 |
-| F7 Khách hàng thân thiết | F7.1, F7.2 | `frm204_dm_reward`, `frm205_nv_loyalty` | TV2 |
+| F6 Lưu trú | F6.1, F6.2, F6.3 | `frm202_dm_room`, `frm203_nv_stay`, `frm208_dm_service` | TV2 |
+| F7 Khách hàng thân thiết | F7.1, F7.2, F7.3 (tự động) | `frm204_dm_reward`, `frm205_nv_loyalty` | TV2 |
 | F8 Chương trình chăm sóc & báo cáo khách hàng | F8.1, F8.2 | `frm206_nv_campaign`, `frm207_bc_customer_360` | TV2 |
 
-Tổng: 16 chức năng lá; 14 trang nghiệp vụ, thêm `frm000_login` và trang chủ `frm001_main`; 11 use case (UC01–UC11); 14 quy tắc (Q1–Q14); 5 báo cáo (R1–R5); 19 bảng trong 11 kho (D1–D11); 6 luồng liên phân hệ (L1–L6); 4 vai trò.
+Tổng: 17 chức năng cấp 3 (16 có trang, F7.3 chạy tự động khi đóng phiếu yêu cầu); 14 trang nghiệp vụ, thêm `frm000_login` và trang chủ `frm001_main`; 11 use case (UC01–UC11); 14 quy tắc (Q1–Q14); 5 báo cáo (R1–R5); 19 bảng trong 11 kho (D1–D11); 6 luồng liên phân hệ (L1–L6); 4 vai trò.
 
 Giả định: một khách sạn khoảng 20 phòng, khoảng 10 nhân viên; người dùng là nhân viên khách sạn, khách hàng không đăng nhập; hệ thống chạy trên một máy, mở bằng trình duyệt tại máy đó; dữ liệu mẫu tháng 9–11/2026 (`docs/PLAN.md` mục 5.9).
 
 #### Ngoài phạm vi
 | Việc | Lý do |
 |---|---|
-| Hóa đơn, thanh toán, công nợ; dịch vụ phát sinh (ăn uống, giặt là, minibar); đặt nhiều phòng trong một phiếu; báo cáo doanh thu, công suất phòng; chính sách giảm giá | Việc của phần mềm quản lý khách sạn (PMS), không phải CRM; đã bỏ so với bản 21/11 (`docs/PLAN.md` mục 3) |
+| Hóa đơn, thanh toán, công nợ, kể cả thu tiền dịch vụ khách sạn (F6.3 chỉ ghi nhận lượt dùng và đơn giá); đặt nhiều phòng trong một phiếu; báo cáo doanh thu, công suất phòng; chính sách giảm giá | Việc của phần mềm quản lý khách sạn (PMS), không phải CRM; đã bỏ so với bản 21/11 (`docs/PLAN.md` mục 3) |
 | Khách tự đặt phòng, tự điền khảo sát, tự xem điểm qua mạng | Khách không đăng nhập; nhân viên ghi thay (UC05, UC08, UC09) |
 | Gửi email, SMS, tin nhắn thật cho khách | Chương trình chăm sóc chỉ lưu kênh, ngày gửi và phản hồi do nhân viên ghi (BM7) |
 | Truy cập từ máy khác trong mạng hay qua Internet; HTTPS | Thầy chấp nhận chạy localhost (26/11); ứng dụng chỉ nghe localhost (mục 6) |

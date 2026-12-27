@@ -185,7 +185,7 @@ Ghi chú cho M4, M6: v1 ném `BusinessRuleException` khi người không đượ
 1. Nhân viên mở trang "Phiếu khảo sát". Hệ thống hiện danh sách phiếu "Chờ": số phiếu, khách, phòng, ngày trả phòng, số ngày đã chờ; lọc theo tên khách và khoảng ngày trả phòng. Thông tin khách và phòng lấy một lần cho cả trang qua `IStayLookup`, không hỏi từng dòng.
 2. Nhân viên chọn phiếu ứng với phiếu giấy của khách. Trang chi tiết hiện đầu phiếu (khách, phòng, ngày nhận, ngày trả) và mỗi tiêu chí đang dùng một dòng với 5 mức điểm 1–5, cùng ô ý kiến khác.
 3. Nhân viên chọn điểm cho từng tiêu chí; điểm trung bình hiện ngay trên trang (tính ở trình duyệt, chưa lưu).
-4. Nhân viên bấm "Lưu khảo sát". Hệ thống kiểm tra quyền ghi khảo sát (Q6) rồi trong một giao dịch:
+4. Nhân viên bấm "Lưu khảo sát" (mọi vai trò được ghi, Q6). Trong một giao dịch, hệ thống:
    1. nạp lại phiếu và danh sách tiêu chí đang dùng;
    2. `SatisfactionSurvey` kiểm tra phiếu còn "Chờ", có đúng một điểm cho mỗi tiêu chí đang dùng, không có tiêu chí lạ, mỗi điểm trong 1–5 (Q5);
    3. phiếu chuyển "Đã khảo sát", ghi thời điểm hoàn thành và người ghi; lưu phiếu và các dòng điểm;
@@ -197,7 +197,7 @@ Ghi chú cho M4, M6: v1 ném `BusinessRuleException` khi người không đượ
 - 1b. Xem lại phiếu đã khảo sát: lọc trạng thái "Đã khảo sát"; trang chi tiết chỉ đọc (điểm từng tiêu chí, điểm trung bình, người ghi, thời điểm).
 - 2a. Khách không trả phiếu giấy hoặc bỏ trống tiêu chí: không lưu được một phần (Q5 đòi đủ tiêu chí); phiếu giữ "Chờ", cột "số ngày đã chờ" giúp lọc phiếu cần nhắc khách.
 - 4a. Hai người cùng ghi một phiếu: người sau bị chặn vì phiếu đã nạp lại không còn "Chờ" (E1); khóa chính (`SurveyId`, `CriterionId`) của `survey_answers` là lớp chặn thứ hai ở CSDL.
-- L3 (phía tạo phiếu, TV1 cài): nếu lần ở đã có phiếu (gọi `ScheduleFor` hai lần), `SurveyScheduler` ném `BusinessRuleException` "Lưu trú 15 đã có phiếu khảo sát." và việc trả phòng của TV2 rollback; cột `surveys.BookingId` UNIQUE là lớp chặn thứ hai.
+- L3 (phía tạo phiếu, TV1 cài): nếu lần ở đã có phiếu (gọi `ScheduleFor` hai lần), `SurveyScheduler` ném `BusinessRuleException` "Đặt phòng 15 đã có phiếu khảo sát." và việc trả phòng của TV2 rollback; cột `surveys.BookingId` UNIQUE là lớp chặn thứ hai.
 
 **Luồng ngoại lệ** (mọi ngoại lệ làm rollback; phiếu giữ "Chờ", không có dòng điểm nào được ghi. Không có ngoại lệ quyền vì mọi vai trò được ghi khảo sát; chưa đăng nhập thì trang chuyển về `frm000_login`)
 

@@ -11,7 +11,7 @@ Nguồn: `diagrams/bfd.puml` (khung, TV1) lấy từng khối chức năng bằn
 Cây dựng theo góp ý của thầy (chốt 29/11, thay cách chia 8 nhánh theo phân hệ của ngày 27/11): **3 nhánh chung** (Quản trị hệ thống, Quản lý danh mục, Báo cáo thống kê) cộng **các nhánh nghiệp vụ riêng** của từng phân hệ; mọi tên là cụm động từ; cây chỉ ghi chức năng, không ghi dữ liệu hay tên trang; phân rã tới cấp 4.
 - **Cấp 1 (gốc):** Hệ thống CRM khách sạn.
 - **Cấp 2:** 10 nhánh = 3 nhánh chung + 7 nhánh nghiệp vụ (TV1: F2, F3, F4; TV2: F5, F6, F7, F8).
-- **Cấp 3:** 16 chức năng (TV1 7, TV2 9). Mỗi chức năng cấp 3 người dùng mở từ menu và ứng với một trang ở `docs/PLAN.md` mục 5.1; riêng F7.3 chạy tự động khi đóng phiếu yêu cầu, không có trang.
+- **Cấp 3:** 17 chức năng (TV1 7, TV2 10). Mỗi chức năng cấp 3 người dùng mở từ menu và ứng với một trang ở `docs/PLAN.md` mục 5.1; riêng F7.3 chạy tự động khi đóng phiếu yêu cầu, không có trang.
 - **Cấp 4:** chức năng con; bảng ở mục 2.1 (F1–F4) và phần của TV2 (F5–F8).
 
 | Nhánh cấp 2 | Loại | Chức năng cấp 3 | Trang | Người |
@@ -60,7 +60,7 @@ File sơ đồ: `diagrams/bfd-tv1.iuml` (khối `QTHT`: nhánh F1; khối `NGHIE
 | F4 Đánh giá hài lòng | F4.1 Ghi phiếu khảo sát | F4.1.1 Tạo phiếu khảo sát chờ (tự động khi khách trả phòng, L3) · F4.1.2 Tìm phiếu khảo sát chờ · F4.1.3 Chấm điểm từng tiêu chí · F4.1.4 Lưu phiếu khảo sát · F4.1.5 Xem lại phiếu đã khảo sát |
 | Báo cáo thống kê | F4.2 Lập báo cáo CSKH | F4.2.1 Lập báo cáo hiệu suất nhân viên CSKH (R1) · F4.2.2 Lập báo cáo phiếu yêu cầu và SLA (R2) · F4.2.3 Xuất báo cáo ra Excel |
 
-- Tên hàm service chốt ở M6 (`07-thiet-ke-lop.md` mục 3.2 và 6.1, PR #15). Mọi hàm ghi dữ liệu nhận `actor` và gọi `actor.EnsureCan…()` trước khi làm (Q6).
+- Tên hàm service chốt ở M6 (`07-thiet-ke-lop.md` mục 3.2 và 6.1, PR #15). Hàm bị giới hạn vai trò nhận `actor` và gọi `actor.EnsureCan…()` trước khi ghi (Q6, `04-quy-tac.md` mục 1.3).
 - F1.1 và F1.2 cùng thuộc UC01 (PLAN 4.3) nhưng là hai trang, hai service: `frm000` ai cũng dùng, `frm101` chỉ Admin sửa (Quản lý xem).
 - F4.1.1 là chức năng cấp 4 tự động: `SurveyScheduler` (BLL của TV1) tạo phiếu khi phân hệ TV2 gọi `ISurveyScheduler` lúc trả phòng. Nó nằm dưới F4.1 vì phiếu Chờ là đầu vào của trang `frm105`. Hai lớp còn lại TV1 cài cho TV2 gọi, `TicketQuery` và `CustomerCareStats` (L4–L6, `03-use-case.md` mục 4), chỉ trả lời câu hỏi của phân hệ kia nên không thành chức năng trên cây.
 - Lớp đã có code từ v1, dùng lại và sửa theo v2: `SupportTicket` + 3 lớp con, `TicketState` + 4 trạng thái, 3 factory, `Agent.EnsureCanTake`, `Employee.EnsureCan…`, `AuthService.Login`, `PasswordHasher`.
@@ -147,9 +147,9 @@ Ngày 27/11 nhóm định giữ 8 nhánh theo phân hệ (lý do cũ: hướng d
 | 3 nhánh chung | F1 Quản trị hệ thống; Quản lý danh mục (F6.1, F7.1); Báo cáo thống kê (F4.2, F8.2) | đạt |
 | Nhánh nghiệp vụ riêng | 7 nhánh: TV1 F2, F3, F4 (chăm sóc & hỗ trợ khách hàng); TV2 F5, F6, F7, F8 (quan hệ khách hàng & khách hàng thân thiết) | đạt |
 | Tên là động từ, chỉ ghi chức năng | mọi nút từ cấp 2 trở xuống là cụm động từ; không ghi bảng, cột hay tên trang trên cây | đạt |
-| Thể hiện đủ chức năng | 16 chức năng cấp 3, phân rã cấp 4 (mục 2.1 và phần của TV2); gồm cả chức năng tự động (F4.1.1 tạo phiếu khảo sát chờ, F7.3 cộng điểm thiện chí) | đạt |
-| Chức năng chương trình, mỗi chức năng ↔ một form | mỗi chức năng cấp 3 ↔ một trang web. Ngoại lệ: F5.1 và F5.2 cùng trang Master-Detail `frm201` (lý do ở mục 2.2); F7.3 chạy tự động, không có trang | đạt, có 2 trường hợp ghi rõ |
-| Hợp lý và cân đối | mỗi nhánh 1–2 chức năng cấp 3; mỗi chức năng cấp 3 có 2–6 chức năng cấp 4, trừ F7.3 (tự động); TV1 7 chức năng cấp 3, TV2 9 | đạt |
+| Thể hiện đủ chức năng | 17 chức năng cấp 3, phân rã cấp 4 (mục 2.1 và phần của TV2); gồm cả chức năng tự động (F4.1.1 tạo phiếu khảo sát chờ, F7.3 cộng điểm thiện chí) | đạt |
+| Chức năng chương trình, mỗi chức năng ↔ một form | mỗi chức năng cấp 3 ↔ một trang web. Ngoại lệ: F5.1 và F5.2 cùng trang Master-Detail `frm201` (lý do ở mục 2.2); F6.3 dùng hai trang: danh mục ở `frm208`, ghi nhận lượt dùng ở chi tiết `frm203`; F7.3 chạy tự động, không có trang | đạt, có 3 trường hợp ghi rõ |
+| Hợp lý và cân đối | mỗi nhánh 1–2 chức năng cấp 3; mỗi chức năng cấp 3 có 2–6 chức năng cấp 4, trừ F7.3 (tự động); TV1 7 chức năng cấp 3, TV2 10 | đạt |
 | Checklist nhóm 2 người: ≥ 6 nhánh cấp 2, ≥ 3 nhánh mỗi người | 10 nhánh; TV1 4, TV2 5 nhánh chỉ gồm chức năng của mình | đạt |
 
 **Những điểm cần nói khi vấn đáp:**

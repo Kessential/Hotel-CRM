@@ -94,7 +94,7 @@ Khung web (`_Layout`, thanh bên, thanh trên, menu `Navigation/AppMenu.cs`, toa
 - **Lọc menu theo vai trò:** mỗi mục menu khai báo kèm câu hỏi quyền (`actor.Can…()`, `04-quy-tac.md` mục 1.3); thanh bên chỉ hiện mục vai trò được mở (bảng ở mục 3.2 và 4.2). Ẩn menu chỉ là lớp chặn thứ hai.
 - **`ErrorHandler.Run`** bọc mọi handler `OnGet…`, `OnPost…`:
   - `DomainException` (cả 3 loại con): đặt thông báo của ngoại lệ vào `TempData` để toast lỗi của TV2 hiện (không tự tắt, có nút đóng); handler POST từ modal thì mở lại modal kèm lỗi; `ValidationException` biết ô nào sai thì hiện cạnh ô.
-  - `DataAccessException` và ngoại lệ khác: câu chung ở `04-quy-tac.md` mục 2.1, ghi `logs/error.log`; ngoại lệ không lường trước thì chuyển sang trang lỗi chung.
+  - `DataAccessException`: câu chung ở `04-quy-tac.md` mục 2.1, ghi `logs/error.log`. Ngoại lệ khác thì `ErrorHandler` không bắt: `UseExceptionHandler` chuyển sang trang lỗi chung `/Error`, trang này ghi log.
 - **Trang lỗi chung** (`/Error`): tiêu đề "Đã xảy ra lỗi", câu "Đã xảy ra lỗi ngoài dự kiến. Vui lòng thử lại hoặc báo quản trị hệ thống.", nút "Về trang chủ"; không lộ stack trace.
 
 ## 3. Form phân hệ CSKH (frm101–frm106) [TV1]

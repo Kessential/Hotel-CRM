@@ -21,16 +21,16 @@ rectangle "Nhân viên CSKH" as CSKH #EEEEEE;line.bold
 
 rectangle "0\n──────────\nHệ thống CRM\nkhách sạn" as P0
 
-KH --> P0 : phản ánh, yêu cầu (BM1);\nđiểm khảo sát, góp ý (BM3);\nthông tin cá nhân (BM4);\nyêu cầu đặt, nhận, trả, hủy phòng (BM5);\nyêu cầu xem điểm, đổi quà, hủy đổi (BM6);\nphản hồi ưu đãi
+KH --> P0 : phản ánh, yêu cầu (BM1);\nđiểm khảo sát, góp ý (BM3);\nthông tin cá nhân (BM4);\nyêu cầu đặt, nhận, trả, hủy phòng (BM5), dùng dịch vụ;\nyêu cầu xem điểm, đổi quà, hủy đổi (BM6);\nphản hồi ưu đãi
 P0 --> KH : mã phiếu, hạn xử lý dự kiến;\nkết quả giải quyết;\nxác nhận đặt, nhận, trả phòng;\nsổ điểm, phiếu đổi quà;\nưu đãi chương trình chăm sóc
 
-ADM --> P0 : đăng nhập;\ntài khoản, phòng ban, nhân viên;\nloại phòng, phòng; thông tin quà
+ADM --> P0 : đăng nhập;\ntài khoản, phòng ban, nhân viên;\nloại phòng, phòng, dịch vụ; thông tin quà
 P0 --> ADM : danh sách nhân viên
 
 QL --> P0 : đăng nhập, đổi mật khẩu;\nđiều kiện tra cứu, quyết định phân công,\nđóng, mở lại phiếu yêu cầu;\nyêu cầu xóa khách;\nchương trình chăm sóc; kỳ báo cáo
 P0 --> QL : danh sách nhân viên;\ndanh sách phiếu yêu cầu, nhật ký xử lý;\nbáo cáo R1–R5, dashboard 360, file Excel
 
-LT --> P0 : đăng nhập, đổi mật khẩu
+LT --> P0 : đăng nhập, đổi mật khẩu;\nnội dung tương tác với khách
 P0 --> LT : phiếu khảo sát chờ;\nhồ sơ khách 360;\ndanh sách đặt phòng, phòng trống
 
 CSKH --> P0 : đăng nhập, đổi mật khẩu;\nbắt đầu xử lý, ghi chú giải quyết

@@ -14,7 +14,7 @@ Module M6 của P1 (`docs/tasks/v2-p1-analysis.md` mục 3.5). Sơ đồ: `diagr
 | `class-tv2.iuml` | TV2 | khách hàng, hạng, phòng, lưu trú, sổ điểm, quà, chương trình chăm sóc, `Receptionist`, phân khúc, service TV2 (mục 4) |
 
 - `class-tv1.iuml` chia hai khối `!startsub`: `CLASSES` ghép **trước** file của TV2, `RELATIONS` ghép **sau**. Lý do: `TicketQuery`, `SurveyScheduler`, `CustomerCareStats` (TV1) cài 3 interface do TV2 khai báo trong `class-tv2.iuml`. Nếu quan hệ cài đặt đứng trước khai báo, PlantUML tự tạo 3 interface đó ở ngoài package của TV2.
-- Xuất ảnh: `PLANTUML_LIMIT_SIZE=16384 java -jar tools/plantuml.jar -tpng docs/analysis/diagrams/class.puml`. Ảnh rộng 6262 px (bản 16/12); giới hạn mặc định của PlantUML là 4096 px, không nâng thì ảnh bị cắt mất phần bên phải.
+- Xuất ảnh: `PLANTUML_LIMIT_SIZE=16384 java -jar tools/plantuml.jar -tpng docs/analysis/diagrams/class.puml`. Ảnh rộng 7561 px (bản 27/12); giới hạn mặc định của PlantUML là 4096 px, không nâng thì ảnh bị cắt mất phần bên phải.
 - Nhãn trên lớp: «đã có» = code hiện tại đúng như vẽ; «sửa P2» = đã có code, P2 sửa thành như vẽ (chỗ sửa ghi ở mục 2.4, 3.3); «P2», «P3» = viết ở giai đoạn đó. Thành viên trên sơ đồ là thiết kế v2 chốt ở M6, không phải bản v1.
 - Số lớp thực chất (có thuộc tính hoặc hành vi riêng, không tính enum, record, ngoại lệ): phần chung + TV1 là 33 lớp (`Person`, `Employee`, 3 vai trò, `Department`, `BusinessSettings`; `SupportTicket` + 3, `TicketState` + 4, `TicketLog`, `SatisfactionSurvey`, `SurveyAnswer`, `SurveyCriterion`; `TicketFactory` + 3; `TicketService`, `SurveyService`, `AuthService`, `EmployeeService`, `CustomerCareReportService`, `TicketQuery`, `SurveyScheduler`, `CustomerCareStats`, `EmployeeDirectory`; bản 16/12 vẽ thêm `AuthService`, `EmployeeService` và lớp tĩnh `PasswordHasher`). Cộng phần TV2, sơ đồ tổng vượt xa mức ≥20 lớp của điều kiện xong M6.
 
@@ -24,10 +24,10 @@ Module M6 của P1 (`docs/tasks/v2-p1-analysis.md` mục 3.5). Sơ đồ: `diagr
 |---|---|---|---|
 | Kế thừa | `A <\|-- B` | `SupportTicket` ← `ComplaintTicket`, `ServiceRequestTicket`, `MaintenanceTicket`; `TicketState` ← 4 trạng thái; `Employee` ← `Administrator`, `Manager`, `Agent`; `TicketFactory` ← 3 factory | lớp con override hàm trừu tượng (`BaseSlaHours`, `Close`, `CanAssign`, `Create`) |
 | Cài đặt | `I <\|.. C` | `TicketQuery` cài `ITicketQuery`, `SurveyScheduler` cài `ISurveyScheduler`, `CustomerCareStats` cài `ICustomerCareStats` (3 interface của TV2); `SupportTicket`, `Person` cài `IEntity` | `class TicketQuery : ITicketQuery` |
-| Kết hợp | `A --> B` | `SupportTicket` → `TicketState` (trạng thái hiện tại); `SupportTicket` → `Agent` (qua `AssignedAgentId`); `SurveyAnswer` → `SurveyCriterion`; `TicketService` → `ICustomerDirectory`, `IStayLookup` | thuộc tính giữ đối tượng hoặc Id; giữa hai aggregate chỉ giữ Id (PLAN 5.6) |
+| Kết hợp | `A --> B` | `SupportTicket` → `TicketState` (trạng thái hiện tại); `SupportTicket` → `Agent` (qua `AssignedAgentId`); `SurveyAnswer` → `SurveyCriterion`; `TicketService` → `ICustomerDirectory`, `IStayLookup`, `IUnitOfWork`, `IClock` | thuộc tính giữ đối tượng hoặc Id; giữa hai aggregate chỉ giữ Id (PLAN 5.6) |
 | Kết tập | `A o-- B` | `SupportTicket` ◇— `ITicketObserver` | phiếu giữ danh sách observer, nhưng observer do `Program.cs` tạo, dùng chung cho mọi phiếu và vẫn sống khi phiếu bị bỏ |
 | Hợp thành | `A *-- B` | `SupportTicket` ◆— `TicketLog`; `SatisfactionSurvey` ◆— `SurveyAnswer` | dòng con không có nghĩa khi không có cha; khóa ngoại `ON DELETE CASCADE` (`06-erd.md`) |
-| Phụ thuộc | `A ..> B` | `ComplaintTicketFactory` ..> `ComplaintTicket` «create»; `TicketState` ..> `SupportTicket` (tham số); `Employee` ..> `AuthorizationException` «throw»; `TicketService` ..> `IUnitOfWork`, `IClock` | chỉ dùng trong thân hàm hoặc tham số, không giữ lại |
+| Phụ thuộc | `A ..> B` | `ComplaintTicketFactory` ..> `ComplaintTicket` «create»; `TicketState` ..> `SupportTicket` (tham số); `Employee` ..> `AuthorizationException` «throw»; `AuthService` ..> `PasswordHasher` (gọi hàm static) | chỉ dùng trong thân hàm hoặc tham số, không giữ lại |
 
 ## 2. Lớp phần chung [Chung – TV1]
 Sơ đồ: `diagrams/class-common.iuml`. Phần chung do TV1 viết; `Receptionist` là lớp con của `Employee` nhưng do TV2 viết (mục 4).
@@ -74,7 +74,7 @@ Trả lời câu hỏi mở ở mục 4.3 của TV2. Tên hàm theo ma trận qu
 - Thêm quyền mới = thêm một hàm trừu tượng; trình biên dịch bắt cả 4 lớp con trả lời, kể cả `Receptionist`. Vì vậy đổi bảng này phải qua PR có cả hai duyệt (ghi ở biên bản 6.3).
 
 ### 2.3 Thứ tự kiểm trong một thao tác
-Quyền (`actor.EnsureCan…()`, trước khi mở transaction) → tra cứu (repository, interface của phân hệ kia) → quy tắc ở lớp Domain (`ValidationException`, `BusinessRuleException`) → ghi CSDL (`DataAccessException`). Chi tiết ở `04-quy-tac.md` mục 1.3, 2.2.
+Quyền (`actor.EnsureCan…()`, trước khi mở transaction; riêng `TicketService.Start`, `Resolve` nạp phiếu trước vì quyền phụ thuộc người được giao) → tra cứu (repository, interface của phân hệ kia) → quy tắc ở lớp Domain (`ValidationException`, `BusinessRuleException`) → ghi CSDL (`DataAccessException`). Chi tiết ở `04-quy-tac.md` mục 1.3, 2.2.
 
 ### 2.4 Chỗ code hiện tại khác thiết kế (phần chung, sửa ở P2)
 | Code hiện tại (v1) | Thiết kế v2 | Căn cứ |
@@ -87,7 +87,7 @@ Quyền (`actor.EnsureCan…()`, trước khi mở transaction) → tra cứu (r
 | Thông báo lỗi của `Person`, `Employee`, `BusinessSettings` tiếng Anh | tiếng Việt | CLAUDE.md, mục Ngôn ngữ |
 | `Employee`, `EmployeeRole` nằm ở `Domain/Common`, còn `Agent`, `Manager`, `Department` ở `Domain/Staff`: hai thư mục tham chiếu lẫn nhau (`Employee` → `Department`, `Agent` → `Employee`) | chuyển `Employee`, `EmployeeRole` sang `Domain/Staff` ở P2 để hết vòng giữa hai thư mục; tới lúc đó package diagram gộp `Common` + `Staff` thành một module "Chung" nên không có vòng giữa các module (mục 5) | **đã chốt** (TV2 đồng ý ở review PR #15, 29/11): chuyển `Employee`, `EmployeeRole` sang `Domain/Staff` ở P2; TV2 sửa `using` trong `Receptionist`. Đã làm ở P2-M4 |
 
-**"Không tìm thấy" là lỗi duy nhất service tự ném** (chốt với TV2 ở review PR #15). Quy tắc chung vẫn là service tra cứu, lớp Domain quyết định. Nhưng khi Id không có trong CSDL thì không có đối tượng Domain nào để hỏi, nên service (hoặc lớp cài interface ranh giới, ví dụ `CustomerDirectory.GetSummary`) ném `BusinessRuleException` "Không tìm thấy <đối tượng> <mã>.". `CLAUDE.md` (mục Kiến trúc) ghi thêm ngoại lệ này.
+**"Không tìm thấy" là lỗi service tự ném** (chốt với TV2 ở review PR #15; hai ngoại lệ có sau đó ghi ở cuối đoạn). Quy tắc chung vẫn là service tra cứu, lớp Domain quyết định. Nhưng khi Id không có trong CSDL thì không có đối tượng Domain nào để hỏi, nên service (hoặc lớp cài interface ranh giới, ví dụ `CustomerDirectory.GetSummary`) ném `BusinessRuleException` "Không tìm thấy <đối tượng> <mã>.". `CLAUDE.md` (mục Kiến trúc) ghi thêm ngoại lệ này. Hai chỗ khác service cũng tự ném: `StayService.EnsurePointCapacity` (hạn mức điểm, tính trên mọi lượt đang ở của khách, mục 4) và `EmployeeService` khi vai trò gửi lên không có trong enum (`ValidationException` "Cần chọn vai trò.").
 
 ## 3. Lớp phân hệ CSKH [TV1]
 Sơ đồ: `diagrams/class-tv1.iuml`. Phân hệ CSKH gồm hai cụm: phiếu yêu cầu (Q1–Q4, UC02–UC04) và khảo sát hài lòng (Q5, UC05).
@@ -118,7 +118,7 @@ Sơ đồ: `diagrams/class-tv1.iuml`. Phân hệ CSKH gồm hai cụm: phiếu y
 | `CustomerCareStats` | cài `ICustomerCareStats` cho TV2 (L6) | `GetTicketCounts`, `GetSurveyAverages` | truy vấn trên `tickets`, `surveys`, `survey_answers` |
 | `EmployeeDirectory` | cài `IEmployeeDirectory` cho TV2 (cột "Nhân viên" của `frm201`, "Người ghi" của `frm206`) | `GetNames(employeeIds)` | một truy vấn trên `employees` |
 
-- Mọi hàm ghi nhận `Employee actor` và gọi `actor.EnsureCan…()` ở dòng đầu (Q6). Thời điểm lấy từ `IClock` bên trong service, trang không truyền `now`.
+- Hàm bị giới hạn vai trò nhận `Employee actor` và gọi `actor.EnsureCan…()` ở dòng đầu; `Start`, `Resolve` nạp phiếu rồi mới kiểm (Q6, `04-quy-tac.md` mục 1.3). Thời điểm lấy từ `IClock` bên trong service, trang không truyền `now`.
 - Record của các danh sách khai báo ở Domain: `Domain/Tickets` có `TicketFilter`, `TicketMatch` (repository trả: phiếu + tên người được giao), `TicketRow` (service trả: thêm loại, khách, số phòng), `TicketSearchResult<TRow>` (một trang + số phiếu trễ trong mọi phiếu khớp lọc), `TodoTicketRow` + `TodoReason`; `Domain/Surveys` có `SurveyFilter`, `SurveyRow`.
 - Service tra cứu, lớp Domain quyết định: `TicketService.Reopen` đếm số phiếu đang mở của người được chọn rồi truyền vào `SupportTicket.Reopen(now, reopenDays, agent, activeCount, maxActive)`; `TicketService.CreateTicket` hỏi `IStayLookup.IsRoomInActiveStay` rồi truyền kết quả vào `ticket.Validate(...)`.
 - Mỗi thao tác chạy trong một `IUnitOfWork.Execute`: nạp lại phiếu, gắn observer, gọi hàm Domain, lưu phiếu, ghi một dòng `TicketLog`. Đóng phiếu (L2) là một transaction cả phần của TV2.
@@ -141,7 +141,7 @@ Sơ đồ: `diagrams/class-tv1.iuml`. Phân hệ CSKH gồm hai cụm: phiếu y
 | `ITicketQuery` v1 trả `SupportTicket` (`GetByCustomer`, `GetAll`) | bản của TV2 ở mục 6.2: chỉ Id, bool và record nhỏ | đề xuất (a), (d) của TV2 |
 | `SatisfactionSurvey` ở `Domain/Customers`, theo phiếu yêu cầu, một điểm, `EnsureAllowed` chưa viết (`NotImplementedException`) | xoá, viết lại ở `Domain/Surveys` theo lưu trú, chấm theo tiêu chí | PLAN 5.2, 5.5; `04-quy-tac.md` Q5 |
 | `TicketService` nhận `now` từ trang | lấy từ `IClock` | PLAN 5.6 |
-| 3 strategy phân công (`Assignment/`) | bỏ; một quy tắc phân công cố định trong `TicketService.AutoAssign` | PLAN 3.1 việc 2; `04-quy-tac.md` Q2 |
+| 3 strategy phân công (`Assignment/`) | bỏ; một quy tắc phân công cố định ở `Department.PickAssignee`, `TicketService.AutoAssign` gọi | PLAN 3.1 việc 2; `04-quy-tac.md` Q2 |
 
 ## 4. Lớp phân hệ quan hệ khách hàng [TV2]
 Sơ đồ [lớp TV2](diagrams/class-tv2.iuml) dùng `+` cho thành viên public và `~` cho internal. Tham số theo thứ tự khai báo trong C#. Các hàm `Restore` dựng lại trạng thái đã lưu. Chẳng hạn, `Booking.Restore` giữ đơn giá và mốc nhận, trả phòng của lượt cũ.
@@ -408,7 +408,7 @@ Mọi hàm đọc CSDL còn có thể ném `DataAccessException` (DAL bọc lỗ
 - `TicketService.Search` (frm103) lấy phiếu bằng một truy vấn trên `tickets`, rồi gọi `GetSummaries` **một lần** với các `CustomerId` của trang và `GetRoomNumbers` **một lần** với các `RoomId` của trang: ba truy vấn cho cả lưới, không N+1, và không JOIN sang bảng của TV2.
 - Lọc theo khách trên frm103: gọi `FindIds(từ khóa)` một lần rồi lọc `tickets.CustomerId` theo các mã đó. Không dùng `Search`, vì `Search` chỉ trả 20 khách cho ô chọn khách của frm102: từ khóa khớp hơn 20 khách thì phiếu của các khách còn lại bị bỏ mà không báo.
 - `SurveyService.GetPending` cũng vậy với `GetStays`. Lọc theo tên khách trên `frm105` làm trong bộ nhớ sau khi có tên: số phiếu Chờ nhỏ (mỗi lưu trú một phiếu, phiếu rời danh sách khi đã ghi). Giới hạn: chọn "Đã khảo sát" hoặc "Tất cả" mà không chọn ngày thì `GetPending` đọc mọi phiếu, số này tăng dần theo thời gian, nên `frm105` đặt khoảng ngày trả phòng mặc định cho hai lựa chọn đó.
-- Giới hạn tìm theo từ khóa trên `frm103`: tiêu đề phiếu và tên khách so bằng `LIKE` của SQLite, không bỏ phân biệt hoa/thường với chữ có dấu ("CHÂU" không khớp "châu"). Lọc tên trên `frm105` làm bằng C# (`OrdinalIgnoreCase`) nên không phân biệt; hai trang cư xử khác nhau.
+- Tìm theo từ khóa trên `frm103` và lọc tên trên `frm105` đều bỏ qua dấu và hoa/thường ("chau" khớp "Châu"): cả hai đưa chữ về cùng dạng bằng `SearchText.Fold`, `frm103` gọi nó trong SQL qua hàm `hc_fold`.
 - Hạng trong R2 là hạng **hiện tại** của khách (không lưu lịch sử hạng); ghi chú này đưa vào bảng tính tay R2 ở M8.
 - So với code v1: `ICustomerDirectory` thêm `FindIds`, `GetSummaries`; `IStayLookup` thêm `GetRoomNumbers`, `GetStays`; `ITicketObserver` đổi chữ ký; 3 record `CustomerSummary`, `CustomerSlaProfile` giữ nguyên, thêm `StaySummary`, `TicketStateChange`; `IUnitOfWork`, `IClock` mới.
 
@@ -644,7 +644,7 @@ Không sửa: `TicketService`, `SupportTicket`, 3 factory cũ, repository phiế
 **Nhược điểm:**
 1. **Hai cây lớp song song.** Mỗi loại phiếu cần hai lớp (phiếu + factory). Với 3 loại, một hàm tạo có bảng đăng ký kiểu `Dictionary<string, Func<…>>` ngắn hơn; Factory Method có ích khi factory làm thêm việc (ở đây: `DisplayName`, `Restore`).
 2. **Tham số `Create` chung cho mọi loại.** Mọi loại nhận cùng bộ tham số; khác nhau chỉ ở chỗ phiếu sửa chữa bắt buộc có `roomId`, quy tắc đó phải viết trong constructor của lớp con chứ chữ ký không nói lên được. Loại mới cần dữ liệu riêng (ví dụ "nơi để quên đồ") thì phải đổi chữ ký `Create` của mọi factory, thêm cột vào `tickets`: lúc đó OCP không còn giữ được.
-3. **Khóa là chuỗi, lỗi chỉ thấy lúc chạy.** Hai factory trùng `TypeKey`, hay CSDL có `Type` không còn factory nào, trình biên dịch không bắt được. Giảm rủi ro: `Program.cs` dựng bảng bằng `ToDictionary` (trùng khóa thì ném ngay khi khởi động); gặp `Type` lạ (CSDL hoặc request gửi tay) thì ném `BusinessRuleException` "Không tìm thấy loại phiếu yêu cầu đã chọn." (`04-quy-tac.md` mục 2.4), mã loại chỉ ghi vào `logs/error.log`.
+3. **Khóa là chuỗi, lỗi chỉ thấy lúc chạy.** Hai factory trùng `TypeKey`, hay CSDL có `Type` không còn factory nào, trình biên dịch không bắt được. Giảm rủi ro: `Program.cs` dựng bảng bằng `ToDictionary` (trùng khóa thì ném ngay khi khởi động); gặp `Type` lạ (CSDL hoặc request gửi tay) thì ném `BusinessRuleException` "Không tìm thấy loại phiếu yêu cầu đã chọn." (`04-quy-tac.md` mục 2.4).
 
 ### 7.2 Strategy [TV2]
 

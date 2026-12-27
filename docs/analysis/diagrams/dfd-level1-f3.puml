@@ -3,7 +3,7 @@
 ' level-3 functions F3.1 and F3.2 of the BFD branch "Điều phối và xử lý phiếu yêu cầu" and carry their names.
 ' Same Gane-Sarson rendering as dfd-level0.puml and dfd-level1-f7.puml (05-dfd.md, section 1.1).
 ' Every flow of 3.0 in dfd-level0.puml appears here on 3.1 or 3.2 (balance table in 05-dfd.md, section 4.4).
-' Stores D5, D6, D9 belong to TV2: 3.1 and 3.2 reach them only through ICustomerDirectory and ITicketObserver
+' Stores D5-D9 belong to TV2: 3.1 and 3.2 reach them only through ICustomerDirectory, IStayLookup and ITicketObserver
 ' (the goodwill observer reads the points earned so far before it adds a line and re-rates the tier, Q9).
 left to right direction
 skinparam shadowing false
@@ -25,6 +25,8 @@ rectangle "D2 │ Phiếu yêu cầu" as D2 #F5F5F5
 rectangle "D3 │ Nhật ký xử lý" as D3 #F5F5F5
 rectangle "D5 │ Khách hàng" as D5 #F5F5F5
 rectangle "D6 │ Tương tác" as D6 #F5F5F5
+rectangle "D7 │ Phòng & dịch vụ" as D7 #F5F5F5
+rectangle "D8 │ Lưu trú" as D8 #F5F5F5
 rectangle "D9 │ Sổ điểm" as D9 #F5F5F5
 
 ' ---- 3.1 Tra cứu và phân công phiếu yêu cầu (F3.1, frm103_nv_ticket_search) ----
@@ -34,6 +36,7 @@ P31 --> CSKH : phiếu được giao
 D1 --> P31 : nhân viên CSKH\ntheo bộ phận
 D2 --> P31 : phiếu yêu cầu,\nsố phiếu đang mở\ncủa từng người
 D5 --> P31 : tên khách\n(ICustomerDirectory)
+D7 --> P31 : số phòng\n(IStayLookup)
 P31 --> D2 : người được giao
 P31 --> D3 : dòng nhật ký Phân công
 
@@ -48,6 +51,8 @@ P32 --> D2 : trạng thái mới, ghi chú,\nthời điểm giải quyết / đ�
 D3 --> P32 : nhật ký xử lý
 P32 --> D3 : dòng nhật ký Bắt đầu,\nGiải quyết, Đóng, Mở lại
 D5 --> P32 : tên khách\n(ICustomerDirectory)
+D7 --> P32 : số phòng\n(IStayLookup)
+D8 --> P32 : phòng khách đang ở\n(IStayLookup)
 D9 --> P32 : điểm đã tích\n(ITicketObserver, L2, Q9)
 P32 --> D9 : dòng +điểm thiện chí\n(ITicketObserver, L2, Q12)
 P32 --> D5 : hạng mới\n(ITicketObserver, L2)
