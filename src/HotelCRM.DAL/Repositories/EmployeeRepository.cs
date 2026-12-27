@@ -206,6 +206,21 @@ public sealed class EmployeeRepository : IEmployeeRepository
         command.ExecuteWrite($"Không lưu được nhân viên {employee.Id}.");
     }
 
+    /// <inheritdoc />
+    public bool TryUpdatePassword(Employee employee, string oldHash, string oldSalt)
+    {
+        using SqliteCommand command = _unitOfWork.CreateCommand("""
+            UPDATE employees SET PasswordHash = $hash, Salt = $salt
+            WHERE Id = $id AND IsActive = 1 AND PasswordHash = $oldHash AND Salt = $oldSalt;
+            """);
+        command.AddParameter("$id", employee.Id);
+        command.AddParameter("$hash", employee.PasswordHash);
+        command.AddParameter("$salt", employee.Salt);
+        command.AddParameter("$oldHash", oldHash);
+        command.AddParameter("$oldSalt", oldSalt);
+        return command.ExecuteWrite("Không lưu được mật khẩu mới.") == 1;
+    }
+
     // Every column but Id, for INSERT and UPDATE alike. Role is the enum name, as the CHECK on Role expects.
     private static void AddColumns(SqliteCommand command, Employee employee)
     {
