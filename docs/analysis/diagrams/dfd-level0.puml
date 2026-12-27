@@ -113,8 +113,8 @@ P50 <-- D11 : đã trong\nchương trình
 ADM --> P60 : loại phòng, phòng,\ndịch vụ
 KH --> P60 : yêu cầu đặt, nhận,\ntrả, hủy (BM5), dùng dịch vụ
 KH <-- P60 : xác nhận
-LT <-- P60 : danh sách\nđặt phòng
-P60 <--> D7 : phòng, dịch vụ, giá
+LT <-- P60 : đặt phòng, phòng trống,\ndịch vụ đã dùng
+P60 <--> D7 : phòng, giá/đêm,\ndịch vụ, đơn giá
 P60 <--> D8 : đặt phòng,\nlượt dùng dịch vụ
 P60 <--> D5 : khách / hạng mới
 P60 <--> D9 : điểm đã tích /\ncộng điểm lưu trú

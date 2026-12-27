@@ -538,7 +538,7 @@ public sealed record SegmentCandidate(
     IReadOnlyList<DateTime> StayCheckOutDates);
 ```
 
-#### Đề xuất bảng hợp đồng (để chốt ở 6.3)
+#### Bảng hợp đồng đang sử dụng
 Trạng thái: **TV1 đã đồng ý ba điểm (a), (b), (c) dưới đây khi duyệt PR #3** (26/11); chữ ký chính thức ghi ở biên bản 6.3. Sau khi chốt, đổi chữ ký phải được cả hai duyệt trong PR.
 
 | Interface | Khai báo | Cài đặt | Hàm | Luồng | Test dùng Fake |
@@ -546,15 +546,15 @@ Trạng thái: **TV1 đã đồng ý ba điểm (a), (b), (c) dưới đây khi 
 | `ITicketQuery` | TV2 | TV1 `TicketQuery` | `HasAnyTicket`, `GetCustomersWithOpenComplaints`; `GetCustomerTickets` (TV1 đồng ý 29/11) | L4, L5; hồ sơ 360 | TV2: `FakeTicketQuery` (TC2-09, TC2-10) |
 | `ISurveyScheduler` | TV2 | TV1 `SurveyScheduler` | `ScheduleFor` | L3 | TV2: `FakeSurveyScheduler` (TC2-12) |
 | `ICustomerCareStats` | TV2 | TV1 `CustomerCareStats` | `GetTicketCounts`, `GetSurveyAverages` | L6 | TV2: `FakeCustomerCareStats` (TC2-13) |
-| `ICustomerDirectory` | TV1 | TV2 `CustomerDirectory` | TV1 điền (xem yêu cầu bên dưới) | L1, R2 | TV1: `FakeCustomerDirectory` |
-| `IStayLookup` | TV1 | TV2 `StayLookup` | TV1 điền (xem yêu cầu bên dưới) | L1 (Q4) | TV1: `FakeStayLookup` |
-| `ITicketObserver` | TV1 | TV2 `GoodwillPointsObserver`, `InteractionLogger` | TV1 điền (xem yêu cầu bên dưới) | L2 | – (integration TV1) |
+| `ICustomerDirectory` | TV1 | TV2 `CustomerDirectory` | `Search`, `FindIds`, `GetSummary`, `GetSlaProfile`, `GetSummaries` | L1, R2 | TV1: `FakeCustomerDirectory` |
+| `IStayLookup` | TV1 | TV2 `StayLookup` | `IsRoomInActiveStay`, `GetActiveRooms`, `GetRoomNumber`, `GetRoomNumbers`, `GetStays` | L1 (Q4), UC05 | TV1: `FakeStayLookup` |
+| `ITicketObserver` | TV1 | TV2 `GoodwillPointsObserver`, `InteractionLogger` | `OnStateChanged(TicketStateChange change)` | L2 | – (integration TV1) |
 | `IReportExporter` | TV2 | TV2 `ExcelReportExporter` | `Export(tables, output)` (đổi 29/11, đã chốt) | R1–R5 | – |
 | `IEmployeeDirectory` | TV2 | TV1 `EmployeeDirectory` | `GetNames` (chốt 29/11) | frm201, frm206 | – |
-| `IUnitOfWork`, `IClock` | TV1 | TV1 | TV1 điền | L2, L3 | – |
+| `IUnitOfWork`, `IClock` | TV1 | TV1 | `Execute(Action work)`, `Execute<T>(Func<T> work)`, `DateTime Now` | L2, L3 | – |
 
-#### Yêu cầu của TV2 với 3 interface phía TV1
-TV1 viết chữ ký; TV2 cần những thông tin sau để cài đặt:
+#### Ba interface do TV1 khai báo và TV2 triển khai
+Các lớp triển khai cung cấp dữ liệu và xử lý sự kiện như sau.
 - **`ICustomerDirectory`:**
   - Tìm khách theo từ khóa: trả Id, tên, SĐT, tên hạng.
   - Hồ sơ SLA của một khách: `SlaFactor`, `PriorityBoost`.
@@ -562,10 +562,10 @@ TV1 viết chữ ký; TV2 cần những thông tin sau để cài đặt:
 - **`IStayLookup`:**
   - Khách có đang ở phòng này không (Q4).
   - Các phòng khách đang ở: Id → số phòng, để TV1 nạp danh sách chọn phòng của phiếu sửa chữa.
-- **`ITicketObserver`** đề xuất nhận một record thay cho cả đối tượng `SupportTicket`, để observer của TV2 không phụ thuộc `Domain/Tickets`. Record gồm:
-  - `TicketId`, `CustomerId`, trạng thái cũ và mới (tên), thời điểm, `EmployeeId` (người thao tác, có thể null; đã chốt bỏ ngày 29/11 vì không observer nào dùng, PR #15);
+- **`ITicketObserver`** nhận một record thay cho cả đối tượng `SupportTicket`, để observer của TV2 không phụ thuộc `Domain/Tickets`. Record gồm:
+  - `TicketId`, `CustomerId`, `FromState`, `ToState`, `ChangedAt`;
   - `GoodwillPoints` (TV1 tính theo loại phiếu);
-  - tiêu đề phiếu (ghi vào tương tác).
+  - `Title` (tiêu đề phiếu ghi vào tương tác).
 - **Giao dịch:** observer chạy bên trong `IUnitOfWork.Execute` của TV1. Observer ném lỗi thì TV1 rollback cả việc đóng phiếu (Q12).
 
 Ba điểm TV1 đã đồng ý (PR #3): (a) bỏ việc trả `SupportTicket` qua `ITicketQuery`; (b) `ITicketObserver` nhận record thay cho `SupportTicket`; (c) `ICustomerCareStats` hỏi điểm khảo sát theo booking.
@@ -573,7 +573,7 @@ Ba điểm TV1 đã đồng ý (PR #3): (a) bỏ việc trả `SupportTicket` qu
 **Bổ sung (đề xuất 28/11, TV1 đồng ý 29/11):** `ITicketQuery.GetCustomerTickets` cho tab Phiếu yêu cầu ở `frm201_dm_customer` (PLAN 5.1 bản web).
 - TV2 không được đọc bảng `tickets`, nên phải hỏi qua interface.
 - Khi duyệt PR #3, điểm (a) được hiểu là `ITicketQuery` chỉ trả Id và bool. Hàm này trả thêm một record nhỏ, vẫn không truyền lớp Domain của phân hệ kia.
-- Chưa có code; viết ở P2–P3.
+- `CustomerService` gọi `ITicketQuery.GetCustomerTickets(int customerId)`. Lớp `TicketQuery` trả `IReadOnlyList<CustomerTicket>` cho tab Phiếu yêu cầu của hồ sơ 360.
 
 ### 6.3 Biên bản chốt (27/11) [Chung – TV1 + TV2]
 **Trạng thái: ĐÃ CHỐT ngày 29/11/2026** (TV2 approve PR #15 `tv1/m6-lop-hop-dong`). Hạn chốt gốc 27/11; buổi chốt không họp được đúng hạn, nên chốt bằng review PR. Cột "TV2" ghi theo các review của TV2 ngày 29/11.

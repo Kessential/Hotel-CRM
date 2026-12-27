@@ -316,6 +316,8 @@ Cách ghi theo mẫu một trang ở `docs/tasks/v2-p1-analysis.md` mục 3.7; q
 
 ## 4. Trang phân hệ quan hệ khách hàng (frm201–frm208) [TV2]
 
+Ảnh ở mục 4.3–4.10 chụp ngày 27/12/2026 trên Chrome, cửa sổ 1440 × 960, bằng tài khoản Admin với dữ liệu mẫu của bản `9e6a320`. Quyền của các vai trò khác ghi ở mục 4.2.
+
 ### 4.1 Tổng hợp
 
 | Trang | Nút BFD | UC | Biểu mẫu | Loại | Master → Detail | Service |
@@ -347,6 +349,11 @@ Phân hệ có 8 trang. Năm trang có Master-Detail (frm201, frm202, frm203, fr
 Ô "không mở": thanh bên không hiện trang đó cho vai trò này; gõ thẳng đường dẫn thì service vẫn chặn (Q6). Nút không được phép thì ẩn theo quy ước ở mục 1.
 
 ### 4.3 frm201_dm_customer – Hồ sơ khách 360 (Master-Detail)
+
+![frm201 – Danh sách khách và bộ lọc](giao-dien/frm201-list.png)
+
+![frm201 – Hồ sơ khách 360 và lịch sử lưu trú](giao-dien/frm201-detail.png)
+
 - **Nút BFD / UC / loại:** F5.1, F5.2 / UC07 / danh mục, Master-Detail.
 - **Đường dẫn:** `/frm201_dm_customer` (danh sách), `/frm201_dm_customer?id=…` (chi tiết).
 - **Bố cục:**
@@ -379,6 +386,11 @@ Chi tiết ?id=
 - **Đã chốt (29/11):** (a) tab Phiếu yêu cầu lấy qua `ITicketQuery.GetCustomerTickets`; (b) cột "Nhân viên" lấy tên qua `IEmployeeDirectory.GetNames` (`07-thiet-ke-lop.md` mục 6.2; cả hai ghi ở biên bản M6, PR #15); (c) ghi tương tác dùng chung quyền sửa hồ sơ (Admin, Quản lý, Lễ tân), không đổi ma trận quyền: CSKH liên hệ khách qua phiếu yêu cầu, và việc đó được ghi tự động khi đóng phiếu.
 
 ### 4.4 frm202_dm_room – Loại phòng và phòng (Master-Detail)
+
+![frm202 – Sơ đồ phòng và danh sách loại phòng](giao-dien/frm202-list.png)
+
+![frm202 – Các phòng của loại Tiêu chuẩn](giao-dien/frm202-detail.png)
+
 - **Nút BFD / UC / loại:** F6.1 / UC08 (mở rộng) / danh mục, Master-Detail.
 - **Đường dẫn:** `/frm202_dm_room` (loại phòng), `/frm202_dm_room?id=…` (phòng của một loại).
 - **Bố cục:**
@@ -400,6 +412,13 @@ Chi tiết:   ‹ Loại phòng        Thẻ loại phòng: tên · giá/đêm �
 - **Handler → Service:** `OnGet` → `StayService.GetRoomTypes`, `GetRoomMap` (một câu JOIN, ngày lấy từ `IClock`); `OnPostSaveRoomType` → `SaveRoomType`; `OnPostSaveRoom` → `SaveRoom`; `OnPostCheckIn`, `OnPostCheckOut` (L3) → `CheckIn`, `CheckOut`.
 
 ### 4.5 frm203_nv_stay – Đặt phòng, nhận/trả phòng
+
+![frm203 – Danh sách đặt phòng và thao tác theo trạng thái](giao-dien/frm203-list.png)
+
+![frm203 – Hộp thoại đặt phòng](giao-dien/frm203-booking.png)
+
+![frm203 – Đặt phòng 64 và các lượt sử dụng dịch vụ](giao-dien/frm203-detail.png)
+
 - **Nút BFD / UC / loại:** F6.2 và F6.3 / UC08 / nghiệp vụ, Master-Detail.
 - **Bố cục:**
 ```
@@ -426,6 +445,9 @@ Modal Đặt phòng: 1. Khách  [Tìm theo tên/SĐT, gợi ý khi gõ] → th�
 - **Handler → Service:** `OnGet` (lưới, hoặc chi tiết khi có `?id=`) → `StayService.Search`, `FindStay`, `HotelServiceService.GetUsages`, `GetCatalog`; `OnPostRecordService` → `HotelServiceService.RecordUsage`; `OnGetCustomers` → `SearchCustomers`, `OnGetFreeRooms` → `FindAvailableRooms` (trả JSON, kiểm quyền đặt phòng); `OnPostBook`, `OnPostCheckIn`, `OnPostCheckOut` (L3), `OnPostCancel` → `Book`, `CheckIn`, `CheckOut`, `Cancel`.
 
 ### 4.6 frm204_dm_reward – Danh mục quà
+
+![frm204 – Danh mục quà và điều kiện đổi](giao-dien/frm204.png)
+
 - **Nút BFD / UC / loại:** F7.1 / UC09 (mở rộng) / danh mục một bảng.
 - **Bố cục:**
 ```
@@ -439,6 +461,11 @@ Bảng quà                         … mỗi dòng (Sửa)
 - **Handler → Service:** `OnGet` → `LoyaltyService.GetRewards`; `OnPostSave` → `SaveReward`.
 
 ### 4.7 frm205_nv_loyalty – Sổ điểm và đổi quà (Master-Detail)
+
+![frm205 – Sổ giao dịch và điểm còn dùng được](giao-dien/frm205-detail.png)
+
+![frm205 – Quà đủ điều kiện đổi và lý do chưa thể đổi](giao-dien/frm205-redeem.png)
+
 - **Nút BFD / UC / loại:** F7.2 / UC09 / nghiệp vụ, Master-Detail.
 - **Đường dẫn:** `/frm205_nv_loyalty` (chọn khách), `/frm205_nv_loyalty?id=…` (sổ điểm của khách).
 - **Bố cục:**
@@ -459,6 +486,11 @@ Modal đổi quà: "Đổi quà …?  Số dư sau khi đổi: N"        (Thực
 - **Handler → Service:** `OnGet` → `LoyaltyService.SearchCustomers` (danh sách), `LoyaltyService.GetLedger`, `GetRewards` (chi tiết); `OnPostRedeem` → `Redeem`; `OnPostCancelRedemption` → `CancelRedemption`.
 
 ### 4.8 frm206_nv_campaign – Chương trình chăm sóc (Master-Detail)
+
+![frm206 – Danh sách chương trình chăm sóc](giao-dien/frm206-list.png)
+
+![frm206 – Khách nhận ưu đãi và phản hồi](giao-dien/frm206-detail.png)
+
 - **Nút BFD / UC / loại:** F8.1 / UC10 / nghiệp vụ, Master-Detail.
 - **Đường dẫn:** `/frm206_nv_campaign` (danh sách), `/frm206_nv_campaign?id=…` (khách nhận).
 - **Bố cục:**
@@ -482,6 +514,13 @@ Modal Tạo:  Tên, Ưu đãi, Từ ngày, Đến ngày, [Phân khúc] [Kênh]  
 - **Hai bước trong một modal:** mã các khách đã xem trước đi theo form trong ô ẩn, kèm phân khúc và ngày bắt đầu đã dùng; đổi một trong hai thì trang yêu cầu "Xem trước" lại. Khách không còn đủ điều kiện lúc lưu được nêu trong toast (UC10 A4a).
 
 ### 4.9 frm207_bc_customer_360 – Báo cáo khách hàng và dashboard 360
+
+![frm207 – R3 – Số khách và tổng chi tiêu theo hạng](giao-dien/frm207-report.png)
+
+![frm207 – R4 – Hiệu quả chương trình chăm sóc](giao-dien/frm207-campaign.png)
+
+![frm207 – R5 – Báo cáo khách hàng 360](giao-dien/frm207-dashboard.png)
+
 - **Nút BFD / UC / loại:** F8.2 / UC11 / báo cáo.
 - **Bố cục** gồm ba tab. Mỗi tab đặt bộ lọc và bảng trong cùng một khung, với nút viền “Xuất Excel”. Khi khoảng ngày sai, trang chỉ hiện tab và bộ lọc kèm lỗi. Hai biểu đồ của R3 nằm dưới bảng.
 - Nút "Xuất Excel" gọi `IReportExporter` rồi trả file cho trình duyệt tải về. File có tiêu đề, ngày xuất, dòng tổng, định dạng như trên bảng. Dòng tổng tính trên toàn bộ kết quả lọc, không chỉ trang đang xem.
@@ -501,6 +540,9 @@ Modal Tạo:  Tên, Ưu đãi, Từ ngày, Đến ngày, [Phân khúc] [Kênh]  
 Mọi báo cáo bỏ qua booking Đã hủy; chi tiêu chỉ tính booking Đã trả phòng, theo giá/đêm đã chốt. Định nghĩa đầy đủ và bảng tính tay R5 ở `10-kiem-thu.md` mục 5.
 
 ### 4.10 frm208_dm_service – Dịch vụ khách sạn (thêm 07/12)
+
+![frm208 – Danh mục dịch vụ, đơn giá và trạng thái cung cấp](giao-dien/frm208.png)
+
 - **Nút BFD / UC / loại:** F6.3 / UC08 (mở rộng) / danh mục một bảng.
 - **Bố cục:**
 ```
@@ -562,5 +604,6 @@ Tên WinForms v1 lấy ở commit `fd7b7e4`; tên ngày 26/11 là bản đầu c
 | frm205 | – (mới) | `frm205_nv_doi_qua` | `frm205_nv_loyalty` | Sổ điểm & đổi quà | 2 |
 | frm206 | – (mới) | `frm206_nv_chien_dich` | `frm206_nv_campaign` | Chương trình chăm sóc | 2 |
 | frm207 | – (mới) | `frm207_bc_khach_hang` | `frm207_bc_customer_360` | Báo cáo & dashboard 360 | 2 |
+| frm208 | – (mới) | – | `frm208_dm_service` (bổ sung 07/12) | Dịch vụ khách sạn | 2 |
 
 Tên v1 không theo khung `frm…` vì v1 dựng trước khi có slide HuongdanXDHTTTQL. Ba Form khách hàng của v1 gộp thành một trang Master-Detail `frm201` (danh sách → chi tiết có tab).

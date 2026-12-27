@@ -31,7 +31,7 @@ QL --> P0 : đăng nhập, đổi mật khẩu;\nđiều kiện tra cứu, quy�
 P0 --> QL : danh sách nhân viên;\ndanh sách phiếu yêu cầu, nhật ký xử lý;\nbáo cáo R1–R5, dashboard 360, file Excel
 
 LT --> P0 : đăng nhập, đổi mật khẩu;\nnội dung tương tác với khách
-P0 --> LT : phiếu khảo sát chờ;\nhồ sơ khách 360;\ndanh sách đặt phòng, phòng trống
+P0 --> LT : phiếu khảo sát chờ;\nhồ sơ khách 360;\ndanh sách đặt phòng, phòng trống;\ndịch vụ đã dùng
 
 CSKH --> P0 : đăng nhập, đổi mật khẩu;\nbắt đầu xử lý, ghi chú giải quyết
 P0 --> CSKH : phiếu được giao;\ndanh sách khách cần chăm sóc (BM7)

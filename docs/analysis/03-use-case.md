@@ -217,8 +217,8 @@ Lỗi E2–E4 cũng được kiểm ở trang (báo lỗi cạnh ô, con trỏ n
 | Mục | Nội dung |
 |---|---|
 | Mã, tên | UC08 – Đặt phòng & lưu trú |
-| Tác nhân | Lễ tân; Quản lý, Admin cũng làm được. Danh mục phòng (mở rộng): Admin |
-| Mô tả ngắn | Giữ phòng cho khách theo khoảng ngày với giá chốt; ghi nhận khách nhận phòng và trả phòng; khi trả phòng thì tích điểm cho khách và chuyển lần ở sang khảo sát hài lòng |
+| Tác nhân | Lễ tân; Quản lý, Admin cũng làm được. Admin quản lý danh mục phòng (UC08a) và dịch vụ (UC08c). Cả ba vai trò được ghi nhận dịch vụ đã dùng (UC08d, Q14) khi khách đang ở |
+| Mô tả ngắn | Giữ phòng cho khách theo khoảng ngày với giá chốt; ghi nhận khách nhận phòng, sử dụng dịch vụ và trả phòng; khi trả phòng thì tích điểm cho khách và chuyển lần ở sang khảo sát hài lòng |
 | Tiền điều kiện | Người dùng đã đăng nhập với vai trò Lễ tân, Quản lý hoặc Admin; khách đã có hồ sơ (UC07) |
 | Hậu điều kiện | Đặt phòng: có booking "Đã đặt" với giá/đêm đã chốt. Nhận phòng: booking "Đang ở". Trả phòng: booking "Đã trả phòng", sổ điểm có thêm một dòng Lưu trú, hạng khách đã xét lại, có một tương tác và một phiếu khảo sát "Chờ". Hủy: booking "Đã hủy" |
 | Quy tắc | Q6 (quyền), Q8 (ngày, trùng lịch, giá chốt, trạng thái), Q9 (tích điểm, nâng hạng), Q14 (ghi nhận dịch vụ khách sạn) |

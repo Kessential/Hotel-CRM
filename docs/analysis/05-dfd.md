@@ -79,7 +79,7 @@ Sơ đồ: `diagrams/dfd-context.puml`. Cả hệ thống là một tiến trìn
 | Khách hàng | phản ánh, yêu cầu (BM1); điểm khảo sát, góp ý (BM3); thông tin cá nhân (BM4); yêu cầu đặt, nhận, trả, hủy phòng (BM5), dùng dịch vụ; yêu cầu xem điểm, đổi quà, hủy đổi (BM6); phản hồi ưu đãi | mã phiếu, hạn xử lý dự kiến; kết quả giải quyết; xác nhận đặt, nhận, trả phòng; sổ điểm, phiếu đổi quà, thông báo từ chối; ưu đãi chương trình chăm sóc |
 | Admin | đăng nhập; tài khoản, phòng ban, nhân viên; loại phòng, phòng, dịch vụ; thông tin quà | danh sách nhân viên |
 | Quản lý | đăng nhập, đổi mật khẩu; điều kiện tra cứu, quyết định phân công, đóng, mở lại phiếu yêu cầu; yêu cầu xóa khách; chương trình chăm sóc; kỳ báo cáo | danh sách nhân viên; danh sách phiếu yêu cầu, nhật ký xử lý; báo cáo R1–R5, dashboard 360, file Excel |
-| Lễ tân | đăng nhập, đổi mật khẩu; nội dung tương tác với khách | phiếu khảo sát chờ; hồ sơ khách 360; danh sách đặt phòng, phòng trống |
+| Lễ tân | đăng nhập, đổi mật khẩu; nội dung tương tác với khách | phiếu khảo sát chờ; hồ sơ khách 360; danh sách đặt phòng, phòng trống, dịch vụ đã dùng |
 | Nhân viên CSKH | đăng nhập, đổi mật khẩu; bắt đầu xử lý, ghi chú giải quyết | phiếu được giao; danh sách khách cần chăm sóc (BM7) |
 
 Mỗi luồng ở bảng trên là hợp của các luồng cùng tác nhân ở DFD mức 0 (mục 3.3).
@@ -161,14 +161,14 @@ Sơ đồ: `diagrams/dfd-level0.puml`. Tám tiến trình 1.0–8.0 (mục 1.4),
 | D2 | 5.0 | khách có phiếu yêu cầu không; danh sách phiếu của khách | `ITicketQuery`: L5, Q13; `GetCustomerTickets` cho hồ sơ 360 |
 | D11 | 5.0 | khách đã nằm trong chương trình chăm sóc | Q13 |
 | **6.0** | | | |
-| Admin | 6.0 | loại phòng, phòng, dịch vụ khách sạn | F6.1, F6.3 |
-| Khách hàng | 6.0 | yêu cầu đặt, nhận, trả, hủy phòng (BM5); yêu cầu dùng dịch vụ | Q8, Q14 |
+| Admin | 6.0 | loại phòng, phòng, dịch vụ khách sạn | F6.1, F6.3 (frm202, frm208) |
+| Khách hàng | 6.0 | yêu cầu đặt, nhận, trả, hủy phòng (BM5); yêu cầu dùng dịch vụ | Q8, Q14. Admin, Quản lý hoặc Lễ tân ghi mã đặt phòng, dịch vụ và số lượng tại frm203. |
 | 6.0 | Khách hàng | xác nhận đặt, nhận, trả phòng | |
-| 6.0 | Lễ tân | danh sách đặt phòng, phòng trống | |
+| 6.0 | Lễ tân | danh sách đặt phòng, phòng trống, dịch vụ đã dùng | |
 | D7 | 6.0 | loại phòng, phòng, giá/đêm; dịch vụ, đơn giá | |
-| 6.0 | D7 | loại phòng, phòng, dịch vụ mới / đã sửa | |
-| D8 | 6.0 | đặt phòng, lượt dùng dịch vụ | |
-| 6.0 | D8 | đặt phòng mới, trạng thái mới; lượt dùng dịch vụ | Q8, Q14 |
+| 6.0 | D7 | loại phòng, phòng, dịch vụ mới / đã sửa, trạng thái cung cấp | |
+| D8 | 6.0 | đặt phòng, lượt dùng dịch vụ và đơn giá đã chốt | Q14 |
+| 6.0 | D8 | đặt phòng mới, trạng thái mới; lượt dùng dịch vụ (số lượng, đơn giá, thời điểm, người ghi) | Q8, Q14 |
 | D5 | 6.0 | khách, hạng | |
 | D9 | 6.0 | điểm đã tích của khách | Q9 (xét hạng sau khi cộng điểm) |
 | 6.0 | D9 | dòng +điểm lưu trú | Q9 |
