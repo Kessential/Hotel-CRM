@@ -112,6 +112,7 @@ Các câu dưới đây dùng trên trang của TV1 (`09-giao-dien.md` mục 2, 
 | Sai tên đăng nhập hoặc mật khẩu (một câu chung, không nói ô nào sai, để không dò được tên đăng nhập có thật) | `AuthService.Login` | `BusinessRuleException` | "Tên đăng nhập hoặc mật khẩu không đúng." |
 | Tài khoản bị khóa | `AuthService.Login` | `BusinessRuleException` | "Tài khoản đã bị khóa. Liên hệ quản trị hệ thống." |
 | Đổi mật khẩu: mật khẩu hiện tại sai | `AuthService.ChangePassword` | `BusinessRuleException` | "Mật khẩu hiện tại không đúng." |
+| Đổi mật khẩu: tài khoản vừa bị khóa hoặc mật khẩu vừa được đặt lại trong lúc đang đổi | `AuthService.ChangePassword` (`TryUpdatePassword` không ghi được dòng nào) | `BusinessRuleException` | "Tài khoản đã thay đổi hoặc bị khóa. Vui lòng đăng nhập lại." |
 | Đổi mật khẩu: mật khẩu mới dưới 8 ký tự | trang + `AuthService.ChangePassword` | `ValidationException` | "Mật khẩu mới phải có ít nhất 8 ký tự." |
 | Đổi mật khẩu: ô nhập lại không khớp | trang | lỗi cạnh ô | "Mật khẩu nhập lại không khớp." |
 | Thêm, sửa nhân viên trùng tên đăng nhập | `EmployeeService.SaveEmployee` | `BusinessRuleException` | "Tên đăng nhập mai.bn đã được dùng." |

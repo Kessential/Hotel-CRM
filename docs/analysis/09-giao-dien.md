@@ -47,7 +47,7 @@ Câu báo lỗi lấy đúng bản chuẩn ở `04-quy-tac.md` mục 1.2, 2, 3 (
   - Hai lỗi này hiện ở dòng lỗi trên thẻ đăng nhập. Loại ngoại lệ là `BusinessRuleException` (cần tra CSDL mới biết sai; `04-quy-tac.md` mục 2.1, 2.4).
 - **Đổi mật khẩu (F1.1.2):** bấm tên mình trên thanh trên → modal "Đổi mật khẩu" gồm `Input.CurrentPassword`, `Input.NewPassword`, `Input.ConfirmPassword`, nút "Thực hiện" / "Hủy bỏ".
   - Trang kiểm: ba ô bắt buộc; mật khẩu mới ít nhất 8 ký tự; ô nhập lại khớp ô mới.
-  - Service kiểm mật khẩu hiện tại đúng rồi băm mật khẩu mới với `Salt` mới. Sai mật khẩu hiện tại thì modal mở lại, câu báo nằm ngay dưới ô "Mật khẩu hiện tại" (sửa 23/12).
+  - Service kiểm mật khẩu hiện tại đúng rồi băm mật khẩu mới với `Salt` mới. Sai mật khẩu hiện tại thì modal mở lại, câu báo nằm ngay dưới ô "Mật khẩu hiện tại" (sửa 23/12). Tài khoản bị khóa hoặc được đặt lại mật khẩu đúng lúc đó thì không ghi gì và báo lỗi (`04-quy-tac.md` mục 2.4).
   - Modal là partial `_ChangePasswordModal` do TV1 viết; `_Layout` (TV2) gọi nó bằng một dòng `<partial>`. Form gửi về `/frm000_login?handler=ChangePassword`, để F1.1 ứng với đúng một trang.
 - **Đăng xuất (F1.1.3):** nút trên thanh trên gửi POST có antiforgery tới `OnPostLogout`, xóa cookie, về trang đăng nhập.
 - **Nút ↔ vai trò:** mọi vai trò; trang có `[AllowAnonymous]`, các trang khác có `[Authorize]`.

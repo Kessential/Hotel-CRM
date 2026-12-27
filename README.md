@@ -47,10 +47,10 @@ Linux cần thư viện ICU (`libicu`). Các bản Linux có giao diện đồ h
 dotnet test HotelCRM.sln
 ```
 
-664 test chạy trong vài giây và chỉ cần .NET 10 SDK: không phải cài CSDL, không phải bật app, không phải cấu hình.
+668 test chạy trong vài giây và chỉ cần .NET 10 SDK: không phải cài CSDL, không phải bật app, không phải cấu hình.
 
 - Unit test (323) dùng các lớp giả viết tay và đồng hồ cố định, không mở CSDL.
-- Integration test (341) chạy trên file SQLite tạm, tạo từ `Database/schema.sql` rồi nạp `Database/seed.sql` hoặc một
+- Integration test (345) chạy trên file SQLite tạm, tạo từ `Database/schema.sql` rồi nạp `Database/seed.sql` hoặc một
   bộ dữ liệu nhỏ của riêng test, chạy xong thì xóa. Không đụng tới `hotel.db` của app.
 
 28 ca kiểm thử trong bản thiết kế được gắn mã `TC1-01` đến `TC1-14` (chăm sóc và hỗ trợ khách hàng) và `TC2-01` đến
