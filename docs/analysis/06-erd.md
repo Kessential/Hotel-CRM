@@ -5,7 +5,7 @@ Module M5 của P1 (`docs/tasks/v2-p1-analysis.md` mục 3.4). Sơ đồ: `diagr
 ## 1. ERD tổng (ảnh) [Chung – TV1]
 ![ERD tổng Hotel CRM v2](diagrams/erd.png)
 
-Xuất lại ảnh sau khi sửa `erd.puml`, `erd-tv1.iuml` hoặc `erd-tv2.iuml`: `java -jar tools/plantuml.jar -tpng docs/analysis/diagrams/erd.puml` (PlantUML 1.2026.10; ảnh 2056 × 1098 px).
+Xuất lại ảnh sau khi sửa `erd.puml`, `erd-tv1.iuml` hoặc `erd-tv2.iuml`: `java -jar tools/plantuml.jar -tpng docs/analysis/diagrams/erd.puml` (PlantUML 1.2026.10; ảnh 2391 × 1098 px).
 
 - **Nguồn:** `diagrams/erd.puml` (TV1) ghép `erd-tv1.iuml` (7 bảng TV1) và `erd-tv2.iuml` (12 bảng TV2). Mỗi phân hệ là một khung; đường đi qua hai khung là khóa ngoại nối hai phân hệ (mục 4).
 - **Thứ tự ghép:** cả hai file đều vẽ đường sang bảng của file kia. PlantUML gặp một tên chưa khai báo sẽ tự tạo một lớp thường, nên mọi bảng phải khai báo trước mọi đường. `erd-tv1.iuml` vì vậy chia hai khối: `ENTITIES` (ghép trước file TV2) và `LINKS` (ghép sau cùng).
@@ -61,7 +61,7 @@ Lớp con của `SupportTicket` trả mã bộ phận (`HandlingDepartmentCode`)
 
 Index: `DepartmentId`.
 
-**Vì sao khóa tài khoản bằng `IsActive` mà không xóa dòng:** 9 cột khóa ngoại trỏ về `employees`, đều RESTRICT: 4 của TV1 (`tickets.AssignedAgentId`, `tickets.CreatedById`, `ticket_logs.EmployeeId`, `surveys.RecordedById`) và 5 của TV2 (mục 4). Nhân viên đã từng làm việc thì không xóa được, và cũng không nên xóa, vì nhật ký và báo cáo cần biết ai đã làm.
+**Vì sao khóa tài khoản bằng `IsActive` mà không xóa dòng:** 10 cột khóa ngoại trỏ về `employees`, đều RESTRICT: 4 của TV1 (`tickets.AssignedAgentId`, `tickets.CreatedById`, `ticket_logs.EmployeeId`, `surveys.RecordedById`) và 6 của TV2 (mục 4). Nhân viên đã từng làm việc thì không xóa được, và cũng không nên xóa, vì nhật ký và báo cáo cần biết ai đã làm.
 
 ### 2.4 `tickets` (giao dịch)
 
@@ -165,7 +165,7 @@ Khóa ghép `(SurveyId, CriterionId)` chính là quy tắc "mỗi tiêu chí ch�
 
 | Quan hệ | Bản số | UML | ON DELETE |
 |---|---|---|---|
-| `departments` – `employees` | 1 – 0..n | kết tập ◇ | RESTRICT |
+| `departments` – `employees` | 1 – 0..n | kết hợp | RESTRICT |
 | `employees` – `tickets` (người được giao) | 0..1 – 0..n | kết hợp | RESTRICT |
 | `employees` – `tickets` (người lập) | 1 – 0..n | kết hợp | RESTRICT |
 | `tickets` – `ticket_logs` | 1 – 1..n | **hợp thành ◆** | **CASCADE** |
@@ -443,7 +443,7 @@ Trên ERD khái niệm, một liên kết n–n giữa hai thực thể khi chuy
 | `survey_answers` | `surveys` – `survey_criteria` | Một phiếu chấm nhiều tiêu chí. Một tiêu chí có mặt trên nhiều phiếu. | `Score`: điểm của **một tiêu chí trên một phiếu** | ghép `(SurveyId, CriterionId)`: mỗi cặp đúng một lần, khóa ghép chính là quy tắc |
 
 - `ticket_logs` khác cột `tickets.AssignedAgentId`: `AssignedAgentId` là quan hệ 1–n "ai đang giữ phiếu bây giờ"; `ticket_logs` là quan hệ n–n "ai đã làm gì, lúc nào".
-- Hai bảng này cùng với `reward_redemptions`, `campaign_targets` của TV2 cho 4 bảng n–n có thuộc tính (mục 7).
+- Hai bảng này cùng với `reward_redemptions`, `campaign_targets`, `service_usages` của TV2 cho 5 bảng n–n có thuộc tính (mục 7).
 
 ### 5.7 Dữ liệu được lưu có chủ đích ở bảng TV1
 Giống `customers.Tier` của TV2 (mục 3.4), một số cột của `tickets` trùng thông tin có ở nơi khác hoặc là kết quả tính toán. Chúng được giữ vì có quy tắc hoặc báo cáo cần, và chỉ một chỗ trong code được ghi.
@@ -476,7 +476,7 @@ Dòng "Bảng 3NF" của PLAN 5.10 và điều kiện xong M5 (`docs/tasks/v2-p1
 |---|---|---|---|---|---|
 | Số bảng đạt 3NF | ≥ 11 | 7 | 12 | 19 | đạt |
 | Bảng n–n có thuộc tính | ≥ 3 | 2: `ticket_logs`, `survey_answers` | 3: `reward_redemptions`, `campaign_targets`, `service_usages` | 5 | đạt |
-| Khóa ngoại nối hai phân hệ | ≥ 2 | 3: `tickets.CustomerId`, `tickets.RoomId`, `surveys.BookingId` | 2: `interactions.TicketId`, `point_transactions.TicketId` | 5 (chưa tính 5 cột ghi người làm của TV2 trỏ về `employees`) | đạt |
+| Khóa ngoại nối hai phân hệ | ≥ 2 | 3: `tickets.CustomerId`, `tickets.RoomId`, `surveys.BookingId` | 2: `interactions.TicketId`, `point_transactions.TicketId` | 5 (chưa tính 6 cột ghi người làm của TV2 trỏ về `employees`) | đạt |
 | Tỷ lệ bảng danh mục | ≤ 40% | 2: `departments`, `survey_criteria` | 3: `room_types`, `rewards`, `hotel_services` | 5/19 ≈ 26% | đạt |
 | Giá trị chốt lúc giao dịch | có giải thích | `tickets.DueAt`, `tickets.Priority` (mục 5.7) | `bookings.RatePerNight`, `reward_redemptions.PointsSpent`, `service_usages.UnitPrice` (thuộc tính lịch sử, mục 6) | 5 cột | đạt |
 | Ràng buộc trong CSDL | PK, FK, UNIQUE, CHECK, ON DELETE theo UML, index cột khóa ngoại | mục 2 | mục 3.2, 3.3 | `PRAGMA foreign_keys = ON` mỗi kết nối | đạt (trên tài liệu) |

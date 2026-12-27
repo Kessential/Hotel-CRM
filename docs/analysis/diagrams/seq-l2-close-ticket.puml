@@ -93,7 +93,7 @@ else một bước ném ngoại lệ (observer của TV2 lỗi, lỗi CSDL: E10;
   note over UOW, DB : phiếu vẫn Đã giải quyết, ClosedAt trống; không có dòng ticket_logs "Đóng",\nkhông có điểm thiện chí, hạng không đổi, không có tương tác (TC1-12)
   UOW --> SVC : ném lại đúng ngoại lệ đó
   SVC --> EH : ngoại lệ
-  EH --> FRM : toast lỗi tiếng Việt;\nlỗi không lường trước ghi logs/error.log
+  EH --> FRM : toast lỗi tiếng Việt;\nlỗi không lường trước ra trang /Error và ghi logs/error.log
 end
 deactivate UOW
 deactivate SVC

@@ -313,7 +313,7 @@ RoomType "1" o-- "0..*" Room
 Campaign "1" *-- "1..*" CampaignTarget
 Reward ..> RewardRedemption : <<create>>
 PointTransaction ..> RewardRedemption
-Booking ..> Room : giá chốt lúc tạo
+Booking "0..*" --> "1" Room : RoomId; giá chốt lúc tạo
 HotelService ..> ServiceUsage : <<create>>
 HotelService ..> Booking : chỉ khi Đang ở
 

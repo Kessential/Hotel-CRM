@@ -321,16 +321,19 @@ ComplaintTicketFactory ..> ComplaintTicket : <<create>>
 ServiceRequestTicketFactory ..> ServiceRequestTicket : <<create>>
 MaintenanceTicketFactory ..> MaintenanceTicket : <<create>>
 SurveyScheduler ..> SatisfactionSurvey : <<create>> CreatePending
-TicketService ..> IUnitOfWork
-TicketService ..> IClock
+TicketService --> IUnitOfWork
+TicketService --> IClock
+SurveyService --> IUnitOfWork
+SurveyService --> IClock
 SurveyService ..> SurveyDetail : <<create>>
 SurveyDetail --> SatisfactionSurvey
-CustomerCareReportService ..> IClock
+CustomerCareReportService --> IClock
 TicketFactory ..> TicketSnapshot : Restore
 AuthService ..> PasswordHasher
 AuthService ..> Employee : EnsureLoginValid
 EmployeeService ..> PasswordHasher
 EmployeeService ..> Department : <<create>>
 EmployeeService ..> Employee : <<create>> 4 vai trò
-EmployeeService ..> IUnitOfWork
+EmployeeService --> IUnitOfWork
+EmployeeService --> IClock
 !endsub
