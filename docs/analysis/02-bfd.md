@@ -80,7 +80,7 @@ File sơ đồ: `diagrams/bfd-tv2.iuml` (nhánh cấp 2 F5–F8, chức năng c�
 | F8 Chăm sóc khách hàng theo chương trình | F8.1 Lập và theo dõi chương trình chăm sóc | Chọn phân khúc, lập danh sách, ghi phản hồi | `frm206_nv_campaign` | UC10 | `CampaignService` | `GetSegments`, `PreviewTargets`, `Create`, `RecordResponse` | `Campaign` (Q11), `ISegmentStrategy` |
 | | F8.2 Lập báo cáo khách hàng và dashboard 360 | R3, R4, R5, xuất Excel | `frm207_bc_customer_360` | UC11 | `CustomerReportService`, `DashboardService` | `GetTierReport` (R3), `GetCampaignReport` (R4), `GetDashboard` (R5) | – (chỉ đọc) |
 
-- Tên hàm service là dự kiến, chốt ở M6 (`07-thiet-ke-lop.md` mục 4). Mọi hàm ghi dữ liệu nhận `actor` để kiểm quyền (Q6).
+- Tên hàm service chốt ở M6 (`07-thiet-ke-lop.md` mục 4). Hàm ghi bị giới hạn vai trò nhận `actor` để kiểm quyền (Q6); `RecordResponse` nhận `actor` chỉ để ghi người làm.
 - F5.1 và F5.2 cùng nằm trên frm201 (PLAN 5.1) vì đây là trang Master-Detail: bảng khách là Master (F5.1), các tab lưu trú/tương tác/sổ điểm ở trang chi tiết là Detail (F5.2). Hai nút lá vẫn là hai chức năng riêng với hai nhóm hàm service khác nhau (F5.1 sửa hồ sơ; F5.2 tra cứu và ghi thêm tương tác).
 - Lớp Domain đã có code: PR #2 (`MembershipTier`, `Reward`, `RewardRedemption`, `PointTransaction`, `Campaign`, `CampaignTarget`; `ISegmentStrategy` + 3 phân khúc ở BLL) và đợt 2 (`Customer`, `Interaction`, `Booking`, `Room`, `RoomType`).
 

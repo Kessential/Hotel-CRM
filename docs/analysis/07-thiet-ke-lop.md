@@ -183,7 +183,7 @@ Một chỗ lệch so với PLAN 5.3 (ghi ở `docs/PROGRESS.md` mục 8, TV1 + 
 | `GoodwillPointsObserver`, `InteractionLogger` | cài `ITicketObserver` cho TV1 (Q12) | repository sổ điểm, khách, tương tác |
 | `ExcelReportExporter` | cài `IReportExporter` (ClosedXML), dùng chung | – |
 
-Mọi hàm ghi của service nhận `Employee actor` và gọi kiểm quyền trước (Q6). Service không tự ném lỗi nghiệp vụ, trừ lỗi "Không tìm thấy …" khi repository trả về rỗng: service hoặc lớp cài interface ranh giới ném `BusinessRuleException` (chốt 29/11, PR #15).
+Hàm ghi bị giới hạn vai trò nhận `Employee actor` và gọi kiểm quyền trước (Q6); `CampaignService.RecordResponse` không kiểm vì mọi vai trò được ghi phản hồi. Service không tự ném lỗi nghiệp vụ, trừ hai trường hợp: lỗi "Không tìm thấy …" khi repository trả về rỗng, do service hoặc lớp cài interface ranh giới ném `BusinessRuleException` (chốt 29/11, PR #15); và `StayService.EnsurePointCapacity` từ chối đặt hoặc nhận phòng khi điểm của các lượt đang ở sẽ vượt giới hạn tích lũy. Trường hợp sau lệch nguyên tắc "Domain quyết định": phép tính gộp nhiều lượt đang ở của một khách nên đang đặt ở service; chuyển vào `Customer`, nhận danh sách lưu trú qua tham số, thì đúng nguyên tắc hơn.
 
 ### 4.3 Điểm đã chốt
 Tên hàm quyền ở `Employee` v2 để `Receptionist` override: `Can…()` và `EnsureCan…()`, ma trận ở `04-quy-tac.md` mục 1.2 (chốt 29/11, PR #12).
@@ -686,7 +686,7 @@ Không sửa: `TicketService`, `SupportTicket`, 3 factory cũ, repository phiế
 #### Phía nhận sự kiện [TV2]
 - **Observer:** `GoodwillPointsObserver` và `InteractionLogger` cài `ITicketObserver` (TV1 khai báo). `Program.cs` đăng ký hai observer vào phía phiếu yêu cầu của TV1; thêm observer mới chỉ cần một lớp và một dòng đăng ký.
 - **`GoodwillPointsObserver`:** chỉ làm khi trạng thái mới là Đã đóng; ghi `PointTransaction.ForGoodwill` (điểm theo loại phiếu do TV1 tính) và gọi `Customer.EarnPoints` (có thể lên hạng; Q9, Q12).
-- **`InteractionLogger`:** ghi một `Interaction` gắn `TicketId`, nội dung là tiêu đề phiếu và trạng thái mới.
+- **`InteractionLogger`:** ghi một `Interaction` gắn `TicketId` khi phiếu được đóng, nội dung là "Đã đóng phiếu yêu cầu" kèm mã và tiêu đề phiếu.
 - **Giao dịch:** cả hai chạy bên trong `IUnitOfWork.Execute` của `TicketService`; observer ném ngoại lệ thì TV1 rollback cả việc đóng phiếu (L2).
 - **Không phụ thuộc ngược:** observer nhận một record (`TicketId`, `CustomerId`, trạng thái, `GoodwillPoints`, tiêu đề) chứ không nhận `SupportTicket`, nên `Domain/Customers` và `Domain/Loyalty` không tham chiếu `Domain/Tickets` (đề xuất ở 6.2, chốt ở 6.3).
 - **Nhược điểm (nhìn từ phía nhận):**

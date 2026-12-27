@@ -238,15 +238,15 @@ Lỗi E2–E4 cũng được kiểm ở trang (báo lỗi cạnh ô, con trỏ n
 
 **Luồng chính B – Nhận phòng**
 1. Lễ tân lọc booking theo ngày hoặc khách, chọn booking "Đã đặt", bấm Nhận phòng.
-2. Hệ thống kiểm tra hôm nay nằm trong [ngày nhận, ngày trả) (Q8), chuyển booking sang "Đang ở", ghi giờ nhận phòng thực tế.
+2. Hệ thống kiểm tra hôm nay nằm trong [ngày nhận, ngày trả) và phòng không còn khách Đang ở (Q8), chuyển booking sang "Đang ở", ghi giờ nhận phòng thực tế.
 
 **Luồng chính C – Trả phòng (luồng L3, một giao dịch CSDL)**
 1. Lễ tân chọn booking "Đang ở", bấm Trả phòng.
 2. Hệ thống mở một giao dịch và lần lượt:
    1. chuyển booking sang "Đã trả phòng", ghi giờ trả phòng thực tế;
-   2. tính điểm = thành tiền / 10.000đ × hệ số tích điểm của hạng khách đang có **trước khi** trả phòng, làm tròn xuống (Q9; `MembershipTier.PointsFor`); hạng mới (nếu lên hạng ở bước 4) áp dụng từ lần ở sau (quyết định ở `docs/PROGRESS.md` mục 8);
-   3. ghi một dòng sổ điểm lý do Lưu trú gắn với booking (`PointTransaction.ForStay`);
-   4. xét lại hạng theo tổng điểm đã tích; có thể lên nhiều bậc, không bao giờ hạ (Q9);
+   2. tính điểm = thành tiền / 10.000đ × hệ số tích điểm của hạng khách đang có **trước khi** trả phòng, làm tròn xuống (Q9; `MembershipTier.PointsFor`); hạng mới (nếu lên hạng ở bước 3) áp dụng từ lần ở sau (quyết định ở `docs/PROGRESS.md` mục 8);
+   3. cộng điểm đã tích và xét lại hạng (`Customer.EarnPoints`); có thể lên nhiều bậc, không bao giờ hạ (Q9);
+   4. lưu booking; nếu có điểm thì ghi một dòng sổ điểm lý do Lưu trú gắn với booking (`PointTransaction.ForStay`) và lưu khách;
    5. ghi một tương tác "Trả phòng, cộng N điểm";
    6. gọi `ISurveyScheduler` (phân hệ TV1) để tạo phiếu khảo sát "Chờ" cho booking này;
    7. commit.
@@ -265,7 +265,8 @@ Lỗi E2–E4 cũng được kiểm ở trang (báo lỗi cạnh ô, con trỏ n
 | E1 | CSKH gọi thao tác lưu trú (nút đã ẩn nhưng service vẫn kiểm tra, Q6) | `AuthorizationException` | "Bạn không có quyền thao tác đặt phòng, nhận phòng, trả phòng." |
 | E2 | Ngày trả ≤ ngày nhận (bước A2) | `ValidationException` | "Ngày trả phòng phải sau ngày nhận phòng." |
 | E3 | Phòng vừa bị người khác đặt chồng khoảng ngày (bước A4) | `BusinessRuleException` | "Phòng 305 đã có đặt phòng từ 10/12/2026 đến 12/12/2026." |
-| E4 | Nhận phòng trước ngày nhận hoặc từ ngày trả trở đi (bước B2) | `BusinessRuleException` | "Chỉ nhận phòng từ ngày 10/12/2026 đến trước ngày 12/12/2026." |
+| E4 | Nhận phòng trước ngày nhận hoặc từ ngày trả trở đi (bước B2) | `BusinessRuleException` | "Đặt phòng 15 chỉ nhận phòng được từ 10/12/2026 đến trước 12/12/2026." |
+| E4a | Phòng còn khách Đang ở khi nhận phòng (bước B2) | `BusinessRuleException` | "Phòng 305 còn khách đang ở (đặt phòng 14). Trả phòng cho khách này trước." |
 | E5 | Nhận, trả hoặc hủy sai trạng thái | `BusinessRuleException` | "Đặt phòng 15 đang ở trạng thái Đã hủy, không thể nhận phòng." |
 | E6 | Một bước trong C2 lỗi, kể cả bước C2.6 của phân hệ TV1 | ngoại lệ của bước lỗi (do TV1 ném, hoặc `DataAccessException`) được ném lại sau khi **rollback toàn bộ** | thông báo của ngoại lệ gốc qua `ErrorHandler`; booking vẫn "Đang ở", không có dòng sổ điểm, hạng và tương tác không đổi; lễ tân thử lại sau |
 

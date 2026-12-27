@@ -325,7 +325,7 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
 - **Hậu điều kiện:** hồ sơ được lưu với giá trị đã cắt khoảng trắng hai đầu. Khách mới có hạng Standard.
 - **Vi phạm:**
   - Sai định dạng hoặc thiếu trường → `ValidationException`, ví dụ "Số CCCD phải gồm đúng 12 chữ số.", "Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0."
-  - Trùng → `BusinessRuleException`, ví dụ "Số điện thoại đã được dùng cho khách khác."
+  - Trùng → `BusinessRuleException`, ví dụ "Đã có khách khác dùng số điện thoại này."
   - Khi sửa hồ sơ thì không so trùng với chính khách đó.
 - **Lớp/hàm:**
   - SĐT, email: `Person`.
@@ -351,6 +351,7 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
   - Ngày sai → `ValidationException`, ví dụ "Ngày trả phòng phải sau ngày nhận phòng."
   - Trùng lịch, sai ngày nhận phòng, sai trạng thái → `BusinessRuleException`. Thông báo nêu số phòng hoặc mã booking và trạng thái hiện tại, ví dụ "Phòng 305 đã có đặt phòng từ 10/12/2026 đến 12/12/2026.", "Đặt phòng 15 đang ở trạng thái Đã hủy, không thể nhận phòng."
   - Phòng còn khách quá hạn → `BusinessRuleException` "Phòng 402 còn khách ở quá ngày trả phòng 04/12/2026 (đặt phòng 64). Trả phòng cho khách này trước." (ngày đã đặt của khách quá hạn đã qua, nên không dùng câu "đã có đặt phòng từ … đến …").
+  - Nhận phòng khi phòng còn khách Đang ở → `BusinessRuleException` "Phòng 305 còn khách đang ở (đặt phòng 14). Trả phòng cho khách này trước."
 - **Lớp/hàm:** constructor `Booking`, `Room.EnsureAvailable(from, to, bookings, today)` (hôm nay lấy từ `IClock` ở `StayService`), `Booking.HoldsRoomUntil(today)`, `IsOverdue(today)`, `Booking.CheckIn(now)`, `Room.EnsureVacant(bookings)` (nhận phòng bị từ chối khi phòng còn khách Đang ở), `CheckOut(now)`, `Cancel()`.
 - **Liên phân hệ:** không (phiếu khảo sát khi trả phòng thuộc L3, xem UC08).
 - **Ca test:** TC2-03, TC2-04.
