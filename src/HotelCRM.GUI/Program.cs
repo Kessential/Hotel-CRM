@@ -245,6 +245,10 @@ builder.Services.AddScoped(sp => new StayService(
     sp.GetRequiredService<ISurveyScheduler>(),
     sp.GetRequiredService<IUnitOfWork>(),
     sp.GetRequiredService<IClock>()));
+// frm001 renders each block separately. Read each set of figures once, on first use in this request.
+builder.Services.AddScoped(sp => new Lazy<StayHomeStats>(sp.GetRequiredService<StayService>().GetHomeStats));
+builder.Services.AddScoped(sp => new Lazy<CustomerHomeStats>(sp.GetRequiredService<LoyaltyService>().GetHomeStats));
+
 builder.Services.AddScoped<IHotelServiceRepository>(sp =>
     new HotelServiceRepository(sp.GetRequiredService<UnitOfWork>()));
 builder.Services.AddScoped(sp => new HotelServiceService(
