@@ -57,6 +57,7 @@ package "Domain.Staff" {
     + {static} EnsureLoginValid(account : Employee?, passwordMatches) : Employee
     + {static} EnsureValidNewPassword(password) : void
     + ChangePassword(currentPasswordMatches, newPassword, newPasswordHash, newSalt) : void
+    + WithChangedPassword(currentPasswordMatches, newPassword, hash, salt) : Employee
     + SetActive(isActive, actorId) : void
     + EnsureUsernameFree(sameUsername : Employee?) : void
     + EnsureContactFree(phoneTaken, emailTaken) : void
