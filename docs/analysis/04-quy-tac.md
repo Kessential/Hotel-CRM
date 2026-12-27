@@ -21,10 +21,10 @@ Bốn lớp kế thừa `Employee` (abstract, TV1). Cột `employees.Role` lưu 
 | Việc | Admin | Quản lý | Lễ tân | CSKH | Hàm kiểm quyền | Trang |
 |---|---|---|---|---|---|---|
 | Tài khoản, phòng ban, nhân viên | ✓ | xem | – | – | `EnsureCanManageStaff()` (thêm/sửa), `EnsureCanViewStaff()` (xem) | `frm101_dm_staff` |
-| Danh mục phòng, quà tặng | ✓ | xem | xem | xem | `EnsureCanManageCatalogs()` | `frm202_dm_room`, `frm204_dm_reward` |
+| Danh mục phòng, quà tặng, dịch vụ | ✓ | xem | xem | xem | `EnsureCanManageCatalogs()` | `frm202_dm_room`, `frm204_dm_reward`, `frm208_dm_service` |
 | Thêm/sửa hồ sơ khách | ✓ | ✓ | ✓ | xem | `EnsureCanEditCustomers()` | `frm201_dm_customer` |
 | Xóa khách | ✓ | ✓ | – | – | `EnsureCanDeleteCustomers()` | `frm201_dm_customer` |
-| Đặt phòng, nhận phòng, trả phòng | ✓ | ✓ | ✓ | – | `EnsureCanManageStays()` | `frm203_nv_stay` |
+| Đặt phòng, nhận phòng, trả phòng; ghi nhận dịch vụ | ✓ | ✓ | ✓ | – | `EnsureCanManageStays()` | `frm203_nv_stay` |
 | Đổi quà | ✓ | ✓ | ✓ | – | `EnsureCanRedeemRewards()` | `frm205_nv_loyalty` |
 | Tạo chương trình chăm sóc | ✓ | ✓ | – | – | `EnsureCanCreateCampaigns()` | `frm206_nv_campaign` |
 | Ghi phản hồi chương trình chăm sóc | ✓ | ✓ | ✓ | ✓ | không cần (chỉ cần đăng nhập) | `frm206_nv_campaign` |
@@ -55,13 +55,13 @@ Thông báo khi bị chặn (`AuthorizationException`) theo một mẫu: "Bạn 
 | `EnsureCanViewReports` | "Bạn không có quyền xem báo cáo." |
 
 ### 1.3 Kiểm quyền ở đâu
-1. **Lớp chặn chính: tầng Service.** Mọi hàm của service đọc dữ liệu bị giới hạn hoặc ghi dữ liệu đều nhận `Employee actor` và gọi `actor.EnsureCan…()` ở dòng đầu, trước khi tra cứu và trước khi mở transaction. Bị chặn thì không có gì được đọc hay ghi. `actor` do trang dựng mỗi request: đọc mã nhân viên từ cookie đăng nhập, nạp lại `Employee` từ bảng `employees` (tài khoản bị khóa thì phải đăng nhập lại).
+1. **Lớp chặn chính: tầng Service.** Hàm nào của service bị giới hạn vai trò thì nhận `Employee actor` và gọi `actor.EnsureCan…()` ở dòng đầu, trước khi tra cứu và trước khi mở transaction. Ngoại lệ: `TicketService.Start` và `Resolve` nạp phiếu trong transaction rồi mới gọi `actor.EnsureCanWorkOn(…)`, vì quyền phụ thuộc người đang được giao phiếu đó; bị chặn thì vẫn chưa ghi gì. Việc mà mọi vai trò được làm (lập phiếu, ghi khảo sát, ghi phản hồi chương trình, đổi mật khẩu của mình) không gọi `EnsureCan…()`. `actor` do trang dựng mỗi request: đọc mã nhân viên từ cookie đăng nhập, nạp lại `Employee` từ bảng `employees` (tài khoản bị khóa thì phải đăng nhập lại).
 2. **Lớp chặn thứ hai: trang web.** `_Layout` chỉ hiện menu của vai trò; nút không được bấm thì ẩn hoặc khoá, kèm một dòng nêu lý do; trang có `[Authorize]` để bắt đăng nhập. Trang hỏi chính các hàm `actor.Can…()` nên bảng quyền chỉ viết một lần, trong Domain. Lớp này chỉ để giao diện gọn: ai gửi POST bằng tay, bỏ qua nút, vẫn bị service chặn. Vì vậy test RBAC (TC1-14, TC2-14) gọi thẳng service, không đi qua trang.
 3. **Đa hình, không `is`/`as`:** `Employee` khai báo các hàm `Can…()` trừu tượng; `EnsureCan…()` viết một lần ở `Employee`, gọi `Can…()` rồi ném `AuthorizationException`. Mỗi lớp con trả `true`/`false` cho từng quyền; `Administrator` trả `true` cho mọi quyền. Không có `switch` theo `Role` trong service hay trang. Thêm một quyền mới là thêm một hàm trừu tượng: trình biên dịch bắt cả 4 lớp con (kể cả `Receptionist` của TV2) phải trả lời, nên đổi này đi qua PR có cả hai duyệt.
 4. **Admin vượt quyền có chủ đích.** Admin bắt đầu, giải quyết được cả phiếu đang giao cho người khác (giám sát can thiệp khi nhân viên vắng). Nhật ký ghi `EmployeeId` của Admin nên vẫn truy được ai làm. Admin chỉ vượt **quyền**, không vượt **quy tắc nghiệp vụ**: phiếu phải có người được giao mới bắt đầu (Q1), không phân công quá `MaxActiveTickets` (Q2), Đã đóng không mở lại (Q1), không xóa khách đã có lưu trú (Q13), đổi quà phải đủ điểm (Q10).
 5. **Phân biệt quyền và quy tắc:** sai "ai được làm" → `AuthorizationException`; đúng người nhưng sai điều kiện dữ liệu hoặc trạng thái → `BusinessRuleException`. Service kiểm quyền trước, quy tắc sau.
 
-**Chia việc:** TV1 viết `Employee`, `Administrator`, `Manager`, `Agent`, `AuthorizationException` và các hàm `Can…`/`EnsureCan…`; kiểm quyền trong `AuthService`, `EmployeeService`, `TicketService`, `SurveyService`, `CustomerCareReportService`. TV2 viết `Receptionist` (override cùng các hàm) và gọi `actor.EnsureCan…()` trong service của mình. `TicketService` nhận `Employee`, nên Lễ tân lập phiếu được mà không cần ép kiểu (LSP xuyên phân hệ).
+**Chia việc:** TV1 viết `Employee`, `Administrator`, `Manager`, `Agent`, `AuthorizationException` và các hàm `Can…`/`EnsureCan…`; kiểm quyền trong `EmployeeService`, `TicketService`, `CustomerCareReportService` (`AuthService`, `SurveyService` mở cho mọi vai trò). TV2 viết `Receptionist` (override cùng các hàm) và gọi `actor.EnsureCan…()` trong service của mình. `TicketService` nhận `Employee`, nên Lễ tân lập phiếu được mà không cần ép kiểu (LSP xuyên phân hệ).
 
 **So với code v1:** v1 chỉ có `Agent`, `Manager` và ba quyền phiếu yêu cầu, bị chặn thì ném `BusinessRuleException`; kiểm "chỉ người được giao" nằm ở `SupportTicket.EnsureAssignedTo` (cũng `BusinessRuleException`). P2 thêm `Administrator`, `Receptionist`, `AuthorizationException`, các quyền còn lại và chuyển kiểm "người được giao" sang `EnsureCanWorkOn`.
 
@@ -91,11 +91,11 @@ Exception
 - **Kiểm hai lần dữ liệu nhập.** Trang kiểm trên InputModel (bắt buộc, độ dài, định dạng) để báo lỗi cạnh ô mà không gọi service. Domain kiểm lại toàn bộ; đây mới là lớp chặn thật. CSDL có CHECK, UNIQUE, khóa ngoại là lớp chặn cuối; nếu tới được lớp này thì thành `DataAccessException`.
 - **Thông báo** là câu tiếng Việt có số liệu cụ thể (mã phiếu, trạng thái hiện tại, ngưỡng, hạn chót `dd/MM/yyyy HH:mm`), không có tên lớp, tên bảng hay chữ tiếng Anh. Mã viết ngay sau tên đối tượng, không thêm chữ "số": "Phiếu yêu cầu 12", "Phiếu khảo sát 8", "Đặt phòng 15". Câu trong mục này, mục 2.4 và mục 3 là bản chuẩn; đặc tả Use Case (`03-use-case.md`) và toast thành công dùng đúng câu này.
 - **Không tìm thấy** (ví dụ sửa `?id=` trên đường dẫn): `BusinessRuleException` theo mẫu "Không tìm thấy {đối tượng} {mã}.", ví dụ "Không tìm thấy phiếu yêu cầu 99.", "Không tìm thấy phiếu khảo sát 99.". Service ném khi repository trả về rỗng.
-- **Chỉ ba chỗ bắt ngoại lệ**, không chỗ nào `catch {}` rỗng:
-  1. `UnitOfWork.Execute`: bắt mọi ngoại lệ → rollback → `throw;` (ném lại đúng ngoại lệ gốc, không bọc). Lời gọi lồng nhau không tự commit hay rollback; chỉ lời gọi ngoài cùng làm. Nhờ vậy lỗi ở observer của TV2 (L2) hay ở `SurveyScheduler` của TV1 (L3) làm hỏng cả giao dịch.
+- **Ba chỗ chính bắt ngoại lệ**, không chỗ nào `catch {}` rỗng:
+  1. `UnitOfWork.Execute`: bắt mọi ngoại lệ → rollback → `throw;` (ném lại đúng ngoại lệ gốc, không bọc). Riêng khi chính lệnh rollback lỗi thì ném `DataAccessException` giữ cả hai lỗi. Lời gọi lồng nhau không tự commit hay rollback; chỉ lời gọi ngoài cùng làm. Nhờ vậy lỗi ở observer của TV2 (L2) hay ở `SurveyScheduler` của TV1 (L3) làm hỏng cả giao dịch.
   2. DAL: bắt `SqliteException` → ném `DataAccessException` có thông báo chung và lỗi gốc bên trong.
-  3. `ErrorHandler` (GUI): bọc mọi handler `OnGet…`/`OnPost…`; `DomainException` → hiện thông báo của nó; `DataAccessException` và ngoại lệ khác → thông báo chung + ghi log.
-- **Thứ tự kiểm trong một thao tác:** quyền (`AuthorizationException`) → tra cứu → quy tắc Domain (`ValidationException`, `BusinessRuleException`) → ghi CSDL (`DataAccessException`).
+  3. `ErrorHandler` (GUI): bọc mọi handler `OnGet…`/`OnPost…`; `DomainException` → hiện thông báo của nó (`AuthorizationException` thì ghi thêm một dòng cảnh báo vào log); `DataAccessException` → thông báo chung + ghi log. `ErrorHandler` không bắt loại khác: lỗi không lường trước đi tới `UseExceptionHandler("/Error")` trong `Program.cs`, trang `/Error` ghi log và hiện câu chung.
+- **Thứ tự kiểm trong một thao tác:** quyền (`AuthorizationException`; riêng `Start`, `Resolve` nạp phiếu trước, mục 1.3) → tra cứu → quy tắc Domain (`ValidationException`, `BusinessRuleException`) → ghi CSDL (`DataAccessException`).
 
 ### 2.3 Đặt lớp ở đâu
 - `DomainException`, `ValidationException`, `BusinessRuleException`, `AuthorizationException`: `Domain/Common` (TV1).
@@ -125,7 +125,7 @@ Các câu dưới đây dùng trên trang của TV1 (`09-giao-dien.md` mục 2, 
 | Thêm, sửa phòng trùng số phòng | `Room.EnsureNumberUnique` | `BusinessRuleException` | "Số phòng 305 đã được dùng." [TV2] |
 | Thêm, sửa quà trùng tên (không phân biệt hoa/thường) | `Reward.EnsureNameUnique` | `BusinessRuleException` | "Tên quà Voucher spa đã được dùng." [TV2] |
 | Bộ lọc khoảng ngày: đến ngày trước từ ngày | trang `frm103`, `frm105`, `frm106` | lỗi cạnh ô | "Ngày kết thúc phải bằng hoặc sau ngày bắt đầu." |
-| Loại phiếu không có trong bảng đăng ký factory (gửi request bằng tay, hoặc CSDL có `tickets.Type` lạ) | `TicketFactory` | `BusinessRuleException` | "Không tìm thấy loại phiếu yêu cầu đã chọn." (theo mẫu "Không tìm thấy …" ở mục 2.2; mã loại như `LostItem` là chữ tiếng Anh nên không đưa vào câu, chỉ ghi vào `logs/error.log`) |
+| Loại phiếu không có trong bảng đăng ký factory (gửi request bằng tay, hoặc CSDL có `tickets.Type` lạ) | `TicketFactory` | `BusinessRuleException` | "Không tìm thấy loại phiếu yêu cầu đã chọn." (theo mẫu "Không tìm thấy …" ở mục 2.2; mã loại như `LostItem` là chữ tiếng Anh nên không đưa vào câu) |
 
 Toast thành công (cùng quy ước với `03-use-case.md` mục 5.1, 5.2): "Đã lập phiếu yêu cầu 12, hạn SLA 20/11/2026 17:00."; "Đã giao phiếu yêu cầu 12 cho Trần Văn Bình."; "Đã đổi mật khẩu."; frm101 (P3-M8): "Đã thêm phòng ban FRONT.", "Đã lưu phòng ban Tiền sảnh.", "Đã thêm nhân viên Lê Thị Mai.", "Đã lưu nhân viên Lê Thị Mai.", "Đã khóa tài khoản Nguyễn Văn An.", "Đã mở khóa tài khoản Nguyễn Văn An.".
 
@@ -139,7 +139,7 @@ Mã ca test đánh theo thứ tự danh sách test TV1 ở `docs/PLAN.md` mục 
 | Mã | Quy tắc | Liên phân hệ | Lớp quyết định | Code | Ca test |
 |---|---|---|---|---|---|
 | Q1 | Vòng đời phiếu yêu cầu, mở lại trong hạn, nhật ký | (L2 khi đóng) | `SupportTicket`, `TicketState` + 4 trạng thái | có (v1); nhật ký `TicketLog` ở P2 | TC1-01, TC1-02, TC1-03, TC1-04, TC1-05, TC1-11, TC1-12 |
-| Q2 | Tải tối đa mỗi nhân viên; phân công tự động | | `Agent`, `SupportTicket.AssignTo` | `EnsureCanTake` có; chọn theo bộ phận ở P2 | TC1-05, TC1-14 |
+| Q2 | Tải tối đa mỗi nhân viên; phân công tự động | | `Agent`, `Department.PickAssignee`, `SupportTicket.AssignTo` | `EnsureCanTake` có; chọn theo bộ phận ở P2 | TC1-05, TC1-14 |
 | Q3 | Hạn SLA và nâng mức ưu tiên theo hạng | ✓ L1 (`ICustomerDirectory`) | `SupportTicket` + 3 lớp con | có (v1) | TC1-06, TC1-08, TC1-10, TC1-13 |
 | Q4 | Phiếu sửa chữa gắn đúng phòng khách đang ở | ✓ L1 (`IStayLookup`) | `MaintenanceTicket` | có (v1) | TC1-07 |
 | Q5 | Ghi khảo sát cho phiếu Chờ, đủ tiêu chí, điểm 1–5 | ✓ L3 (`ISurveyScheduler`), L6 | `SatisfactionSurvey`, `SurveyAnswer` | viết lại ở P2 | TC1-09 |
@@ -191,7 +191,7 @@ Code v1 đánh số quy tắc theo bản cũ trong comment (`rule 1`…`rule 11`
   - Phân công tự động không có ứng viên → `BusinessRuleException` "Bộ phận Kỹ thuật không còn nhân viên nào nhận thêm được phiếu yêu cầu."; nếu phiếu đang có người giữ thì câu là "… không còn nhân viên nào khác nhận thêm được phiếu yêu cầu."
   - Phiếu Đã giải quyết hoặc Đã đóng → `BusinessRuleException` theo mẫu ở Q1, ví dụ "Phiếu yêu cầu 12 đang ở trạng thái Đã đóng, không thể phân công."
   - Phân công lại cho chính người đang giữ phiếu → `BusinessRuleException` "Phiếu yêu cầu 12 đã giao cho Trần Văn Bình." Kiểm trước ngưỡng 5 phiếu, vì số phiếu đang mở của người đó đã tính cả phiếu này (sửa theo review PR #48, câu lỗi ghi tên theo review PR #51, 04/12).
-- **Lớp/hàm:** `Agent.CanTake(activeCount, maxActive)` (lọc ứng viên), `Agent.EnsureCanTake(activeCount, maxActive)` (chặn), `SupportTicket.AssignTo(agent, activeCount, maxActive)` (kiểm trạng thái, kiểm người đang giữ rồi gọi `EnsureCanTake`), `SupportTicket.HandlingDepartmentCode` (override ở 3 lớp con). `TicketService.AutoAssign(actor, ticketId)` lấy danh sách ứng viên kèm số phiếu đang mở bằng **một** truy vấn `GROUP BY` (không N+1), chọn người theo quy tắc trên rồi gọi `AssignTo`; `TicketService.AssignManually(actor, ticketId, agentId)`.
+- **Lớp/hàm:** `Agent.CanTake(activeCount, maxActive)` (lọc ứng viên), `Agent.EnsureCanTake(activeCount, maxActive)` (chặn), `SupportTicket.AssignTo(agent, activeCount, maxActive)` (kiểm trạng thái, kiểm người đang giữ rồi gọi `EnsureCanTake`), `SupportTicket.HandlingDepartmentCode` (override ở 3 lớp con). `TicketService.AutoAssign(actor, ticketId)` lấy danh sách ứng viên kèm số phiếu đang mở bằng **một** truy vấn `GROUP BY` (không N+1), để `Department.PickAssignee` chọn người theo quy tắc trên rồi gọi `AssignTo`; `TicketService.AssignManually(actor, ticketId, agentId)`.
 - **Liên phân hệ:** không.
 - **Ca test:** TC1-05 (ngưỡng 4 / 5 phiếu, khi phân công và khi mở lại); TC1-14 (Lễ tân phân công bị chặn, thuộc Q6).
 - **Giá trị biên:** đang giữ 4 phiếu → được (thành 5); đang giữ 5 → lỗi. Giữ 4 phiếu đang mở + 3 phiếu Đã giải quyết → vẫn nhận được. Mở lại cho người đang giữ 5 phiếu → lỗi.
@@ -227,7 +227,7 @@ Code v1 đánh số quy tắc theo bản cũ trong comment (`rule 1`…`rule 11`
   - Khách không tồn tại → `BusinessRuleException` "Không tìm thấy khách hàng 31." (do `CustomerDirectory` của TV2 ném).
   - Thiếu tiêu đề → `ValidationException` "Cần nhập tiêu đề phiếu yêu cầu."
   - Phiếu Khiếu nại không có mô tả → `ValidationException` "Phiếu khiếu nại phải mô tả sự việc." (kiểm cùng lúc lập phiếu, trong `ComplaintTicket.Validate`).
-- **Lớp/hàm:** constructor `SupportTicket` → `ApplyCreationRules` (nâng mức, gọi `CalculateDueAt`); `SupportTicket.CalculateDueAt(slaFactor)`: `CreatedAt.AddHours(BaseSlaHours × PriorityMultiplier(Priority) × slaFactor)`; `BaseSlaHours` override ở 3 lớp con; `SupportTicket.IsOverdue(now)`. Lớp con do `TicketFactory` và 3 factory con tạo (Factory Method), nên service không `new` lớp phiếu cụ thể. Hạng lấy qua `ICustomerDirectory.GetSlaProfile(customerId)` → `CustomerSlaProfile(SlaFactor, PriorityBoost)`.
+- **Lớp/hàm:** constructor `SupportTicket` gọi `RaisePriority` (nâng mức) rồi `CalculateDueAt`; `SupportTicket.CalculateDueAt(slaFactor)`: `CreatedAt.AddHours(BaseSlaHours × PriorityMultiplier(Priority) × slaFactor)`; `BaseSlaHours` override ở 3 lớp con; `SupportTicket.IsOverdue(now)`. Lớp con do `TicketFactory` và 3 factory con tạo (Factory Method), nên service không `new` lớp phiếu cụ thể. Hạng lấy qua `ICustomerDirectory.GetSlaProfile(customerId)` → `CustomerSlaProfile(SlaFactor, PriorityBoost)`.
 - **Liên phân hệ (L1):** `TicketService.CreateTicket` hỏi `ICustomerDirectory` (TV1 khai báo, TV2 cài `CustomerDirectory`). R2 lấy hạng theo lô cũng qua interface này.
 - **Ca test:** TC1-06 (hạn SLA khớp bảng tính tay dưới), TC1-08 (nâng ưu tiên theo hạng, Fake `ICustomerDirectory`), TC1-10 (factory tạo đúng lớp con nên đúng giờ chuẩn), TC1-13 (R2 đếm phiếu trễ SLA).
 - **Ví dụ tính tay** (cả 6 phiếu lập lúc 20/11/2026 08:00; đã chạy thử bằng đúng công thức của `SupportTicket.CalculateDueAt`, ra cùng kết quả):
@@ -285,12 +285,12 @@ Code v1 đánh số quy tắc theo bản cũ trong comment (`rule 1`…`rule 11`
 
 ### Q6 – Phân quyền theo ma trận ở tầng Service
 - **Phát biểu:**
-  - Quyền của từng vai trò theo ma trận ở mục 1.2. Service kiểm quyền trước khi tra cứu hay ghi dữ liệu.
+  - Quyền của từng vai trò theo ma trận ở mục 1.2. Service kiểm quyền trước khi ghi dữ liệu, và trước cả khi tra cứu trừ `Start`, `Resolve` (mục 1.3).
   - Admin vượt mọi quyền nhưng vẫn theo mọi quy tắc nghiệp vụ (mục 1.3).
   - Bắt đầu, giải quyết phiếu yêu cầu: chỉ nhân viên CSKH đang được giao phiếu đó, hoặc Admin. Quản lý và Lễ tân không làm hai việc này.
   - Quy tắc này dùng chung: TV1 viết nền (`Employee` + 3 lớp con) và quyền của phân hệ CSKH; TV2 viết `Receptionist` và kiểm quyền trong service của mình.
 - **Tiền điều kiện:** người thao tác đã đăng nhập (cookie hợp lệ, tài khoản đang hoạt động).
-- **Hậu điều kiện:** không đổi dữ liệu; chỉ cho phép hoặc chặn. Bị chặn thì không có gì được ghi (kiểm trước khi mở transaction).
+- **Hậu điều kiện:** không đổi dữ liệu; chỉ cho phép hoặc chặn. Bị chặn thì không có gì được ghi (kiểm trước mọi lệnh ghi).
 - **Vi phạm:** `AuthorizationException` với thông báo ở mục 1.2, ví dụ "Bạn không có quyền phân công phiếu yêu cầu.", "Chỉ nhân viên được giao mới bắt đầu, giải quyết được phiếu yêu cầu này."
 - **Lớp/hàm:** `Employee` (abstract): các hàm `Can…()` trừu tượng và `EnsureCan…()`; `Administrator`, `Manager`, `Agent` (TV1), `Receptionist` (TV2) override. Bắt đầu, giải quyết: `actor.EnsureCanWorkOn(ticket.AssignedAgentId)`, trong đó `Agent` trả `true` khi mã người được giao bằng mã của mình, `Administrator` luôn `true`, `Manager` và `Receptionist` luôn `false`.
 - **Liên phân hệ:** `Receptionist` (TV2) đi qua `TicketService` (TV1) dưới kiểu `Employee`, không ép kiểu (LSP).
@@ -300,7 +300,7 @@ Code v1 đánh số quy tắc theo bản cũ trong comment (`rule 1`…`rule 11`
 ## 4. Quy tắc phân hệ quan hệ khách hàng Q7–Q14 [TV2]
 Thông báo lỗi lấy đúng từ code: `Reward`, `Campaign`, `MembershipTier` (PR #2); `Customer`, `Interaction`, `Booking`, `Room` (đợt 2, PR #5). Thông báo chép từ code còn chữ "chiến dịch", "ticket" được giữ nguyên tới khi code đổi sang "chương trình chăm sóc", "phiếu yêu cầu".
 
-Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quyết định và ném ngoại lệ. Quy tắc cần dữ liệu của nhiều đối tượng được viết thành hàm Domain nhận kết quả tra cứu làm tham số (ví dụ `Reward.EnsureCanRedeem(tier, balance)`). Mã ca test TC2-xx khớp ma trận ở `10-kiem-thu.md` mục 3. Cột "Code" cho biết lớp/hàm Domain đã có (PR #2 hoặc đợt 2) hay sẽ viết ở P3.
+Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quyết định và ném ngoại lệ. Quy tắc cần dữ liệu của nhiều đối tượng được viết thành hàm Domain nhận kết quả tra cứu làm tham số (ví dụ `Reward.EnsureCanRedeem(tier, balance)`). Mã ca test TC2-xx khớp ma trận ở `10-kiem-thu.md` mục 3. Cột "Code" ghi tình trạng triển khai của từng quy tắc.
 
 | Mã | Quy tắc | Liên phân hệ | Lớp quyết định | Code | Ca test |
 |---|---|---|---|---|---|
@@ -309,7 +309,7 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
 | Q9 | Tích điểm theo hạng, nâng hạng không bao giờ hạ | (L2 qua Q12) | `MembershipTier`, `Customer` | có | TC2-05, TC2-06, TC2-11 |
 | Q10 | Đổi quà đúng điều kiện, điểm chốt lúc đổi | | `Reward`, `RewardRedemption`, `PointTransaction` | có | TC2-06, TC2-07, TC2-14 |
 | Q11 | Chọn khách cho chương trình chăm sóc, ghi phản hồi đúng hạn | ✓ L4 (`ITicketQuery`) | `Campaign`, `ISegmentStrategy` | có | TC2-08, TC2-09, TC2-14 |
-| Q12 | Đóng phiếu yêu cầu → điểm thiện chí, cùng giao dịch | ✓ L2 (`ITicketObserver`) | `GoodwillPointsObserver`, `PointTransaction` | `ForGoodwill` có; observer P3 | integration L2 của TV1 |
+| Q12 | Đóng phiếu yêu cầu → điểm thiện chí, cùng giao dịch | ✓ L2 (`ITicketObserver`) | `GoodwillPointsObserver`, `PointTransaction` | đã có `ForGoodwill` và observer | integration L2 của TV1 |
 | Q13 | Không xóa khách đã có lưu trú, phiếu yêu cầu, tương tác hoặc đã nằm trong chương trình chăm sóc | ✓ L5 (`ITicketQuery`) | `Customer` | có | TC2-10 |
 | Q14 | Ghi nhận dịch vụ khách sạn chỉ cho khách đang ở, dịch vụ còn cung cấp, giá chốt lúc dùng | | `HotelService`, `ServiceUsage` | có | ngoài 14 mã TC2, xem mục 3.1 của `10-kiem-thu.md` |
 
@@ -325,7 +325,7 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
 - **Hậu điều kiện:** hồ sơ được lưu với giá trị đã cắt khoảng trắng hai đầu. Khách mới có hạng Standard.
 - **Vi phạm:**
   - Sai định dạng hoặc thiếu trường → `ValidationException`, ví dụ "Số CCCD phải gồm đúng 12 chữ số.", "Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0."
-  - Trùng → `BusinessRuleException`, ví dụ "Số điện thoại đã được dùng cho khách khác."
+  - Trùng → `BusinessRuleException`, ví dụ "Đã có khách khác dùng số điện thoại này."
   - Khi sửa hồ sơ thì không so trùng với chính khách đó.
 - **Lớp/hàm:**
   - SĐT, email: `Person`.
@@ -351,6 +351,7 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
   - Ngày sai → `ValidationException`, ví dụ "Ngày trả phòng phải sau ngày nhận phòng."
   - Trùng lịch, sai ngày nhận phòng, sai trạng thái → `BusinessRuleException`. Thông báo nêu số phòng hoặc mã booking và trạng thái hiện tại, ví dụ "Phòng 305 đã có đặt phòng từ 10/12/2026 đến 12/12/2026.", "Đặt phòng 15 đang ở trạng thái Đã hủy, không thể nhận phòng."
   - Phòng còn khách quá hạn → `BusinessRuleException` "Phòng 402 còn khách ở quá ngày trả phòng 04/12/2026 (đặt phòng 64). Trả phòng cho khách này trước." (ngày đã đặt của khách quá hạn đã qua, nên không dùng câu "đã có đặt phòng từ … đến …").
+  - Nhận phòng khi phòng còn khách Đang ở → `BusinessRuleException` "Phòng 305 còn khách đang ở (đặt phòng 14). Trả phòng cho khách này trước."
 - **Lớp/hàm:** constructor `Booking`, `Room.EnsureAvailable(from, to, bookings, today)` (hôm nay lấy từ `IClock` ở `StayService`), `Booking.HoldsRoomUntil(today)`, `IsOverdue(today)`, `Booking.CheckIn(now)`, `Room.EnsureVacant(bookings)` (nhận phòng bị từ chối khi phòng còn khách Đang ở), `CheckOut(now)`, `Cancel()`.
 - **Liên phân hệ:** không (phiếu khảo sát khi trả phòng thuộc L3, xem UC08).
 - **Ca test:** TC2-03, TC2-04.
@@ -445,7 +446,7 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
 - **Giá trị biên:** không có booking, phiếu yêu cầu, chương trình (xóa được) / 1 booking Đã hủy (lỗi) / 1 phiếu Đã đóng (lỗi) / chỉ nằm trong 1 chương trình, chưa phản hồi (lỗi) / chỉ có 1 tương tác ghi tay (lỗi).
 
 ### Q14 – Ghi nhận dịch vụ khách sạn (F6.3, UC08)
-- **Trang áp dụng** — Admin quản lý danh mục tại `frm208_dm_service`. Người có quyền ghi lượt dùng tại chi tiết `frm203_nv_stay`.
+- **Trang áp dụng** — Admin quản lý danh mục tại `frm208_dm_service`. Admin, Quản lý và Lễ tân ghi lượt dùng tại chi tiết `frm203_nv_stay`.
 - **Phát biểu:**
   - Nhân viên ghi nhận khách đã dùng một dịch vụ của khách sạn (giặt ủi, spa, ăn uống, đưa đón) trong lần ở của họ. Chỉ ghi nhận khi booking đang ở trạng thái Đang ở, dịch vụ còn cung cấp và số lượng lớn hơn 0.
   - Giá một đơn vị được chép từ danh mục vào lượt dùng (`service_usages.UnitPrice`) và giữ nguyên, nên đổi giá danh mục không làm đổi tiền dịch vụ của các lần ở cũ (`06-erd.md` mục 6).

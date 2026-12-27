@@ -21,7 +21,7 @@ Sơ đồ: `diagrams/seq-l2-close-ticket.puml` (ảnh `diagrams/seq-l2-close-tic
 | 8 | `GoodwillPointsObserver`, `InteractionLogger` (**TV2**) | `GoodwillPointsObserver`: đọc khách kèm tổng sổ điểm (điểm đã tích) **trước** khi ghi; ghi `point_transactions` (Thiện chí, +`GoodwillPoints`: khiếu nại 50, loại khác 10, gắn `TicketId`); `Customer.EarnPoints` cộng điểm, xét hạng; cập nhật `customers.Tier` (bảng `customers` không có cột điểm, `06-erd.md` mục 3). `InteractionLogger`: ghi `interactions` (kênh `System`, gắn `TicketId`). Cả hai chỉ ghi khi `change.IsClosing` | Q12, Q9. Đọc trước khi ghi để dòng mới không bị cộng hai lần khi xét hạng. Sơ đồ vẽ tới mức bảng được đọc, ghi; chi tiết bên trong là phần TV2 |
 | 9 | `TicketService.Save` → `ITicketRepository.Update`, `ITicketRepository.AddLog` | lưu phiếu (`State = Closed`, `ClosedAt`); thêm một `TicketLog` (`Action = Close`, `Resolved → Closed`, `EmployeeId = actor.Id`, `At = now`) | Q1 (mỗi thao tác đúng một dòng nhật ký) |
 | 10 | `IUnitOfWork` | **COMMIT** nếu mọi bước thành công; **ROLLBACK** và ném lại đúng ngoại lệ đó nếu một bước lỗi | khung `alt` trên sơ đồ (E10) |
-| 11 | `ErrorHandler` → trang | thành công: toast "Đã đóng phiếu yêu cầu 12; khách được cộng 50 điểm thiện chí."; lỗi: toast lỗi tiếng Việt, lỗi không lường trước ghi `logs/error.log` | `09-giao-dien.md` mục 2 |
+| 11 | `ErrorHandler` → trang | thành công: toast "Đã đóng phiếu yêu cầu 12; khách được cộng 50 điểm thiện chí."; lỗi: toast lỗi tiếng Việt; lỗi không lường trước ra trang `/Error` và ghi `logs/error.log` | `09-giao-dien.md` mục 2 |
 
 Observer chạy **trước** khi phiếu và nhật ký được lưu (bước 7–8 trước bước 9). Thứ tự này không đổi kết quả, vì cả ba nằm trong một giao dịch. Hệ quả cần nhớ: trong lúc observer chạy, bảng `tickets` vẫn ghi Đã giải quyết, nên `TicketStateChange` mang sẵn mọi dữ liệu observer cần (observer không đọc lại `tickets`; `07-thiet-ke-lop.md` mục 7.3, nhược điểm 3).
 
@@ -47,34 +47,34 @@ GoodwillPointsObserver.OnStateChanged(change)       ← dừng ở đây, đã s
 SupportTicket.MoveTo(next, now)                     SupportTicket.cs:307   (vòng phát sự kiện)
 ResolvedState.Close(ticket, now)                    ResolvedState.cs:29
 SupportTicket.Close(now)                            SupportTicket.cs:264
-TicketService.<>c__DisplayClass…<Close>b__0()       TicketService.cs:394   (lambda truyền vào Execute)
+TicketService.<>c__DisplayClass…<Close>b__0()       TicketService.cs:427   (lambda truyền vào Execute)
 UnitOfWork.<>c__DisplayClass…<Execute>b__0()        UnitOfWork.cs:35       (Execute(Action) bọc lại thành Func)
 UnitOfWork.Execute<T>(work)                         UnitOfWork.cs:54       (mở giao dịch, chờ commit)
 UnitOfWork.Execute(work)                            UnitOfWork.cs:33
-TicketService.Close(actor, ticketId)                TicketService.cs:388
+TicketService.Close(actor, ticketId)                TicketService.cs:421
 frm104_nv_ticket_processModel.OnPostClose lambda    (lambda truyền vào ErrorHandler.Run)
 ErrorHandler.Run(page, handler, onRefused)
 frm104_nv_ticket_processModel.OnPostClose(id)
 [External Code]                                     (ASP.NET Core; ẩn khi bật Just My Code)
 ```
 
-Chín khung trên cùng (tới `TicketService.Close`) chép từ `Environment.StackTrace` lấy trong một observer thử gắn vào `TicketService` trên CSDL seed (P4-M1, 09/12, code `v2` = `8974702`); ba khung của trang theo code `frm104_nv_ticket_process.cshtml.cs`. Visual Studio/Rider hiện lambda là `TicketService.Close.AnonymousMethod__0` thay cho tên `<>c__DisplayClass…` của trình biên dịch. `UnitOfWork.Execute` có ba khung vì bản `Execute(Action)` gọi bản `Execute<T>(Func<T>)`: chỉ bản `Execute<T>` mở, commit, rollback giao dịch.
+Chín khung trên cùng (tới `TicketService.Close`) chép từ `Environment.StackTrace` lấy trong một observer thử gắn vào `TicketService` trên CSDL seed (P4-M1, 09/12), số dòng dò lại ngày 27/12 trên `v2` = `fea24d0`; ba khung của trang theo code `frm104_nv_ticket_process.cshtml.cs`. Visual Studio/Rider hiện lambda là `TicketService.Close.AnonymousMethod__0` thay cho tên `<>c__DisplayClass…` của trình biên dịch. `UnitOfWork.Execute` có ba khung vì bản `Execute(Action)` gọi bản `Execute<T>(Func<T>)`: chỉ bản `Execute<T>` mở, commit, rollback giao dịch.
 
 Đọc Call Stack theo sơ đồ, từ dưới lên: trang → `ErrorHandler` → `TicketService` → giao dịch → Context của State (`SupportTicket.Close`) → ConcreteState (`ResolvedState.Close`) → Subject phát sự kiện (`MoveTo`) → Observer. `TicketService` không gọi tên `GoodwillPointsObserver` ở đâu cả: chỉ Call Stack (hoặc `Program.cs`) cho thấy ai nhận sự kiện.
 
-**Bảng breakpoint L2** (số dòng theo `v2` = `8974702`; đổi code thì dò lại bằng tên hàm):
+**Bảng breakpoint L2** (số dòng theo `v2` = `fea24d0`; đổi code thì dò lại bằng tên hàm):
 
 | # | Đặt breakpoint ở | Bước 1.1 | Thấy gì khi dừng |
 |---|---|---|---|
-| 1 | `frm104_nv_ticket_process.cshtml.cs:132` `_tickets.Close(actor, id)` trong `OnPostClose` | 1 | `actor` là `Manager` (Trần Thị Mai, Id 2) nạp từ cookie; `id` = 30 |
+| 1 | `frm104_nv_ticket_process.cshtml.cs:133` `_tickets.Close(actor, id)` trong `OnPostClose` | 1 | `actor` là `Manager` (Trần Thị Mai, Id 2) nạp từ cookie; `id` = 30 |
 | 2 | `Employee.cs:173` `EnsureCanClose` | 2 | `Manager.CanClose()` (`Manager.cs:86`) trả `true`; đăng nhập `an` (Agent) thì ném `AuthorizationException`, Call Stack không có `UnitOfWork.Execute` |
 | 3 | `UnitOfWork.cs:41` `Execute<T>` | 3 | `_transaction` đang `null` → mở giao dịch mới (`BEGIN IMMEDIATE`); lời gọi lồng nhau thì đi nhánh `return work()` |
-| 4 | `TicketService.cs:437` `Load` và `:443` `ticket.Attach(observer)` | 4, 5 | `_observers` có 2 phần tử theo thứ tự `Program.cs`: `GoodwillPointsObserver`, `InteractionLogger` |
+| 4 | `TicketService.cs:470` `Load` và `:476` `ticket.Attach(observer)` | 4, 5 | `_observers` có 2 phần tử theo thứ tự `Program.cs`: `GoodwillPointsObserver`, `InteractionLogger` |
 | 5 | `ResolvedState.cs:28` `RecordClosure(now)` | 6 | `ticket.State` là `ResolvedState`; phiếu ở trạng thái khác không tới đây (`TicketState.Close` mặc định ném lỗi) |
 | 6 | `SupportTicket.cs:307` `observer.OnStateChanged(change)` | 7 | `change`: `FromState = "Resolved"`, `ToState = "Closed"`, `GoodwillPoints = 50`; `State` đã là `ClosedState` |
 | 7 | `GoodwillPointsObserver.cs:43` `_points.Add(...)`, `InteractionLogger.cs:34` `_interactions.Add(...)` (lớp TV2, chỉ đặt breakpoint, không sửa) | 8 | ghi `point_transactions` +50 (Goodwill, `TicketId = 30`), `interactions` kênh `System`; kết nối khác (`sqlite3`) chưa thấy hai dòng này vì chưa commit |
-| 8 | `TicketService.cs:497` `_tickets.Update`, `:498` `_tickets.AddLog` | 9 | dòng nhật ký `Close`, `Resolved → Closed`, `EmployeeId = 2` |
-| 9 | `UnitOfWork.cs:55` `Commit(transaction)` / `:60` `transaction.Rollback()` | 10 | đường thành công dừng ở `:55`; chạy TC1-12 trong debugger thì dừng ở `:60` sau khi `ThrowingTicketObserver` ném |
+| 8 | `TicketService.cs:530` `_tickets.Update`, `:531` `_tickets.AddLog` | 9 | dòng nhật ký `Close`, `Resolved → Closed`, `EmployeeId = 2` |
+| 9 | `UnitOfWork.cs:55` `Commit(transaction)` / `:62` `transaction.Rollback()` | 10 | đường thành công dừng ở `:55`; chạy TC1-12 trong debugger thì dừng ở `:62` sau khi `ThrowingTicketObserver` ném |
 
 Xem thêm khi đang dừng:
 - Locals: `change.FromState = "Resolved"`, `change.ToState = "Closed"`, `change.IsClosing = true`, `change.GoodwillPoints = 50` với phiếu khiếu nại.
@@ -150,9 +150,9 @@ Vì sao phiếu yêu cầu dùng State còn booking (mục 4.2) thì không: phi
 | 3 | `IUnitOfWork.Execute` | mở một connection + một giao dịch | mọi bước 4–10 nằm trong giao dịch này |
 | 4 | `Booking.CheckOut(now)` | Đang ở → Đã trả phòng, ghi `CheckedOutAt` | Q8; sai trạng thái → `BusinessRuleException` |
 | 5 | `MembershipTier.PointsFor(TotalAmount)` | điểm theo hạng **trước** khi trả phòng | Q9; `TotalAmount` = số đêm × `RatePerNight` đã chốt |
-| 6 | `PointTransaction.ForStay` | ghi dòng sổ điểm Lưu trú gắn booking | bỏ qua nếu 0 điểm; unique index chặn cộng hai lần |
-| 7 | `Customer.EarnPoints(points)` | cộng điểm đã tích, nâng hạng (có thể nhiều bậc) | Q9; hạng không bao giờ hạ |
-| 8 | `Interaction` | ghi tương tác "Trả phòng, +N điểm" | |
+| 6 | `Customer.EarnPoints(points)` | cộng điểm đã tích, nâng hạng (có thể nhiều bậc); sau đó lưu booking | Q9; hạng không bao giờ hạ; 0 điểm thì bỏ qua `EarnPoints`, nhưng booking luôn được lưu |
+| 7 | `PointTransaction.ForStay` | ghi dòng sổ điểm Lưu trú gắn booking, rồi lưu khách (hạng mới) | bỏ qua nếu 0 điểm; unique index chặn cộng hai lần |
+| 8 | `Interaction` | ghi tương tác "Trả phòng, cộng N điểm" | |
 | 9 | `ISurveyScheduler.ScheduleFor` (**TV1**) | tạo phiếu khảo sát "Chờ" cho booking | xuyên phân hệ; tham gia cùng giao dịch |
 | 10 | `IUnitOfWork` | **COMMIT** nếu mọi bước thành công; **ROLLBACK** và ném lại nếu một bước lỗi | khung `alt` trên sơ đồ |
 | 11 | `StayService` → trang | trả `CheckOutResult(points, tierName, upgraded)`; trang báo điểm và hạng mới bằng toast | |
@@ -177,13 +177,16 @@ SurveyScheduler.ScheduleFor                        ← dừng ở đây, đã sa
 StayService.CheckOut.AnonymousMethod               (thân lambda truyền vào Execute)
 UnitOfWork.Execute
 StayService.CheckOut
-frm203_nv_stayModel.OnPostCheckOut.AnonymousMethod (thân lambda truyền vào ErrorHandler.Run)
+StayActions.CheckOut                               (gọi service, soạn câu toast)
+frm203_nv_stayModel.OnPostCheckOut.AnonymousMethod (bookingId => StayActions.CheckOut(…))
+frm203_nv_stayModel.RunRowAction.AnonymousMethod   (thân lambda truyền vào ErrorHandler.Run)
 ErrorHandler.Run
+frm203_nv_stayModel.RunRowAction
 frm203_nv_stayModel.OnPostCheckOut
 … (các khung của ASP.NET Core)
 ```
 
-Chữ ký `ErrorHandler.Run` bản web do TV1 viết ở P2; đối chiếu lại Call Stack khi có code.
+Thứ tự khung dò theo code `v2` = `fea24d0`. `RunRowAction` là hàm chung của ba nút trên một dòng: Nhận phòng, Trả phòng, Hủy. Trả phòng từ sơ đồ phòng `frm202_dm_room` đi cùng đường, chỉ thay `RunRowAction` bằng `RunStayAction`.
 
 **Thử rollback:**
 - Cách làm: chạy integration test TC2-12 trong debugger (`FakeSurveyScheduler` ném ngoại lệ), hoặc khi debug web thì sửa tạm `SurveyScheduler.ScheduleFor` cho ném ngoại lệ rồi chạy lại.
@@ -218,7 +221,7 @@ Phiếu yêu cầu của TV1 dùng State. Booking dùng enum `BookingStatus` và
 - Nếu sau này thêm trạng thái có hành vi riêng (ví dụ "Không đến", "Gia hạn") thì đó là lúc chuyển sang State. Lúc ấy chỉ `Booking` đổi, không đổi service hay trang, vì bên ngoài chỉ gọi `CheckIn`, `CheckOut`, `Cancel`.
 
 ### 4.3 Hạn chế đã biết
-- **Khách đã quá ngày trả mà chưa trả phòng** (vẫn Đang ở): booking của khách sau vẫn nhận phòng được đúng ngày của mình. Lý do: quy tắc trùng lịch xét theo ngày đã đặt, không theo việc khách đã rời phòng chưa. Ghi ở báo cáo; không xử lý trong phạm vi bài.
+- **Khách đã quá ngày trả mà chưa trả phòng** (vẫn Đang ở): khách sau không nhận được phòng đó cho tới khi khách quá hạn trả phòng, dù đã tới ngày nhận của mình (`Room.EnsureVacant`, Q8). Hệ thống không tự trả phòng hay tự chuyển phòng; lễ tân trả phòng cho khách trước, hoặc hủy và đặt phòng khác cho khách sau.
 - **Booking Đã đặt mà quá ngày trả** (khách không đến) không tự hủy. Lễ tân hủy tay; nhận phòng lúc đó bị chặn (Q8).
 
 ### 4.4 Đặt breakpoint theo sơ đồ (chuẩn bị vấn đáp)
@@ -229,10 +232,15 @@ Ví dụ: đặt breakpoint ở `Booking.CheckIn`, trên trang `/frm203_nv_stay`
 ```
 Booking.CheckIn                                   ← dừng ở đây; Status = Reserved, now.Date < CheckInDate
 StayService.CheckIn.AnonymousMethod               (thân lambda truyền vào Execute)
+UnitOfWork.Execute.AnonymousMethod                (Execute(Action) bọc lại thành Func)
+UnitOfWork.Execute<T>
 UnitOfWork.Execute
 StayService.CheckIn
-frm203_nv_stayModel.OnPostCheckIn.AnonymousMethod (thân lambda truyền vào ErrorHandler.Run)
+StayActions.CheckIn                               (gọi service, soạn câu toast)
+frm203_nv_stayModel.OnPostCheckIn.AnonymousMethod (bookingId => StayActions.CheckIn(…))
+frm203_nv_stayModel.RunRowAction.AnonymousMethod  (thân lambda truyền vào ErrorHandler.Run)
 ErrorHandler.Run
+frm203_nv_stayModel.RunRowAction
 frm203_nv_stayModel.OnPostCheckIn
 ```
 

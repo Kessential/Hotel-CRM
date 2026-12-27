@@ -385,7 +385,7 @@ Giá trị so với giá tiền             [ ]   [ ]   [ ]   [ ]   [ ]
 - **Tên khách trên `frm105`** không lưu trong `surveys`: suy từ `surveys.BookingId → bookings.CustomerId`. Lưu thêm thì cùng một sự thật nằm ở hai bảng và có thể lệch nhau (bàn kỹ ở `06-erd.md` mục 5, M5).
 
 ### 4.2 BM4–BM7 [TV2]
-Mỗi biểu mẫu có bảng ánh xạ ô trên phiếu → cột CSDL → ô trên trang web, để truy vết hai chiều khi vấn đáp. Cột "Trên trang" ghi tên ô của lớp InputModel (`Input.…`, dự kiến, chốt ở M8) hoặc cột, nhãn hiển thị.
+Mỗi biểu mẫu có bảng ánh xạ ô trên phiếu → cột CSDL → ô trên trang web, để truy vết hai chiều khi vấn đáp. Cột "Trên trang" ghi tên ô của lớp InputModel (ký hiệu `Input.…`) hoặc cột, nhãn hiển thị.
 
 Cột "Loại" trong bảng ánh xạ:
 - **Nhập**: người dùng nhập hoặc chọn.
@@ -539,7 +539,7 @@ Ngoài 9 chức năng trên, phân hệ còn một việc tự động không c�
 
 Ví dụ tính tay (Q9): khách Silver ở 2 đêm, giá chốt 1.250.000đ/đêm → thành tiền 2.500.000đ → 2.500.000 / 10.000 × 1,2 = 300 điểm.
 
-Hệ số tích điểm do TV2 đề xuất (PLAN chỉ nêu "hệ số tích điểm của hạng", chưa có số); TV1 xem lại khi review.
+Hệ số tích điểm theo Q9 trong [Quy tắc nghiệp vụ](04-quy-tac.md). Ví dụ tính điểm và xét hạng được kiểm tra ở TC2-05.
 
 ## 6. Yêu cầu phi chức năng [Chung – TV1]
 Viết theo bản web chốt 27/11 (`docs/PLAN.md` mục 3.1, 5.1, 5.6). Cột cuối ghi cách đạt và cách kiểm tra để đối chiếu khi chấm.
@@ -578,18 +578,18 @@ Viết theo bản web chốt 27/11 (`docs/PLAN.md` mục 3.1, 5.1, 5.6). Cột c
 | F3 Điều phối & xử lý | F3.1, F3.2 | `frm103_nv_ticket_search`, `frm104_nv_ticket_process` | TV1 |
 | F4 Đánh giá hài lòng | F4.1, F4.2 | `frm105_nv_survey`, `frm106_bc_customer_care` | TV1 |
 | F5 Hồ sơ khách hàng 360 | F5.1, F5.2 | `frm201_dm_customer` | TV2 |
-| F6 Lưu trú | F6.1, F6.2 | `frm202_dm_room`, `frm203_nv_stay` | TV2 |
-| F7 Khách hàng thân thiết | F7.1, F7.2 | `frm204_dm_reward`, `frm205_nv_loyalty` | TV2 |
+| F6 Lưu trú | F6.1, F6.2, F6.3 | `frm202_dm_room`, `frm203_nv_stay`, `frm208_dm_service` | TV2 |
+| F7 Khách hàng thân thiết | F7.1, F7.2, F7.3 (tự động) | `frm204_dm_reward`, `frm205_nv_loyalty` | TV2 |
 | F8 Chương trình chăm sóc & báo cáo khách hàng | F8.1, F8.2 | `frm206_nv_campaign`, `frm207_bc_customer_360` | TV2 |
 
-Tổng: 16 chức năng lá; 14 trang nghiệp vụ, thêm `frm000_login` và trang chủ `frm001_main`; 11 use case (UC01–UC11); 14 quy tắc (Q1–Q14); 5 báo cáo (R1–R5); 19 bảng trong 11 kho (D1–D11); 6 luồng liên phân hệ (L1–L6); 4 vai trò.
+Tổng: 17 chức năng cấp 3 (16 có trang, F7.3 chạy tự động khi đóng phiếu yêu cầu); 14 trang nghiệp vụ, thêm `frm000_login` và trang chủ `frm001_main`; 11 use case (UC01–UC11); 14 quy tắc (Q1–Q14); 5 báo cáo (R1–R5); 19 bảng trong 11 kho (D1–D11); 6 luồng liên phân hệ (L1–L6); 4 vai trò.
 
 Giả định: một khách sạn khoảng 20 phòng, khoảng 10 nhân viên; người dùng là nhân viên khách sạn, khách hàng không đăng nhập; hệ thống chạy trên một máy, mở bằng trình duyệt tại máy đó; dữ liệu mẫu tháng 9–11/2026 (`docs/PLAN.md` mục 5.9).
 
 #### Ngoài phạm vi
 | Việc | Lý do |
 |---|---|
-| Hóa đơn, thanh toán, công nợ; dịch vụ phát sinh (ăn uống, giặt là, minibar); đặt nhiều phòng trong một phiếu; báo cáo doanh thu, công suất phòng; chính sách giảm giá | Việc của phần mềm quản lý khách sạn (PMS), không phải CRM; đã bỏ so với bản 21/11 (`docs/PLAN.md` mục 3) |
+| Hóa đơn, thanh toán, công nợ, kể cả thu tiền dịch vụ khách sạn (F6.3 chỉ ghi nhận lượt dùng và đơn giá); đặt nhiều phòng trong một phiếu; báo cáo doanh thu, công suất phòng; chính sách giảm giá | Việc của phần mềm quản lý khách sạn (PMS), không phải CRM; đã bỏ so với bản 21/11 (`docs/PLAN.md` mục 3) |
 | Khách tự đặt phòng, tự điền khảo sát, tự xem điểm qua mạng | Khách không đăng nhập; nhân viên ghi thay (UC05, UC08, UC09) |
 | Gửi email, SMS, tin nhắn thật cho khách | Chương trình chăm sóc chỉ lưu kênh, ngày gửi và phản hồi do nhân viên ghi (BM7) |
 | Truy cập từ máy khác trong mạng hay qua Internet; HTTPS | Thầy chấp nhận chạy localhost (26/11); ứng dụng chỉ nghe localhost (mục 6) |

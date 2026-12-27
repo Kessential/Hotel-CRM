@@ -21,19 +21,19 @@ DFD mức 0 xếp ba cột: tác nhân bên trái, tiến trình ở giữa, kho
 ### 1.2 Quy ước vẽ
 - **Nhãn luồng là danh từ** chỉ dữ liệu đi qua (ví dụ "phiếu yêu cầu mới"), không phải động từ.
 - **Nội dung do khách cung cấp vẽ từ Khách hàng**, dù trên thực tế lễ tân hay nhân viên gõ vào máy (phản ánh, thông tin cá nhân, điểm khảo sát, yêu cầu đổi quà). Luồng từ một tác nhân nhân viên là quyết định hay thao tác của chính người đó (phân công, đóng phiếu, ghi chú giải quyết). Vì vậy Lễ tân ít luồng vào: phần lớn việc của lễ tân là chuyển lời khách.
-- **Admin** làm được mọi việc (`04-quy-tac.md` mục 1) nhưng sơ đồ chỉ vẽ luồng của việc riêng Admin (tài khoản, danh mục phòng, quà). Việc Admin làm thay vai trò khác không vẽ lại.
+- **Admin** làm được mọi việc (`04-quy-tac.md` mục 1) nhưng sơ đồ chỉ vẽ luồng của việc riêng Admin (tài khoản, danh mục phòng, dịch vụ, quà). Việc Admin làm thay vai trò khác không vẽ lại.
 - **Đăng nhập:** mọi tác nhân nhân viên gửi "đăng nhập" tới 1.0. Vai trò đăng nhập quyết định luồng nào được phép (Q6); việc kiểm quyền không vẽ thành luồng riêng.
 - **Luồng liên phân hệ:** vẽ từ tiến trình đang chạy giao dịch tới kho của phân hệ kia (ghi), hoặc từ kho đó tới tiến trình (đọc); nhãn ghi tên interface và mã L. Trong code, tiến trình không đụng bảng của phân hệ kia mà gọi interface; bên kia cài interface và đọc/ghi bảng của mình. Cách này khớp với sơ đồ F7 của TV2 (luồng 3.0 → D9, 6.0 → D9).
 - **Tên:** tác nhân, tiến trình, kho theo `docs/tasks/v2-p1-analysis.md` mục 1.5 (bản sửa 29/11); chữ theo mục 1.6 ("phiếu yêu cầu", "chương trình chăm sóc").
-- **Tác nhân "Admin":** từ 29/11 tiến trình 1.0 tên "Quản trị hệ thống" (nhánh F1 của cây BFD mới). Để tác nhân không trùng tên tiến trình, DFD ghi tác nhân là "Admin" (mục 1.5 ghi "Quản trị hệ thống (Admin)"). Sơ đồ F7 của TV2 (mục 5) còn ghi "Quản trị hệ thống"; TV2 đổi theo.
+- **Tác nhân "Admin":** từ 29/11 tiến trình 1.0 tên "Quản trị hệ thống" (nhánh F1 của cây BFD mới). Để tác nhân không trùng tên tiến trình, DFD ghi tác nhân là "Admin" (mục 1.5 ghi "Quản trị hệ thống (Admin)").
 
 ### 1.3 Tác nhân ngoài
 | Tác nhân | Là ai | Luồng chính |
 |---|---|---|
-| Khách hàng | khách của khách sạn; không đăng nhập hệ thống | đưa phản ánh, thông tin cá nhân, yêu cầu lưu trú, đổi quà, điểm khảo sát, phản hồi ưu đãi; nhận mã phiếu và hạn xử lý, kết quả giải quyết, xác nhận lưu trú, sổ điểm, ưu đãi |
-| Admin | vai trò Admin | tài khoản, phòng ban, nhân viên; loại phòng, phòng, quà |
+| Khách hàng | khách của khách sạn; không đăng nhập hệ thống | đưa phản ánh, thông tin cá nhân, yêu cầu lưu trú, dùng dịch vụ, đổi quà, điểm khảo sát, phản hồi ưu đãi; nhận mã phiếu và hạn xử lý, kết quả giải quyết, xác nhận lưu trú, sổ điểm, ưu đãi |
+| Admin | vai trò Admin | tài khoản, phòng ban, nhân viên; loại phòng, phòng, dịch vụ khách sạn, quà |
 | Quản lý | trưởng bộ phận | phân công, đóng, mở lại phiếu; xóa khách; lập chương trình chăm sóc; nhận báo cáo R1–R5 |
-| Lễ tân | nhân viên quầy | nhận danh sách đặt phòng, hồ sơ khách 360, phiếu khảo sát chờ |
+| Lễ tân | nhân viên quầy | ghi nội dung tương tác với khách; nhận danh sách đặt phòng, hồ sơ khách 360, phiếu khảo sát chờ |
 | Nhân viên CSKH | nhân viên bộ phận Quan hệ khách hàng, Buồng phòng, Kỹ thuật | bắt đầu xử lý, ghi chú giải quyết; nhận phiếu được giao, danh sách khách cần chăm sóc |
 
 ### 1.4 Tiến trình mức 0
@@ -46,7 +46,7 @@ Tám tiến trình là 8 nhóm nghiệp vụ, trùng mã F1–F8 của BFD. Từ
 | 3.0 | Điều phối & xử lý | F3.1, F3.2 | TV1 | `frm103_nv_ticket_search`, `frm104_nv_ticket_process` | UC03, UC04 |
 | 4.0 | Đánh giá hài lòng | F4.1; F4.2 (nhánh Báo cáo thống kê) | TV1 | `frm105_nv_survey`, `frm106_bc_customer_care` | UC05, UC06 |
 | 5.0 | Hồ sơ khách hàng 360 | F5.1, F5.2 | TV2 | `frm201_dm_customer` | UC07 |
-| 6.0 | Lưu trú | F6.1 (nhánh Quản lý danh mục); F6.2 | TV2 | `frm202_dm_room`, `frm203_nv_stay` | UC08 |
+| 6.0 | Lưu trú | F6.1 (nhánh Quản lý danh mục); F6.2; F6.3 | TV2 | `frm202_dm_room`, `frm203_nv_stay`, `frm208_dm_service` | UC08 |
 | 7.0 | Khách hàng thân thiết | F7.1 (nhánh Quản lý danh mục); F7.2; F7.3 | TV2 | `frm204_dm_reward`, `frm205_nv_loyalty` | UC09 |
 | 8.0 | Chương trình chăm sóc & báo cáo khách hàng | F8.1; F8.2 (nhánh Báo cáo thống kê) | TV2 | `frm206_nv_campaign`, `frm207_bc_customer_360` | UC10, UC11 |
 
@@ -57,16 +57,16 @@ Mỗi kho ứng với bảng ở `docs/PLAN.md` mục 5.2. Hai cột cuối lấ
 
 | Mã | Kho | Bảng | Chủ | Tiến trình ghi | Tiến trình đọc |
 |---|---|---|---|---|---|
-| D1 | Nhân viên & phòng ban | `departments`, `employees` | TV1 | 1.0 | 1.0, 3.0, 4.0 |
+| D1 | Nhân viên & phòng ban | `departments`, `employees` | TV1 | 1.0 | 1.0, 3.0, 4.0, 5.0, 8.0 |
 | D2 | Phiếu yêu cầu | `tickets` | TV1 | 2.0, 3.0 | 1.0, 3.0, 4.0, 5.0 (L5, hồ sơ 360), 8.0 (L4, L6) |
 | D3 | Nhật ký xử lý | `ticket_logs` | TV1 | 2.0, 3.0 | 3.0 |
 | D4 | Khảo sát | `survey_criteria`, `surveys`, `survey_answers` | TV1 | 4.0, 6.0 (L3) | 4.0, 8.0 (L6) |
 | D5 | Khách hàng | `customers` | TV2 | 5.0, 6.0, 3.0 (L2) | 2.0 (L1), 3.0, 4.0, 5.0, 6.0, 7.0, 8.0 |
-| D6 | Tương tác | `interactions` | TV2 | 3.0 (L2), 6.0 | 5.0 |
-| D7 | Phòng | `room_types`, `rooms` | TV2 | 6.0 | 6.0 |
-| D8 | Lưu trú | `bookings` | TV2 | 6.0 | 2.0 (L1), 4.0, 5.0, 6.0, 8.0 |
+| D6 | Tương tác | `interactions` | TV2 | 3.0 (L2), 5.0, 6.0 | 5.0 |
+| D7 | Phòng & dịch vụ | `room_types`, `rooms`, `hotel_services` | TV2 | 6.0 | 2.0 (L1), 3.0, 4.0, 5.0, 6.0 |
+| D8 | Lưu trú | `bookings`, `service_usages` | TV2 | 6.0 | 2.0 (L1), 3.0, 4.0, 5.0, 6.0, 8.0 |
 | D9 | Sổ điểm | `point_transactions` | TV2 | 3.0 (L2), 6.0, 7.0 | 3.0 (L2), 5.0, 6.0, 7.0, 8.0 |
-| D10 | Quà tặng & lượt đổi | `rewards`, `reward_redemptions` | TV2 | 7.0 | 7.0 |
+| D10 | Quà tặng & lượt đổi | `rewards`, `reward_redemptions` | TV2 | 7.0 | 7.0, 8.0 (R3) |
 | D11 | Chương trình chăm sóc | `campaigns`, `campaign_targets` | TV2 | 8.0 | 5.0, 8.0 |
 
 Kho nào cũng có ít nhất một tiến trình ghi và một tiến trình đọc. `survey_criteria` (5 tiêu chí) nạp từ dữ liệu mẫu, không có trang sửa, nên không có luồng ghi riêng.
@@ -76,10 +76,10 @@ Sơ đồ: `diagrams/dfd-context.puml`. Cả hệ thống là một tiến trìn
 
 | Tác nhân | Vào hệ thống | Ra khỏi hệ thống |
 |---|---|---|
-| Khách hàng | phản ánh, yêu cầu (BM1); điểm khảo sát, góp ý (BM3); thông tin cá nhân (BM4); yêu cầu đặt, nhận, trả, hủy phòng (BM5); yêu cầu xem điểm, đổi quà, hủy đổi (BM6); phản hồi ưu đãi | mã phiếu, hạn xử lý dự kiến; kết quả giải quyết; xác nhận đặt, nhận, trả phòng; sổ điểm, phiếu đổi quà, thông báo từ chối; ưu đãi chương trình chăm sóc |
-| Admin | đăng nhập; tài khoản, phòng ban, nhân viên; loại phòng, phòng; thông tin quà | danh sách nhân viên |
+| Khách hàng | phản ánh, yêu cầu (BM1); điểm khảo sát, góp ý (BM3); thông tin cá nhân (BM4); yêu cầu đặt, nhận, trả, hủy phòng (BM5), dùng dịch vụ; yêu cầu xem điểm, đổi quà, hủy đổi (BM6); phản hồi ưu đãi | mã phiếu, hạn xử lý dự kiến; kết quả giải quyết; xác nhận đặt, nhận, trả phòng; sổ điểm, phiếu đổi quà, thông báo từ chối; ưu đãi chương trình chăm sóc |
+| Admin | đăng nhập; tài khoản, phòng ban, nhân viên; loại phòng, phòng, dịch vụ; thông tin quà | danh sách nhân viên |
 | Quản lý | đăng nhập, đổi mật khẩu; điều kiện tra cứu, quyết định phân công, đóng, mở lại phiếu yêu cầu; yêu cầu xóa khách; chương trình chăm sóc; kỳ báo cáo | danh sách nhân viên; danh sách phiếu yêu cầu, nhật ký xử lý; báo cáo R1–R5, dashboard 360, file Excel |
-| Lễ tân | đăng nhập, đổi mật khẩu | phiếu khảo sát chờ; hồ sơ khách 360; danh sách đặt phòng, phòng trống |
+| Lễ tân | đăng nhập, đổi mật khẩu; nội dung tương tác với khách | phiếu khảo sát chờ; hồ sơ khách 360; danh sách đặt phòng, phòng trống, dịch vụ đã dùng |
 | Nhân viên CSKH | đăng nhập, đổi mật khẩu; bắt đầu xử lý, ghi chú giải quyết | phiếu được giao; danh sách khách cần chăm sóc (BM7) |
 
 Mỗi luồng ở bảng trên là hợp của các luồng cùng tác nhân ở DFD mức 0 (mục 3.3).
@@ -94,8 +94,8 @@ Sơ đồ: `diagrams/dfd-level0.puml`. Tám tiến trình 1.0–8.0 (mục 1.4),
 | 2.0 Tiếp nhận yêu cầu | TV1 | phản ánh của khách; hạng khách (L1); phòng đang ở (L1) | lập phiếu, nâng ưu tiên, tính hạn SLA (Q3), kiểm phòng (Q4) | D2, D3 |
 | 3.0 Điều phối & xử lý | TV1 | quyết định của quản lý; thao tác của CSKH | tra cứu, phân công (Q2), đổi trạng thái (Q1), ghi nhật ký; đóng phiếu thì cộng điểm thiện chí, ghi tương tác (L2) | D2, D3; D5, D6, D9 qua `ITicketObserver` |
 | 4.0 Đánh giá hài lòng | TV1 | điểm khảo sát của khách; kỳ báo cáo | ghi phiếu khảo sát (Q5); báo cáo R1, R2 | D4 |
-| 5.0 Hồ sơ khách hàng 360 | TV2 | thông tin cá nhân; yêu cầu xóa khách | thêm, sửa, xóa hồ sơ (Q7, Q13); xem hồ sơ 360 | D5 |
-| 6.0 Lưu trú | TV2 | yêu cầu đặt, nhận, trả, hủy phòng; danh mục phòng | đặt, nhận, trả, hủy (Q8); trả phòng thì cộng điểm, xét hạng (Q9), ghi tương tác, tạo phiếu khảo sát chờ (L3) | D7, D8, D5, D6, D9; D4 qua `ISurveyScheduler` |
+| 5.0 Hồ sơ khách hàng 360 | TV2 | thông tin cá nhân; nội dung tương tác; yêu cầu xóa khách | thêm, sửa, xóa hồ sơ (Q7, Q13); xem hồ sơ 360; ghi tương tác | D5, D6 |
+| 6.0 Lưu trú | TV2 | yêu cầu đặt, nhận, trả, hủy phòng, dùng dịch vụ; danh mục phòng, dịch vụ | đặt, nhận, trả, hủy (Q8); ghi nhận dịch vụ (Q14); trả phòng thì cộng điểm, xét hạng (Q9), ghi tương tác, tạo phiếu khảo sát chờ (L3) | D7, D8, D5, D6, D9; D4 qua `ISurveyScheduler` |
 | 7.0 Khách hàng thân thiết | TV2 | thông tin quà; yêu cầu đổi quà | danh mục quà; sổ điểm, đổi quà, hủy đổi (Q10) | D9, D10 |
 | 8.0 Chương trình chăm sóc & báo cáo khách hàng | TV2 | chương trình chăm sóc; phản hồi; kỳ báo cáo | chọn khách theo phân khúc (Q11, L4); ghi phản hồi; báo cáo R3, R4, R5 (L6) | D11 |
 
@@ -114,6 +114,7 @@ Sơ đồ: `diagrams/dfd-level0.puml`. Tám tiến trình 1.0–8.0 (mục 1.4),
 | 2.0 | Khách hàng | mã phiếu, hạn xử lý dự kiến | Q3 |
 | D5 | 2.0 | khách, hệ số SLA, mức nâng ưu tiên | `ICustomerDirectory`, L1 |
 | D8 | 2.0 | phòng khách đang ở | `IStayLookup`, L1, Q4 |
+| D7 | 2.0 | số phòng của phòng đang ở | `IStayLookup`, L1 |
 | 2.0 | D2 | phiếu yêu cầu mới (ưu tiên đã nâng, hạn SLA) | |
 | 2.0 | D3 | dòng nhật ký Lập phiếu | Q1 |
 | **3.0** | | | chi tiết ở mức 1 (mục 4) |
@@ -128,6 +129,8 @@ Sơ đồ: `diagrams/dfd-level0.puml`. Tám tiến trình 1.0–8.0 (mục 1.4),
 | D3 | 3.0 | nhật ký xử lý | |
 | 3.0 | D3 | dòng nhật ký | Q1 |
 | D5 | 3.0 | tên khách | `ICustomerDirectory` |
+| D7 | 3.0 | số phòng của phiếu | `IStayLookup` |
+| D8 | 3.0 | phòng khách đang ở | `IStayLookup`, tab Khách hàng của `frm104` |
 | D9 | 3.0 | điểm đã tích của khách | `ITicketObserver`, L2, Q9 (xét hạng sau khi cộng điểm) |
 | 3.0 | D9 | dòng +điểm thiện chí | `ITicketObserver`, L2, Q12 |
 | 3.0 | D5 | hạng mới | `ITicketObserver`, L2, Q9 |
@@ -140,27 +143,32 @@ Sơ đồ: `diagrams/dfd-level0.puml`. Tám tiến trình 1.0–8.0 (mục 1.4),
 | D4 | 4.0 | phiếu chờ, tiêu chí đang dùng | |
 | 4.0 | D4 | điểm từng tiêu chí, phiếu Đã khảo sát | Q5 |
 | D8 | 4.0 | lưu trú của phiếu (khách, phòng, ngày) | `IStayLookup`, hàm theo lô chốt ở M6; xem ghi chú dưới bảng |
-| D1 | 4.0 | nhân viên CSKH | R1 |
+| D7 | 4.0 | số phòng của lưu trú | `IStayLookup` |
+| D1 | 4.0 | nhân viên CSKH; tên người ghi khảo sát | R1; chi tiết `frm105` |
 | D2 | 4.0 | phiếu yêu cầu | R1, R2 |
 | D5 | 4.0 | tên khách, hạng theo lô | `ICustomerDirectory`, R2 |
 | **5.0** | | | |
 | Khách hàng | 5.0 | thông tin cá nhân (BM4) | Q7 |
+| Lễ tân | 5.0 | nội dung tương tác với khách | F5.2.5 |
 | Quản lý | 5.0 | yêu cầu xóa khách | Q13 |
 | 5.0 | Lễ tân | hồ sơ khách 360 | |
 | D5 | 5.0 | hồ sơ khách | |
 | 5.0 | D5 | hồ sơ mới / đã sửa / đã xóa | |
+| 5.0 | D6 | tương tác nhân viên ghi tay | F5.2.5 |
+| D1 | 5.0 | tên nhân viên ghi tương tác | `IEmployeeDirectory` |
+| D7 | 5.0 | số phòng, loại phòng của lưu trú | hồ sơ 360 |
 | D6, D8, D9 | 5.0 | tương tác; lưu trú; giao dịch điểm | hồ sơ 360 |
 | D2 | 5.0 | khách có phiếu yêu cầu không; danh sách phiếu của khách | `ITicketQuery`: L5, Q13; `GetCustomerTickets` cho hồ sơ 360 |
 | D11 | 5.0 | khách đã nằm trong chương trình chăm sóc | Q13 |
 | **6.0** | | | |
-| Admin | 6.0 | loại phòng, phòng | |
-| Khách hàng | 6.0 | yêu cầu đặt, nhận, trả, hủy phòng (BM5) | Q8 |
+| Admin | 6.0 | loại phòng, phòng, dịch vụ khách sạn | F6.1, F6.3 (frm202, frm208) |
+| Khách hàng | 6.0 | yêu cầu đặt, nhận, trả, hủy phòng (BM5); yêu cầu dùng dịch vụ | Q8, Q14. Admin, Quản lý hoặc Lễ tân ghi mã đặt phòng, dịch vụ và số lượng tại frm203. |
 | 6.0 | Khách hàng | xác nhận đặt, nhận, trả phòng | |
-| 6.0 | Lễ tân | danh sách đặt phòng, phòng trống | |
-| D7 | 6.0 | loại phòng, phòng, giá/đêm | |
-| 6.0 | D7 | loại phòng, phòng mới / đã sửa | |
-| D8 | 6.0 | đặt phòng | |
-| 6.0 | D8 | đặt phòng mới, trạng thái mới | Q8 |
+| 6.0 | Lễ tân | danh sách đặt phòng, phòng trống, dịch vụ đã dùng | |
+| D7 | 6.0 | loại phòng, phòng, giá/đêm; dịch vụ, đơn giá | |
+| 6.0 | D7 | loại phòng, phòng, dịch vụ mới / đã sửa, trạng thái cung cấp | |
+| D8 | 6.0 | đặt phòng, lượt dùng dịch vụ và đơn giá đã chốt | Q14 |
+| 6.0 | D8 | đặt phòng mới, trạng thái mới; lượt dùng dịch vụ (số lượng, đơn giá, thời điểm, người ghi) | Q8, Q14 |
 | D5 | 6.0 | khách, hạng | |
 | D9 | 6.0 | điểm đã tích của khách | Q9 (xét hạng sau khi cộng điểm) |
 | 6.0 | D9 | dòng +điểm lưu trú | Q9 |
@@ -184,7 +192,9 @@ Sơ đồ: `diagrams/dfd-level0.puml`. Tám tiến trình 1.0–8.0 (mục 1.4),
 | Khách hàng | 8.0 | phản hồi ưu đãi | |
 | D5 | 8.0 | khách, hạng, đồng ý ưu đãi, ngày sinh | phân khúc |
 | D8 | 8.0 | lưu trú (lần ở cuối, chi tiêu) | phân khúc, R5 |
-| D9 | 8.0 | điểm đã tích, đã đổi | R3 |
+| D9 | 8.0 | điểm đã tích | R3 |
+| D10 | 8.0 | điểm của các lượt đổi chưa hủy | R3 |
+| D1 | 8.0 | tên người ghi phản hồi | `IEmployeeDirectory` |
 | D2 | 8.0 | khiếu nại chưa đóng; số phiếu theo khách | `ITicketQuery` (L4); `ICustomerCareStats` (L6) |
 | D4 | 8.0 | điểm hài lòng theo lưu trú | `ICustomerCareStats`, L6 |
 | D11 | 8.0 | chương trình, danh sách khách, phản hồi | |
@@ -202,10 +212,10 @@ Luồng D8 → 4.0: trang `frm105_nv_survey` cần biết phiếu chờ thuộc 
   | Khách hàng | 2.0, 4.0, 5.0, 6.0, 7.0, 8.0 | 2.0, 3.0, 6.0, 7.0, 8.0 |
   | Admin | 1.0, 6.0, 7.0 | 1.0 |
   | Quản lý | 1.0, 3.0, 4.0, 5.0, 8.0 | 1.0, 3.0, 4.0, 8.0 |
-  | Lễ tân | 1.0 | 4.0, 5.0, 6.0 |
+  | Lễ tân | 1.0, 5.0 | 4.0, 5.0, 6.0 |
   | Nhân viên CSKH | 1.0, 3.0 | 3.0, 8.0 |
 
-- **Khớp DFD mức 1 F7 của TV2 (mục 5.4):** bốn luồng của 7.0 mà TV2 liệt kê đều có ở mức 0: Admin → 7.0 (thông tin quà; F7 ghi tác nhân là "Quản trị hệ thống", mục 1.2), Khách hàng → 7.0 (yêu cầu đổi quà), 7.0 → Khách hàng (phiếu đổi quà, sổ điểm), 7.0 với D5 (chỉ đọc), D9, D10 (đọc và ghi). Hai luồng 3.0 ↔ D9, 3.0 → D5 và 6.0 ↔ D9, 6.0 → D5 mà TV2 vẽ thêm ở mức 1 F7 cũng có ở mức 0, thuộc tiến trình 3.0 và 6.0 (D9 hai chiều vì xét hạng theo điểm đã tích, Q9).
+- **Khớp DFD mức 1 F7 của TV2 (mục 5.4):** bốn luồng của 7.0 mà TV2 liệt kê đều có ở mức 0: Admin → 7.0 (thông tin quà), Khách hàng → 7.0 (yêu cầu đổi quà), 7.0 → Khách hàng (phiếu đổi quà, sổ điểm), 7.0 với D5 (chỉ đọc), D9, D10 (đọc và ghi). Hai luồng 3.0 ↔ D9, 3.0 → D5 và 6.0 ↔ D9, 6.0 → D5 mà TV2 vẽ thêm ở mức 1 F7 cũng có ở mức 0, thuộc tiến trình 3.0 và 6.0 (D9 hai chiều vì xét hạng theo điểm đã tích, Q9).
 - **Khớp DFD mức 1 F3:** mục 4.4.
 
 ## 4. DFD mức 1 — F3 Điều phối & xử lý [TV1]
@@ -222,7 +232,7 @@ Sơ đồ: `diagrams/dfd-level1-f3.puml` (tách tiến trình 3.0 của DFD mứ
 | Kho | D1 Nhân viên & phòng ban | `departments`, `employees` |
 | Kho | D2 Phiếu yêu cầu | `tickets` |
 | Kho | D3 Nhật ký xử lý | `ticket_logs` |
-| Kho của TV2 | D5 Khách hàng, D6 Tương tác, D9 Sổ điểm | chỉ tới được qua `ICustomerDirectory` (đọc tên khách) và `ITicketObserver` (khi đóng phiếu: đọc điểm đã tích, ghi điểm, hạng, tương tác) |
+| Kho của TV2 | D5 Khách hàng, D6 Tương tác, D7 Phòng & dịch vụ, D8 Lưu trú, D9 Sổ điểm | chỉ tới được qua `ICustomerDirectory` (đọc tên khách), `IStayLookup` (đọc số phòng, phòng đang ở) và `ITicketObserver` (khi đóng phiếu: đọc điểm đã tích, ghi điểm, hạng, tương tác) |
 
 ### 4.2 Luồng dữ liệu
 | Từ | Đến | Luồng | Nội dung |
@@ -234,6 +244,7 @@ Sơ đồ: `diagrams/dfd-level1-f3.puml` (tách tiến trình 3.0 của DFD mứ
 | D1 | 3.1 | nhân viên CSKH theo bộ phận | ứng viên phân công (Q2) |
 | D2 | 3.1 | phiếu yêu cầu; số phiếu đang mở của từng người | một truy vấn `GROUP BY` |
 | D5 | 3.1 | tên khách | `ICustomerDirectory` |
+| D7 | 3.1 | số phòng của phiếu | `IStayLookup`, một lần cho cả trang |
 | 3.1 | D2 | người được giao | `AssignedAgentId` |
 | 3.1 | D3 | dòng nhật ký Phân công | |
 | Nhân viên CSKH | 3.2 | bắt đầu xử lý, ghi chú giải quyết | chỉ phiếu của mình (Q6) |
@@ -246,6 +257,8 @@ Sơ đồ: `diagrams/dfd-level1-f3.puml` (tách tiến trình 3.0 của DFD mứ
 | D3 | 3.2 | nhật ký xử lý | |
 | 3.2 | D3 | dòng nhật ký Bắt đầu, Giải quyết, Đóng, Mở lại | Q1 |
 | D5 | 3.2 | tên khách | `ICustomerDirectory` |
+| D7 | 3.2 | số phòng của phiếu | `IStayLookup` |
+| D8 | 3.2 | phòng khách đang ở | `IStayLookup`, tab Khách hàng |
 | D9 | 3.2 | điểm đã tích của khách | khi đóng phiếu; `GoodwillPointsObserver` (TV2) đọc để xét hạng, L2, Q9 |
 | 3.2 | D9 | dòng +điểm thiện chí | khi đóng phiếu; `ITicketObserver` → `GoodwillPointsObserver` (TV2), L2, Q12 |
 | 3.2 | D5 | hạng mới | cùng observer, Q9 |
@@ -258,16 +271,16 @@ Mỗi bước trùng một chức năng cấp 4 của `02-bfd.md` (bước 3.1.1
 
 | Bước | Việc | Đọc | Ghi | Code (service → Domain) |
 |---|---|---|---|---|
-| 3.1.1 | Tìm và lọc phiếu yêu cầu | D1, D2, D5 | – | `TicketService.Search` + truy vấn JOIN trong repository ở `DAL/Repositories` (P3) |
+| 3.1.1 | Tìm và lọc phiếu yêu cầu | D1, D2, D5, D7 | – | `TicketService.Search` + truy vấn JOIN trong repository ở `DAL/Repositories` (P3) |
 | 3.1.2 | Phân công thủ công | D1, D2 | D2, D3 | `TicketService.AssignManually` → `SupportTicket.AssignTo` → `Agent.EnsureCanTake` |
-| 3.1.3 | Phân công tự động | D1, D2 | D2, D3 | `TicketService.AutoAssign` → `SupportTicket.AssignTo` → `Agent.EnsureCanTake` |
+| 3.1.3 | Phân công tự động | D1, D2 | D2, D3 | `TicketService.AutoAssign` → `Department.PickAssignee` → `SupportTicket.AssignTo` → `Agent.EnsureCanTake` |
 | 3.2.1 | Bắt đầu xử lý | D2 | D2, D3 | `TicketService.Start` → `actor.EnsureCanWorkOn` → `SupportTicket.Start` → `OpenState.Start` |
 | 3.2.2 | Giải quyết phiếu | D2 | D2, D3 | `TicketService.Resolve` → `SupportTicket.Resolve` → `InProgressState.Resolve` |
 | 3.2.3 | Đóng phiếu (L2) | D2, D5, D9 | D2, D3, D5, D6, D9 | `TicketService.Close` → `SupportTicket.Close` → `ResolvedState.Close` → `SupportTicket.MoveTo` → từng `ITicketObserver` |
 | 3.2.4 | Mở lại phiếu | D1, D2 | D2, D3 | `TicketService.Reopen` → `SupportTicket.Reopen` → `ResolvedState.Reopen` → `Agent.EnsureCanTake` (Q2) |
-| 3.2.5 | Xem nhật ký xử lý | D2, D3, D5 | – | `TicketService.GetDetail` (Master-Detail: phiếu → nhật ký) |
+| 3.2.5 | Xem nhật ký xử lý | D1, D2, D3, D5, D7, D8 | – | `TicketService.GetDetail` (Master-Detail: phiếu → nhật ký) |
 
-Mỗi bước có ghi (3.1.2 → 3.2.4) chạy trong một `IUnitOfWork.Execute`: kiểm quyền → nạp phiếu → hàm Domain → lưu phiếu → ghi nhật ký → commit. Ở bước 3.2.3, hai observer của TV2 ghi D5, D6, D9 trong cùng giao dịch đó; observer lỗi thì rollback cả việc đóng phiếu (luồng L2; sơ đồ tuần tự ở `08-hanh-vi.md` mục 1).
+Mỗi bước có ghi (3.1.2 → 3.2.4) chạy trong một `IUnitOfWork.Execute`; quyền kiểm trước đó, riêng 3.2.1 và 3.2.2 kiểm ngay sau khi nạp phiếu (Q6). Thứ tự bên trong: nạp phiếu → hàm Domain → lưu phiếu → ghi nhật ký → commit. Ở bước 3.2.3, hai observer của TV2 ghi D5, D6, D9 trong cùng giao dịch đó; observer lỗi thì rollback cả việc đóng phiếu (luồng L2; sơ đồ tuần tự ở `08-hanh-vi.md` mục 1).
 
 ### 4.4 Kiểm tra cân bằng với mức 0
 Mọi luồng vào/ra tiến trình 3.0 ở mức 0 đều có ở mức 1:
@@ -283,6 +296,8 @@ Mọi luồng vào/ra tiến trình 3.0 ở mức 0 đều có ở mức 1:
 | D2 ↔ 3.0 | 3.1 đọc, ghi người được giao; 3.2 đọc, ghi trạng thái |
 | D3 ↔ 3.0 | 3.1 ghi; 3.2 đọc và ghi |
 | D5 → 3.0: tên khách | vào 3.1 và 3.2 |
+| D7 → 3.0: số phòng (`IStayLookup`) | vào 3.1 và 3.2 |
+| D8 → 3.0: phòng khách đang ở (`IStayLookup`) | vào 3.2 |
 | D9 → 3.0: điểm đã tích (`ITicketObserver`, L2) | vào 3.2 |
 | 3.0 → D9, D5, D6 (`ITicketObserver`, L2) | ra từ 3.2 |
 

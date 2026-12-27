@@ -140,6 +140,7 @@ Mọi tên là cụm động từ; cây chỉ ghi chức năng, không ghi dữ 
 | F4 Đánh giá hài lòng | nghiệp vụ | 1 | F4.1 Ghi phiếu khảo sát | frm105 |
 | F5 Quản lý hồ sơ khách hàng | nghiệp vụ | 2 | F5.1 Cập nhật hồ sơ khách; F5.2 Tra cứu hồ sơ 360 của khách | frm201 |
 | F6 Quản lý lưu trú | nghiệp vụ | 2 | F6.2 Đặt phòng, nhận phòng, trả phòng | frm203 |
+| F6 Quản lý lưu trú | nghiệp vụ | 2 | F6.3 Quản lý dịch vụ khách sạn | frm208, frm203 |
 | F7 Quản lý khách hàng thân thiết | nghiệp vụ | 2 | F7.2 Theo dõi sổ điểm và đổi quà | frm205 |
 | | | 2 | F7.3 Cộng điểm thiện chí (tự động khi đóng phiếu yêu cầu, L2) | – |
 | F8 Chăm sóc khách hàng theo chương trình | nghiệp vụ | 2 | F8.1 Lập và theo dõi chương trình chăm sóc | frm206 |
@@ -204,12 +205,12 @@ Tên trang chốt 27/11 theo khung slide 24–25 của HuongdanXDHTTTQL, viết 
 | frm106_bc_customer_care | Báo cáo CSKH (R1, R2) | báo cáo | – | F4.2 | – | 1 |
 | frm201_dm_customer | Hồ sơ khách 360 (lọc: từ khóa, hạng, quốc tịch, đồng ý ưu đãi) | danh mục | khách → lưu trú, tương tác, giao dịch điểm, phiếu yêu cầu (tổng chi tiêu, số lần ở, số dư) | F5 | BM4 | 2 |
 | frm202_dm_room | Loại phòng & phòng | danh mục | loại phòng → phòng (số phòng) | F6.1 | – | 2 |
-| frm203_nv_stay | Đặt phòng, nhận/trả phòng (lọc: ngày, trạng thái, khách) | nghiệp vụ | – | F6.2 | BM5 | 2 |
+| frm203_nv_stay | Đặt phòng, nhận/trả phòng (lọc: ngày, trạng thái, khách) | nghiệp vụ | đặt phòng → các lượt sử dụng dịch vụ | F6.2, F6.3.3, F6.3.4 | BM5 | 2 |
 | frm204_dm_reward | Danh mục quà | danh mục | – | F7.1 | – | 2 |
 | frm205_nv_loyalty | Sổ điểm & đổi quà | nghiệp vụ | khách → giao dịch điểm (số dư tính ngay) | F7.2 | BM6 | 2 |
 | frm206_nv_campaign | Chương trình chăm sóc | nghiệp vụ | chương trình → khách nhận (đã gửi, phản hồi, tỷ lệ) | F8.1 | BM7 | 2 |
 | frm207_bc_customer_360 | Báo cáo khách hàng & dashboard 360 (R3, R4, R5) | báo cáo | – | F8.2 | – | 2 |
-| frm208_dm_service | Dịch vụ khách sạn (danh mục) | danh mục | dịch vụ (tên, nhóm, giá, còn cung cấp) | F6.3 | – | 2 |
+| frm208_dm_service | Dịch vụ khách sạn (danh mục) | danh mục | dịch vụ (tên, nhóm, giá, còn cung cấp) | F6.3.1, F6.3.2 | – | 2 |
 
 **Quy ước giao diện (chốt 27/11; bản mẫu bấm được do TV1 dựng, link trong bản kế hoạch chuyển đổi):**
 - Bố cục: thanh bên trái nhóm theo phân hệ, thu gọn còn icon (nhớ bằng localStorage); thanh trên có tên trang, ô tìm khách, bộ phận và vai trò người dùng, số phiên bản, Đăng xuất. Chỉ giao diện sáng, chỉ máy tính (từ 1280px), mật độ vừa (cỡ mặc định của Bootstrap), hiệu ứng nhẹ (~150 ms, tắt khi máy đặt giảm chuyển động).
@@ -372,7 +373,7 @@ Mỗi người tự thử tiêm lỗi vào phần mình (đổi `>=` thành `>`,
 | BLL | `AuthService`, `EmployeeService`, `TicketService`, `SurveyService`, `CustomerCareReportService`, `Factories/**`, `TicketQuery`, `SurveyScheduler`, `CustomerCareStats`, `EmployeeDirectory` | `CustomerService`, `StayService`, `LoyaltyService`, `CampaignService`, `CustomerReportService`, `DashboardService`, `CustomerDirectory`, `StayLookup`, `Observers/**`, `Segments/**`, `ExcelReportExporter` |
 | DAL | `Sqlite/**` (kết nối, UnitOfWork, tạo CSDL, nạp seed); repository + truy vấn báo cáo 7 bảng TV1 | repository + truy vấn báo cáo 12 bảng TV2 |
 | Database | `schema.sql`/`seed.sql`: khung file + 7 bảng TV1 | 12 bảng TV2 |
-| GUI | dòng đăng ký của mình trong `Program.cs`; đăng nhập cookie, lọc menu theo vai trò, `ErrorHandler` (đẩy lỗi ra toast, trang lỗi chung), frm000, nội dung frm001, frm101–frm106 | khung web: project `HotelCRM.GUI`, khung `Program.cs` (mỗi người thêm dòng đăng ký của mình), `_Layout` (thanh bên, thanh trên), menu `AppMenu.cs`, toast, `site.js` (từ 28/11); frm201–frm207; thành phần dùng chung (bảng, thanh lọc, modal, báo lỗi cạnh ô, nhãn trạng thái, ô số liệu, `site.css`), hàm định dạng tiền/ngày, hàm vẽ Chart.js |
+| GUI | dòng đăng ký của mình trong `Program.cs`; đăng nhập cookie, lọc menu theo vai trò, `ErrorHandler` (đẩy lỗi ra toast, trang lỗi chung), frm000, nội dung frm001, frm101–frm106 | khung web: project `HotelCRM.GUI`, khung `Program.cs` (mỗi người thêm dòng đăng ký của mình), `_Layout` (thanh bên, thanh trên), menu `AppMenu.cs`, toast, `site.js` (từ 28/11); frm201–frm208; thành phần dùng chung (bảng, thanh lọc, modal, báo lỗi cạnh ô, nhãn trạng thái, ô số liệu, `site.css`), hàm định dạng tiền/ngày, hàm vẽ Chart.js |
 | Tests | 10 unit + 4 integration TV1; Fake cho interface của TV2 | 10 unit + 4 integration TV2; Fake cho interface của TV1; hạ tầng integration test dùng chung |
 | Tài liệu | phần chung (4W+1H tổng, cây BFD, sơ đồ UC tổng, DFD ngữ cảnh + mức 0, ma trận quyền, kiến trúc/package) + phân hệ TV1 | phân hệ TV2 |
 | Slide | phần chung + TV1 + 1 slide kiến trúc web | phần TV2; biên dịch (máy có TeX) |
@@ -385,8 +386,8 @@ Mỗi người tự thử tiêm lỗi vào phần mình (đổi `>=` thành `>`,
 | M1 Chuẩn bị | 22/11 | `CLAUDE.md`, `docs/PLAN.md` v2, `docs/PROGRESS.md` v2, file task P1, nhánh `v2` | đọc plan, xác nhận phân công; cùng merge PR #1 |
 | M2 Khảo sát (`01-khao-sat.md`) | 23/11 | 4W+1H toàn hệ thống; yêu cầu phi chức năng; BM1–BM3 | hiện trạng phần khách hàng/lưu trú/điểm; BM4–BM7; yêu cầu chức năng F5–F8 |
 | M3 BFD + UC (`02-bfd.md`, `03-use-case.md`) | 24/11 | cây BFD tổng (3 nhánh chung + nhánh nghiệp vụ), chức năng F1–F4; sơ đồ UC tổng; đặc tả UC04, UC05 | lá F5–F8; đặc tả UC08, UC09, UC10 |
-| M4 Quy tắc, quyền, DFD (`04-quy-tac.md`, `05-dfd.md`) | 25/11 | Q1–Q6 (tiền/hậu điều kiện, ngoại lệ); ma trận quyền; DFD ngữ cảnh + mức 0; DFD mức 1 của F3 | Q7–Q13; DFD mức 1 của F7 |
-| M5 ERD + CSDL (`06-erd.md`) | 26/11 | khung `erd.puml` + phần 7 bảng TV1; giải thích 3NF | phần 10 bảng TV2; giải thích thuộc tính lịch sử (giá chốt, điểm chốt) |
+| M4 Quy tắc, quyền, DFD (`04-quy-tac.md`, `05-dfd.md`) | 25/11 | Q1–Q6 (tiền/hậu điều kiện, ngoại lệ); ma trận quyền; DFD ngữ cảnh + mức 0; DFD mức 1 của F3 | Q7–Q14; DFD mức 1 của F7 |
+| M5 ERD + CSDL (`06-erd.md`) | 26/11 | khung `erd.puml` + phần 7 bảng TV1; giải thích 3NF | phần 12 bảng TV2; giải thích thuộc tính lịch sử (giá chốt, điểm chốt) |
 | M6 Lớp + package + hợp đồng (`07-thiet-ke-lop.md`) | 27/11 | sơ đồ lớp phần chung + TV1; package diagram; khai báo 3 interface phía TV1 | sơ đồ lớp TV2; khai báo 3 interface phía TV2; **cả hai chốt bảng hợp đồng** |
 | M7 Hành vi (`08-hanh-vi.md`) | 28/11 | tuần tự L2 đóng ticket (xuyên PH, có alt rollback); máy trạng thái ticket | tuần tự L3 trả phòng (xuyên PH); máy trạng thái booking |
 | M8 Giao diện + test (`09-giao-dien.md`, `10-kiem-thu.md`) | 28/11 | bảng Form F1–F4; ma trận test TV1; bảng tính tay R2 | bảng Form F5–F8; ma trận test TV2; bảng tính tay R5 |
@@ -460,8 +461,8 @@ Trong ngoặc là hạn. Trạng thái (đánh dấu `[x]`) theo dõi ở `docs/
 - Đọc plan, xác nhận phân công; cùng merge PR #1 (22/11)
 - Hiện trạng phần khách hàng, lưu trú, điểm, chương trình chăm sóc; biểu mẫu BM4 Phiếu đăng ký thành viên, BM5 Phiếu đặt phòng/nhận–trả phòng, BM6 Phiếu đổi quà, BM7 Danh sách chăm sóc theo chương trình; yêu cầu chức năng F5–F8 (23/11)
 - Lá BFD F5–F8; đặc tả UC08, UC09, UC10 (24/11)
-- Q7–Q13 với tiền/hậu điều kiện và ngoại lệ; DFD mức 1 của F7 (25/11)
-- Phần ERD 10 bảng TV2; giải thích thuộc tính lịch sử (giá/đêm chốt, điểm quy đổi chốt) (26/11)
+- Q7–Q14 với tiền/hậu điều kiện và ngoại lệ; DFD mức 1 của F7 (25/11)
+- Phần ERD 12 bảng TV2; giải thích thuộc tính lịch sử (giá/đêm chốt, đơn giá dịch vụ lúc dùng, điểm quy đổi chốt) (26/11)
 - Sơ đồ lớp TV2; khai báo `ITicketQuery`, `ISurveyScheduler`, `ICustomerCareStats`; chốt hợp đồng với TV1 (27/11)
 - Sơ đồ tuần tự L3 (trả phòng, có khung alt rollback); máy trạng thái booking (28/11)
 - Bảng Form F5–F8; ma trận test TC2-xx; bảng tính tay R5 (28/11)
@@ -475,16 +476,16 @@ Trong ngoặc là hạn. Trạng thái (đánh dấu `[x]`) theo dõi ở `docs/
 - Sửa `Customer` (CCCD, ngày sinh, đồng ý nhận ưu đãi), `MembershipTier` (hệ số tích điểm), `Booking` (giá/đêm chốt)
 - Thêm `PointTransaction`, `Reward`, `RewardRedemption`, `Campaign`, `CampaignTarget`, `Receptionist`
 - `ISegmentStrategy` + `VipSegment`, `LapsedGuestSegment`, `BirthdayMonthSegment`
-- `schema.sql` 10 bảng TV2
+- `schema.sql` 12 bảng TV2
 
 **Phân hệ quan hệ khách hàng (P3, 5–10/12)**
-- Repository + truy vấn báo cáo cho 10 bảng TV2 (theo repository mẫu của TV1)
+- Repository + truy vấn báo cáo cho 12 bảng TV2 (theo repository mẫu của TV1)
 - `CustomerService`, `StayService`, `LoyaltyService`, `CampaignService`, có kiểm quyền trong từng service
 - Cài cho TV1 dùng: `CustomerDirectory`, `StayLookup` (8/12); `GoodwillPointsObserver`, `InteractionLogger` (9/12)
 - Phần dùng chung (7/12, để TV1 dùng; quy ước ở mục 5.1): thành phần bảng (phân trang, sắp xếp, chọn cột, tiêu đề cố định), thanh lọc có "Xóa lọc", khung modal, báo lỗi cạnh ô, nhãn trạng thái, ô số liệu, định dạng tiền/ngày, `site.css` theo tông đã chọn, hàm vẽ Chart.js, `ExcelReportExporter`
-- Trang frm201–frm207 (Master-Detail: frm201, frm202, frm205, frm206); khối số liệu khách trên frm001
+- Trang frm201–frm208 (Master-Detail: frm201, frm202, frm203, frm205, frm206); khối số liệu khách trên frm001
 - R3 (Chart.js), R4, xuất Excel (tải file)
-- Seed 10 bảng: khách đủ 4 hạng, booking đủ trạng thái, giao dịch điểm, lượt đổi (có lượt hủy), chiến dịch đã kết thúc
+- Seed 12 bảng, gồm danh mục dịch vụ và lượt sử dụng: khách đủ 4 hạng, booking đủ trạng thái, giao dịch điểm, lượt đổi (có lượt hủy), chiến dịch đã kết thúc
 
 **Test (P2–P4)**
 - `FakeTicketQuery`, `FakeSurveyScheduler`, `FakeCustomerCareStats`
