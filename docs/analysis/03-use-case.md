@@ -185,7 +185,7 @@ Ghi chú cho M4, M6: v1 ném `BusinessRuleException` khi người không đượ
 1. Nhân viên mở trang "Phiếu khảo sát". Hệ thống hiện danh sách phiếu "Chờ": số phiếu, khách, phòng, ngày trả phòng, số ngày đã chờ; lọc theo tên khách và khoảng ngày trả phòng. Thông tin khách và phòng lấy một lần cho cả trang qua `IStayLookup`, không hỏi từng dòng.
 2. Nhân viên chọn phiếu ứng với phiếu giấy của khách. Trang chi tiết hiện đầu phiếu (khách, phòng, ngày nhận, ngày trả) và mỗi tiêu chí đang dùng một dòng với 5 mức điểm 1–5, cùng ô ý kiến khác.
 3. Nhân viên chọn điểm cho từng tiêu chí; điểm trung bình hiện ngay trên trang (tính ở trình duyệt, chưa lưu).
-4. Nhân viên bấm "Lưu khảo sát". Hệ thống kiểm tra quyền ghi khảo sát (Q6) rồi trong một giao dịch:
+4. Nhân viên bấm "Lưu khảo sát" (mọi vai trò được ghi, Q6). Trong một giao dịch, hệ thống:
    1. nạp lại phiếu và danh sách tiêu chí đang dùng;
    2. `SatisfactionSurvey` kiểm tra phiếu còn "Chờ", có đúng một điểm cho mỗi tiêu chí đang dùng, không có tiêu chí lạ, mỗi điểm trong 1–5 (Q5);
    3. phiếu chuyển "Đã khảo sát", ghi thời điểm hoàn thành và người ghi; lưu phiếu và các dòng điểm;
@@ -197,7 +197,7 @@ Ghi chú cho M4, M6: v1 ném `BusinessRuleException` khi người không đượ
 - 1b. Xem lại phiếu đã khảo sát: lọc trạng thái "Đã khảo sát"; trang chi tiết chỉ đọc (điểm từng tiêu chí, điểm trung bình, người ghi, thời điểm).
 - 2a. Khách không trả phiếu giấy hoặc bỏ trống tiêu chí: không lưu được một phần (Q5 đòi đủ tiêu chí); phiếu giữ "Chờ", cột "số ngày đã chờ" giúp lọc phiếu cần nhắc khách.
 - 4a. Hai người cùng ghi một phiếu: người sau bị chặn vì phiếu đã nạp lại không còn "Chờ" (E1); khóa chính (`SurveyId`, `CriterionId`) của `survey_answers` là lớp chặn thứ hai ở CSDL.
-- L3 (phía tạo phiếu, TV1 cài): nếu lần ở đã có phiếu (gọi `ScheduleFor` hai lần), `SurveyScheduler` ném `BusinessRuleException` "Lưu trú 15 đã có phiếu khảo sát." và việc trả phòng của TV2 rollback; cột `surveys.BookingId` UNIQUE là lớp chặn thứ hai.
+- L3 (phía tạo phiếu, TV1 cài): nếu lần ở đã có phiếu (gọi `ScheduleFor` hai lần), `SurveyScheduler` ném `BusinessRuleException` "Đặt phòng 15 đã có phiếu khảo sát." và việc trả phòng của TV2 rollback; cột `surveys.BookingId` UNIQUE là lớp chặn thứ hai.
 
 **Luồng ngoại lệ** (mọi ngoại lệ làm rollback; phiếu giữ "Chờ", không có dòng điểm nào được ghi. Không có ngoại lệ quyền vì mọi vai trò được ghi khảo sát; chưa đăng nhập thì trang chuyển về `frm000_login`)
 
@@ -238,15 +238,15 @@ Lỗi E2–E4 cũng được kiểm ở trang (báo lỗi cạnh ô, con trỏ n
 
 **Luồng chính B – Nhận phòng**
 1. Lễ tân lọc booking theo ngày hoặc khách, chọn booking "Đã đặt", bấm Nhận phòng.
-2. Hệ thống kiểm tra hôm nay nằm trong [ngày nhận, ngày trả) (Q8), chuyển booking sang "Đang ở", ghi giờ nhận phòng thực tế.
+2. Hệ thống kiểm tra hôm nay nằm trong [ngày nhận, ngày trả) và phòng không còn khách Đang ở (Q8), chuyển booking sang "Đang ở", ghi giờ nhận phòng thực tế.
 
 **Luồng chính C – Trả phòng (luồng L3, một giao dịch CSDL)**
 1. Lễ tân chọn booking "Đang ở", bấm Trả phòng.
 2. Hệ thống mở một giao dịch và lần lượt:
    1. chuyển booking sang "Đã trả phòng", ghi giờ trả phòng thực tế;
-   2. tính điểm = thành tiền / 10.000đ × hệ số tích điểm của hạng khách đang có **trước khi** trả phòng, làm tròn xuống (Q9; `MembershipTier.PointsFor`); hạng mới (nếu lên hạng ở bước 4) áp dụng từ lần ở sau (quyết định ở `docs/PROGRESS.md` mục 8);
-   3. ghi một dòng sổ điểm lý do Lưu trú gắn với booking (`PointTransaction.ForStay`);
-   4. xét lại hạng theo tổng điểm đã tích; có thể lên nhiều bậc, không bao giờ hạ (Q9);
+   2. tính điểm = thành tiền / 10.000đ × hệ số tích điểm của hạng khách đang có **trước khi** trả phòng, làm tròn xuống (Q9; `MembershipTier.PointsFor`); hạng mới (nếu lên hạng ở bước 3) áp dụng từ lần ở sau (quyết định ở `docs/PROGRESS.md` mục 8);
+   3. cộng điểm đã tích và xét lại hạng (`Customer.EarnPoints`); có thể lên nhiều bậc, không bao giờ hạ (Q9);
+   4. lưu booking; nếu có điểm thì ghi một dòng sổ điểm lý do Lưu trú gắn với booking (`PointTransaction.ForStay`) và lưu khách;
    5. ghi một tương tác "Trả phòng, cộng N điểm";
    6. gọi `ISurveyScheduler` (phân hệ TV1) để tạo phiếu khảo sát "Chờ" cho booking này;
    7. commit.
@@ -265,7 +265,8 @@ Lỗi E2–E4 cũng được kiểm ở trang (báo lỗi cạnh ô, con trỏ n
 | E1 | CSKH gọi thao tác lưu trú (nút đã ẩn nhưng service vẫn kiểm tra, Q6) | `AuthorizationException` | "Bạn không có quyền thao tác đặt phòng, nhận phòng, trả phòng." |
 | E2 | Ngày trả ≤ ngày nhận (bước A2) | `ValidationException` | "Ngày trả phòng phải sau ngày nhận phòng." |
 | E3 | Phòng vừa bị người khác đặt chồng khoảng ngày (bước A4) | `BusinessRuleException` | "Phòng 305 đã có đặt phòng từ 10/12/2026 đến 12/12/2026." |
-| E4 | Nhận phòng trước ngày nhận hoặc từ ngày trả trở đi (bước B2) | `BusinessRuleException` | "Chỉ nhận phòng từ ngày 10/12/2026 đến trước ngày 12/12/2026." |
+| E4 | Nhận phòng trước ngày nhận hoặc từ ngày trả trở đi (bước B2) | `BusinessRuleException` | "Đặt phòng 15 chỉ nhận phòng được từ 10/12/2026 đến trước 12/12/2026." |
+| E4a | Phòng còn khách Đang ở khi nhận phòng (bước B2) | `BusinessRuleException` | "Phòng 305 còn khách đang ở (đặt phòng 14). Trả phòng cho khách này trước." |
 | E5 | Nhận, trả hoặc hủy sai trạng thái | `BusinessRuleException` | "Đặt phòng 15 đang ở trạng thái Đã hủy, không thể nhận phòng." |
 | E6 | Một bước trong C2 lỗi, kể cả bước C2.6 của phân hệ TV1 | ngoại lệ của bước lỗi (do TV1 ném, hoặc `DataAccessException`) được ném lại sau khi **rollback toàn bộ** | thông báo của ngoại lệ gốc qua `ErrorHandler`; booking vẫn "Đang ở", không có dòng sổ điểm, hạng và tương tác không đổi; lễ tân thử lại sau |
 
