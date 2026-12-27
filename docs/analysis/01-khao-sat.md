@@ -385,7 +385,7 @@ Giá trị so với giá tiền             [ ]   [ ]   [ ]   [ ]   [ ]
 - **Tên khách trên `frm105`** không lưu trong `surveys`: suy từ `surveys.BookingId → bookings.CustomerId`. Lưu thêm thì cùng một sự thật nằm ở hai bảng và có thể lệch nhau (bàn kỹ ở `06-erd.md` mục 5, M5).
 
 ### 4.2 BM4–BM7 [TV2]
-Mỗi biểu mẫu có bảng ánh xạ ô trên phiếu → cột CSDL → ô trên trang web, để truy vết hai chiều khi vấn đáp. Cột "Trên trang" ghi tên ô của lớp InputModel (`Input.…`, dự kiến, chốt ở M8) hoặc cột, nhãn hiển thị.
+Mỗi biểu mẫu có bảng ánh xạ ô trên phiếu → cột CSDL → ô trên trang web, để truy vết hai chiều khi vấn đáp. Cột "Trên trang" ghi tên ô của lớp InputModel (ký hiệu `Input.…`) hoặc cột, nhãn hiển thị.
 
 Cột "Loại" trong bảng ánh xạ:
 - **Nhập**: người dùng nhập hoặc chọn.
@@ -539,7 +539,7 @@ Ngoài 9 chức năng trên, phân hệ còn một việc tự động không c�
 
 Ví dụ tính tay (Q9): khách Silver ở 2 đêm, giá chốt 1.250.000đ/đêm → thành tiền 2.500.000đ → 2.500.000 / 10.000 × 1,2 = 300 điểm.
 
-Hệ số tích điểm do TV2 đề xuất (PLAN chỉ nêu "hệ số tích điểm của hạng", chưa có số); TV1 xem lại khi review.
+Hệ số tích điểm theo Q9 trong [Quy tắc nghiệp vụ](04-quy-tac.md). Ví dụ tính điểm và xét hạng được kiểm tra ở TC2-05.
 
 ## 6. Yêu cầu phi chức năng [Chung – TV1]
 Viết theo bản web chốt 27/11 (`docs/PLAN.md` mục 3.1, 5.1, 5.6). Cột cuối ghi cách đạt và cách kiểm tra để đối chiếu khi chấm.

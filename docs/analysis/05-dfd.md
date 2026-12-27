@@ -31,7 +31,7 @@ DFD mức 0 xếp ba cột: tác nhân bên trái, tiến trình ở giữa, kho
 | Tác nhân | Là ai | Luồng chính |
 |---|---|---|
 | Khách hàng | khách của khách sạn; không đăng nhập hệ thống | đưa phản ánh, thông tin cá nhân, yêu cầu lưu trú, đổi quà, điểm khảo sát, phản hồi ưu đãi; nhận mã phiếu và hạn xử lý, kết quả giải quyết, xác nhận lưu trú, sổ điểm, ưu đãi |
-| Admin | vai trò Admin | tài khoản, phòng ban, nhân viên; loại phòng, phòng, quà |
+| Admin | vai trò Admin | tài khoản, phòng ban, nhân viên; loại phòng, phòng, dịch vụ, quà |
 | Quản lý | trưởng bộ phận | phân công, đóng, mở lại phiếu; xóa khách; lập chương trình chăm sóc; nhận báo cáo R1–R5 |
 | Lễ tân | nhân viên quầy | nhận danh sách đặt phòng, hồ sơ khách 360, phiếu khảo sát chờ |
 | Nhân viên CSKH | nhân viên bộ phận Quan hệ khách hàng, Buồng phòng, Kỹ thuật | bắt đầu xử lý, ghi chú giải quyết; nhận phiếu được giao, danh sách khách cần chăm sóc |
@@ -46,7 +46,7 @@ Tám tiến trình là 8 nhóm nghiệp vụ, trùng mã F1–F8 của BFD. Từ
 | 3.0 | Điều phối & xử lý | F3.1, F3.2 | TV1 | `frm103_nv_ticket_search`, `frm104_nv_ticket_process` | UC03, UC04 |
 | 4.0 | Đánh giá hài lòng | F4.1; F4.2 (nhánh Báo cáo thống kê) | TV1 | `frm105_nv_survey`, `frm106_bc_customer_care` | UC05, UC06 |
 | 5.0 | Hồ sơ khách hàng 360 | F5.1, F5.2 | TV2 | `frm201_dm_customer` | UC07 |
-| 6.0 | Lưu trú | F6.1 (nhánh Quản lý danh mục); F6.2 | TV2 | `frm202_dm_room`, `frm203_nv_stay` | UC08 |
+| 6.0 | Lưu trú | F6.1 (nhánh Quản lý danh mục); F6.2, F6.3 | TV2 | `frm202_dm_room`, `frm203_nv_stay`, `frm208_dm_service` | UC08 |
 | 7.0 | Khách hàng thân thiết | F7.1 (nhánh Quản lý danh mục); F7.2; F7.3 | TV2 | `frm204_dm_reward`, `frm205_nv_loyalty` | UC09 |
 | 8.0 | Chương trình chăm sóc & báo cáo khách hàng | F8.1; F8.2 (nhánh Báo cáo thống kê) | TV2 | `frm206_nv_campaign`, `frm207_bc_customer_360` | UC10, UC11 |
 
@@ -63,8 +63,8 @@ Mỗi kho ứng với bảng ở `docs/PLAN.md` mục 5.2. Hai cột cuối lấ
 | D4 | Khảo sát | `survey_criteria`, `surveys`, `survey_answers` | TV1 | 4.0, 6.0 (L3) | 4.0, 8.0 (L6) |
 | D5 | Khách hàng | `customers` | TV2 | 5.0, 6.0, 3.0 (L2) | 2.0 (L1), 3.0, 4.0, 5.0, 6.0, 7.0, 8.0 |
 | D6 | Tương tác | `interactions` | TV2 | 3.0 (L2), 6.0 | 5.0 |
-| D7 | Phòng | `room_types`, `rooms` | TV2 | 6.0 | 6.0 |
-| D8 | Lưu trú | `bookings` | TV2 | 6.0 | 2.0 (L1), 4.0, 5.0, 6.0, 8.0 |
+| D7 | Phòng & dịch vụ | `room_types`, `rooms`, `hotel_services` | TV2 | 6.0 | 6.0 |
+| D8 | Lưu trú | `bookings`, `service_usages` | TV2 | 6.0 | 2.0 (L1), 4.0, 5.0, 6.0, 8.0 |
 | D9 | Sổ điểm | `point_transactions` | TV2 | 3.0 (L2), 6.0, 7.0 | 3.0 (L2), 5.0, 6.0, 7.0, 8.0 |
 | D10 | Quà tặng & lượt đổi | `rewards`, `reward_redemptions` | TV2 | 7.0 | 7.0 |
 | D11 | Chương trình chăm sóc | `campaigns`, `campaign_targets` | TV2 | 8.0 | 5.0, 8.0 |
@@ -77,9 +77,9 @@ Sơ đồ: `diagrams/dfd-context.puml`. Cả hệ thống là một tiến trìn
 | Tác nhân | Vào hệ thống | Ra khỏi hệ thống |
 |---|---|---|
 | Khách hàng | phản ánh, yêu cầu (BM1); điểm khảo sát, góp ý (BM3); thông tin cá nhân (BM4); yêu cầu đặt, nhận, trả, hủy phòng (BM5); yêu cầu xem điểm, đổi quà, hủy đổi (BM6); phản hồi ưu đãi | mã phiếu, hạn xử lý dự kiến; kết quả giải quyết; xác nhận đặt, nhận, trả phòng; sổ điểm, phiếu đổi quà, thông báo từ chối; ưu đãi chương trình chăm sóc |
-| Admin | đăng nhập; tài khoản, phòng ban, nhân viên; loại phòng, phòng; thông tin quà | danh sách nhân viên |
-| Quản lý | đăng nhập, đổi mật khẩu; điều kiện tra cứu, quyết định phân công, đóng, mở lại phiếu yêu cầu; yêu cầu xóa khách; chương trình chăm sóc; kỳ báo cáo | danh sách nhân viên; danh sách phiếu yêu cầu, nhật ký xử lý; báo cáo R1–R5, dashboard 360, file Excel |
-| Lễ tân | đăng nhập, đổi mật khẩu | phiếu khảo sát chờ; hồ sơ khách 360; danh sách đặt phòng, phòng trống |
+| Admin | đăng nhập; tài khoản, phòng ban, nhân viên; loại phòng, phòng, dịch vụ; lượt sử dụng; thông tin quà | danh sách nhân viên |
+| Quản lý | đăng nhập, đổi mật khẩu; điều kiện tra cứu, quyết định phân công, đóng, mở lại phiếu yêu cầu; yêu cầu xóa khách; lượt sử dụng dịch vụ; chương trình chăm sóc; kỳ báo cáo | danh sách nhân viên; danh sách phiếu yêu cầu, nhật ký xử lý; báo cáo R1–R5, dashboard 360, file Excel |
+| Lễ tân | đăng nhập, đổi mật khẩu; lượt sử dụng dịch vụ | phiếu khảo sát chờ; hồ sơ khách 360; danh sách đặt phòng, phòng trống, dịch vụ đã dùng |
 | Nhân viên CSKH | đăng nhập, đổi mật khẩu; bắt đầu xử lý, ghi chú giải quyết | phiếu được giao; danh sách khách cần chăm sóc (BM7) |
 
 Mỗi luồng ở bảng trên là hợp của các luồng cùng tác nhân ở DFD mức 0 (mục 3.3).
@@ -95,7 +95,7 @@ Sơ đồ: `diagrams/dfd-level0.puml`. Tám tiến trình 1.0–8.0 (mục 1.4),
 | 3.0 Điều phối & xử lý | TV1 | quyết định của quản lý; thao tác của CSKH | tra cứu, phân công (Q2), đổi trạng thái (Q1), ghi nhật ký; đóng phiếu thì cộng điểm thiện chí, ghi tương tác (L2) | D2, D3; D5, D6, D9 qua `ITicketObserver` |
 | 4.0 Đánh giá hài lòng | TV1 | điểm khảo sát của khách; kỳ báo cáo | ghi phiếu khảo sát (Q5); báo cáo R1, R2 | D4 |
 | 5.0 Hồ sơ khách hàng 360 | TV2 | thông tin cá nhân; yêu cầu xóa khách | thêm, sửa, xóa hồ sơ (Q7, Q13); xem hồ sơ 360 | D5 |
-| 6.0 Lưu trú | TV2 | yêu cầu đặt, nhận, trả, hủy phòng; danh mục phòng | đặt, nhận, trả, hủy (Q8); trả phòng thì cộng điểm, xét hạng (Q9), ghi tương tác, tạo phiếu khảo sát chờ (L3) | D7, D8, D5, D6, D9; D4 qua `ISurveyScheduler` |
+| 6.0 Lưu trú | TV2 | yêu cầu đặt, nhận, trả, hủy phòng; danh mục phòng và dịch vụ, lượt sử dụng | ghi dịch vụ khi khách đang ở, chốt đơn giá (Q14); đặt, nhận, trả, hủy (Q8); trả phòng thì cộng điểm, xét hạng (Q9), ghi tương tác, tạo phiếu khảo sát chờ (L3) | D7, D8, D5, D6, D9; D4 qua `ISurveyScheduler` |
 | 7.0 Khách hàng thân thiết | TV2 | thông tin quà; yêu cầu đổi quà | danh mục quà; sổ điểm, đổi quà, hủy đổi (Q10) | D9, D10 |
 | 8.0 Chương trình chăm sóc & báo cáo khách hàng | TV2 | chương trình chăm sóc; phản hồi; kỳ báo cáo | chọn khách theo phân khúc (Q11, L4); ghi phản hồi; báo cáo R3, R4, R5 (L6) | D11 |
 
@@ -153,14 +153,15 @@ Sơ đồ: `diagrams/dfd-level0.puml`. Tám tiến trình 1.0–8.0 (mục 1.4),
 | D2 | 5.0 | khách có phiếu yêu cầu không; danh sách phiếu của khách | `ITicketQuery`: L5, Q13; `GetCustomerTickets` cho hồ sơ 360 |
 | D11 | 5.0 | khách đã nằm trong chương trình chăm sóc | Q13 |
 | **6.0** | | | |
-| Admin | 6.0 | loại phòng, phòng | |
+| Admin | 6.0 | loại phòng, phòng, danh mục dịch vụ | frm202, frm208 |
+| Admin, Quản lý, Lễ tân | 6.0 | mã đặt phòng, dịch vụ, số lượng | frm203, Q14 |
 | Khách hàng | 6.0 | yêu cầu đặt, nhận, trả, hủy phòng (BM5) | Q8 |
 | 6.0 | Khách hàng | xác nhận đặt, nhận, trả phòng | |
-| 6.0 | Lễ tân | danh sách đặt phòng, phòng trống | |
-| D7 | 6.0 | loại phòng, phòng, giá/đêm | |
-| 6.0 | D7 | loại phòng, phòng mới / đã sửa | |
-| D8 | 6.0 | đặt phòng | |
-| 6.0 | D8 | đặt phòng mới, trạng thái mới | Q8 |
+| 6.0 | Lễ tân | danh sách đặt phòng, phòng trống, dịch vụ đã dùng | |
+| D7 | 6.0 | loại phòng, phòng, giá/đêm, dịch vụ và giá hiện hành | |
+| 6.0 | D7 | loại phòng, phòng, dịch vụ mới / đã sửa, trạng thái cung cấp | |
+| D8 | 6.0 | đặt phòng, các lượt dùng dịch vụ và đơn giá đã chốt | Q14 |
+| 6.0 | D8 | đặt phòng mới, trạng thái mới, lượt dịch vụ (số lượng, đơn giá, thời điểm, người ghi) | Q8, Q14 |
 | D5 | 6.0 | khách, hạng | |
 | D9 | 6.0 | điểm đã tích của khách | Q9 (xét hạng sau khi cộng điểm) |
 | 6.0 | D9 | dòng +điểm lưu trú | Q9 |
@@ -201,8 +202,8 @@ Luồng D8 → 4.0: trang `frm105_nv_survey` cần biết phiếu chờ thuộc 
   |---|---|---|
   | Khách hàng | 2.0, 4.0, 5.0, 6.0, 7.0, 8.0 | 2.0, 3.0, 6.0, 7.0, 8.0 |
   | Admin | 1.0, 6.0, 7.0 | 1.0 |
-  | Quản lý | 1.0, 3.0, 4.0, 5.0, 8.0 | 1.0, 3.0, 4.0, 8.0 |
-  | Lễ tân | 1.0 | 4.0, 5.0, 6.0 |
+  | Quản lý | 1.0, 3.0, 4.0, 5.0, 6.0, 8.0 | 1.0, 3.0, 4.0, 8.0 |
+  | Lễ tân | 1.0, 6.0 | 4.0, 5.0, 6.0 |
   | Nhân viên CSKH | 1.0, 3.0 | 3.0, 8.0 |
 
 - **Khớp DFD mức 1 F7 của TV2 (mục 5.4):** bốn luồng của 7.0 mà TV2 liệt kê đều có ở mức 0: Admin → 7.0 (thông tin quà; F7 ghi tác nhân là "Quản trị hệ thống", mục 1.2), Khách hàng → 7.0 (yêu cầu đổi quà), 7.0 → Khách hàng (phiếu đổi quà, sổ điểm), 7.0 với D5 (chỉ đọc), D9, D10 (đọc và ghi). Hai luồng 3.0 ↔ D9, 3.0 → D5 và 6.0 ↔ D9, 6.0 → D5 mà TV2 vẽ thêm ở mức 1 F7 cũng có ở mức 0, thuộc tiến trình 3.0 và 6.0 (D9 hai chiều vì xét hạng theo điểm đã tích, Q9).

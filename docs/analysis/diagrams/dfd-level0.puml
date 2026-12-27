@@ -43,7 +43,7 @@ rectangle "D3 │ Nhật ký xử lý" as D3 #F5F5F5
 rectangle "D4 │ Khảo sát" as D4 #F5F5F5
 rectangle "D5 │ Khách hàng" as D5 #F5F5F5
 rectangle "D6 │ Tương tác" as D6 #F5F5F5
-rectangle "D7 │ Phòng" as D7 #F5F5F5
+rectangle "D7 │ Phòng & dịch vụ" as D7 #F5F5F5
 rectangle "D8 │ Lưu trú" as D8 #F5F5F5
 rectangle "D9 │ Sổ điểm" as D9 #F5F5F5
 rectangle "D10 │ Quà tặng & lượt đổi" as D10 #F5F5F5
@@ -103,12 +103,14 @@ P50 <-- D2 : có phiếu không (L5);\nphiếu của khách
 P50 <-- D11 : đã trong\nchương trình
 
 ' ---- 6.0 Lưu trú (TV2) ----
-ADM --> P60 : loại phòng, phòng
+ADM --> P60 : phòng, dịch vụ,\nlượt sử dụng
+QL --> P60 : lượt sử dụng dịch vụ
+LT --> P60 : lượt sử dụng dịch vụ
 KH --> P60 : yêu cầu đặt, nhận,\ntrả, hủy (BM5)
 KH <-- P60 : xác nhận
-LT <-- P60 : danh sách\nđặt phòng
-P60 <--> D7 : phòng, giá/đêm
-P60 <--> D8 : đặt phòng
+LT <-- P60 : đặt phòng, phòng trống,\ndịch vụ đã dùng
+P60 <--> D7 : phòng, giá/đêm,\ndịch vụ, đơn giá
+P60 <--> D8 : đặt phòng,\nlượt dùng dịch vụ
 P60 <--> D5 : khách / hạng mới
 P60 <--> D9 : điểm đã tích /\ncộng điểm lưu trú
 P60 --> D6 : tương tác

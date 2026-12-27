@@ -300,7 +300,7 @@ Code v1 đánh số quy tắc theo bản cũ trong comment (`rule 1`…`rule 11`
 ## 4. Quy tắc phân hệ quan hệ khách hàng Q7–Q14 [TV2]
 Thông báo lỗi lấy đúng từ code: `Reward`, `Campaign`, `MembershipTier` (PR #2); `Customer`, `Interaction`, `Booking`, `Room` (đợt 2, PR #5). Thông báo chép từ code còn chữ "chiến dịch", "ticket" được giữ nguyên tới khi code đổi sang "chương trình chăm sóc", "phiếu yêu cầu".
 
-Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quyết định và ném ngoại lệ. Quy tắc cần dữ liệu của nhiều đối tượng được viết thành hàm Domain nhận kết quả tra cứu làm tham số (ví dụ `Reward.EnsureCanRedeem(tier, balance)`). Mã ca test TC2-xx khớp ma trận ở `10-kiem-thu.md` mục 3. Cột "Code" cho biết lớp/hàm Domain đã có (PR #2 hoặc đợt 2) hay sẽ viết ở P3.
+Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quyết định và ném ngoại lệ. Quy tắc cần dữ liệu của nhiều đối tượng được viết thành hàm Domain nhận kết quả tra cứu làm tham số (ví dụ `Reward.EnsureCanRedeem(tier, balance)`). Mã ca test TC2-xx khớp ma trận ở `10-kiem-thu.md` mục 3. Cột "Code" ghi tình trạng triển khai của từng quy tắc.
 
 | Mã | Quy tắc | Liên phân hệ | Lớp quyết định | Code | Ca test |
 |---|---|---|---|---|---|
@@ -309,7 +309,7 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
 | Q9 | Tích điểm theo hạng, nâng hạng không bao giờ hạ | (L2 qua Q12) | `MembershipTier`, `Customer` | có | TC2-05, TC2-06, TC2-11 |
 | Q10 | Đổi quà đúng điều kiện, điểm chốt lúc đổi | | `Reward`, `RewardRedemption`, `PointTransaction` | có | TC2-06, TC2-07, TC2-14 |
 | Q11 | Chọn khách cho chương trình chăm sóc, ghi phản hồi đúng hạn | ✓ L4 (`ITicketQuery`) | `Campaign`, `ISegmentStrategy` | có | TC2-08, TC2-09, TC2-14 |
-| Q12 | Đóng phiếu yêu cầu → điểm thiện chí, cùng giao dịch | ✓ L2 (`ITicketObserver`) | `GoodwillPointsObserver`, `PointTransaction` | `ForGoodwill` có; observer P3 | integration L2 của TV1 |
+| Q12 | Đóng phiếu yêu cầu → điểm thiện chí, cùng giao dịch | ✓ L2 (`ITicketObserver`) | `GoodwillPointsObserver`, `PointTransaction` | đã có `ForGoodwill` và observer | integration L2 của TV1 |
 | Q13 | Không xóa khách đã có lưu trú, phiếu yêu cầu, tương tác hoặc đã nằm trong chương trình chăm sóc | ✓ L5 (`ITicketQuery`) | `Customer` | có | TC2-10 |
 | Q14 | Ghi nhận dịch vụ khách sạn chỉ cho khách đang ở, dịch vụ còn cung cấp, giá chốt lúc dùng | | `HotelService`, `ServiceUsage` | có | ngoài 14 mã TC2, xem mục 3.1 của `10-kiem-thu.md` |
 
@@ -445,7 +445,7 @@ Cách cài: service tra cứu dữ liệu và kiểm quyền; lớp Domain quy�
 - **Giá trị biên:** không có booking, phiếu yêu cầu, chương trình (xóa được) / 1 booking Đã hủy (lỗi) / 1 phiếu Đã đóng (lỗi) / chỉ nằm trong 1 chương trình, chưa phản hồi (lỗi) / chỉ có 1 tương tác ghi tay (lỗi).
 
 ### Q14 – Ghi nhận dịch vụ khách sạn (F6.3, UC08)
-- **Trang áp dụng** — Admin quản lý danh mục tại `frm208_dm_service`. Người có quyền ghi lượt dùng tại chi tiết `frm203_nv_stay`.
+- **Trang áp dụng** — Admin quản lý danh mục tại `frm208_dm_service`. Admin, Quản lý và Lễ tân ghi lượt dùng tại chi tiết `frm203_nv_stay`.
 - **Phát biểu:**
   - Nhân viên ghi nhận khách đã dùng một dịch vụ của khách sạn (giặt ủi, spa, ăn uống, đưa đón) trong lần ở của họ. Chỉ ghi nhận khi booking đang ở trạng thái Đang ở, dịch vụ còn cung cấp và số lượng lớn hơn 0.
   - Giá một đơn vị được chép từ danh mục vào lượt dùng (`service_usages.UnitPrice`) và giữ nguyên, nên đổi giá danh mục không làm đổi tiền dịch vụ của các lần ở cũ (`06-erd.md` mục 6).

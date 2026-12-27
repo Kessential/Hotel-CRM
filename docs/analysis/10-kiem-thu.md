@@ -128,9 +128,9 @@ Unit test không cần CSDL, dùng Fake cho interface của phân hệ TV1 và `
 | TC2-08 | Unit | BVA ngày | Q11, UC10 | chương trình bắt đầu 01/12; lần trả phòng gần nhất cách 180 / 179 ngày; sinh 01/12, 31/12, 30/11; khách hạng Gold, VIP | lâu chưa quay lại: 180 có, 179 không; sinh nhật: 01/12 và 31/12 có, 30/11 không; VIP: chỉ khách VIP | – | `SegmentStrategyTests` |
 | TC2-09 | Unit | EP | Q11, UC10, L4 | 4 khách thuộc phân khúc: 1 không đồng ý ưu đãi, 1 đang khiếu nại (Fake trả về), 2 hợp lệ; phân khúc không có khách nào hợp lệ | xem trước còn 2 khách, báo loại 1 + 1; danh sách rỗng → `BusinessRuleException` khi lưu | `FakeTicketQuery` | `CampaignTests`, `CampaignServiceTests` |
 | TC2-10 | Unit | EP | Q13, UC07, L5 | khách có 1 phiếu yêu cầu đã đóng (Fake); khách có 1 booking đã hủy; khách chỉ nằm trong 1 chương trình chăm sóc, chưa phản hồi (chưa ở, không có phiếu); khách chỉ có 1 tương tác ghi tay; khách không có gì | bốn khách đầu → `BusinessRuleException`; khách cuối → xóa được | `FakeTicketQuery` | `CustomerServiceTests` |
-| TC2-11 | Integration | luồng đầy đủ | L3, Q8, Q9, UC08 | CSDL tạm; khách Standard 900 điểm; booking Đang ở 2 đêm × 2.500.000đ; `StayService.CheckOut(lễ tân, booking)` | booking Đã trả phòng; 1 dòng sổ điểm Lưu trú +500; hạng Silver (1.400 điểm); 1 tương tác; 1 phiếu khảo sát Chờ của booking | – (`SurveyScheduler` thật khi có, trước đó Fake ghi nhận lời gọi) | `StayServiceIntegrationTests` |
+| TC2-11 | Integration | luồng đầy đủ | L3, Q8, Q9, UC08 | CSDL tạm; khách Standard 900 điểm; booking Đang ở 2 đêm × 2.500.000đ; `StayService.CheckOut(lễ tân, booking)` | booking Đã trả phòng; 1 dòng sổ điểm Lưu trú +500; hạng Silver (1.400 điểm); 1 tương tác; 1 phiếu khảo sát Chờ của booking | `SurveyScheduler` thật của TV1 | `StayServiceIntegrationTests` |
 | TC2-12 | Integration | Rollback | L3, UC08 | như TC2-11, `ISurveyScheduler` là Fake ném ngoại lệ | ngoại lệ tới người gọi; đọc lại CSDL: booking vẫn Đang ở, 0 dòng sổ điểm mới, hạng Standard, 0 tương tác mới | `FakeSurveyScheduler` | `StayServiceIntegrationTests` |
-| TC2-13 | Integration | tính tay | R5, L6, UC11 | bộ dữ liệu ở mục 5.2; `DashboardService.GetDashboard()` | từng dòng và dòng tổng khớp bảng 5.3 | `FakeCustomerCareStats` (tới khi `CustomerCareStats` của TV1 xong, 8/12) | `DashboardServiceIntegrationTests` |
+| TC2-13 | Integration | tính tay | R5, L6, UC11 | bộ dữ liệu ở mục 5.2; `DashboardService.GetDashboard(Employee actor, string? keyword, string? tierName)` | từng dòng và dòng tổng khớp bảng 5.3 | `FakeCustomerCareStats` để cô lập dữ liệu tính tay của R5 | `DashboardServiceIntegrationTests` |
 | TC2-14 | Integration | RBAC | Q6, Q10, Q11 | tài khoản 4 vai trò; CSKH gọi `LoyaltyService.Redeem`; Lễ tân gọi `CampaignService.Create`; Admin gọi cả hai | CSKH, Lễ tân → `AuthorizationException`, CSDL không đổi; Admin → thành công | – | `RbacIntegrationTests` |
 
 **Trạng thái so với code:**
@@ -157,6 +157,13 @@ Các lớp sau kiểm tra dịch vụ khách sạn ngoài 14 mã TC2.
 **Đối chiếu bằng tay.** Booking 58 có 3 lượt, tổng 1.710.000 đồng. Lễ tân ghi thêm 2 đơn vị dịch vụ mã 2, mỗi đơn vị 60.000 đồng. Chi tiết phải có 4 lượt với tổng 1.830.000 đồng. Kiểm tra trong `RecordUsage_ReceptionistForGuestInTheHouse_StoresUsageAtCurrentPriceAndClockTime`.
 
 **Kiểm tra gửi lại biểu mẫu cũ (D8, #129).** Mở cùng chi tiết ở hai tab. Ghi ở tab đầu, sau đó gửi biểu mẫu cũ ở tab thứ hai. Lần gửi thứ hai không tăng số lượt và hiển thị “Danh sách dịch vụ đã thay đổi. Đóng hộp thoại, kiểm tra danh sách rồi ghi lại nếu cần.” Đóng hộp thoại, kiểm tra danh sách rồi mở lại để ghi thêm cùng dịch vụ. Lần ghi mới phải thành công.
+
+### 3.2 Kết quả kiểm tra bản nộp
+
+| Ngày | Phiên bản và môi trường | Kết quả |
+|---|---|---|
+| 26/12/2026 | `26decdc`, Windows 11 Sandbox, bản `win-x64` tự chứa, tắt mạng | Đạt 41/41 kiểm tra, gồm đăng nhập, phân quyền, L2, ghi dịch vụ, L3 và xuất Excel R1–R5. Chi tiết ở [nhật ký mục 9](../PROGRESS.md). |
+| 27/12/2026 | `main` tại `9e6a320`, Windows, .NET 10 | `dotnet build -p:NuGetAudit=false` không có lỗi hoặc cảnh báo. `dotnet test --no-build` đạt 664/664 ca toàn hệ thống, không bỏ qua ca nào. |
 
 ## 4. Bảng tính tay R2 [TV1]
 Đáp án cho TC1-13 (integration) và cho trang `frm106_bc_customer_care` (`09-giao-dien.md` mục 3.8). Cột theo `docs/PLAN.md` mục 5.2 (`tickets`: `Id`, `Type`, `CustomerId`, `RoomId`, `Priority`, `State`, `AssignedAgentId`, `CreatedAt`, `DueAt`, `ResolvedAt`, `ResolutionNote`, `ClosedAt`). Đã đối chiếu với `06-erd.md` mục 2.4 (PR #13): khớp cột và mọi `CHECK` (phiếu 8 Mới chưa giao; phiếu 6 mở lại vẫn giữ `ResolvedAt`, `ResolutionNote`).
