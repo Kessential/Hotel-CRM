@@ -109,6 +109,8 @@ Theo HuongdanXDHTTTQL (slide 5), khảo sát cho ra bốn thứ làm đầu vào
 #### Nguồn khảo sát
 Phần này khảo sát qua tài liệu đã công bố (nghiên cứu tài liệu), chưa phỏng vấn trực tiếp nhân viên khách sạn. Các nguồn chỉ cho khung chung: lễ tân tiếp nhận phàn nàn, chuyển sang bộ phận khác, ghi sổ giao ca, dùng phiếu nhận xét. Phần lớn chi tiết ở "Cách làm hiện tại" là **kịch bản nhóm dựng** cho một khách sạn tầm trung dựa trên khung đó; cột "Căn cứ" của bảng ghi rõ bước nào lấy từ nguồn, bước nào nhóm dựng. Mẫu phiếu BM1–BM3 cũng là mẫu nhóm dựng lại (mục 4.1), số liệu nghiệp vụ lấy từ code v1 (mục 5.1).
 
+Slide nộp cuối kỳ dùng thêm 21 nguồn về khách sạn và chương trình hội viên đang vận hành; link và chỗ cần đọc của từng nguồn ở `11-nguon-tham-khao.md`.
+
 | Nguồn | Người cung cấp / vai trò | Ngày | Cách thu thập |
 |---|---|---|---|
 | Chu Thúy Quỳnh, *Tìm hiểu hoạt động quản trị nhân lực bộ phận lễ tân tại khách sạn Lạc Long – Hải Phòng*, khóa luận tốt nghiệp, Trường ĐH Quản lý và Công nghệ Hải Phòng, 2020 ([lib.hpu.edu.vn](https://lib.hpu.edu.vn/jspui/bitstream/123456789/33955/1/Chu-Thuy-Quynh-DL2001.pdf)) | tác giả khảo sát khách sạn Lạc Long (Hải Phòng); GVHD ThS. Đào Thị Thanh Mai | đọc 27/11/2026 | nghiên cứu tài liệu: mô tả hiện trạng bộ phận lễ tân của một khách sạn thật |
